@@ -10,6 +10,7 @@ use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionCancellation;
+use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Components\PowerMode;
@@ -54,6 +55,32 @@ class WorkScanTest extends WPTestCase
         $this->assertSame(0, $simulation->advance(86400)->processed);
         $this->assertSame($runtime, $action->runtime_state);
         $this->assertSame($edges, $action->result['discovered_edge_ids']);
+    }
+
+    public function test_catch_up_releases_at_the_limit_and_resumes_without_duplicate_cycles(): void
+    {
+        [$simulation, $ship, $action] = $this->scenario();
+        $limit = ActionProcessor::MAX_PHASES_PER_ACTION;
+        $cyclesDue = $limit + 5;
+        // No useful work or discoveries: every overdue cycle remains available to drain.
+        $this->tester->haveSimulationRolls(...array_fill(0, $cyclesDue * 2, 1.0));
+        $cycleSeconds = $action->runtime_state['cycleSeconds'];
+        $cycleCost = $action->runtime_state['powerCost'];
+
+        $simulation->advance($cyclesDue * $cycleSeconds);
+        $this->assertSame($limit, $action->runtime_state['completed']);
+        $this->assertEqualsWithDelta($limit * $cycleCost, $action->runtime_state['spent'], 0.00001);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertNull($action->processing_at);
+        $this->assertLessThanOrEqual(Date::now(), $action->deferred_until);
+        $this->assertSame($action->id, $simulation->getShip($ship->getId())->getState()->current_action_id);
+
+        $this->assertSame(1, $simulation->processReady()->processed);
+        $this->assertSame($cyclesDue, $action->runtime_state['completed']);
+        $this->assertEqualsWithDelta($cyclesDue * $cycleCost, $action->runtime_state['spent'], 0.00001);
+        $this->assertNull($action->processing_at);
+        $this->assertGreaterThan(Date::now(), $action->deferred_until);
+        $this->assertSame(0, $simulation->processReady()->processed);
     }
 
     public function test_power_mode_changes_apply_after_the_current_cycle(): void

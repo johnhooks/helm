@@ -21,7 +21,7 @@ final class ActionProcessor
     public const HOOK = 'helm_process_ready_actions';
     public const BATCH_SIZE = 50;
     public const INTERVAL_SECONDS = 60;
-    public const MAX_PHASES_PER_ACTION = 50;
+    public const MAX_PHASES_PER_ACTION = 250;
 
     public function __construct(
         private readonly ActionRepository $actionRepository,
