@@ -70,6 +70,19 @@ class ScanRouteTest extends WPTestCase
         $this->assertNull(helm(ShipStateRepository::class)->find($this->ship->postId())->current_action_id);
     }
 
+    public function test_validates_optional_source_without_adding_a_second_origin(): void
+    {
+        $ability = wp_get_ability('helm/scan-route');
+        $input = ['ship_id' => $this->ship->postId(), 'target_node_id' => $this->target];
+        $this->assertWPError($ability->execute($input + ['source_node_id' => $this->target]));
+        $this->assertNull(helm(ShipStateRepository::class)->find($this->ship->postId())->current_action_id);
+        $this->assertWPError($ability->execute($input + ['from_node_id' => $this->origin]));
+        $action = $ability->execute($input + ['source_node_id' => $this->origin]);
+        $this->assertIsArray($action);
+        $this->assertSame($this->origin, $action['params']['source_node_id']);
+        $this->assertArrayNotHasKey('from_node_id', $action['params']);
+    }
+
     public function test_rest_scan_submission_requires_post_and_returns_a_scheduled_action(): void
     {
         $route = '/wp-abilities/v1/abilities/helm/scan-route/run';

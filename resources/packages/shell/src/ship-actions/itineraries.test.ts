@@ -12,7 +12,7 @@ const details = {
 };
 const scanDraft: DraftAction<'scan_route'> = {
 	type: 'scan_route',
-	params: { source_node_id: 1, target_node_id: 7, distance_ly: 8 },
+	params: { source_node_id: 1, target_node_id: 7 },
 };
 const jumpDraft: DraftAction<'jump'> = {
 	type: 'jump',
@@ -124,7 +124,7 @@ describe('action itineraries', () => {
 				updated_at: '',
 				result: {
 					path,
-					phases: [],
+					discoveries: [],
 					discovered_node_ids: path.slice(1),
 					discovered_edge_ids: status === 'partial' ? [101] : [],
 				},

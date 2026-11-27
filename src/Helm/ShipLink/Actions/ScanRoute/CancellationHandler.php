@@ -16,7 +16,7 @@ final class CancellationHandler implements ActionHandler
     public function handle(Action $action, Ship $ship): void
     {
         $result = [...($action->result ?? []), 'stop_reason' => StopReason::PlayerStopped->value];
-        if (($result['discovered_edge_ids'] ?? []) !== []) {
+        if (($result['discoveries'] ?? []) !== []) {
             $action->partial($result);
         } else {
             $action->fulfill($result);

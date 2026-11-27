@@ -23,7 +23,7 @@ export function getScanWaypointCount(
 	action: ShipAction<'scan_route'>
 ): number | undefined {
 	const result = action.result;
-	const origin = action.params.from_node_id ?? action.params.source_node_id;
+	const origin = action.params.source_node_id;
 	return result?.discovered_node_ids?.filter(
 		(id) => id !== origin && id !== action.params.target_node_id
 	).length;

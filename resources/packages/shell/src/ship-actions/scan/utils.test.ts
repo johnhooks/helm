@@ -8,10 +8,8 @@ const action: ShipAction<'scan_route'> = {
 	type: 'scan_route',
 	status: 'running',
 	params: {
-		from_node_id: 1,
 		source_node_id: 1,
 		target_node_id: 9,
-		distance_ly: 10,
 	},
 	result: null,
 	deferred_until: null,

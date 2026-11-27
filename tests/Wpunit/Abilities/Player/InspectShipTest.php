@@ -6,6 +6,8 @@ namespace Tests\Wpunit\Abilities\Player;
 
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\Ships\ShipPost;
+use Helm\Navigation\Contracts\NodeRepository;
+use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
 use WP_REST_Request;
@@ -41,8 +43,23 @@ class InspectShipTest extends WPTestCase
         $result = wp_get_ability('helm/inspect-ship')->execute($input);
         $this->assertIsArray($result);
         $this->assertSame($this->origin, $result['state']['node_id']);
+        $node = helm(NodeRepository::class)->get($this->origin);
+        $this->assertSame(['x' => $node->x, 'y' => $node->y, 'z' => $node->z], $result['position']);
+        $ship = helm(ShipFactory::class)->build($this->ship->postId());
+        $this->assertSame($ship->getLoadout()->sensor()->product()->id, $result['equipment']['sensor']);
+        $this->assertCount(5, $result['equipment']);
         $this->assertGreaterThan(0, $result['sensor_range_ly']);
         $this->assertGreaterThan(0, $result['jump_range_ly']);
+    }
+
+    public function test_unpositioned_ship_has_null_coordinates(): void
+    {
+        $states = helm(ShipStateRepository::class);
+        $state = $states->find($this->ship->postId());
+        $state->node_id = null;
+        $states->save($state);
+        $result = wp_get_ability('helm/inspect-ship')->execute(['ship_id' => $this->ship->postId()]);
+        $this->assertNull($result['position']);
     }
 
     public function test_rest_ability_execution_uses_same_permissions_and_schema(): void

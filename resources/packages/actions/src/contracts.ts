@@ -1,4 +1,3 @@
-import type { ScanCalculationInputs } from '@helm/formulas';
 import type { WpRestErrorResponse } from '@helm/errors';
 
 /**
@@ -17,12 +16,11 @@ type FailedResult<T extends ActionResultError> = Partial<T> & ActionResultError;
 
 interface ScanRouteParams {
 	target_node_id: number;
-	source_node_id: number;
-	distance_ly: number;
 	/**
-	 * Captured from the ship's position at creation; absent on drafts.
+	 * Draft origin from the selected ship; validated against its position at creation.
 	 */
-	from_node_id?: number;
+	source_node_id: number;
+	intensity?: 'economy' | 'normal' | 'fast';
 }
 
 /**
@@ -30,15 +28,18 @@ interface ScanRouteParams {
  * and continuation mechanics stay in server runtime state.
  */
 interface ScanRouteActiveResult extends ActionResultError {
+	/**
+	 * Origin-to-target distance recorded by the server at launch.
+	 */
+	distance_ly?: number;
 	progress?: ScanRouteProgress;
 	path?: number[];
-	phases?: ScanRouteResultPhase[];
+	discoveries?: ScanRouteDiscovery[];
 	discovered_edge_ids?: number[];
 	discovered_node_ids?: number[];
 }
 
 interface ScanRouteProgress {
-	calculation_inputs?: ScanCalculationInputs;
 	cycle_seconds: number;
 	completed_cycles: number;
 	cycle_number: number;
@@ -46,6 +47,10 @@ interface ScanRouteProgress {
 	accumulated_work: number;
 	required_work: number;
 	work_progress: number;
+	sweep_started_at?: string;
+	sweep_seconds?: number;
+	sweep_progress?: number;
+	retune_retention?: number;
 	estimated_peak_seconds: number | null;
 	discovery_chance: number | null;
 	maximum_discovery_chance: number;
@@ -61,7 +66,7 @@ interface ScanRouteProgress {
 	stop_message: string | null;
 }
 
-interface ScanRouteResultPhase {
+interface ScanRouteDiscovery {
 	from_node_id: number;
 	target_node_id: number;
 	discovered_node_id: number;
@@ -72,7 +77,7 @@ interface ScanRouteFulfilledResult extends ScanRouteActiveResult {
 	discovered_edge_ids: number[];
 	discovered_node_ids: number[];
 	path: number[];
-	phases: ScanRouteResultPhase[];
+	discoveries: ScanRouteDiscovery[];
 }
 
 type ScanRouteFailedResult = FailedResult<ScanRouteActiveResult>;

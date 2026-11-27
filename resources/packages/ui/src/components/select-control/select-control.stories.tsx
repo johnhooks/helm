@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { Readout } from '../readout';
+import { BarIndicator } from '../bar-indicator';
+import { SystemCell } from '../system-grid';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LCARS_TONES } from '../../tones';
 import { SelectControl } from './select-control';
@@ -180,4 +184,83 @@ export const Tones: Story = {
 			/>
 		</div>
 	),
+};
+
+export const WithIndicator: Story = {
+	render: function DutyControl() {
+		const options = [
+			{ value: '25', label: 'Economical' },
+			{ value: '50', label: 'Balanced' },
+			{ value: '75', label: 'Intensive' },
+			{ value: '100', label: 'Continuous · Full output' },
+		];
+		const [value, setValue] = useState(options[1]);
+		return (
+			<div style={{ display: 'grid', gap: 12 }}>
+				<SystemCell
+					indicator={
+						<BarIndicator
+							level={Number(value.value)}
+							tone="lilac"
+							size="sm"
+						/>
+					}
+				>
+					<Readout
+						label="DUTY"
+						value={value.value}
+						unit="%"
+						tone="lilac"
+						size="sm"
+					/>
+				</SystemCell>
+				<SelectControl
+					aria-label="Transmission duty"
+					options={options}
+					value={value}
+					onChange={(next) => {
+						if (next) {
+							setValue(next);
+						}
+					}}
+					tone="lilac"
+					size="sm"
+					isSearchable={false}
+				/>
+			</div>
+		);
+	},
+};
+
+export const ScrollContainer: Story = {
+	args: {
+		'aria-label': 'Scan mode in scroll container',
+		isSearchable: false,
+		tone: 'lilac',
+		options: [
+			{ value: 'balanced', label: 'Balanced' },
+			{
+				value: 'continuous',
+				label: 'Continuous · Full output transmission',
+			},
+		],
+		defaultValue: { value: 'balanced', label: 'Balanced' },
+	},
+	decorators: [
+		(Story) => (
+			<div
+				style={{
+					width: 200,
+					height: 160,
+					overflow: 'auto',
+					border: '1px solid #444',
+				}}
+			>
+				<div style={{ padding: 12, minHeight: 280 }}>
+					<p>Scrollable panel</p>
+					<Story />
+				</div>
+			</div>
+		),
+	],
 };

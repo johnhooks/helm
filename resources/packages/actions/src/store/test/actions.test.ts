@@ -279,7 +279,7 @@ describe('receiveHeartbeat', () => {
 					discovered_edge_ids: [7],
 					discovered_node_ids: [2],
 					path: [1, 2, 3],
-					phases: [],
+					discoveries: [],
 				},
 			}),
 			createShipAction({
@@ -291,7 +291,7 @@ describe('receiveHeartbeat', () => {
 					discovered_edge_ids: [8],
 					discovered_node_ids: [3],
 					path: [1, 2, 3],
-					phases: [],
+					discoveries: [],
 				},
 			}),
 		];
@@ -312,7 +312,7 @@ describe('receiveHeartbeat', () => {
 					discovered_edge_ids: [7, 8],
 					discovered_node_ids: [2, 3],
 					path: [1, 2, 3],
-					phases: [],
+					discoveries: [],
 				},
 			});
 
@@ -333,7 +333,7 @@ describe('receiveHeartbeat', () => {
 					discovered_edge_ids: [],
 					discovered_node_ids: [],
 					path: [],
-					phases: [],
+					discoveries: [],
 				},
 			}),
 		];

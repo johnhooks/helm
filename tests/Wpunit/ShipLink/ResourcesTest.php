@@ -64,7 +64,7 @@ class ResourcesTest extends WPTestCase
             'type' => ActionType::ScanRoute,
             'status' => ActionStatus::Running,
             'params' => ['target_node_id' => 9],
-            'runtime_state' => ['cycle' => 3, 'misses' => [1, 2]],
+            'runtime_state' => (new \Helm\ShipLink\Actions\ScanRoute\RuntimeState(sweepStartedAt: Date::now()->getTimestamp()))->toArray(),
             'created_at' => Date::now(),
             'updated_at' => Date::now(),
         ]);

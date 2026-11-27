@@ -24,6 +24,20 @@ final class Schemas
         ];
     }
 
+    /** Navigation coordinates, using the same distance scale as route edges.
+     * @return array<string, mixed>
+     */
+    public static function position(bool $nullable = false): array
+    {
+        return [
+            'type' => $nullable ? ['object', 'null'] : 'object',
+            'description' => 'Navigation graph coordinates for route geometry, not catalog distance-from-Sol metadata.',
+            'properties' => ['x' => ['type' => 'number'], 'y' => ['type' => 'number'], 'z' => ['type' => 'number']],
+            'required' => ['x', 'y', 'z'],
+            'additionalProperties' => false,
+        ];
+    }
+
     /** @return array<string, mixed> */
     public static function action(): array
     {

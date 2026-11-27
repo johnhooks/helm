@@ -29,6 +29,11 @@ use Tests\Support\WpunitTester;
  */
 class WorkScanTest extends WPTestCase
 {
+    private function scanResult(\Helm\ShipLink\Models\Action $action): array
+    {
+        return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
+    }
+
     private function scenario(float $distance = 0.5): array
     {
         $simulation = $this->tester->haveSimulation('work-scan');
@@ -43,18 +48,18 @@ class WorkScanTest extends WPTestCase
     public function test_cancellation_prevents_further_simulated_work_and_costs(): void
     {
         [$simulation, $ship, $action] = $this->scenario(20);
-        $this->tester->haveSimulationRolls(0.0, 0.0);
+        $this->tester->haveSimulationRolls(0.0);
         $simulation->advanceToNextCheckpoint();
-        $this->assertNotEmpty($action->result['discovered_edge_ids']);
+        $this->assertNotEmpty($this->scanResult($action)['discovered_edge_ids']);
         $runtime = $action->runtime_state;
-        $edges = $action->result['discovered_edge_ids'];
+        $edges = $this->scanResult($action)['discovered_edge_ids'];
         helm(ActionCancellation::class)->cancel($action->id);
         $this->assertSame(ActionStatus::Partial, $action->status);
         $this->assertSame('player_stopped', $action->result['stop_reason']);
         $this->assertNull($simulation->getShip($ship->getId())->getState()->current_action_id);
         $this->assertSame(0, $simulation->advance(86400)->processed);
         $this->assertSame($runtime, $action->runtime_state);
-        $this->assertSame($edges, $action->result['discovered_edge_ids']);
+        $this->assertSame($edges, $this->scanResult($action)['discovered_edge_ids']);
     }
 
     public function test_catch_up_releases_at_the_limit_and_resumes_without_duplicate_cycles(): void
@@ -65,7 +70,7 @@ class WorkScanTest extends WPTestCase
         // No useful work or discoveries: every overdue cycle remains available to drain.
         $this->tester->haveSimulationRolls(...array_fill(0, $cyclesDue * 2, 1.0));
         $cycleSeconds = $action->runtime_state['cycleSeconds'];
-        $cycleCost = $action->runtime_state['powerCost'];
+        $cycleCost = $action->runtime_state['powerPerHour'] * $cycleSeconds / 3600;
 
         $simulation->advance($cyclesDue * $cycleSeconds);
         $this->assertSame($limit, $action->runtime_state['completed']);
@@ -86,115 +91,68 @@ class WorkScanTest extends WPTestCase
     public function test_power_mode_changes_apply_after_the_current_cycle(): void
     {
         [$simulation, $ship, $action] = $this->scenario();
-        $this->tester->haveSimulationRolls(0.0, 1.0, 0.0, 1.0);
+        $this->tester->haveSimulationRolls(1.0, 1.0);
+        $old = $action->runtime_state;
         $due = $action->deferred_until;
-        $oldCost = $action->runtime_state['powerCost'];
         $ship->getState()->power_mode = PowerMode::Overdrive;
         $simulation->advanceToNextCheckpoint();
-        $this->assertEquals($oldCost, $action->runtime_state['spent']);
-        $this->assertEqualsWithDelta(1.69, $action->runtime_state['powerCost'], 0.00001);
-        $this->assertSame('overdrive', $action->runtime_state['powerMode']);
-        $this->assertSame(324, $action->runtime_state['cycleSeconds']);
-        $this->assertEquals(Date::addSeconds($due, 324), $action->deferred_until);
-        $work = $action->runtime_state['work'];
-        $this->assertGreaterThan(0, $work);
+        $this->assertEqualsWithDelta($old['powerPerHour'] / 12, $action->runtime_state['spent'], 1e-10);
+        $this->assertEqualsWithDelta($old['workPerHour'] / 12, $action->runtime_state['work'], 1e-10);
+        $this->assertEqualsWithDelta(13.52, $action->runtime_state['powerPerHour'], 1e-10);
+        $this->assertEquals(Date::addSeconds($due, 300), $action->deferred_until);
         $simulation->advanceToNextCheckpoint();
-        $this->assertEqualsWithDelta($oldCost + 1.69, $action->runtime_state['spent'], 0.00001);
-        $this->assertGreaterThan($work, $action->runtime_state['work']);
+        $this->assertEqualsWithDelta(($old['powerPerHour'] + 13.52) / 12, $action->runtime_state['spent'], 1e-10);
     }
 
-    public function test_failed_attempts_cost_power_preserve_work_and_publish_chance_without_advancing(): void
+    public function test_misses_build_work_and_retune_retains_it_without_public_records(): void
     {
         [$simulation, $ship, $action] = $this->scenario();
-        $this->tester->haveSimulationRolls(0.0, 1.0, 1.0, 1.0);
+        $this->tester->haveSimulationRolls(...array_fill(0, 24, 1.0));
         $core = $ship->power()->getCoreLife();
-        $initial = (new ActionResource($action))->toArray()['result']['progress']['discovery_chance'];
-        $simulation->advanceToNextCheckpoint();
-        $work = $action->runtime_state['work'];
-        $this->assertGreaterThan(0, $work);
-        $this->assertGreaterThanOrEqual($initial, (new ActionResource($action))->toArray()['result']['progress']['discovery_chance']);
-        $simulation->advanceToNextCheckpoint();
-        $this->assertSame($work, $action->runtime_state['work']);
-        $this->assertEquals($core, $simulation->getShip($ship->getId())->power()->getCoreLife());
-        $this->assertArrayNotHasKey('history', $action->result);
-        $this->assertArrayNotHasKey('history', $action->runtime_state);
-        $this->assertArrayNotHasKey('progress', $action->result);
-        $before = $action->result;
-        $time = Date::now();
+        $result = $action->result;
+        $rate = $action->runtime_state['workPerHour'];
+        for ($i = 0; $i < 12; $i++) {
+            $simulation->advanceToNextCheckpoint();
+        }
+        $this->assertEqualsWithDelta($rate * 0.85, $action->runtime_state['work'], 1e-10);
+        $this->assertSame(Date::now()->getTimestamp(), $action->runtime_state['sweepStartedAt']);
+        $this->assertSame($result, $action->result);
+        $this->assertEquals($core, $ship->power()->getCoreLife());
+        $state = $action->runtime_state;
         $public = (new ActionResource($action))->toArray();
+        $this->assertSame($state, $action->runtime_state);
         $this->assertArrayNotHasKey('runtime_state', $public);
-        $progress = $public['result']['progress'];
-        $this->assertEquals($work / $progress['required_work'], $progress['work_progress']);
-        $this->assertGreaterThan(0, $progress['estimated_peak_seconds']);
-        $this->assertSame(1.0, $progress['next_cycle_cost']['power']);
-        $this->assertSame($before, $action->result);
-        $this->assertEquals($time, Date::now());
+        $this->assertArrayNotHasKey('progress', $action->result);
         $this->assertSame(0, $simulation->processReady()->processed);
-        $this->assertSame($before, $action->result);
-        $this->assertSame(ActionStatus::Running, $action->status);
     }
 
-    public function test_first_cycle_can_discover_without_adding_work(): void
+    public function test_first_checkpoint_can_discover_and_resets_work(): void
     {
         [$simulation, $ship, $action, $target] = $this->scenario();
-        $this->tester->haveSimulationRolls(1.0, 0.0005);
+        $this->tester->haveSimulationRolls(0.0);
         $simulation->advanceToNextCheckpoint();
         $this->assertSame(ActionStatus::Fulfilled, $action->status);
-        $this->assertContains($target->id, $action->result['discovered_node_ids']);
+        $this->assertContains($target->id, $this->scanResult($action)['discovered_node_ids']);
         $this->assertSame(1, $action->runtime_state['completed']);
-    }
-
-    public function test_cycle_limit_stops_before_an_extra_charge_and_preserves_partial_route_on_restart(): void
-    {
-        [$simulation, $ship, $action, $target] = $this->scenario(20);
-        $action->runtime_state = [...$action->runtime_state, 'maxCycles' => 1];
-        $this->tester->haveSimulationRolls(0, 0);
-        $simulation->advanceToNextCheckpoint();
-        $this->assertSame(ActionStatus::Partial, $action->status);
-        $this->assertSame('cycle_limit_reached', (new ActionResource($action))->toArray()['result']['progress']['stop_reason']);
-        $this->assertSame(1.0, (new ActionResource($action))->toArray()['result']['progress']['spent']['power']);
-        $this->assertSame(0, $simulation->advanceUntilIdle()->processed);
-        $this->assertSame(1, $action->runtime_state['depth']);
         $this->assertSame(0.0, $action->runtime_state['work']);
-        $next = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
-        $this->assertArrayNotHasKey('history', $next->result);
-        $this->assertNull($next->result['stop_reason']);
-        $this->assertArrayNotHasKey('history', $action->result);
-        $this->assertSame(1, $next->runtime_state['depth']);
-        $this->assertSame($action->runtime_state['source'], $next->runtime_state['source']);
-        $this->assertSame($action->result['path'], $next->result['path']);
     }
 
-    public function test_cycle_limit_and_power_exhaustion_are_distinct(): void
-    {
-        [$simulation, $ship, $action] = $this->scenario();
-        $action->runtime_state = [...$action->runtime_state, 'maxCycles' => 1];
-        $this->tester->haveSimulationRolls(1, 1);
-        $simulation->advanceUntilIdle();
-        $this->assertSame(ActionStatus::Fulfilled, $action->status);
-        $this->assertSame([], $action->result['discovered_edge_ids']);
-        $this->assertSame('cycle_limit_reached', (new ActionResource($action))->toArray()['result']['progress']['stop_reason']);
-        $next = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => 2]);
-        $ship->getState()->power_full_at = Date::addSeconds($next->deferred_until, 36000);
-        $simulation->advanceUntilIdle();
-        $this->assertSame('resource_exhausted', (new ActionResource($next))->toArray()['result']['progress']['stop_reason']);
-        $this->assertSame(0.0, (new ActionResource($next))->toArray()['result']['progress']['spent']['power']);
-    }
-
-    public function test_cutoff_uses_ceiling_not_initial_chance_and_drops_after_discovery(): void
+    public function test_discovery_continues_from_public_path_and_survives_a_state_reload(): void
     {
         [$simulation, $ship, $action] = $this->scenario(20);
-        $state = RuntimeState::fromArray($action->runtime_state);
-        $rules = helm(Rules::class);
-        $this->assertEqualsWithDelta(0.001, $rules->nextChance($state), 1e-12);
-        $this->assertNull($rules->stopReason($state, 1000));
-        $initial = $state->ceiling;
-        $action->runtime_state = [...$state->toArray(), 'minCeiling' => 0.5];
-        $this->tester->haveSimulationRolls(0, 0);
+        $this->tester->haveSimulationRolls(0.0, 1.0);
         $simulation->advanceToNextCheckpoint();
-        $this->assertSame(ActionStatus::Partial, $action->status);
-        $this->assertLessThan($initial, $action->runtime_state['ceiling']);
-        $this->assertSame(StopReason::LowChance->value, (new ActionResource($action))->toArray()['result']['progress']['stop_reason']);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertCount(1, $action->result['discoveries']);
+        $this->assertCount(2, $this->scanResult($action)['path']);
+        $this->assertArrayNotHasKey('source', $action->runtime_state);
+        $this->assertArrayNotHasKey('depth', $action->runtime_state);
+        $this->assertSame(0.0, $action->runtime_state['work']);
+        $before = $action->result;
+        $action->runtime_state = RuntimeState::fromArray(json_decode(wp_json_encode($action->runtime_state), true))->toArray();
+        $simulation->advanceToNextCheckpoint();
+        $this->assertSame($before, $action->result);
+        $this->assertGreaterThan(0, $action->runtime_state['work']);
     }
 
     public function test_overdue_processing_matches_individual_checkpoints(): void
@@ -204,6 +162,57 @@ class WorkScanTest extends WPTestCase
         $regular = $runner->run($config);
         $overdue = $runner->run($config + ['catch_up' => true]);
         $this->assertSame($regular['runs'], $overdue['runs']);
+    }
+
+    public function test_resource_failure_resumes_work_and_discoveries_using_the_submitted_origin(): void
+    {
+        [$simulation, $ship, $action, $target] = $this->scenario(20);
+        $this->tester->haveSimulationRolls(0.0, 1.0);
+        $simulation->advanceToNextCheckpoint();
+        $simulation->advanceToNextCheckpoint();
+        $work = $action->runtime_state['work'];
+        $discoveries = $action->result['discoveries'];
+        $this->assertGreaterThan(0, $work);
+        $this->assertCount(1, $discoveries);
+        $ship->getState()->power_full_at = Date::addSeconds($action->deferred_until, 36000);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertSame(ActionStatus::Failed, $action->status);
+        $resumed = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
+        $this->assertSame($work, $resumed->runtime_state['work']);
+        $this->assertSame($discoveries, $resumed->result['discoveries']);
+        $this->assertSame($this->scanResult($action)['path'], $this->scanResult($resumed)['path']);
+        $this->assertSame(0, $resumed->runtime_state['completed']);
+        $this->assertSame(0.0, $resumed->runtime_state['spent']);
+        foreach (['path', 'discovered_edge_ids', 'discovered_node_ids'] as $view) {
+            $this->assertArrayNotHasKey($view, $resumed->result);
+        }
+    }
+
+    public function test_manual_stop_restarts_without_work_but_keeps_discoveries(): void
+    {
+        [$simulation, $ship, $action, $target] = $this->scenario(20);
+        $this->tester->haveSimulationRolls(0.0, 1.0);
+        $simulation->advanceToNextCheckpoint();
+        $simulation->advanceToNextCheckpoint();
+        $this->assertGreaterThan(0, $action->runtime_state['work']);
+        helm(ActionCancellation::class)->cancel($action->id);
+        $resumed = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
+        $this->assertSame(0.0, $resumed->runtime_state['work']);
+        $this->assertSame($action->result['discoveries'], $resumed->result['discoveries']);
+    }
+
+    public function test_completed_destination_cannot_be_submitted_again(): void
+    {
+        [$simulation, $ship, $action, $target] = $this->scenario();
+        $this->tester->haveSimulationRolls(0.0);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertSame(ActionStatus::Fulfilled, $action->status);
+        try {
+            $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
+            $this->fail('Expected a completed corridor to be rejected.');
+        } catch (ActionException $error) {
+            $this->assertSame(ErrorCode::NavigationAlreadyAtTarget, $error->errorCode);
+        }
     }
 
     public function test_scan_exhaustion_blocks_jump_until_recharged(): void

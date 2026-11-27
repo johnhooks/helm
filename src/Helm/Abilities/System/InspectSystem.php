@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities\System;
 
 use Helm\Core\ErrorCode;
+use Helm\Abilities\Support\Schemas;
 use Helm\Celestials\Celestial;
 use Helm\Celestials\CelestialRepository;
 use Helm\Celestials\CelestialType;
@@ -26,7 +27,7 @@ final class InspectSystem
     {
         wp_register_ability('helm/inspect-system', [
             'label' => __('Inspect star system', 'helm'),
-            'description' => __('Read published star catalog information for a system node_id returned by ship inspection or scan targets. Returns all published stars linked to that node. Distances are from Sol, not your ship; null physical values mean unknown. This does not scan, reveal routes, or establish reachability.', 'helm'),
+            'description' => __('Read published star catalog information for a system node_id returned by ship inspection or scan targets. Returns all published stars linked to that node. position contains navigation coordinates for direction and route geometry. Star catalog distances are from Sol, not your ship; null physical values mean unknown. This does not scan, reveal routes, or establish reachability.', 'helm'),
             'category' => 'helm',
             'input_schema' => [
                 'type' => 'object',
@@ -38,6 +39,7 @@ final class InspectSystem
                 'type' => 'object',
                 'properties' => [
                     'node_id' => ['type' => 'integer'],
+                    'position' => Schemas::position(),
                     'stars' => [
                         'type' => 'array',
                         'items' => [
@@ -62,7 +64,7 @@ final class InspectSystem
                         ],
                     ],
                 ],
-                'required' => ['node_id', 'stars'],
+                'required' => ['node_id', 'stars', 'position'],
                 'additionalProperties' => false,
             ],
             'execute_callback' => [$this, 'execute'],
@@ -96,6 +98,7 @@ final class InspectSystem
         $stars = $this->stars->findByPostIds(array_map(static fn (Celestial $link): int => $link->contentId, $links));
         return [
             'node_id' => $id,
+            'position' => ['x' => $node->x, 'y' => $node->y, 'z' => $node->z],
             'stars' => array_values(array_map(static function (StarPost $post): array {
                 $star = $post->toStar();
                 return [

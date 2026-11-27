@@ -36,7 +36,7 @@ final class MemoryActionRepository implements ActionRepository
         foreach (array_reverse($this->actions) as $action) {
             if (
                 $action->ship_post_id === $shipId && $action->type === ActionType::ScanRoute
-                && ($action->params['from_node_id'] ?? null) === $origin
+                && ($action->params['source_node_id'] ?? null) === $origin
                 && ($action->params['target_node_id'] ?? null) === $target
             ) {
                 return $action;

@@ -15,6 +15,7 @@ import { getScanTitle } from './utils';
 interface DraftScanCardProps {
 	draft: DraftAction<'scan_route'>;
 	targetName: string;
+	distanceLy?: number;
 	onCancel: () => void;
 	onSubmit: () => void;
 	isSubmitting: boolean;
@@ -24,6 +25,7 @@ interface DraftScanCardProps {
 export function DraftScanCard({
 	draft,
 	targetName,
+	distanceLy,
 	onCancel,
 	onSubmit,
 	isSubmitting,
@@ -78,7 +80,7 @@ export function DraftScanCard({
 				<SystemCell>
 					<Readout
 						label={__('DST', 'helm')}
-						value={draft.params.distance_ly}
+						value={distanceLy}
 						unit="ly"
 						tone={tone}
 						size="sm"

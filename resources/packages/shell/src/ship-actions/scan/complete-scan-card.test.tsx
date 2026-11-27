@@ -13,7 +13,6 @@ const baseAction: ShipAction<'scan_route'> = {
 	params: {
 		target_node_id: 7,
 		source_node_id: 1,
-		distance_ly: 11.9,
 	},
 	result: null,
 	deferred_until: null,
@@ -27,15 +26,17 @@ describe('CompleteScanCard', () => {
 			...baseAction,
 			status: 'fulfilled',
 			result: {
+				distance_ly: 11.9,
 				discovered_edge_ids: [1, 2],
 				discovered_node_ids: [2, 7],
 				path: [1, 2, 7],
-				phases: [],
+				discoveries: [],
 			},
 		};
 		render(<CompleteScanCard action={action} targetName={TARGET_NAME} />);
 		expect(screen.getByText(/Tau Ceti/)).toBeInTheDocument();
 		expect(screen.getByText('1')).toBeInTheDocument();
+		expect(screen.getByText('11.9')).toBeInTheDocument();
 	});
 
 	it.each(['fulfilled', 'partial'] as const)(
@@ -46,7 +47,7 @@ describe('CompleteScanCard', () => {
 				status,
 				result: {
 					path: [1],
-					phases: [],
+					discoveries: [],
 					discovered_node_ids: [],
 					discovered_edge_ids: [],
 					progress: {

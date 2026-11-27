@@ -11,7 +11,7 @@ Abilities are grouped by data scope under `src/Helm/Abilities`:
 
 - `Player/`: owned ships, player discoveries, and ship actions. Contains
   `ListShips`, `InspectShip`, `ListScanTargets`, `ListKnownEdges`, `ScanRoute`,
-  `Jump`, `GetAction`, and `CancelAction`.
+  `Jump`, `GetAction`, `ListActions`, and `CancelAction`.
 - `System/`: star-system details and product catalog reads: `InspectSystem`,
   `ListProducts`, and `GetProduct`. This is a
   data scope, not an administrator permission level.
@@ -28,11 +28,12 @@ remain in existing services. Classes are imported with `use` declarations.
 | Ability                  | Inputs                                               | Result                                                        |
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------- |
 | `helm/list-ships`        | Optional `page`, `per_page`                          | Ships owned by the authenticated player                       |
-| `helm/inspect-ship`      | `ship_id`                                            | Operational state, current power, core life, effective ranges |
-| `helm/list-scan-targets` | `ship_id`; optional `page`, `per_page`               | Nearby star systems within sensor range                       |
+| `helm/inspect-ship`      | `ship_id`                                            | Operational state, last reached node coordinates, equipped product IDs, power, core life, effective ranges |
+| `helm/list-scan-targets` | `ship_id`; optional `page`, `per_page`, `radius_ly` | Nearby star systems with coordinates; defaults to sensor reference range                       |
 | `helm/list-known-edges`  | Optional `page`, `per_page`                          | Only the player's discovered edges                            |
-| `helm/scan-route`        | `ship_id`, `target_node_id`                          | Queued scan action                                            |
+| `helm/scan-route`        | `ship_id`, `target_node_id`; optional `source_node_id`                          | Queued scan action                                            |
 | `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edge IDs                 |
+| `helm/list-actions` | `ship_id`; optional `per_page`, `before` | Retained public action history, newest first, with `has_more` and `next_before` |
 | `helm/get-action`        | `action_id`                                          | Public action status, progress, and next checkpoint           |
 | `helm/cancel-action` | `action_id` | Updated action after stopping a route scan; finished actions are unchanged |
 | `helm/inspect-system` | `node_id` | Published stars linked to a system: catalog IDs, spectral types, distance from Sol, physical properties, confirmed planet counts |
@@ -44,6 +45,16 @@ Pages default to 20 items and are limited to 100. Collection results include
 Edges are traversable in either direction; their order must form a continuous
 path from the ship's current node to the target. The server validates ownership,
 discovery, route continuity, and normal gameplay constraints on submission.
+
+Scan submission accepts one origin field, `source_node_id`. If supplied, it must
+match the ship's current position; a mismatch is rejected rather than replaced.
+If omitted, the server captures the position. Scan params do not add a separate
+`from_node_id`. Jumps and discovered-connection records retain `from_node_id`.
+Scan distance is calculated by the backend at launch and returned as
+`result.distance_ly`, not accepted as a scan param. Public paths, discovered-ID
+arrays, and discovery source/target fields are projections of the stored
+discovery facts; progress is projected from runtime state. None of those derived
+views is persisted as a second copy.
 
 Ship and action access requires ownership, including for administrators. No
 ability accepts a caller-supplied owner. Scan targets expose star names and
@@ -83,6 +94,40 @@ wp --user=admin eval-file bin/run-ability.php helm/get-product '{"product_id":1}
 Use IDs from your installation. Tests mirror `Player/` and `System/`, with one
 class per ability. Each test class composes its own fixtures with existing Helm
 helpers; there is no shared, fixed ability scenario.
+
+## Exploration context
+
+`inspect-ship`, `inspect-system`, and each `list-scan-targets` entry include
+`position: {x, y, z}` from the navigation graph. Ship position is its last reached
+node (`state.node_id`), not an interpolated location during a jump. It is `null`
+when there is no current node. Inspect `current_action_id` with `get-action` to
+see a pending destination and its next scheduled checkpoint; pending travel is
+not evidence of arrival.
+
+Use coordinate vectors to compare headings and choose targets that extend a
+route. Navigation coordinates use the same scale as route edge distances.
+System stars' `distance_from_sol_ly` is separate catalog metadata; use the graph
+coordinates for route geometry rather than deriving headings from radial catalog
+values.
+
+`inspect-ship.equipment` maps `core`, `drive`, `sensor`, `nav`, and `shield` to
+product IDs. Read those blueprints with `get-product` when assessing a ship's
+capabilities. Raw blueprint stats are not effective ship performance.
+
+`list-scan-targets.radius_ly` accepts 0.001 through 100. When omitted, the listing
+uses the sensor reference range. This is a target-search radius, not a scan
+eligibility boundary; callers can widen it to explore beyond that reference.
+Ownership-scoped discovery flags and pagination remain unchanged.
+
+`list-actions` reads retained activity for an owned ship, including current and
+finished actions, using the existing public serializer. It returns `actions`,
+`has_more`, and `next_before`; pass `next_before` as `before` for the next page.
+Pages default to 20, with a maximum of 100. There is no total-count query.
+Use fulfilled jump actions to reconstruct completed travel; failed or partial
+jumps may still contain reached legs in their public results, while pending
+jumps describe intent. This is retained action history, not a permanent visit
+ledger: pruning or development resets can remove records. Reading history does
+not process actions, charge power, or expose runtime state.
 
 ## Action cancellation
 
@@ -179,7 +224,7 @@ pinned official WordPress MCP Adapter **0.7.0**, activates it, enables
 notices do not corrupt protocol responses. It requires `WP_ENVIRONMENT_TYPE=local`.
 Repeated setup retains a saved, unrevoked application password for that player.
 
-The dedicated server ID is `helm`, with ten directly discoverable tools.
+The dedicated server ID is `helm`, with fourteen directly discoverable tools.
 MCP names replace the ability slash with a hyphen, e.g. `helm-inspect-ship`.
 The endpoint is:
 

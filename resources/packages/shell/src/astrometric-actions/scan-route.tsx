@@ -38,7 +38,6 @@ export function ScanRouteAstrometricAction({
 					params: {
 						target_node_id: target.nodeId,
 						source_node_id: currentNodeId,
-						distance_ly: selectedDistance,
 					},
 				});
 				onClose();

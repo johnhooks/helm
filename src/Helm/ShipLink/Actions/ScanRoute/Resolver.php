@@ -34,8 +34,8 @@ final class Resolver implements ActionHandler
         $params = Params::fromArray($action->params);
         if (
             $action->runtime_state === null
-            || $params->fromNodeId === null
-            || $params->fromNodeId !== $ship->navigation()->getCurrentPosition()
+            || $params->sourceNodeId === null
+            || $params->sourceNodeId !== $ship->navigation()->getCurrentPosition()
             || $params->targetNodeId === null
         ) {
             $this->logger->warning('Scan {action_id} no longer matches its ship', [
@@ -46,45 +46,40 @@ final class Resolver implements ActionHandler
             $action->fail(ErrorCode::ShipNoPosition->error(__('Scan no longer matches the ship position.', 'helm')));
             return;
         }
-        if (!isset($action->runtime_state['powerCost'])) {
-            $this->logger->warning('Scan {action_id} has an unsupported runtime state', ['action_id' => $action->id]);
-            $action->fail(ErrorCode::ShipInvalidState->error(__('Scan state is outdated. Start a new scan.', 'helm')));
-            return;
-        }
         $state = RuntimeState::fromArray($action->runtime_state);
         $context = [
             'action_id' => $action->id,
             'ship_id' => $ship->getId(),
         ];
-        $reason = $this->rules->stopReason($state, $ship->power()->getCurrentPower($action->deferred_until));
+        $reason = ($ship->power()->getCurrentPower($action->deferred_until) < $state->powerPerHour * $state->cycleSeconds / 3600 ? StopReason::Resources : null);
         if ($reason !== null) {
             $this->finish($action, $state, $reason);
             return;
         }
 
-        // Charge this cycle, then attempt useful work.
-        $chance = $this->rules->nextChance($state);
-        $cost = $state->powerCost;
+        // Charge the scheduled cycle and add its captured work gain.
+        $chance = Rules::nextChance($state, $action->deferred_until->getTimestamp());
+        $cost = $state->powerPerHour * $state->cycleSeconds / 3600;
         $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($cost, $action->deferred_until);
         $state->spent += $cost;
         $state->completed++;
-        $workRoll = $this->random->next();
-        if ($workRoll < $state->workChance) {
-            $state->work += $state->workGain;
-        }
+        $state->work += $state->workPerHour * $state->cycleSeconds / 3600;
+        $result = Result::fromArray($action->result ?? []);
+        $source = $result->source($params->sourceNodeId);
 
         // Accumulated work determines the chance of discovering the next connection.
         $discovered = null;
         $reached = false;
         $revisited = false;
         $workAfter = $state->work;
-        $discoveryChance = $this->rules->chanceAt($state, $state->work);
+        $sweepPhase = Rules::phase($state, $action->deferred_until->getTimestamp());
+        $discoveryChance = Rules::chanceAt($state, $state->work, $action->deferred_until->getTimestamp());
         $discoveryRoll = $this->random->next();
         if ($discoveryRoll < $discoveryChance) {
             $phase = $this->navigation->scanNextHop(
-                fromNodeId: $state->source,
+                fromNodeId: $source,
                 toNodeId: $params->targetNodeId,
-                skill: $state->skill,
+                skill: $ship->navigation()->getSkill(),
                 efficiency: 1.0,
                 rollFirstHop: false,
             );
@@ -95,20 +90,14 @@ final class Resolver implements ActionHandler
             }
             $this->edges->upsert($ship->getOwnerId(), $phase->edge->id);
             $result = Result::fromArray($action->result ?? []);
-            $revisited = in_array($phase->node->id, $result->path, true);
-            $result->path[] = $phase->node->id;
-            $result->phases[] = [
-                'from_node_id' => $state->source,
-                'target_node_id' => $params->targetNodeId,
+            $revisited = in_array($phase->node->id, $result->path($params->sourceNodeId), true);
+            $result->discoveries[] = [
                 'discovered_node_id' => $phase->node->id,
                 'discovered_edge_id' => $phase->edge->id,
             ];
-            $result->discoveredEdgeIds = array_values(array_unique([...$result->discoveredEdgeIds, $phase->edge->id]));
-            $result->discoveredNodeIds = array_values(array_unique([...$result->discoveredNodeIds, $phase->node->id]));
             $action->result = $result->toArray();
-            $state->source = $phase->node->id;
-            $state->depth++;
             $state->work = 0;
+            $state->sweepStartedAt = $action->deferred_until->getTimestamp();
             $discovered = $phase->node->id;
             $reached = $phase->complete;
             $this->logger->info('Scan {action_id} discovered node {node_id} through edge {edge_id}', $context + [
@@ -124,6 +113,7 @@ final class Resolver implements ActionHandler
             'cycle' => $state->completed,
             'checkpoint_at' => $action->deferred_until->format('c'),
             'work_after' => $workAfter,
+            'sweep_fraction' => $sweepPhase,
             'discovery_chance' => $chance,
             'discovered_node_id' => $discovered,
             'cumulative_cost' => ['power' => $state->spent],
@@ -139,16 +129,13 @@ final class Resolver implements ActionHandler
             return;
         }
 
-        $state = $this->rules->nextCycle($state, $params, $ship);
-        if (!$this->rules->prepareConnection($state, $params)) {
+        if ($discovered === null && Rules::phase($state, $action->deferred_until->getTimestamp()) >= 1) {
+            $state->work *= Rules::RETENTION;
+            $state->sweepStartedAt = $action->deferred_until->getTimestamp();
+        }
+        if (!$this->rules->prepare($state, $action, $ship, $action->deferred_until->getTimestamp())) {
             $action->fail(ErrorCode::NavigationInvalidTarget->error(__('Scan destination is no longer available.', 'helm')));
             $action->runtime_state = $state->toArray();
-            return;
-        }
-        // Recharge may make the next cycle affordable; check power at that checkpoint.
-        $reason = $this->rules->stopReason($state, INF);
-        if ($reason !== null) {
-            $this->finish($action, $state, $reason);
             return;
         }
         $action->status = ActionStatus::Running;
@@ -177,7 +164,7 @@ final class Resolver implements ActionHandler
         $action->result = [...($action->result ?? []), 'stop_reason' => $reason->value];
         if ($reason === StopReason::Resources) {
             $action->fail(ErrorCode::ShipInsufficientPower->error($reason->message()));
-        } elseif (($action->result['discovered_edge_ids'] ?? []) !== []) {
+        } elseif (($action->result['discoveries'] ?? []) !== []) {
             $action->partial($action->result ?? []);
         } else {
             // A completed attempt with no discoveries is not a technical failure.

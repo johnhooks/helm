@@ -85,7 +85,7 @@ class CancelActionTest extends WPTestCase
         $repository = helm(ActionRepository::class);
         $action = $repository->find($created['id']);
         $result = $action->result;
-        $result['discovered_edge_ids'] = [123];
+        $result['discoveries'] = [['discovered_node_id' => $this->target, 'discovered_edge_id' => 123]];
         $action->result = $result;
         $repository->update($action);
         $stopped = wp_get_ability('helm/cancel-action')->execute(['action_id' => $action->id]);

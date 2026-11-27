@@ -1,4 +1,3 @@
-import estimateCases from '../../../../../../tests/Fixtures/scan-estimates.json';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import type { ShipAction } from '@helm/actions';
@@ -14,7 +13,6 @@ const baseAction: ShipAction<'scan_route'> = {
 	params: {
 		target_node_id: 7,
 		source_node_id: 1,
-		distance_ly: 11.9,
 	},
 	result: null,
 	deferred_until: null,
@@ -35,6 +33,16 @@ describe('ActiveScanCard', () => {
 	it('renders with null result', () => {
 		render(<ActiveScanCard action={baseAction} targetName={TARGET_NAME} />);
 		expect(screen.getByText(/Tau Ceti/)).toBeInTheDocument();
+	});
+
+	it('reads the backend historical distance from the result', () => {
+		render(
+			<ActiveScanCard
+				action={{ ...baseAction, result: { distance_ly: 11.9 } }}
+				targetName={TARGET_NAME}
+			/>
+		);
+		expect(screen.getByText('11.9')).toBeVisible();
 	});
 
 	it('shows the cycle and discovery probability instead of waypoint count', () => {
@@ -123,7 +131,7 @@ describe('ActiveScanCard', () => {
 			<ActiveScanCard action={action} targetName={TARGET_NAME} />
 		);
 		const cycle = () =>
-			screen.getByRole('progressbar', { name: 'Current scan cycle' });
+			screen.getByRole('progressbar', { name: 'Current scan sweep' });
 		expect(cycle()).toHaveAttribute('aria-valuenow', '50');
 		act(() => vi.advanceTimersByTime(220000));
 		expect(cycle()).toHaveAttribute('aria-valuenow', '100');
@@ -144,62 +152,34 @@ describe('ActiveScanCard', () => {
 		expect(cycle()).toHaveAttribute('aria-valuenow', '0');
 	});
 
-	it('recalculates estimates when power mode changes without changing the current checkpoint', () => {
+	it('shows the server sweep estimate and scheduled cost', () => {
 		const action: ShipAction<'scan_route'> = {
 			...baseAction,
-			deferred_until: new Date(Date.now() + 420000).toISOString(),
+			deferred_until: new Date(Date.now() + 300000).toISOString(),
 			result: {
 				progress: {
-					cycle_seconds: 420,
+					cycle_seconds: 300,
 					completed_cycles: 0,
 					cycle_number: 1,
 					discovery_depth: 0,
 					accumulated_work: 6,
 					required_work: 72,
 					work_progress: 6 / 72,
-					estimated_peak_seconds: 0,
+					estimated_peak_seconds: 3600,
 					discovery_chance: 0.001,
-					maximum_discovery_chance: 0.6,
-					next_cycle_cost: { power: 1 },
+					maximum_discovery_chance: 0.3675,
+					next_cycle_cost: { power: 0.67 },
 					spent: { power: 0 },
 					stop_reason: null,
 					stop_message: null,
-					calculation_inputs: estimateCases[4].input,
 				},
 			},
 		};
-		const { rerender } = render(
-			<ActiveScanCard
-				action={action}
-				targetName={TARGET_NAME}
-				powerMode="normal"
-			/>
-		);
-		expect(screen.getByText('1.0')).toBeVisible();
-		const normal =
-			'~' +
-			(estimateCases[4].expected.estimated_peak_seconds / 3600).toFixed(
-				1
-			);
-		expect(screen.getByText(normal)).toBeVisible();
-		rerender(
-			<ActiveScanCard
-				action={action}
-				targetName={TARGET_NAME}
-				powerMode="overdrive"
-			/>
-		);
-		expect(screen.getByText('1.69')).toBeVisible();
-		const overdrive =
-			'~' +
-			(estimateCases[7].expected.estimated_peak_seconds / 3600).toFixed(
-				1
-			);
-		expect(screen.getByText(overdrive)).toBeVisible();
-		expect(
-			screen.getByText('Power mode change applies next cycle.')
-		).toBeVisible();
-		expect(screen.getByRole('timer')).toHaveTextContent('7m');
+		render(<ActiveScanCard action={action} targetName={TARGET_NAME} />);
+		expect(screen.getByText('Sweep crest in')).toBeVisible();
+		expect(screen.getByText('~1.0')).toBeVisible();
+		expect(screen.getByText('0.67')).toBeVisible();
+		expect(screen.getByRole('timer')).toHaveTextContent('5m');
 	});
 
 	it('renders countdown when deferred_until is set', () => {

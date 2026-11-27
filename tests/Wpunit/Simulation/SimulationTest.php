@@ -29,6 +29,11 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
  */
 class SimulationTest extends WPTestCase
 {
+    private function scanResult(\Helm\ShipLink\Models\Action $action): array
+    {
+        return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
+    }
+
     private Simulation $sim;
 
     public function _before(): void
@@ -130,8 +135,8 @@ class SimulationTest extends WPTestCase
 
         // Result should contain the public route data
         $this->assertNotNull($resolved->result);
-        $this->assertNotEmpty($resolved->result['discovered_edge_ids']);
-        $this->assertNotEmpty($resolved->result['path']);
+        $this->assertNotEmpty($this->scanResult($resolved)['discovered_edge_ids']);
+        $this->assertNotEmpty($this->scanResult($resolved)['path']);
 
         // Ship should have current_action_id cleared
         $state = helm(ShipStateRepository::class)->find($ship->getId());
@@ -190,13 +195,13 @@ class SimulationTest extends WPTestCase
 
         $resolvedScan = $this->sim->findAction($scan->id);
         $this->assertSame(ActionStatus::Fulfilled, $resolvedScan->status);
-        $this->assertNotEmpty($resolvedScan->result['discovered_edge_ids']);
+        $this->assertNotEmpty($this->scanResult($resolvedScan)['discovered_edge_ids']);
 
         // Now jump to node 2
         $jump = $this->sim->dispatch($ship->getId(), ActionType::Jump, [
             'from_node_id' => 1,
             'target_node_id' => 2,
-            'route' => $resolvedScan->result['discovered_edge_ids'],
+            'route' => $this->scanResult($resolvedScan)['discovered_edge_ids'],
         ]);
         $this->sim->advanceUntilIdle();
 

@@ -131,6 +131,22 @@ class ListScanTargetsTest extends WPTestCase
         $this->assertSame(2, $empty['total']);
     }
 
+    public function test_explicit_radius_finds_targets_beyond_sensor_reference_range_with_coordinates(): void
+    {
+        $star = $this->tester->haveStar(['id' => 'DISTANT_SCAN_TARGET', 'distanceLy' => 20.0]);
+        $node = $this->tester->getNodeForStar($star);
+        $ability = wp_get_ability('helm/list-scan-targets');
+        $input = ['ship_id' => $this->ship->postId()];
+        $this->assertNotContains($node->id, array_column($ability->execute($input)['targets'], 'node_id'));
+        $expanded = $ability->execute($input + ['radius_ly' => 30]);
+        $targets = array_column($expanded['targets'], null, 'node_id');
+        $this->assertArrayHasKey($node->id, $targets);
+        $this->assertSame(['x' => $node->x, 'y' => $node->y, 'z' => $node->z], $targets[$node->id]['position']);
+        foreach ([0, -1, 101] as $radius) {
+            $this->assertWPError($ability->execute($input + ['radius_ly' => $radius]));
+        }
+    }
+
     public function test_rejects_unauthorized_calls_without_side_effects(): void
     {
         $this->setExpectedIncorrectUsage('WP_Ability::execute');

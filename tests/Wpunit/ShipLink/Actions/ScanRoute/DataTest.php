@@ -11,93 +11,69 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
 
 class DataTest extends WPTestCase
 {
-    public function test_params_preserve_distinct_client_and_server_origins(): void
+    public function test_params_preserve_origin_target_and_scan_settings(): void
     {
         $params = Params::fromArray([
             'target_node_id' => '9',
-            'from_node_id' => '2',
-            'source_node_id' => '1',
-            'distance_ly' => '0',
+            'source_node_id' => '2',
             'intensity' => 'fast',
         ]);
-        $this->assertSame(2, $params->fromNodeId);
-        $this->assertSame(1, $params->sourceNodeId);
+        $this->assertSame(2, $params->sourceNodeId);
         $this->assertSame(9, $params->targetNodeId);
-        $this->assertSame(0.0, $params->distanceLy);
         $this->assertSame('fast', $params->intensity);
+        $this->assertSame(2, $params->toArray()['source_node_id']);
+        $this->assertArrayNotHasKey('from_node_id', $params->toArray());
         $this->assertSame($params->toArray(), Params::fromArray($params->toArray())->toArray());
     }
 
     public function test_draft_params_do_not_invent_server_context(): void
     {
         $params = Params::fromArray(['target_node_id' => 9]);
-        $this->assertNull($params->fromNodeId);
         $this->assertNull($params->sourceNodeId);
-        $this->assertNull($params->distanceLy);
         $this->assertSame(['target_node_id' => 9], $params->toArray());
     }
 
-    public function test_empty_discovery_result_keeps_origin_and_empty_collections(): void
+    public function test_empty_result_persists_only_distance_and_discovery_facts(): void
     {
-        $result = new Result(path: [1]);
-        $expected = [
-            'path' => [1],
-            'phases' => [],
-            'discovered_edge_ids' => [],
-            'discovered_node_ids' => [],
-        ];
+        $result = new Result(distanceLy: 2.0);
+        $expected = ['discoveries' => [], 'distance_ly' => 2.0];
         $this->assertSame($expected, $result->toArray());
         $this->assertSame($expected, Result::fromArray($expected)->toArray());
+        $public = $result->toPublicArray(new Params(sourceNodeId: 1, targetNodeId: 9));
+        $this->assertSame([1], $public['path']);
+        $this->assertSame([], $public['discovered_edge_ids']);
+        $this->assertSame([], $public['discovered_node_ids']);
     }
 
-    public function test_discovery_result_round_trip_preserves_path_order_and_error(): void
+    public function test_public_projection_preserves_order_deduplicates_ids_and_never_persists_views(): void
     {
         $stored = [
-            'path' => [1, 3],
-            'phases' => [[
-                'from_node_id' => 1,
-                'target_node_id' => 9,
-                'discovered_node_id' => 3,
-                'discovered_edge_id' => 12,
-            ]],
-            'discovered_edge_ids' => [12],
-            'discovered_node_ids' => [3],
+            'discoveries' => [
+                ['discovered_node_id' => 3, 'discovered_edge_id' => 12],
+                ['discovered_node_id' => 1, 'discovered_edge_id' => 12],
+            ],
+            'distance_ly' => 4.5,
             'error' => ['code' => 'interrupted'],
         ];
         $result = Result::fromArray($stored);
-        $this->assertSame([1, 3], $result->path);
-        $this->assertSame($stored['phases'], $result->phases);
+        $public = $result->toPublicArray(new Params(sourceNodeId: 1, targetNodeId: 9));
+        $this->assertSame([1, 3, 1], $public['path']);
+        $this->assertSame([12], $public['discovered_edge_ids']);
+        $this->assertSame([3, 1], $public['discovered_node_ids']);
+        $this->assertSame(3, $public['discoveries'][1]['from_node_id']);
+        $this->assertSame(9, $public['discoveries'][1]['target_node_id']);
         $this->assertEquals($stored, $result->toArray());
+        $this->assertEquals($stored, Result::fromArray($public + ['progress' => ['work' => 100]])->toArray());
     }
 
-    public function test_runtime_round_trip_preserves_progress(): void
+    public function test_runtime_round_trip_preserves_only_required_execution_values(): void
     {
-        $state = new RuntimeState();
-        $state->startedAt = '2026-10-02 12:00:00';
-        $state->completed = 3;
-        $state->work = 2.5;
-        $state->depth = 1;
-        $state->source = 3;
-        $state->spent = 6;
+        $state = new RuntimeState(work: 25.5, sweepStartedAt: 1795482000, spent: 8.0, completed: 12, requiredWork: 100.0);
         $stored = json_decode(wp_json_encode($state->toArray()), true);
         $this->assertSame($state->toArray(), RuntimeState::fromArray($stored)->toArray());
-    }
-    public function test_operating_values_round_trip_through_runtime_state(): void
-    {
-        $operatingValues = [
-            'cycleSeconds' => 300,
-            'powerCost' => 2.0,
-            'workGain' => 1.0,
-            'skill' => 0.6,
-            'sensorRange' => 5.0,
-            'sensorQuality' => 0.8,
-            'initialDistance' => 2.0,
-            'minCeiling' => 0.12,
-            'maxCycles' => 720,
-        ];
-        $state = RuntimeState::fromArray($operatingValues);
-        $stored = json_decode(wp_json_encode($state->toArray()), true);
-        $this->assertSame($state->toArray(), RuntimeState::fromArray($stored)->toArray());
-        $this->assertSame($operatingValues, array_intersect_key($state->toArray(), $operatingValues));
+        $this->assertCount(8, $stored);
+        $this->assertArrayNotHasKey('source', $stored);
+        $this->assertArrayNotHasKey('depth', $stored);
+        $this->assertArrayNotHasKey('history', $stored);
     }
 }

@@ -115,7 +115,7 @@ class ValidatorTest extends WPTestCase
         }
     }
 
-    public function test_throws_when_target_beyond_scan_range(): void
+    public function test_accepts_valid_targets_beyond_catalog_range(): void
     {
         $star1 = $this->tester->haveStar(['id' => 'RANGE_FROM', 'distanceLy' => 0.0]);
         $star2 = $this->tester->haveStar(['id' => 'RANGE_TO', 'distanceLy' => 1000.0]);
@@ -132,15 +132,11 @@ class ValidatorTest extends WPTestCase
             'params' => ['target_node_id' => $node2->id],
         ]);
 
-        try {
-            $this->validator->validate($action, $ship);
-            $this->fail('Expected ActionException was not thrown');
-        } catch (ActionException $e) {
-            $this->assertSame(ErrorCode::NavigationBeyondRange, $e->errorCode);
-        }
+        $this->validator->validate($action, $ship);
+        $this->assertSame($node1->id, $action->params['source_node_id']);
     }
 
-    public function test_passes_and_captures_from_node_when_valid(): void
+    public function test_rejects_a_mismatched_origin_without_rewriting_it(): void
     {
         $star1 = $this->tester->haveStar(['id' => 'SCAN_FROM', 'distanceLy' => 0.0]);
         $star2 = $this->tester->haveStar(['id' => 'SCAN_TO', 'distanceLy' => 5.0]);
@@ -154,11 +150,29 @@ class ValidatorTest extends WPTestCase
         $action = new Action([
             'ship_post_id' => $shipPost->postId(),
             'type' => ActionType::ScanRoute,
-            'params' => ['target_node_id' => $node2->id],
+            'params' => ['target_node_id' => $node2->id, 'source_node_id' => 999999],
         ]);
 
-        $this->validator->validate($action, $ship);
+        try {
+            $this->validator->validate($action, $ship);
+            $this->fail('Expected a mismatched origin to be rejected.');
+        } catch (ActionException $error) {
+            $this->assertSame(ErrorCode::NavigationInvalidNode, $error->errorCode);
+        }
+        $this->assertSame(999999, $action->params['source_node_id']);
 
-        $this->assertSame($node1->id, $action->params['from_node_id']);
+        $action->params = ['target_node_id' => $node2->id, 'source_node_id' => (string) $node1->id];
+        $this->validator->validate($action, $ship);
+        $this->assertSame($node1->id, $action->params['source_node_id']);
+
+        foreach ([null, 'invalid', [$node1->id], true] as $invalidOrigin) {
+            $action->params = ['target_node_id' => $node2->id, 'source_node_id' => $invalidOrigin];
+            try {
+                $this->validator->validate($action, $ship);
+                $this->fail('Expected an invalid origin to be rejected.');
+            } catch (ActionException $error) {
+                $this->assertSame(ErrorCode::NavigationInvalidNode, $error->errorCode);
+            }
+        }
     }
 }

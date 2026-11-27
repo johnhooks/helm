@@ -33,18 +33,18 @@ final class ListScanTargets
 
         wp_register_ability('helm/list-scan-targets', [
             'label' => __('List nearby scan targets', 'helm'),
-            'description' => __('List star systems within this ship\'s effective sensor range, nearest first. has_discovered_route indicates a direct connection from the current node discovered by this player, not indirect reachability or previous scan attempts. has_any_discovered_route indicates any edge discovered by this player touching the target, even in a disconnected part of the graph.', 'helm'),
+            'description' => __('List nearby star systems with navigation coordinates, nearest first. Defaults to this ship\'s sensor reference range; radius_ly can widen the search to 100. This listing radius is not a scan eligibility limit: more distant targets remain valid but may be impractically slow. has_discovered_route indicates a direct connection from the current node discovered by this player, not indirect reachability or previous scan attempts. has_any_discovered_route indicates any edge discovered by this player touching the target, even in a disconnected part of the graph.', 'helm'),
             'category' => 'helm',
             'input_schema' => [
                 'type' => 'object',
-                'properties' => $ship + ['page' => $page, 'per_page' => $perPage],
+                'properties' => $ship + ['page' => $page, 'per_page' => $perPage, 'radius_ly' => ['type' => 'number', 'minimum' => 0.001, 'maximum' => 100]],
                 'required' => ['ship_id'],
                 'additionalProperties' => false,
             ],
             'output_schema' => Schemas::collection('targets', [
                 'type' => 'object',
-                'properties' => ['node_id' => $id, 'name' => ['type' => 'string'], 'distance_ly' => ['type' => 'number'], 'has_discovered_route' => ['type' => 'boolean'], 'has_any_discovered_route' => ['type' => 'boolean']],
-                'required' => ['node_id', 'name', 'distance_ly', 'has_discovered_route', 'has_any_discovered_route'],
+                'properties' => ['node_id' => $id, 'name' => ['type' => 'string'], 'position' => Schemas::position(), 'distance_ly' => ['type' => 'number'], 'has_discovered_route' => ['type' => 'boolean'], 'has_any_discovered_route' => ['type' => 'boolean']],
+                'required' => ['node_id', 'name', 'position', 'distance_ly', 'has_discovered_route', 'has_any_discovered_route'],
             ]),
             'execute_callback' => [$this, 'execute'],
             'permission_callback' => [$this, 'canExecute'],
@@ -81,7 +81,7 @@ final class ListScanTargets
     {
         $ship = $this->ships->build((int) $input['ship_id']);
         $nodeId = $ship->navigation()->getCurrentPosition();
-        $targets = $nodeId === null ? [] : $this->navigation->getNearbyStars($nodeId, $ship->sensors()->getRange());
+        $targets = $nodeId === null ? [] : $this->navigation->getNearbyStars($nodeId, (float) ($input['radius_ly'] ?? $ship->sensors()->getRange()));
         $page = (int) ($input['page'] ?? 1);
         $perPage = (int) ($input['per_page'] ?? 20);
         $pageTargets = array_slice($targets, ($page - 1) * $perPage, $perPage);
@@ -101,6 +101,7 @@ final class ListScanTargets
                 'node_id' => $target->node->id,
                 'name' => $target->star->displayName(),
                 'distance_ly' => $target->distance,
+                'position' => ['x' => $target->node->x, 'y' => $target->node->y, 'z' => $target->node->z],
                 'has_discovered_route' => isset($known[$target->node->id]),
                 'has_any_discovered_route' => isset($anyKnown[$target->node->id]),
             ], $pageTargets),

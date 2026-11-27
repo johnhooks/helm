@@ -70,7 +70,6 @@ function createAction(overrides: Partial<ShipAction> = {}): ShipAction {
 		params: {
 			source_node_id: 1,
 			target_node_id: 2,
-			distance_ly: 1.5,
 		},
 		result: null,
 		deferred_until: null,
@@ -134,7 +133,6 @@ describe('useNavigationEdges', () => {
 					params: {
 						source_node_id: 1,
 						target_node_id: 4,
-						distance_ly: 3,
 					},
 				},
 			}).overlays.at(-1)
@@ -298,7 +296,7 @@ describe('useNavigationEdges', () => {
 				discovered_edge_ids: [99],
 				discovered_node_ids: [],
 				path: [1, 2],
-				phases: [],
+				discoveries: [],
 			},
 		});
 
@@ -319,7 +317,6 @@ describe('useNavigationEdges', () => {
 					params: {
 						source_node_id: 1,
 						target_node_id: 3,
-						distance_ly: 2,
 					},
 				},
 			}).overlays.some(
@@ -469,7 +466,6 @@ describe('useNavigationEdges', () => {
 						params: {
 							source_node_id: 3,
 							target_node_id: 5,
-							distance_ly: 2,
 						},
 						result: null,
 					}),

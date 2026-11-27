@@ -13,7 +13,6 @@ import {
 import type { LcarsTone, RouteItineraryProps } from '@helm/ui';
 import type { ShipAction } from '@helm/actions';
 import { isActive, formatScanPower } from '@helm/actions';
-import { calculateRouteStats } from '@helm/formulas';
 import { ActionStatusBadge } from '../action-status';
 import { getRemainingSeconds, getProgressPercentage } from '../utils';
 import { getScanTitle } from './utils';
@@ -22,12 +21,10 @@ export function ActiveScanCard({
 	action,
 	targetName,
 	itinerary,
-	powerMode,
 }: {
 	action: ShipAction<'scan_route'>;
 	targetName: string;
 	itinerary?: RouteItineraryProps;
-	powerMode?: string;
 }) {
 	const tone = 'lilac';
 
@@ -42,15 +39,7 @@ export function ActiveScanCard({
 	const hasChance = typeof chance === 'number' && Number.isFinite(chance);
 	const chanceLabel = hasChance ? `${(chance * 100).toFixed(1)}%` : '--';
 
-	const inputs = progress?.calculation_inputs;
-	const estimate = inputs
-		? calculateRouteStats({
-				...inputs,
-				power_mode: powerMode ?? inputs.power_mode,
-		  })
-		: undefined;
-	const peakSeconds =
-		estimate?.estimated_peak_seconds ?? progress?.estimated_peak_seconds;
+	const peakSeconds = progress?.estimated_peak_seconds;
 	let peakLabel = '--';
 	if (typeof peakSeconds === 'number') {
 		peakLabel =
@@ -76,7 +65,7 @@ export function ActiveScanCard({
 					<SystemCell>
 						<Readout
 							label={__('DST', 'helm')}
-							value={action.params.distance_ly}
+							value={action.result?.distance_ly}
 							unit="ly"
 							tone={tone}
 							size="sm"
@@ -112,7 +101,7 @@ export function ActiveScanCard({
 								size="sm"
 							/>
 							<Readout
-								label={__('Peak in', 'helm')}
+								label={__('Sweep crest in', 'helm')}
 								value={peakLabel}
 								unit={
 									typeof peakSeconds === 'number' &&
@@ -126,8 +115,7 @@ export function ActiveScanCard({
 							<Readout
 								label={__('PWR/CYC', 'helm')}
 								value={formatScanPower(
-									estimate?.power_cost ??
-										progress.next_cycle_cost.power
+									progress.next_cycle_cost.power
 								)}
 								unit="MJ"
 								tone="gold"
@@ -135,16 +123,6 @@ export function ActiveScanCard({
 							/>
 						</SystemGrid>
 					</>
-				)}
-				{inputs && powerMode && powerMode !== inputs.power_mode && (
-					<span
-						style={{
-							fontSize: 11,
-							color: 'var(--helm-ui-color-muted)',
-						}}
-					>
-						{__('Power mode change applies next cycle.', 'helm')}
-					</span>
 				)}
 				<ActiveScanProgress action={action} tone={tone} />
 				{itinerary && (
@@ -214,11 +192,33 @@ function ActiveScanProgress({
 									color: 'var(--helm-ui-color-lilac)',
 								}}
 							>
-								{__('Cycle progress', 'helm')}
+								{__('Sweep progress', 'helm')}
 							</div>
 							<ProgressBar
-								value={cycle}
-								label={__('Current scan cycle', 'helm')}
+								value={
+									progress.sweep_started_at &&
+									progress.sweep_seconds &&
+									action.deferred_until
+										? Math.max(
+												0,
+												Math.min(
+													100,
+													((new Date(
+														action.deferred_until
+													).getTime() /
+														1000 -
+														remaining -
+														new Date(
+															progress.sweep_started_at
+														).getTime() /
+															1000) /
+														progress.sweep_seconds) *
+														100
+												)
+										  )
+										: cycle
+								}
+								label={__('Current scan sweep', 'helm')}
 								tone={tone}
 								size="sm"
 							/>

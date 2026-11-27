@@ -8,6 +8,8 @@ use Helm\Resources\Resource;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Actions\ScanRoute\Rules;
+use Helm\ShipLink\Actions\ScanRoute\Result;
+use Helm\ShipLink\Actions\ScanRoute\Params;
 use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
 use Helm\ShipLink\Actions\ScanRoute\StopReason;
 
@@ -30,13 +32,13 @@ final class ActionResource extends Resource
     {
         $action = $this->resource;
         $result = $action->result;
-        if ($action->type === ActionType::ScanRoute && isset($action->runtime_state['powerCost'])) {
-            $result ??= [];
+        if ($action->type === ActionType::ScanRoute && $action->runtime_state !== null) {
+            $result = Result::fromArray($result ?? [])->toPublicArray(Params::fromArray($action->params));
             $stopReason = isset($result['stop_reason']) ? StopReason::from($result['stop_reason']) : null;
             $result['progress'] = [
                 ...helm(Rules::class)->progress(
                     RuntimeState::fromArray($action->runtime_state),
-                    $action->status->isFinalState(),
+                    $action,
                     $stopReason,
                 ),
             ];

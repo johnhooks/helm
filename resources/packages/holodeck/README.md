@@ -44,3 +44,9 @@ It exists as a separate package from the workbench because it maps directly to `
 -   `docs/plans/simulation-testing.md` — how holodeck and PHP simulation work together
 -   `docs/dev/simulation.md` — PHP simulation layer
 -   `docs/dev/dsp.md` — detection system design philosophy
+
+## Production route scanning
+
+Use the PHP `ScanRunner` and `bin/simulate-route-scans.php` to verify current route
+scanning against production actions and ship systems. See `docs/dev/route-scan-work.md`.
+The existing Holodeck route handler predates this model and is not a parity implementation.

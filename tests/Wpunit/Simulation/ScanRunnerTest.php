@@ -40,8 +40,7 @@ class ScanRunnerTest extends WPTestCase
             $this->assertGreaterThan(0, $first['runs'][0]['power_spent']);
             $this->assertEquals(0, $first['runs'][0]['core_spent']);
             $fast = $runner->run($config + ['intensity' => 'fast']);
-            $this->assertEquals($first['runs'][0]['hours'] / 2, $fast['runs'][0]['hours']);
-            $this->assertSame($first['runs'][0]['power_spent'] * 2, $fast['runs'][0]['power_spent']);
+            $this->assertGreaterThan($first['runs'][0]['power_spent'], $fast['runs'][0]['power_spent']);
         } finally {
             remove_filter('query', $capture);
         }

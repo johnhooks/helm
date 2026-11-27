@@ -78,7 +78,7 @@ final class WpdbActionRepository implements ActionRepository
         global $wpdb;
         $row = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM %i WHERE ship_post_id = %d AND action_type = 'scan_route'
-            AND JSON_EXTRACT(params, '$.from_node_id') = %d
+            AND JSON_EXTRACT(params, '$.source_node_id') = %d
             AND JSON_EXTRACT(params, '$.target_node_id') = %d ORDER BY id DESC LIMIT 1",
             Schema::table(Schema::TABLE_SHIP_ACTIONS),
             $shipId,

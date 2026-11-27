@@ -59,7 +59,7 @@ export function CompleteScanCard({
 					<SystemCell>
 						<Readout
 							label={__('DST', 'helm')}
-							value={action.params.distance_ly}
+							value={action.result?.distance_ly}
 							unit="ly"
 							tone={tone}
 							size="sm"
@@ -96,7 +96,7 @@ export function CompleteScanCard({
 					<SystemCell>
 						<Readout
 							label={__('DST', 'helm')}
-							value={action.params.distance_ly}
+							value={action.result?.distance_ly}
 							unit="ly"
 							tone={tone}
 							size="sm"

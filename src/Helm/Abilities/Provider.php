@@ -9,6 +9,7 @@ use Helm\Abilities\Player\GetAction;
 use Helm\Abilities\Player\InspectShip;
 use Helm\Abilities\Player\Jump;
 use Helm\Abilities\Player\ListKnownEdges;
+use Helm\Abilities\Player\ListActions;
 use Helm\Abilities\Player\ListScanTargets;
 use Helm\Abilities\Player\ListShips;
 use Helm\Abilities\Player\PlanRoute;
@@ -34,6 +35,7 @@ final class Provider extends ServiceProvider
         ScanRoute::class,
         Jump::class,
         GetAction::class,
+        ListActions::class,
         CancelAction::class,
         InspectSystem::class,
         ListProducts::class,

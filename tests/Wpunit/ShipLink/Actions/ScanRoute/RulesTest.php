@@ -4,42 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\ShipLink\Actions\ScanRoute;
 
+use Helm\Lib\Date;
 use Helm\ShipLink\Actions\ScanRoute\Rules;
 use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 
-/**
- * @covers \Helm\ShipLink\Actions\ScanRoute\Rules
- */
 class RulesTest extends WPTestCase
 {
-    public function test_discovery_chance_has_a_point_one_percent_floor_without_useful_work(): void
+    public function test_retained_work_strengthens_later_crests_and_retuning_drops_opportunity(): void
     {
-        $rules = helm(Rules::class);
-        $state = new RuntimeState(workGain: 0.5);
-        $state->required = 72;
-        $state->ceiling = 0.6;
-
-        $this->assertSame(0.001, $rules->chanceAt($state, 0));
-        $this->assertSame(0.001, $rules->chanceAt($state, 4));
-        $this->assertEqualsWithDelta(0.001, $rules->nextChance($state), 1e-12);
-        $this->assertEqualsWithDelta(0.001, $rules->progress($state, false)['discovery_chance'], 1e-12);
-        $this->assertNull($rules->progress($state, true)['discovery_chance']);
+        $state = new RuntimeState(requiredWork: 100, sweepStartedAt: 10000);
+        $crest = Rules::chanceAt($state, 30, 13600);
+        $state->work = 30 * Rules::RETENTION;
+        $state->sweepStartedAt = 13600;
+        $this->assertLessThan($crest, Rules::chanceAt($state, $state->work + 2.5, 13900));
+        $this->assertGreaterThan($crest, Rules::chanceAt($state, $state->work + 30, 17200));
     }
 
-    public function test_work_still_increases_chance_up_to_the_connection_ceiling(): void
+    public function test_floor_remains_positive_and_chance_is_scaled_to_interval(): void
     {
-        $rules = helm(Rules::class);
-        $state = new RuntimeState();
-        $state->required = 100;
-        $state->ceiling = 0.6;
-
-        $this->assertEqualsWithDelta(0.6 * 0.9 ** 12, $rules->chanceAt($state, 90), 1e-12);
-        $this->assertSame(0.6, $rules->chanceAt($state, 100));
-        $this->assertSame(0.6, $rules->chanceAt($state, 200));
-
-        $state->ceiling *= 0.65;
-        $this->assertSame(0.001, $rules->chanceAt($state, 0));
-        $this->assertSame(0.39, $rules->chanceAt($state, 100));
+        $state = new RuntimeState(requiredWork: 100, sweepStartedAt: 10000);
+        $this->assertEqualsWithDelta(1 - sqrt(0.999), Rules::chanceAt($state, 0, 10300), 1e-12);
+        $this->assertEqualsWithDelta(1 - sqrt(0.4), Rules::chanceAt($state, 100, 13600), 1e-12);
+        $this->assertSame(Rules::chanceAt($state, 100, 13600), Rules::chanceAt($state, 1000, 13600));
     }
 }

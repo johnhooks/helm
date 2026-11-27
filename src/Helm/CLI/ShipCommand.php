@@ -898,17 +898,9 @@ class ShipCommand
         }
 
         $distance = $currentNode->distanceTo($targetNode);
-        $sensors = $ship->sensors();
-        $sensorRange = $sensors->getRange();
-        $inRange = $distance <= $sensorRange;
 
         // Check if route already exists
         $routeExists = $this->edgeRepository->exists($currentNodeId, $targetNodeId);
-
-        // Calculate what it would cost
-        $powerCost = $sensors->getRouteScanCost($distance);
-        $duration = $sensors->getRouteScanDuration($distance);
-        $successChance = $sensors->getScanSuccessChance();
 
         // Output header
         WP_CLI::log('');
@@ -935,14 +927,10 @@ class ShipCommand
             );
 
             WP_CLI::log(WP_CLI::colorize('%Y▸ ROUTE DISCOVERED%n'));
-            WP_CLI::log(sprintf('  In range:       %s (sensor range %.2f ly)', $inRange ? 'Yes' : WP_CLI::colorize('%RNo - would fail%n'), $sensorRange));
-            WP_CLI::log(sprintf('  Success chance: %.0f%%', $successChance * 100));
         }
 
         WP_CLI::log('');
-        WP_CLI::log(WP_CLI::colorize('%Y▸ NORMAL PLAY WOULD REQUIRE:%n'));
-        WP_CLI::log(sprintf('  Power cost: %.1f units', $powerCost));
-        WP_CLI::log(sprintf('  Duration:   %s', $this->formatDuration($duration)));
+        WP_CLI::log('  Normal route scans use timed sweeps. Discovery time and total power cost vary.');
         WP_CLI::log('');
         WP_CLI::log(WP_CLI::colorize('%G═══════════════════════════════════════════════════════════════%n'));
     }

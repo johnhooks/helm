@@ -86,17 +86,13 @@ class UserEdgeUpsertTest extends WPTestCase
             'status' => ActionStatus::Running,
             'params' => [
                 'target_node_id' => $toNodeId,
-                'from_node_id' => $fromNodeId,
+                'source_node_id' => $fromNodeId,
             ],
             'deferred_until' => Date::now(),
-            'runtime_state' => [
-                'cycleSeconds' => 300, 'skill' => 0.6, 'workGain' => 1.0,
-                'powerCost' => 1, 'maxCycles' => 50, 'minCeiling' => 0.12,
-                'source' => $fromNodeId,
-                'required' => 1.0,
-                'ceiling' => 0.9,
-                'workChance' => 1.0,
-            ],
+            'created_at' => Date::now(),
+            'updated_at' => Date::now(),
+            'result' => ['path' => [$fromNodeId]],
+            'runtime_state' => (new \Helm\ShipLink\Actions\ScanRoute\RuntimeState(sweepStartedAt: Date::now()->getTimestamp() - 300))->toArray(),
         ]);
     }
 
@@ -122,7 +118,7 @@ class UserEdgeUpsertTest extends WPTestCase
             static fn ($ue) => $ue->edgeId,
             $this->userEdgeRepository->paginate($userId, 1, 100)['edges'],
         );
-        $this->assertContains($action->result['discovered_edge_ids'][0], $knownEdgeIds);
+        $this->assertContains((new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result']['discovered_edge_ids'][0], $knownEdgeIds);
     }
 
     public function test_resolver_upserts_only_for_the_ships_owner(): void

@@ -26,6 +26,11 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
  */
 class ExplorationTest extends WPTestCase
 {
+    private function scanResult(\Helm\ShipLink\Models\Action $action): array
+    {
+        return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
+    }
+
     public function _before(): void
     {
         parent::_before();
@@ -51,7 +56,7 @@ class ExplorationTest extends WPTestCase
         $scan = $this->scan($ship, 2);
         $intent = $scan->params;
         $startedAt = Date::now();
-        $this->assertSame([], $scan->result['phases']);
+        $this->assertSame([], $scan->result['discoveries']);
         $cycleSeconds = $scan->runtime_state['cycleSeconds'];
         $this->assertSame(0, $this->tester->advanceSimulation(299)->processed);
 
@@ -60,15 +65,15 @@ class ExplorationTest extends WPTestCase
             $this->assertSame(1, $result->processed);
             $this->assertSame(0, $result->failed);
             $scan = $this->tester->grabSimulationAction($scan->id);
-            $phase = $scan->result['phases'][$cycle - 1];
+            $phase = $this->scanResult($scan)['discoveries'][$cycle - 1];
             $this->assertSame($cursor->id, $phase['from_node_id']);
             $next = $this->tester->grabSimulationNode($phase['discovered_node_id']);
             $this->assertLessThan($cursor->distanceTo($target), $next->distanceTo($target));
             $this->assertNotContains($next->id, $path);
             $path[] = $next->id;
-            $this->assertSame($path, $scan->result['path']);
-            $this->assertSame($next->id, $scan->runtime_state['source']);
-            $this->assertSame($cycle, $scan->runtime_state['depth']);
+            $this->assertSame($path, $this->scanResult($scan)['path']);
+            $this->assertSame($next->id, $this->scanResult($scan)['path'][count($this->scanResult($scan)['path']) - 1]);
+            $this->assertSame($cycle, count($scan->result['discoveries']));
             $cursor = $next;
 
             // Processing again at the same clock must not repeat the checkpoint.
@@ -78,8 +83,8 @@ class ExplorationTest extends WPTestCase
             $scan = $this->tester->grabSimulationAction($scan->id);
             $this->assertSame($publicResult, $scan->result);
             $this->assertSame($privateState, $scan->runtime_state);
-            $this->assertCount($cycle, $scan->result['phases']);
-            $this->assertCount($cycle + 1, $scan->result['path']);
+            $this->assertCount($cycle, $scan->result['discoveries']);
+            $this->assertCount($cycle + 1, $this->scanResult($scan)['path']);
             $this->assertEquals($intent, $scan->params);
             $this->assertSame(1, $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition());
             $this->assertSame($startedAt->getTimestamp() + $cycleSeconds * $cycle, Date::now()->getTimestamp());
@@ -95,10 +100,10 @@ class ExplorationTest extends WPTestCase
         }
 
         $this->assertSame(ActionStatus::Fulfilled, $scan->status);
-        $this->assertGreaterThanOrEqual(3, count($scan->result['path']));
+        $this->assertGreaterThanOrEqual(3, count($this->scanResult($scan)['path']));
         $this->assertPath($scan, 1, 2);
         $history = $scan->runtime_state;
-        $this->assertSame(2, $history['source']);
+        $this->assertSame(2, $this->scanResult($scan)['path'][count($this->scanResult($scan)['path']) - 1]);
         $this->assertSame(0, $this->tester->advanceSimulation(300)->processed);
         helm(Resolver::class)->handle($scan, $ship);
         $this->assertSame($history, $this->tester->grabSimulationAction($scan->id)->runtime_state);
@@ -106,7 +111,7 @@ class ExplorationTest extends WPTestCase
         $jump = $this->jump($ship, $scan);
         $params = $jump->params;
         $coreBefore = $this->tester->grabSimulationShip($ship->getId())->getLoadout()->core()->component()->life;
-        foreach (array_slice($scan->result['path'], 1) as $index => $nodeId) {
+        foreach (array_slice($this->scanResult($scan)['path'], 1) as $index => $nodeId) {
             $due = $jump->deferred_until;
             $this->assertSame(0, $this->tester->processSimulationReadyActions()->processed);
             $this->assertSame(1, $this->tester->advanceSimulationToNextCheckpoint()->processed);
@@ -143,13 +148,15 @@ class ExplorationTest extends WPTestCase
         for ($attempt = 0; $attempt < 50; $attempt++) {
             $origin = $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition();
             $scan = $this->scan($ship, 2);
-            $scan->runtime_state = [...$scan->runtime_state, 'maxCycles' => 1];
-            $this->assertSame(0, $this->tester->advanceSimulationUntilIdle()->failed);
+            $this->assertSame(0, $this->tester->advanceSimulationToNextCheckpoint()->failed);
+            if (!$scan->status->isFinalState()) {
+                helm(\Helm\ShipLink\ActionCancellation::class)->cancel($scan->id);
+            }
             $scan = $this->tester->grabSimulationAction($scan->id);
-            $path = $scan->result['path'];
+            $path = $this->scanResult($scan)['path'];
             $destination = $path[count($path) - 1];
             $this->assertPath($scan, $origin, $destination);
-            $this->assertCount(1, $scan->result['phases']);
+            $this->assertCount(1, $scan->result['discoveries']);
             $this->assertSame($destination === 2 ? ActionStatus::Fulfilled : ActionStatus::Partial, $scan->status);
             $jump = $this->jump($ship, $scan);
             $this->assertSame(0, $this->tester->advanceSimulationUntilIdle()->failed);
@@ -177,27 +184,27 @@ class ExplorationTest extends WPTestCase
         $this->assertSame(0, $this->tester->advanceSimulation(300 * 50)->failed);
         $second = $this->tester->grabSimulationAction($second->id);
         $this->assertSame(ActionStatus::Fulfilled, $second->status);
-        $this->assertSame($first->result['path'], $second->result['path']);
-        $this->assertSame($first->result['discovered_edge_ids'], $second->result['discovered_edge_ids']);
+        $this->assertSame($this->scanResult($first)['path'], $this->scanResult($second)['path']);
+        $this->assertSame($this->scanResult($first)['discovered_edge_ids'], $this->scanResult($second)['discovered_edge_ids']);
         $this->assertSame($nodeCount, helm(NodeRepository::class)->count());
         $this->assertSame($edgeCount, helm(UserEdgeRepository::class)->count(1));
         $jump = $this->jump($ship, $second);
         $this->assertSame(0, $this->tester->advanceSimulation(86400 * 365)->failed);
         $jump = $this->tester->grabSimulationAction($jump->id);
         $this->assertSame(ActionStatus::Fulfilled, $jump->status);
-        $this->assertCount(count($second->result['phases']), $jump->result['phases']);
+        $this->assertCount(count($second->result['discoveries']), $jump->result['phases']);
         $this->assertSame(2, $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition());
 
         // The same discovered connections form a valid route in reverse order.
         $return = $this->tester->dispatchSimulationAction($ship->getId(), ActionType::Jump, [
             'from_node_id' => 2,
             'target_node_id' => 1,
-            'route' => array_reverse($second->result['discovered_edge_ids']),
+            'route' => array_reverse($this->scanResult($second)['discovered_edge_ids']),
         ]);
         $this->assertSame(0, $this->tester->advanceSimulationUntilIdle()->failed);
         $return = $this->tester->grabSimulationAction($return->id);
         $this->assertSame(ActionStatus::Fulfilled, $return->status);
-        $this->assertCount(count($second->result['phases']), $return->result['phases']);
+        $this->assertCount(count($second->result['discoveries']), $return->result['phases']);
         $this->assertSame(1, $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition());
     }
 
@@ -210,14 +217,14 @@ class ExplorationTest extends WPTestCase
         $jump = $this->jump($ship, $scan);
         $this->tester->advanceSimulationToNextCheckpoint();
         $current = $this->tester->grabSimulationShip($ship->getId());
-        $this->assertSame($scan->result['path'][1], $current->navigation()->getCurrentPosition());
+        $this->assertSame($this->scanResult($scan)['path'][1], $current->navigation()->getCurrentPosition());
         $this->tester->setSimulationCoreLife($ship->getId(), 0);
 
         $this->assertSame(1, $this->tester->advanceSimulationToNextCheckpoint()->failed);
         $jump = $this->tester->grabSimulationAction($jump->id);
         $this->assertSame(ActionStatus::Failed, $jump->status);
         $this->assertCount(1, $jump->result['phases']);
-        $this->assertSame($scan->result['path'][1], $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition());
+        $this->assertSame($this->scanResult($scan)['path'][1], $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition());
         $this->assertNull($this->tester->grabSimulationShip($ship->getId())->getState()->current_action_id);
         $this->assertSame(0, $this->tester->advanceSimulationUntilIdle()->processed);
     }
@@ -233,24 +240,24 @@ class ExplorationTest extends WPTestCase
 
     private function jump(Ship $ship, Action $scan): Action
     {
-        $path = $scan->result['path'];
+        $path = $this->scanResult($scan)['path'];
         return $this->tester->dispatchSimulationAction($ship->getId(), ActionType::Jump, [
             'from_node_id' => $path[0],
             'target_node_id' => $path[count($path) - 1],
-            'route' => $scan->result['discovered_edge_ids'],
+            'route' => $this->scanResult($scan)['discovered_edge_ids'],
         ]);
     }
 
     private function assertPath(Action $scan, int $origin, int $target): void
     {
-        $path = $scan->result['path'];
+        $path = $this->scanResult($scan)['path'];
         $this->assertSame($origin, $path[0]);
         $this->assertSame($target, $path[count($path) - 1]);
-        $this->assertCount(count($path) - 1, $scan->result['discovered_edge_ids']);
-        foreach ($scan->result['discovered_edge_ids'] as $index => $edgeId) {
+        $this->assertCount(count($path) - 1, $this->scanResult($scan)['discovered_edge_ids']);
+        foreach ($this->scanResult($scan)['discovered_edge_ids'] as $index => $edgeId) {
             $edge = helm(EdgeRepository::class)->get($edgeId);
             $this->assertSame($path[$index + 1], $edge->otherNode($path[$index]));
-            $phase = $scan->result['phases'][$index];
+            $phase = $this->scanResult($scan)['discoveries'][$index];
             $this->assertSame($path[$index], $phase['from_node_id']);
             $this->assertSame($path[$index + 1], $phase['discovered_node_id']);
             $node = helm(NodeRepository::class)->get($path[$index + 1]);

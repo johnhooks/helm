@@ -1,6 +1,6 @@
 export function createNavigationEdgeKey(
-	sourceNodeId: number,
+	fromNodeId: number,
 	targetNodeId: number
 ): string {
-	return `${sourceNodeId}:${targetNodeId}`;
+	return `${fromNodeId}:${targetNodeId}`;
 }

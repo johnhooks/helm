@@ -17,8 +17,8 @@ A sensor array can be optimized for distance or detail, but not both.
 
 **Long-range sensors** see further:
 
--   Can target distant stars for route scanning
--   Better first-hop success at long distances
+-   More effective when searching toward distant stars
+-   More useful discovery opportunity at long distances
 -   But: System surveys are slow and less detailed
 
 **High-resolution sensors** see deeper:
@@ -75,60 +75,91 @@ First-generation sensors come from three competing manufacturers — **Deep Scan
 
 _Starting values subject to balancing._
 
-Effective range scales with core output. At full power, you get base range. In efficiency mode (70% output), your VRS Mk I sees 3.5 ly instead of 5 ly. This creates meaningful tradeoffs when conserving power.
+The catalog range is a performance scale, not a route-scan targeting cutoff. It scales with core output: efficiency mode (70% output) gives a VRS Mk I a 3.5 ly reference scale instead of 5 ly. Searching farther remains possible, but difficulty, time, and power determine practical reach.
 
 ### DSC Mk I (DeepScan)
 
-Optimized for distance. Can detect and scan toward stars that other sensors can't reach.
+Optimized for distance and sustained exploration. Can afford long searches that
+are impractical for other sensor configurations.
 
--   Route scanning: Can target stars up to 7 ly away
+-   Route scanning: Strong distant-search capability; 7 ly reference scale
 -   System surveys: Slow and basic
 -   Good for: Scouts, frontier exploration, route discovery
+-   Power goal: Efficient sustained scanning that supports long route searches
 
 ### ACU Mk I (Acuity)
 
 Optimized for detail. Produces thorough surveys quickly.
 
--   Route scanning: Limited to nearby stars (3 ly)
+-   Route scanning: Best suited to nearby searches; 3 ly reference scale
 -   System surveys: Fast and comprehensive
 -   Good for: Surveyors, resource hunting, thorough exploration
+-   Planned specialization: In-system surveys and eventually in-system PvP scanning
+-   Power goal: High active draw; short route searches spend substantial reserves,
+    while long searches usually exhaust power before completing
 
 ### VRS Mk I (Versa)
 
 The baseline. Adequate at both roles.
 
--   Route scanning: Moderate range (5 ly)
+-   Route scanning: Moderate distance capability; 5 ly reference scale
 -   System surveys: Normal speed
 -   Good for: General purpose, new players, balanced builds
+-   Power goal: Moderate draw and endurance between ACU and DSC
 
 ## Power Consumption
 
-Route scans currently consume core life per attempted cycle, including cycles
-that gain no work or make no discovery. This is an interim implementation. System
-survey power costs and the intended regenerating-power scan-wait-jump rhythm
-remain separate from these route-scan costs. No new capacitor resource is added.
+Route scanning draws regenerating ship power, charged at five-minute checkpoints.
+Normal intensity draws 8 MJ/hour before power-mode scaling. Economy reduces draw
+and acquisition; fast intensity doubles acquisition and quadruples draw. Core
+recharge and stored reserves determine whether scanning is sustainable. Scanning
+does not consume core life. System survey costs remain separate.
 
-Normal route intensity costs one core per cycle. Fast intensity halves cycle
-duration and costs two core per cycle. Economy doubles cycle duration and costs
-one core per cycle; it currently reduces consumption per hour, not total cost.
-A scan budgets at most 400 core or 60% of its starting core life, whichever is
-lower. Actual remaining core is also checked before each cycle.
+### Module power roles: balance goal, not yet implemented
+
+All three modules currently use the same route-scanning draw. Module-specific
+draw is an outstanding balance goal; it should reinforce their different jobs:
+
+| Module | Intended active power behavior | Intended route-scanning outcome |
+| --- | --- | --- |
+| ACU | High draw, suited to focused in-system work | Nearby routes remain useful but spend a substantial part of the reserve; distant routes usually outlast the ship's endurance |
+| DSC | Efficient sustained operation | Supports the long searches needed for exploration and distant route discovery |
+| VRS | Moderate draw | A compromise between sustained exploration and in-system specialization |
+
+For an explicitly chosen reference ship configuration, the initial ACU balance
+target is that 0.5 ly and approximately 2.4 ly route scans are practical but
+energy-expensive, while a 6.5 ly scan usually exhausts power before completing
+the route. This is a probabilistic endurance target, not a hard range cutoff or
+a guaranteed result. Lucky discoveries and partial routes remain possible.
+Power exhaustion means depleted scanning reserves, not hull destruction or
+permanent core loss.
+
+Core recharge, capacity, initial charge, navigation equipment, and operating mode
+all affect this outcome. A stronger supporting configuration may sustain ACU
+longer. Select and document the reference configuration and desired completion
+probabilities before setting draw values; exact coefficients are not agreed yet.
+
+ACU does not need a nearby route-speed advantage over DSC to justify its role.
+Its intended strengths are system surveys and later in-system PvP scanning,
+whose production mechanics are separate future work. The current route timing
+spread is consistent with those roles. See the [scanning idea](ideas/route-scanning.md)
+for evaluation goals. Reusable comparisons are deferred to the
+[ship simulator comparison task](../.plans/tasks/ship-02-add-ship-configuration-comparison.md).
 
 ## How Sensors Affect Route Scanning
 
-Sensors set the targeting range and contribute to the probability that a cycle
-produces useful work. Longer range improves reliability at the same distance.
-Sensor accuracy supplies a smaller reliability adjustment. Survey speed is not
-used as a route-speed multiplier.
+Range contributes to search difficulty rather than rejecting distant targets.
+Accuracy contributes to acquisition rate. Navigation skill and efficiency also
+increase acquisition. Survey speed is not a route-speed multiplier.
 
-Navigation skill determines work gained on a successful cycle. Navigation
-efficiency determines cycle duration. Work raises the discovery chance toward
-a ceiling; it does not guarantee discovery. After a connection is discovered,
-work resets and the next connection's probability ceiling decreases.
+Work builds discovery opportunity during one-hour sweeps. Missing a checkpoint
+preserves work; retuning after a missed crest retains 85%. Discovery resets work
+and advances the search toward the destination. Even impractically difficult
+searches retain a lucky chance, but may exhaust reserves before producing a result.
 
-The scan snapshots equipment performance and intensity at launch. Resource
-availability remains live. See [route scan work](dev/route-scan-work.md) for the
-formulas, stop policies, simulation commands, and public progress contract.
+Scheduled operating values remain committed until their checkpoint; following
+checkpoints use current ship equipment and mode. See [route scan sweeps](dev/route-scan-work.md)
+for equations, action fields, power accounting, and current tuning.
 
 ## How Sensors Affect System Surveys
 

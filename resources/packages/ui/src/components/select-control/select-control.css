@@ -2,3 +2,6 @@
 .helm-select {
   font-family: var(--helm-ui-font-family);
 }
+
+/* Allow dropdowns to shrink inside grid and flex cells. */
+.helm-select { min-width: 0; max-width: 100%; }

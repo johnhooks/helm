@@ -46,7 +46,7 @@ class ResolverTest extends WPTestCase
     public function test_invalid_origin_fails_before_charging(): void
     {
         [$simulation, $ship, $action] = $this->scenario();
-        $action->params = [...$action->params, 'from_node_id' => 99];
+        $action->params = [...$action->params, 'source_node_id' => 99];
         $core = $ship->power()->getCoreLife();
         $simulation->advanceToNextCheckpoint();
         $this->assertSame(ActionStatus::Failed, $action->status);
@@ -63,16 +63,18 @@ class ResolverTest extends WPTestCase
         $this->assertSame($core, $ship->power()->getCoreLife());
     }
 
-    public function test_cycle_limit_stops_before_another_charge(): void
+    public function test_many_empty_sweeps_do_not_add_result_records(): void
     {
         [$simulation, $ship, $action] = $this->scenario();
-        $state = $action->runtime_state;
-        $state['completed'] = $action->runtime_state['maxCycles'];
-        $action->runtime_state = $state;
-        $core = $ship->power()->getCoreLife();
-        $simulation->advanceToNextCheckpoint();
-        $this->assertSame(ActionStatus::Fulfilled, $action->status);
-        $this->assertSame('cycle_limit_reached', (new ActionResource($action))->toArray()['result']['progress']['stop_reason']);
-        $this->assertSame($core, $ship->power()->getCoreLife());
+        $this->tester->haveSimulationProduct('epoch_s', ['rate' => 100.0]);
+        $before = $action->result;
+        $this->tester->haveSimulationRolls(...array_fill(0, 1200, 1.0));
+        for ($i = 0; $i < 1200; $i++) {
+            $simulation->advanceToNextCheckpoint();
+        }
+        $this->assertSame($before, $action->result);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertCount(8, $action->runtime_state);
+        $this->assertSame(1200, $action->runtime_state['completed']);
     }
 }

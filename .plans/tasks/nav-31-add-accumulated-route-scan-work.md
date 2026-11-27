@@ -167,5 +167,8 @@ system-survey implementation and the layered progress UI as follow-up work.
   existing lifecycle and private state.
 - [Show layered scan progress](nav-30-show-layered-scan-progress.md) consumes the
   public progress contract.
-- Initial exploration lives in `experiments/scan-models/`, with assumptions and
-  findings in `findings.txt`. Its costs and fixture topology are experimental.
+- [Route scanning idea](../../docs/ideas/route-scanning.md) preserves the intended
+  behavior and deferred module power goals. The original prototype code and
+  reports have been removed.
+- [Ship configuration comparison](ship-02-add-ship-configuration-comparison.md)
+  tracks reusable simulator comparisons as deferred work.

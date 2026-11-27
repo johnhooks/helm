@@ -25,7 +25,7 @@ class HandlerTest extends WPTestCase
         $ship = $this->tester->haveSimulationShip('Explorer', 1, $origin->id);
         $core = $ship->power()->getCoreLife();
         $action = $this->tester->dispatchSimulationAction($ship->getId(), ActionType::ScanRoute, [
-            'target_node_id' => $target->id,
+            'target_node_id' => $target->id, 'distance_ly' => 9999,
             'cycle_seconds' => 1, 'core_cost' => 0, 'core_budget' => 99999,
             'work_gain' => 99999, 'skill' => 99, 'sensor_range' => 99999,
             'sensor_quality' => 99, 'initial_distance' => 0,
@@ -33,20 +33,18 @@ class HandlerTest extends WPTestCase
         ]);
         $this->assertSame(ActionStatus::Pending, $action->status);
         $this->assertArrayNotHasKey('profile', $action->runtime_state);
-        $this->assertSame(['from_node_id', 'target_node_id'], array_keys($action->params));
-        $this->assertSame(420, $action->runtime_state['cycleSeconds']);
-        $this->assertSame(1.0, $action->runtime_state['powerCost']);
-        $this->assertSame(0.5, $action->runtime_state['workGain']);
-        $this->assertSame($ship->navigation()->getSkill(), $action->runtime_state['skill']);
-        $this->assertSame($ship->sensors()->getRange(), $action->runtime_state['sensorRange']);
-        $this->assertSame($ship->sensors()->getScanSuccessChance(), $action->runtime_state['sensorQuality']);
-        $this->assertSame(1.0, $action->runtime_state['initialDistance']);
-        $this->assertSame(0.12, $action->runtime_state['minCeiling']);
-        $this->assertSame(720, $action->runtime_state['maxCycles']);
-        $this->assertSame(0, $action->runtime_state['completed']);
-        $this->assertArrayNotHasKey('history', (new ActionResource($action))->toArray()['result']['progress']);
-        $this->assertSame(420, (new ActionResource($action))->toArray()['result']['progress']['cycle_seconds']);
-        $this->assertSame(Date::now()->getTimestamp() + 420, $action->deferred_until->getTimestamp());
+        $this->assertSame(['source_node_id', 'target_node_id'], array_keys($action->params));
+        $this->assertSame(300, $action->runtime_state['cycleSeconds']);
+        $this->assertSame(8.0, $action->runtime_state['powerPerHour']);
+        $this->assertSame(1.0, $action->result['distance_ly']);
+        $this->assertArrayNotHasKey('distance_ly', $action->params);
+        foreach (['path', 'discovered_node_ids', 'discovered_edge_ids'] as $view) {
+            $this->assertArrayNotHasKey($view, $action->result);
+        }
+        $this->assertSame(0.0, $action->runtime_state['work']);
+        $this->assertSame(0.0, $action->runtime_state['spent']);
+        $this->assertCount(8, $action->runtime_state);
+        $this->assertSame(Date::now()->getTimestamp() + 300, $action->deferred_until->getTimestamp());
         $this->assertSame($core, $ship->power()->getCoreLife());
     }
 }

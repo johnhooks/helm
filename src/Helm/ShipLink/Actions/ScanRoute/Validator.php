@@ -17,11 +17,11 @@ use Helm\ShipLink\Ship;
  * Checks:
  * - Target node is specified and exists
  * - Ship has a current position at a valid node
+ * - A submitted origin matches the ship's current position
  * - Ship is not already at target
- * - Target is within supported scan range
  *
- * Captures the ship's current position into params as `from_node_id`
- * so the scan intent is recorded at creation time.
+ * Validates the submitted `source_node_id`, or captures the ship position
+ * when the origin is omitted. No second origin parameter is added.
  */
 final class Validator implements ActionValidator
 {
@@ -44,9 +44,9 @@ final class Validator implements ActionValidator
             );
         }
 
-        $fromNodeId = $ship->navigation()->getCurrentPosition();
+        $currentNodeId = $ship->navigation()->getCurrentPosition();
 
-        if ($fromNodeId === null) {
+        if ($currentNodeId === null) {
             throw new ActionException(
                 ErrorCode::ShipNoPosition,
                 __('Ship must be at a location before scanning', 'helm')
@@ -54,19 +54,31 @@ final class Validator implements ActionValidator
         }
 
         $params = $action->params;
-        $params['from_node_id'] = $fromNodeId;
+        if (array_key_exists('source_node_id', $params)) {
+            $submittedOrigin = $params['source_node_id'];
+            if (
+                (!is_int($submittedOrigin) && !is_string($submittedOrigin))
+                || filter_var($submittedOrigin, FILTER_VALIDATE_INT) !== $currentNodeId
+            ) {
+                throw new ActionException(
+                    ErrorCode::NavigationInvalidNode,
+                    __('Scan origin does not match the ship\'s current position. Refresh the scan and try again.', 'helm')
+                );
+            }
+        }
+        $params['source_node_id'] = $currentNodeId;
         $action->params = $params;
 
         $targetNodeId = (int) $targetNodeId;
 
-        if ($fromNodeId === $targetNodeId) {
+        if ($currentNodeId === $targetNodeId) {
             throw new ActionException(
                 ErrorCode::NavigationAlreadyAtTarget,
                 __('Already at this location', 'helm')
             );
         }
 
-        if ($this->navigationService->getNode($fromNodeId) === null) {
+        if ($this->navigationService->getNode($currentNodeId) === null) {
             throw new ActionException(
                 ErrorCode::NavigationInvalidNode,
                 __('Ship is not at a valid navigation node', 'helm')
@@ -77,14 +89,6 @@ final class Validator implements ActionValidator
             throw new ActionException(
                 ErrorCode::NavigationInvalidTarget,
                 __('Destination is not a valid navigation node', 'helm')
-            );
-        }
-
-        $distance = $this->navigationService->calculateDistance($fromNodeId, $targetNodeId);
-        if ($distance === null || ! $ship->sensors()->canScan($distance)) {
-            throw new ActionException(
-                ErrorCode::NavigationBeyondRange,
-                __('Destination is beyond scan range', 'helm')
             );
         }
     }

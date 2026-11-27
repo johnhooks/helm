@@ -84,13 +84,16 @@ export function SelectControl<
 	const customStyles: StylesConfig<Option, IsMulti, Group> = {
 		control: (base, state) => ({
 			...base,
+			minWidth: 0,
 			background: 'var(--helm-surface-bg)',
 			borderColor: state.isFocused
 				? 'var(--helm-tone)'
 				: 'var(--helm-surface-border)',
 			borderRadius: 'var(--helm-ui-radius-md)',
 			borderWidth: '1px',
-			boxShadow: state.isFocused ? '0 0 0 1px var(--helm-tone)' : 'none',
+			boxShadow: state.isFocused
+				? 'inset 0 0 0 1px var(--helm-tone)'
+				: 'none',
 			minHeight: size === 'sm' ? '32px' : '36px',
 			cursor: 'pointer',
 			'&:hover': {
@@ -100,6 +103,7 @@ export function SelectControl<
 		}),
 		valueContainer: (base) => ({
 			...base,
+			minWidth: 0,
 			padding: size === 'sm' ? '0 10px' : '0 12px',
 		}),
 		singleValue: (base) => ({
@@ -139,10 +143,13 @@ export function SelectControl<
 			...base,
 			color: 'var(--helm-surface-fg)',
 			padding: size === 'sm' ? '6px' : '8px',
-			transition: 'transform 160ms ease',
-			transform: state.selectProps.menuIsOpen
-				? 'rotate(180deg)'
-				: undefined,
+			// Rotate the icon, not its padded hit area, to avoid transient overflow.
+			'& svg': {
+				transition: 'transform 160ms ease',
+				transform: state.selectProps.menuIsOpen
+					? 'rotate(180deg)'
+					: undefined,
+			},
 			'&:hover': {
 				color: 'var(--helm-surface-fg)',
 			},
@@ -157,6 +164,9 @@ export function SelectControl<
 		}),
 		menu: (base) => ({
 			...base,
+			boxSizing: 'border-box',
+			width: '100%',
+			maxWidth: '100%',
 			background: 'var(--helm-ui-color-surface)',
 			border: '1px solid var(--helm-ui-color-border)',
 			borderRadius: 'var(--helm-ui-radius-md)',
@@ -171,6 +181,8 @@ export function SelectControl<
 		}),
 		option: (base, state) => ({
 			...base,
+			whiteSpace: 'normal',
+			overflowWrap: 'anywhere',
 			// eslint-disable-next-line no-nested-ternary
 			background: state.isSelected
 				? 'var(--helm-tone)'
@@ -233,6 +245,8 @@ export function SelectControl<
 		<div className={classNames} style={style} data-testid={testId}>
 			<Select<Option, IsMulti, Group>
 				styles={customStyles}
+				menuPlacement="auto"
+				menuShouldScrollIntoView={false}
 				classNamePrefix="helm-select"
 				{...props}
 			/>

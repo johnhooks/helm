@@ -35,7 +35,8 @@ class InspectSystemTest extends WPTestCase
         $links->link($node->id, CelestialType::Star, $b->postId());
         $links->link($node->id, CelestialType::Star, $hidden->postId());
         $result = wp_get_ability('helm/inspect-system')->execute(['node_id' => (string) $node->id]);
-        $this->assertSame(['node_id', 'stars'], array_keys($result));
+        $this->assertSame(['node_id', 'position', 'stars'], array_keys($result));
+        $this->assertSame(['x' => $node->x, 'y' => $node->y, 'z' => $node->z], $result['position']);
         $this->assertSame(['ABILITY_SYSTEM_A', 'ABILITY_SYSTEM_B'], array_column($result['stars'], 'catalog_id'));
         $this->assertSame(5.0, $result['stars'][0]['distance_from_sol_ly']);
         $this->assertSame('G2V', $result['stars'][0]['spectral_type']);

@@ -12,7 +12,6 @@ const draft: DraftAction<'scan_route'> = {
 	params: {
 		target_node_id: 7,
 		source_node_id: 1,
-		distance_ly: 11.9,
 	},
 };
 
@@ -22,17 +21,19 @@ describe('DraftScanCard', () => {
 			<DraftScanCard
 				draft={draft}
 				targetName={TARGET_NAME}
+				distanceLy={11.9}
 				{...draftProps}
 			/>
 		);
 		expect(screen.getByText(/Tau Ceti/)).toBeInTheDocument();
 	});
 
-	it('renders the distance from params', () => {
+	it('renders the distance calculated from datacore coordinates', () => {
 		render(
 			<DraftScanCard
 				draft={draft}
 				targetName={TARGET_NAME}
+				distanceLy={11.9}
 				{...draftProps}
 			/>
 		);
@@ -44,6 +45,7 @@ describe('DraftScanCard', () => {
 			<DraftScanCard
 				draft={draft}
 				targetName={TARGET_NAME}
+				distanceLy={11.9}
 				{...draftProps}
 			/>
 		);

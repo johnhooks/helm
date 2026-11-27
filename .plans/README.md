@@ -23,6 +23,8 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 ## Draft
 
+-   [nav-35-add-sensor-module-power-scaling](tasks/nav-35-add-sensor-module-power-scaling.md) - Add sensor module power scaling to route scans. `navigation` `p2`
+-   [ship-02-add-ship-configuration-comparison](tasks/ship-02-add-ship-configuration-comparison.md) - Add ship configuration comparison to the simulator. `simulation` `p3`
 -   [actions-02-add-typed-action-contracts](tasks/actions-02-add-typed-action-contracts.md) - Add typed action contracts. `dev` `p2`
 -   [actions-07-add-shared-opentelemetry-action-traces](tasks/actions-07-add-shared-opentelemetry-action-traces.md) - Add shared OpenTelemetry traces for ship actions. `dev` `p2`
 -   [dev-02-convert-js-tooling-to-pnpm](tasks/dev-02-convert-js-tooling-to-pnpm.md) - Convert JavaScript tooling to pnpm. `dev` `p1`

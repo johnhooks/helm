@@ -15,13 +15,13 @@ describe('real action story fixtures', () => {
 						params: {
 							source_node_id: 1,
 							target_node_id: 7,
-							distance_ly: 8,
 						},
 					},
 				}}
 			/>
 		);
 		expect(screen.getByText(/Route Scan.*Tau Ceti/)).toBeInTheDocument();
+		expect(screen.getByText('8')).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'Confirm' }));
 		expect(screen.getByText('Next update')).toBeInTheDocument();
 	});

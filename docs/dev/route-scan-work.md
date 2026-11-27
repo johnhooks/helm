@@ -1,108 +1,145 @@
-# Route scan work
+# Route scan sweeps
 
-Route scans use accumulated work. The waypoint generator is unchanged.
+Route scans use rising discovery opportunity during one-hour sweeps. An
+unsuccessful crest retunes the scanner, retaining 85% of accumulated work.
+The waypoint generator and action scheduler remain the production implementations.
 
-`ScanRoute\Rules` defines work, probability, cycle costs, and stopping conditions.
-`RuntimeState` holds captured operating values and changing execution state.
-`Params` holds scan intent and origin context. `Handler` initializes runtime state,
-and `Resolver` applies resource and discovery changes, records
-progress, and schedules the next checkpoint. Other
-actions can use their own namespaced `Rules` class when cycle or phase logic
-warrants extraction; they do not need to share the route scan formulas.
+`ScanRoute\Rules` defines operating rates, search difficulty, sweep timing, and
+probability. `Handler` starts or resumes a scan. `Resolver` charges each scheduled
+checkpoint, adds work, attempts discovery, retunes, and schedules continuation.
 
-Scheduled operating values are typed properties on `RuntimeState`: cycle seconds, power cost, work gain, navigation skill, sensor range and quality, initial distance,
-minimum discovery ceiling, and maximum cycles. Initialization calculates these
-from the ship and rules; callers cannot supply them through params. Resumed actions
-capture new operating values while retaining accumulated work and discoveries.
+## Work and discovery
 
-## Work and probability
+Work gain is deterministic. Every checkpoint adds `work_per_hour × seconds / 3600`.
+There is one random roll for discovery, rather than separate useful-work and
+discovery rolls.
 
-Equipment performance is captured at launch. A cycle first rolls for useful work,
-then independently rolls for discovery using the resulting accumulated work.
-Neither missed work nor missed discovery erases previous work.
+The initial tuning uses:
 
-- Work gained is navigation skill divided by 0.6.
-- Useful-work probability is capped at 95% and equals
-  `0.65 + 0.2 * (1 - remaining_distance / sensor_range) + 0.1 * sensor_accuracy`.
-  The distance ratio is clamped to at most one.
-- Required work is `12 + 7.5 * connection_distance * sqrt(initial_distance) *
-  (1 + 0.4 * corridor_difficulty)`. Each connection pays a setup cost; the original
-  distance scale persists across waypoints rather than granting a convex distance
-  discount for subdividing the route.
-- The probability ceiling is
-  `min(0.9, (0.55 + 0.3 * skill) * (1 - 0.2 * difficulty)) * 0.65^depth`.
-- Discovery chance is `max(0.001, ceiling * min(1, (work / required_work)^12))`.
-  Every attempt has at least a 0.1% chance, including the first cycle and cycles
-  that add no useful work. The existing ceiling-based stopping rule still applies.
+```text
+work/hour = 30 × (navigation skill / 0.6)
+               × (navigation efficiency / 0.7)
+               × (sensor accuracy / 0.7)
+               × intensity × mode output
+required work = 12 + 20 × connection distance × sqrt(original scan distance)
+                     × (5 / effective sensor range)^1.5
+                     × (1 + 0.4 × corridor difficulty)
+strength = 0.6 × min(1, work / required work)^3
+reference chance = max(0.001, strength × (0.25 + 0.75 × sweep fraction^3))
+checkpoint chance = 1 − (1 − reference chance)^(checkpoint seconds / 600)
+```
 
-The steep ramp limits early lucky discoveries and keeps timing variation modest.
-Reaching required work reaches the ceiling, not guaranteed discovery. Discovery
-resets work and increments depth. Direct connections use the same work process.
-All coefficients are initial balance values, not physical constants.
+The probability reference interval is ten minutes. The normal logical processing
+interval is five minutes; the final checkpoint is shortened if needed to meet a
+sweep boundary exactly. Chance is evaluated at the interval endpoint. Worker
+frequency does not affect results because catch-up drains every logical
+checkpoint. Changing the logical interval can affect the endpoint approximation;
+this is not continuous-hazard integration.
 
-## Timing and costs
+A missed checkpoint preserves work. A missed crest multiplies work by 0.85 and
+starts the next sweep. Discovery reveals a connection immediately, resets work,
+and starts a fresh sweep from that discovered node. Reaching the destination
+fulfills the action. A revisited node stops continuation. Low probability does
+not reject or stop a scan, and there is no per-action cycle cutoff; the processor
+still bounds the number of overdue checkpoints drained per invocation.
 
-Cycle duration is `ceil(210 / nav_efficiency / intensity / mode_output)` seconds.
-Intensity is 0.5 for economy, 1 for normal, and 2 for fast. Mode output is 0.7 for
-efficiency, 1 for normal, and 1.3 for overdrive. Power cost per cycle is
-`intensity * mode_output²` MJ, including attempts that add no work. Costs retain
-full precision; readouts show at least one and at most two decimal places.
+The original distance scale persists across connections rather than making a
+long search cheap merely by splitting it into smaller connections. Catalog
+sensor range is a performance scale in difficulty, not a target cutoff. Range
+and accuracy retain separate effects; system-survey speed is not a route-speed
+multiplier. All coefficients are initial balance choices.
 
-The scheduled cycle keeps its duration and cost. At its checkpoint, a changed
-ship mode refreshes operating values for the following cycle, retaining work,
-discoveries, and spending. Checkpoints are scheduled from the previous due time,
-so catch-up does not stretch the schedule. Mode changes are rejected while an
-action checkpoint is overdue, preventing a new mode from rewriting past recharge.
-Recharge changes immediately when the ship mode changes, preserving current charge.
-Scanning does not consume core life.
+At a fixed operating rate, retention makes crest work approach
+`work per sweep / (1 − retention)`. Required work above that plateau cannot reach
+full strength but still has a positive discovery opportunity. This provides a
+practical time limit instead of a hard range boundary.
 
-PHP `ScanRoute\Rules::estimate` and TypeScript
-`formulas/src/scan/route-stats-calculator.ts` use the same formulas and shared
-fixtures in `tests/Fixtures/scan-estimates.json`. Public progress exposes the
-calculation inputs so the frontend can preview power-mode changes immediately.
-The current-cycle clock stays fixed; changed estimates describe subsequent cycles.
+## Power and operating changes
 
-There is no per-action spending budget. A 720-cycle safety limit bounds processing.
+Power draw is `8 × intensity² × mode_output²` MJ/hour. Intensity is 0.5 for economy,
+1 for normal, and 2 for fast. Mode output is 0.7 for efficiency, 1 for normal,
+and 1.3 for overdrive. Fast scanning costs more power per unit of work.
 
-The action stops automatically when the next connection's ceiling is below 12%,
-not when its initial chance is low. Insufficient power at a checkpoint fails the
-action with `ship.insufficient_power` and retains discoveries. Recharge does not
-automatically resume a failed scan. Other policy stops retain partial results;
-an empty result with a stop reason does not mean the destination was reached.
+This base draw is currently identical for DSC, VRS, and ACU. That is an interim
+balance choice. The [module power goals](../sensors.md#module-power-roles-balance-goal-not-yet-implemented)
+call for high ACU draw, efficient sustained DSC scanning, and intermediate VRS
+draw. ACU's nearby route scans should spend substantial reserves, while distant
+searches commonly outlast a reference ship's endurance. Those distinct draw
+values and the reference configuration have not been selected or implemented.
 
-Jump departure consumes `5 * distance_ly * drive_consumption` MJ for each leg.
-Insufficient power rejects the first departure. Once accepted, that leg can arrive
-without another power charge; insufficient power for the next leg ends the route
-at the reached node. Permanent jump core wear remains separate. Power mode changes
-preserve stored charge while changing the recharge rate.
+Power is charged at checkpoints using `draw × scheduled seconds / 3600`, against
+power available at that checkpoint. Recharge follows the existing ship power
+system. Insufficient power fails the action with `ship.insufficient_power`,
+retaining discoveries. Scanning does not consume core life. This implementation
+uses the existing checkpoint power accounting, not the scratch model's exact
+continuous exhaustion timestamp.
 
-Restarting the same ship/origin/target retains depth, source, and work from the
-latest action, and starts a fresh per-action spending total. Traveling
-to a different origin starts a fresh search. Retention currently depends on action
-history; deleting old action records also removes this resume memory. Player
-intensity controls are not yet added to the UI or live scan ability. The backend
-accepts `intensity` as economy, normal, or fast at action creation.
+Scheduled operating values stay committed through their checkpoint. After it
+resolves, current ship equipment and power mode determine the following interval.
+Mode changes cannot rewrite overdue recharge. Work and spending survive operating
+changes. There are no pulse controls or acquisition-dependent power loads.
 
-## Public progress
+## Params, runtime state, and results
 
-The action resource calculates `result.progress` when read; it is not persisted.
-It includes completed cycles, cycle duration, discovery depth,
-accumulated work, next-cycle discovery chance, maximum chance, next-cycle cost,
-spend, required work, work fraction, estimated seconds to peak effectiveness, and
-stop reason/message. Resource amounts are keyed by `power`. The peak estimate uses
-expected successful work per cycle; it is not an ETA for discovery. Work resets
-after each discovery, so the bar describes the current connection only.
-The action's `deferred_until` gives the next checkpoint timestamp.
+Params use `source_node_id` for the origin in both drafts and stored actions. Drafts
+set it from the selected ship; the server rejects a submitted origin that does
+not match the ship's position. When omitted, the server captures that position.
+Params also retain the target and optional intensity. Clients cannot supply
+operating values. Distance is not a param. Drafts calculate it from datacore
+coordinates, and the backend records the actual origin-to-target distance at
+launch in `result.distance_ly` for historical display.
 
-The advertised next-cycle chance marginalizes over the useful-work roll. It is
-not the conditional probability assuming work succeeds, and is not route percent
-complete. Completed actions have null next-cycle chance and zero next-cycle cost.
+Only eight values are persisted in runtime state:
 
-Stop outcomes are stored in `result.stop_reason`. The resource presents them
-under `result.progress`; `runtime_state` contains operating values and execution bookkeeping.
-Per-cycle diagnostics are logged, not stored in either action field. Public
-results retain discovered routes and connection phases, not unsuccessful attempts.
-Reading an action does not process cycles or charge resources.
+- `work` and `sweepStartedAt`: the sweep mechanic.
+- `cycleSeconds`, `workPerHour`, `powerPerHour`, and `requiredWork`: the scheduled
+  interval's operating snapshot, including its committed duration and difficulty.
+  Keep the captured duration even while it defaults to 300 seconds, so future
+  adjustable intervals do not rewrite an interval already underway.
+- `completed` and `spent`: per-action accounting.
+
+Source and discovery depth come from the discovery records. There is
+no stored miss history, sweep history, or precomputed future outcome.
+
+Stored results contain `distance_ly`, `discoveries`, `stop_reason`, and an error
+when applicable. Each discovery stores only the revealed node and edge IDs.
+Unsuccessful checkpoints and retunes append nothing. The scan result uses
+`discoveries`; jump results continue using `phases`.
+
+On public reads, `Result` builds `path`, unique `discovered_edge_ids`, and unique
+`discovered_node_ids`. Discovery source and requested-target fields are also
+calculated from the ordered records and params. These views are not persisted.
+`ActionResource` then adds progress calculated from runtime state. Reading or
+serializing an action does not write the projections back into its result.
+
+Restarting the same ship/origin/target retains its known path and discoveries.
+Existing restart policy is preserved: resource exhaustion retains work; a manual
+stop discards work on restart. A new action starts a new sweep and spending total.
+Traveling to a new origin starts a new search. Retention depends on action history.
+
+`ActionResource` calculates `result.progress` when read without processing work or
+charging power. It reports next-checkpoint chance and cost, work, sweep start,
+duration and fraction, retention, cycle count, spending, and stop outcome. The
+"Sweep crest in" estimate describes the next crest, not expected discovery time.
+The active card animates sweep position only up to the next pending checkpoint.
+It no longer uses the old work-model calculator to preview power-mode changes.
+
+Production sweep progress is calculated by PHP. Reusable loadout comparisons
+are deferred to [ship configuration comparison](../../.plans/tasks/ship-02-add-ship-configuration-comparison.md)
+in the simulator rather than separate experiment scripts or saved balance tables.
+
+## Development reset
+
+There is no migration or dual reader for old scan JSON. Before using this shape
+on a development database with older scans, run:
+
+```sh
+lando wp eval-file /app/wp-content/plugins/helm/bin/reset-route-scans.php
+```
+
+This releases ships referring to scan actions and deletes all scan action history,
+including resume memory. Discovered navigation records and other action types
+remain intact. The reset runs once when needed; it is not a startup migration.
 
 ## Diagnostic logging
 
@@ -157,15 +194,15 @@ lando wp eval-file bin/simulate-route-scans.php
 The `helm/simulate-scan` ability exposes the same runner through REST and MCP to
 local administrators. It accepts catalog sensor/core/drive slugs, nav tier, core life,
 power mode, initial power, scan and prospective jump distances, intensity, seed,
-and 1 to 30 trials. Each trial is bounded
-by the normal scan policies. It returns per-trial outcomes, duration percentiles,
+and 1 to 30 trials. Trials continue until the action finishes. Very distant sustainable scans can
+take many checkpoints because low odds no longer stop them. It returns per-trial outcomes, duration percentiles,
 remaining power, unchanged scan core life, and recharge time before a prospective
 jump, plus the first trial's diagnostic trace in `history`. Jump wait is a forecast
 using production propulsion costs and range, not an executed jump in every trial. The trace is collected
 from an in-memory logger; it is never persisted in action records. Other trials
 use a null logger. Percentiles include partial and stopped outcomes;
-inspect completion counts when comparing builds. Out-of-range attempts are
-reported as rejected, not as failed discoveries.
+inspect completion counts when comparing builds. Targets beyond the catalog sensor range are accepted; distance increases search
+difficulty instead of causing a range rejection.
 
 One seed fixes a generated corridor, while trial index changes discovery rolls.
 Use several seeds to compare corridor topology as well as random timing. The

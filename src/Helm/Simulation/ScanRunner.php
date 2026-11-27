@@ -143,7 +143,7 @@ final class ScanRunner
                 $stopReason = isset($action->result['stop_reason']) ? StopReason::from($action->result['stop_reason']) : null;
                 $progress = $container->get(Rules::class)->progress(
                     RuntimeState::fromArray($action->runtime_state ?? []),
-                    $action->status->isFinalState(),
+                    $action,
                     $stopReason,
                 );
                 $endedAt = $action->deferred_until ?? Date::now();
@@ -160,7 +160,7 @@ final class ScanRunner
                     'cycles' => $progress['completed_cycles'] ?? 0,
                     'power_spent' => $progress['spent']['power'] ?? 0,
                     'stop_reason' => $progress['stop_reason'] ?? null,
-                    'discoveries' => count($action->result['discovered_edge_ids'] ?? []),
+                    'discoveries' => count($action->result['discoveries'] ?? []),
                     'history' => array_values(array_map(
                         static fn (LogRecord $record): array => $record->context,
                         array_filter($trace->getRecords(), static fn (LogRecord $record): bool => ($record->context['event'] ?? null) === 'scan.cycle_processed'),

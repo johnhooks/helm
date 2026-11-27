@@ -64,7 +64,7 @@ export function scanItinerary(
 	targetName: string,
 	details: NodeDetails
 ): RouteItineraryProps {
-	const origin = value.params.from_node_id ?? value.params.source_node_id;
+	const origin = value.params.source_node_id;
 	const action = 'status' in value ? value : null;
 	const storedPath = action?.result?.path ?? [];
 	const path =
