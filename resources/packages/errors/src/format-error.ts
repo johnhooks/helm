@@ -25,22 +25,27 @@ export function formatError(error: unknown): {
 	return { detail, causes };
 }
 
-function collectCauses(error: HelmError, out: string[], depth: number): void {
+function collectCauses(error: Error, out: string[], depth: number): void {
 	if (depth >= 10) {
 		return;
 	}
 
 	// Horizontal: additional_errors at this level
-	for (const sibling of error.causes) {
-		if (sibling.isSafe && sibling.detail) {
-			out.push(sibling.detail);
+	if (HelmError.is(error)) {
+		for (const sibling of error.causes) {
+			if (sibling.isSafe && sibling.detail) {
+				out.push(sibling.detail);
+			}
 		}
 	}
 
 	// Vertical: Error.cause chain
 	if (error.cause !== undefined) {
-		const nested = HelmError.from(error.cause);
-		if (nested.isSafe && nested.detail) {
+		const nested =
+			error.cause instanceof Error
+				? error.cause
+				: HelmError.from(error.cause);
+		if (HelmError.is(nested) && nested.isSafe && nested.detail) {
 			out.push(nested.detail);
 		}
 		collectCauses(nested, out, depth + 1);

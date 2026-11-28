@@ -129,15 +129,23 @@ export function DraftScanCard({
 					<ForecastChart
 						points={preview.points}
 						label={__(
-							'Scan power draw and cumulative discovery chance',
+							'Estimated energy remaining, scan power draw, and cumulative discovery chance',
 							'helm'
 						)}
 						series={[
 							{
-								key: 'draw',
-								label: __('Power draw', 'helm'),
-								unit: 'MJ/h',
+								key: 'power',
+								label: __('Energy remaining', 'helm'),
+								unit: 'MJ',
+								maximum: preview.maximum_power,
 								tone: 'gold',
+							},
+							{
+								key: 'draw',
+								label: __('Scan draw', 'helm'),
+								unit: 'MJ/h',
+								tone: 'violet',
+								axis: 'left',
 							},
 							{
 								key: 'chance',
@@ -160,9 +168,9 @@ export function DraftScanCard({
 									'helm'
 							  )
 							: sprintf(
-									/* translators: %s: Forecast hours until the next checkpoint is unaffordable. */
+									/* translators: %s: Estimated hours until stored energy is depleted. */
 									__(
-										'Insufficient power after ~%s h.',
+										'Estimated depletion after ~%s h.',
 										'helm'
 									),
 									(preview.stop_after_seconds / 3600).toFixed(
@@ -172,7 +180,7 @@ export function DraftScanCard({
 					</p>
 					<p>
 						{__(
-							'Chance is for the next connection, not the whole route. Power assumes scanning continues without an earlier discovery.',
+							'Energy includes core recharge and rising sensor draw. Discovery chance is for the next connection, assuming scanning continues.',
 							'helm'
 						)}
 					</p>

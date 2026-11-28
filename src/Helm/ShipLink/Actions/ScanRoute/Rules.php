@@ -39,7 +39,9 @@ final class Rules
         $legDistance = $from->distanceTo($to);
         if (!$this->generator->canDirectJump($from, $to, 7.0)) {
             $next = $this->generator->computeWaypoint($from, $to);
-            $legDistance = sqrt(($next['x'] - $from->x) ** 2 + ($next['y'] - $from->y) ** 2 + ($next['z'] - $from->z) ** 2);
+            $legDistance = sqrt(
+                ($next['x'] - $from->x) ** 2 + ($next['y'] - $from->y) ** 2 + ($next['z'] - $from->z) ** 2
+            );
         }
         // Catalog range is a performance scale, not a launch restriction.
         // Keep the original distance scale across connections to avoid cheap subdivision.
@@ -51,8 +53,13 @@ final class Rules
     }
 
     /** Capture operating values after geometry has been validated. */
-    public function prepareInterval(RuntimeState $state, Action $action, Ship $ship, int $at, float $initialDistance): void
-    {
+    public function prepareInterval(
+        RuntimeState $state,
+        Action $action,
+        Ship $ship,
+        int $at,
+        float $initialDistance
+    ): void {
         $params = Params::fromArray($action->params);
         $intensity = match ($params->intensity) {
             'economy' => 0.5, 'fast' => 2.0, default => 1.0,
@@ -66,10 +73,18 @@ final class Rules
         // The first interval is prepared before the action is inserted.
         $started = isset($action->created_at) ? $action->created_at->getTimestamp() : $at;
         $hours = max(0, $at - $started) / 3600;
-        $distanceScale = $initialDistance / max(0.1, $ship->sensors()->getRange());
         $state->powerPerHour = $ship->sensors()->getRouteScanPowerPerHour() * $intensity ** 2 * $output ** 2
-            * 2 ** ($hours * $distanceScale / self::POWER_DOUBLING_HOURS);
-        $state->cycleSeconds = min(self::CHECKPOINT_SECONDS, max(1, $state->sweepStartedAt + self::SWEEP_SECONDS - $at));
+            * exp($hours * self::powerGrowthPerHour($ship, $initialDistance));
+        $state->cycleSeconds = min(
+            self::CHECKPOINT_SECONDS,
+            max(1, $state->sweepStartedAt + self::SWEEP_SECONDS - $at)
+        );
+    }
+
+    /** Exponential growth coefficient shared by execution and the continuous preview. */
+    public static function powerGrowthPerHour(Ship $ship, float $distance): float
+    {
+        return log(2) * $distance / max(0.1, $ship->sensors()->getRange()) / self::POWER_DOUBLING_HOURS;
     }
 
     /** Shared checkpoint bookkeeping for execution and a no-discovery forecast. */

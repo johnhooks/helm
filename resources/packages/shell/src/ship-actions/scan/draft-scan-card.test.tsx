@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { DraftAction } from '@helm/actions';
 import { DraftScanCard } from './draft-scan-card';
-import previewFixtures from './scan-preview-fixtures.json';
+import preview from './scan-preview-fixture.json';
 
 const TARGET_NAME = 'Tau Ceti';
 const noop = vi.fn();
@@ -18,9 +18,6 @@ const draft: DraftAction<'scan_route'> = {
 
 describe('DraftScanCard', () => {
 	it('shows the production forecast without scenario or time controls', () => {
-		const preview = previewFixtures.cases.find(
-			(item) => item.sensor === 'vrs_mk1' && item.distance === 2.4
-		)!.preview;
 		render(
 			<DraftScanCard
 				draft={draft}
@@ -31,7 +28,7 @@ describe('DraftScanCard', () => {
 		);
 		expect(
 			screen.getByRole('img', {
-				name: /Scan power draw and cumulative discovery chance/,
+				name: /Estimated energy remaining, scan power draw, and cumulative discovery chance/,
 			})
 		).toBeVisible();
 		expect(screen.getByText('12')).toBeVisible();

@@ -4,15 +4,15 @@
 }
 
 .helm-forecast-chart__legend {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 12px;
+	display: grid;
+	gap: 6px;
 	font-size: 12px;
 	font-variant-numeric: tabular-nums;
 }
 
 .helm-forecast-chart__legend-item {
-	display: flex;
+	display: grid;
+	grid-template-columns: 18px 1fr auto;
 	align-items: center;
 	gap: 6px;
 }
@@ -26,28 +26,16 @@
 	border-top-style: dashed;
 }
 
-.helm-forecast-chart__tooltip {
-	position: absolute;
-	top: 60px;
-	width: 184px;
-	box-sizing: border-box;
-	padding: 10px;
-	background: var(--helm-ui-color-surface);
-	border: 1px solid var(--helm-ui-color-border);
-	border-radius: var(--helm-ui-radius-md);
-	font-size: 11px;
-	line-height: 1.6;
-	pointer-events: none;
+.helm-forecast-chart__time {
+	display: flex;
+	justify-content: space-between;
+	margin: 6px 0 0 24px;
+	font-size: 12px;
+	color: var(--helm-ui-color-muted);
 	font-variant-numeric: tabular-nums;
 }
 
-.helm-forecast-chart__tooltip > div {
-	display: flex;
-	justify-content: space-between;
-	gap: 8px;
-}
-
-.helm-forecast-chart__tooltip-active {
+.helm-forecast-chart__time output {
 	font-weight: 700;
 }
 

@@ -163,6 +163,7 @@
         "@helm/data": "workspace:*",
         "@helm/errors": "workspace:*",
         "@helm/logger": "workspace:*",
+        "@wordpress/api-fetch": "^7.0.0",
       },
     },
     "resources/packages/data": {

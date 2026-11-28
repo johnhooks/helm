@@ -19,6 +19,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(ShipSystemsController::class);
         $this->container->singleton(NodesController::class);
         $this->container->singleton(EdgesController::class);
+        $this->container->singleton(TelemetryController::class);
     }
 
     public function boot(): void
@@ -29,5 +30,6 @@ final class Provider extends ServiceProvider
         add_action('rest_api_init', $this->container->callback(ShipSystemsController::class, 'register'));
         add_action('rest_api_init', $this->container->callback(NodesController::class, 'register'));
         add_action('rest_api_init', $this->container->callback(EdgesController::class, 'register'));
+        add_action('rest_api_init', $this->container->callback(TelemetryController::class, 'register'));
     }
 }

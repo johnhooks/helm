@@ -145,19 +145,31 @@ in the simulator rather than separate experiment scripts or saved balance tables
 `GET /helm/v1/ships/{id}/actions/scan-preview` accepts `source_node_id`,
 `target_node_id`, and optional `intensity`, validates ship ownership and origin,
 and returns a read-only forecast. The response contains `distance_ly`,
-`initial_power`, `initial_draw`, `recharge_per_hour`, `stop_after_seconds`, and
-`points`. Each point contains `hours`, remaining `power` in MJ, cumulative
-`chance`, and scheduled `draw` in MJ/hour.
+`initial_power`, `maximum_power`, `initial_draw`, `recharge_per_hour`,
+`stop_after_seconds`, and `points`. Each point contains `hours`, remaining `power` in MJ, cumulative
+`chance`, and instantaneous estimated `draw` in MJ/hour.
 
 `ScanRoute\Preview` initializes a detached action through the same validator and
 handler as submission, including retained work and discoveries. It uses production
-scan rules and a detached copy of the ship power state. It does not run a resolver,
-roll randomness, advance the clock, save actions, change the ship, or reveal future
-nodes. The horizon is twelve hours, ending sooner if a checkpoint is unaffordable.
+scan rules and the ship’s current energy, capacity, and effective recharge rate.
+It does not run a resolver, roll randomness, advance the clock, save actions, change the ship, or reveal future
+nodes. The horizon is twelve hours, ending sooner at estimated continuous energy
+depletion.
 A null stop time means no power stop within this window, not unlimited endurance.
 
-At each affordable checkpoint with conditional chance `p`, survival is multiplied
-by `1 − p`. The plotted chance is `1 − survival`: the probability of finding at
+Stored energy assumes continuous recharge and exponentially increasing sensor draw:
+`draw(t) = initial_draw × exp(k × t)` and
+`energy(t) = initial_energy + recharge × t − initial_draw × expm1(k × t) / k`,
+where `t` is hours and `k = ln(2) × distance / sensor_range / 8`.
+When recharge fills the core, excess energy is discarded rather than banked.
+The curve remains at capacity until draw overtakes recharge, then falls smoothly.
+The zero-growth limit uses constant draw. `stop_after_seconds` estimates when
+this curve reaches zero; actual execution still charges and checks affordability
+at backend checkpoints, so its stop time can differ. The chart does not plot
+individual debit/recharge steps.
+
+At each checkpoint before estimated depletion with conditional chance `p`,
+survival is multiplied by `1 − p`. The plotted chance is `1 − survival`: the probability of finding at
 least the next connection by that time. It is not a full-route completion estimate.
 The work and power paths assume no earlier discovery and unchanged equipment and
 operating settings. The resulting cumulative chance never falls at a retune.
@@ -165,9 +177,14 @@ operating settings. The resulting cumulative chance never falls at a retune.
 The real draft card fetches this forecast and refetches when the target or ship
 configuration changes. Loading and errors block confirmation; errors can be
 retried. Cancel remains available. The shared `@helm/ui` forecast chart uses
-separate axes for draw and probability, the full card width, and its forecast's
-own duration. Hover or tap inspects values; there is no time scrubber or scenario
-selector inside the card. Storybook supplies scenarios outside the real card.
+three lines: stored energy in gold (MJ), sensor draw in solid violet (MJ/h), and
+cumulative discovery chance in dashed lilac (%). Energy and draw share a numeric
+left scale with both units labeled; probability uses the 0–100% right scale.
+The stats retain each series' units and update with a time readout on hover,
+without a floating overlay. The plot uses the full card
+width and its forecast's own duration. Hover or tap inspects values; there is no time scrubber or scenario
+selector inside the card. Storybook uses one compact VRS forecast fixture at
+8 ly, with normal and narrow layouts.
 
 ## Development reset
 

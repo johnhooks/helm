@@ -10,6 +10,7 @@ const params = { source_node_id: 1, target_node_id: 2 };
 const forecast: ScanRoutePreview = {
 	distance_ly: 2.4,
 	initial_power: 100,
+	maximum_power: 100,
 	initial_draw: 12,
 	recharge_per_hour: 10,
 	stop_after_seconds: null,

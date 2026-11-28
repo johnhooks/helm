@@ -14,3 +14,4 @@ export { JumpAstrometricAction } from './astrometric-actions/jump';
 export type { AstrometricActionProps } from './astrometric-actions/types';
 
 export { useErrorModal } from './hooks/use-error-modal';
+export { ReportableErrorBoundary } from './components/reportable-error-boundary';

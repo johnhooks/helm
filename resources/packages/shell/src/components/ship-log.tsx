@@ -10,7 +10,7 @@ import { __ } from '@wordpress/i18n';
 import { store as actionsStore } from '@helm/actions';
 import type { DraftAction, ShipAction } from '@helm/actions';
 import { Button } from '@helm/ui';
-import { ErrorBoundary } from 'react-error-boundary';
+import { ReportableErrorBoundary } from './reportable-error-boundary';
 import { ShipActionCard } from '../ship-actions/ship-action-card';
 import { ShipActionErrorFallback } from '../ship-actions/ship-action-error-fallback';
 import './ship-log.css';
@@ -21,17 +21,17 @@ interface ShipLogProps {
 
 function DraftLogCard({ draft }: { draft: DraftAction }) {
 	return (
-		<ErrorBoundary FallbackComponent={ShipActionErrorFallback}>
+		<ReportableErrorBoundary FallbackComponent={ShipActionErrorFallback}>
 			<ShipActionCard type={draft.type} draft={draft} />
-		</ErrorBoundary>
+		</ReportableErrorBoundary>
 	);
 }
 
 function ShipLogCard({ action }: { action: ShipAction }) {
 	return (
-		<ErrorBoundary FallbackComponent={ShipActionErrorFallback}>
+		<ReportableErrorBoundary FallbackComponent={ShipActionErrorFallback}>
 			<ShipActionCard type={action.type} action={action} />
-		</ErrorBoundary>
+		</ReportableErrorBoundary>
 	);
 }
 

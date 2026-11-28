@@ -70,7 +70,10 @@ export class HelmError extends Error {
 			detail = 'An unknown error occurred';
 		}
 
-		return new HelmError(ErrorCode.Unknown, detail, { isSafe: false });
+		return new HelmError(ErrorCode.Unknown, detail, {
+			isSafe: false,
+			cause: error,
+		});
 	}
 
 	/**
@@ -95,6 +98,8 @@ export class HelmError extends Error {
 				`HTTP ${error.status} ${error.statusText}`.trim(),
 				{
 					isSafe: false,
+					data: { status: error.status },
+					cause: error,
 				}
 			);
 		}

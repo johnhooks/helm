@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
+import { __ } from '@wordpress/i18n';
 import type { LcarsTone } from '../../tones';
 import './forecast-chart.css';
 
@@ -15,25 +16,24 @@ export interface ForecastSeries {
 	label: string;
 	unit: string;
 	tone: LcarsTone;
+	axis?: 'left' | 'right';
 	maximum?: number;
 	dashed?: boolean;
 	formatValue?: (value: number) => string;
 }
 export interface ForecastChartProps {
 	points: Array<{ hours: number; [key: string]: number }>;
-	series: [ForecastSeries, ForecastSeries];
+	series: [ForecastSeries, ForecastSeries, ...ForecastSeries[]];
 	label: string;
 }
 export function ForecastChart({ points, series, label }: ForecastChartProps) {
 	const container = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(320);
-	const [hover, setHover] = useState<string | null>(null);
 	const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 	const selected = points[
 		Math.min(selectedIndex ?? points.length - 1, points.length - 1)
 	] ?? { hours: 0 };
 	const horizon = Math.max(1 / 60, points[points.length - 1]?.hours ?? 1);
-	const id = useId();
 	useEffect(() => {
 		if (!container.current) {
 			return;
@@ -49,16 +49,27 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 	const top = 30;
 	const bottom = 195;
 	const x = (hours: number) => left + (hours / horizon) * (right - left);
-	const maximum = (key: string) => {
-		const item = series.find((entry) => entry.key === key)!;
-		return (
-			item.maximum ??
-			Math.ceil(Math.max(1, ...points.map((point) => point[key])) / 10) *
-				10
+	const axisFor = (item: ForecastSeries) =>
+		item.axis ?? (item === series[0] ? 'left' : 'right');
+	const axisSeries = (axis: 'left' | 'right') =>
+		series.filter((item) => axisFor(item) === axis);
+	const axisMaximum = (axis: 'left' | 'right') =>
+		Math.max(
+			...axisSeries(axis).map(
+				(item) =>
+					item.maximum ??
+					Math.ceil(
+						Math.max(1, ...points.map((point) => point[item.key])) /
+							10
+					) * 10
+			)
 		);
+	const axisUnit = (axis: 'left' | 'right') =>
+		[...new Set(axisSeries(axis).map((item) => item.unit))].join(' · ');
+	const y = (value: number, key: string) => {
+		const item = series.find((entry) => entry.key === key)!;
+		return bottom - (value / axisMaximum(axisFor(item))) * (bottom - top);
 	};
-	const y = (value: number, key: string) =>
-		bottom - (value / maximum(key)) * (bottom - top);
 	const format = (key: string) => {
 		const item = series.find((entry) => entry.key === key)!;
 		const value = selected[key] ?? 0;
@@ -73,7 +84,6 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 	const inspect = (event: PointerEvent<SVGSVGElement>) => {
 		const bounds = event.currentTarget.getBoundingClientRect();
 		const px = ((event.clientX - bounds.left) * width) / bounds.width;
-		const py = event.clientY - bounds.top;
 		const hours = Math.max(
 			0,
 			Math.min(horizon, ((px - left) / (right - left)) * horizon)
@@ -87,13 +97,6 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 				nearest = index;
 			}
 		});
-		const point = points[nearest];
-		setHover(
-			Math.abs(py - y(point[series[0].key], series[0].key)) <=
-				Math.abs(py - y(point[series[1].key], series[1].key))
-				? series[0].key
-				: series[1].key
-		);
 		setSelectedIndex(nearest);
 	};
 	return (
@@ -116,30 +119,34 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 					</div>
 				))}
 			</div>
+			<div className="helm-forecast-chart__time">
+				<span>{__('Time', 'helm')}</span>
+				<output aria-label={__('Forecast time', 'helm')}>
+					{formatHours(selected.hours)}
+				</output>
+			</div>
 			<svg
 				width="100%"
 				height="230"
 				viewBox={`0 0 ${width} 230`}
 				role="img"
-				aria-labelledby={id}
+				aria-label={`${label} over ${formatHours(
+					horizon
+				)}. At ${formatHours(selected.hours)}, ${series
+					.map((item) => `${item.label}: ${format(item.key)}`)
+					.join(', ')}.`}
 				onPointerMove={inspect}
 				onPointerDown={inspect}
 				onPointerLeave={() => {
-					setHover(null);
 					setSelectedIndex(null);
 				}}
 			>
-				<title id={id}>
-					{label} over {formatHours(horizon)}. At{' '}
-					{formatHours(selected.hours)}, {format(series[0].key)} and{' '}
-					{format(series[1].key)}.
-				</title>
 				<text
 					className="helm-forecast-chart__axis-label"
 					x={left}
 					y="14"
 				>
-					{series[0].unit}
+					{axisUnit('left')}
 				</text>
 				<text
 					className="helm-forecast-chart__axis-label"
@@ -147,53 +154,37 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 					y="14"
 					textAnchor="end"
 				>
-					{series[1].unit}
+					{axisUnit('right')}
 				</text>
-				{[0, 0.5, 1].map((fraction) => (
-					<g key={fraction}>
-						<line
-							className="helm-forecast-chart__grid"
-							x1={left}
-							x2={right}
-							y1={y(
-								fraction * maximum(series[1].key),
-								series[1].key
-							)}
-							y2={y(
-								fraction * maximum(series[1].key),
-								series[1].key
-							)}
-						/>
-						<text
-							x={left - 8}
-							y={
-								y(
-									fraction * maximum(series[1].key),
-									series[1].key
-								) + 4
-							}
-							textAnchor="end"
-						>
-							{fraction *
-								maximum(series[0].key) *
-								(series[0].unit === '%' ? 100 : 1)}
-						</text>
-						<text
-							x={right + 8}
-							y={
-								y(
-									fraction * maximum(series[1].key),
-									series[1].key
-								) + 4
-							}
-						>
-							{fraction *
-								maximum(series[1].key) *
-								(series[1].unit === '%' ? 100 : 1)}
-							{series[1].unit === '%' ? '%' : ''}
-						</text>
-					</g>
-				))}
+				{[0, 0.5, 1].map((fraction) => {
+					const lineY = bottom - fraction * (bottom - top);
+					return (
+						<g key={fraction}>
+							<line
+								className="helm-forecast-chart__grid"
+								x1={left}
+								x2={right}
+								y1={lineY}
+								y2={lineY}
+							/>
+							{(['left', 'right'] as const).map((axis) => (
+								<text
+									key={axis}
+									x={axis === 'left' ? left - 8 : right + 8}
+									y={lineY + 4}
+									textAnchor={
+										axis === 'left' ? 'end' : 'start'
+									}
+								>
+									{fraction *
+										axisMaximum(axis) *
+										(axisUnit(axis) === '%' ? 100 : 1)}
+									{axisUnit(axis) === '%' ? '%' : ''}
+								</text>
+							))}
+						</g>
+					);
+				})}
 				{(width < 320
 					? [0, horizon / 2, horizon]
 					: [0, horizon / 4, horizon / 2, (horizon * 3) / 4, horizon]
@@ -212,9 +203,6 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 						key={item.key}
 						className={`helm-forecast-chart__curve helm-tone--${item.tone}`}
 						strokeDasharray={item.dashed ? '5 3' : undefined}
-						opacity={
-							hover !== null && hover !== item.key ? 0.35 : 1
-						}
 						d={points
 							.map(
 								(point, index) =>
@@ -226,7 +214,7 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 							.join(' ')}
 					/>
 				))}
-				{hover !== null && (
+				{selectedIndex !== null && (
 					<g>
 						<line
 							className="helm-forecast-chart__cursor"
@@ -247,37 +235,6 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 					</g>
 				)}
 			</svg>
-			{hover !== null && (
-				<div
-					role="tooltip"
-					className="helm-forecast-chart__tooltip"
-					style={{
-						left: Math.max(
-							8,
-							Math.min(width - 192, x(selected.hours) + 12)
-						),
-					}}
-				>
-					<strong>{formatHours(selected.hours)}</strong>
-					{series.map((item) => (
-						<div
-							key={item.key}
-							className={
-								hover === item.key
-									? 'helm-forecast-chart__tooltip-active'
-									: ''
-							}
-						>
-							<span>{item.label}</span>
-							<span>{format(item.key)}</span>
-						</div>
-					))}
-					<div>
-						<span>Time</span>
-						<span>{formatHours(selected.hours)}</span>
-					</div>
-				</div>
-			)}
 		</div>
 	);
 }

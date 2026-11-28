@@ -6,6 +6,7 @@
 	"main": "src/index.ts",
 	"types": "src/index.ts",
 	"dependencies": {
+		"@wordpress/api-fetch": "^7.0.0",
 		"@helm/data": "workspace:*",
 		"@helm/errors": "workspace:*",
 		"@helm/logger": "workspace:*"

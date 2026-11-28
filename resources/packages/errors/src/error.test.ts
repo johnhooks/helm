@@ -204,6 +204,19 @@ describe('HelmError.from()', () => {
 		expect(err.isSafe).toBe(false);
 	});
 
+	it('preserves the original error and both stacks through the cause chain', () => {
+		const root = new Error('Original cause');
+		const original = new TypeError('Private failure', { cause: root });
+		original.stack = 'TypeError: original failure location';
+		const wrapped = HelmError.from(original);
+
+		expect(wrapped.cause).toBe(original);
+		expect(original.cause).toBe(root);
+		expect(original.stack).toBe('TypeError: original failure location');
+		expect(wrapped.stack).toContain('HelmError: helm.unknown_error');
+		expect(wrapped.stack).not.toBe(original.stack);
+	});
+
 	it('wraps unexpected values as unknown code and marks unsafe', () => {
 		const err = HelmError.from(42);
 
@@ -478,5 +491,20 @@ describe('formatError()', () => {
 
 		expect(result.detail).toBe('An unknown error occurred.');
 		expect(result.causes).toEqual([]);
+	});
+
+	it('traverses native errors to safe causes without displaying technical details', () => {
+		const inner = HelmError.safe('helm.server', 'Server unavailable.');
+		const native = new TypeError('Private failure', { cause: inner });
+		const outer = HelmError.safe(
+			'helm.store',
+			'Could not load data.',
+			native
+		);
+
+		expect(formatError(outer)).toEqual({
+			detail: 'Could not load data.',
+			causes: ['Server unavailable.'],
+		});
 	});
 });

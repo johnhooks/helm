@@ -1,5 +1,5 @@
 import { ScanPreviewContext } from '../scan/use-scan-preview';
-import previewFixtures from '../scan/scan-preview-fixtures.json';
+import scanPreview from '../scan/scan-preview-fixture.json';
 import { useState } from 'react';
 import { createRegistry, RegistryProvider, useSelect } from '@wordpress/data';
 import type { DraftAction, ShipAction } from '@helm/actions';
@@ -192,13 +192,7 @@ export function RealActionStory({
 }) {
 	const [registry] = useState(() => makeRegistry(scenario));
 	return (
-		<ScanPreviewContext.Provider
-			value={
-				previewFixtures.cases.find(
-					(item) => item.sensor === 'vrs_mk1' && item.distance === 8
-				)!.preview
-			}
-		>
+		<ScanPreviewContext.Provider value={scanPreview}>
 			<RegistryProvider value={registry}>
 				<ShipProvider shipId={42}>
 					<div style={{ width: 380, maxWidth: 'calc(100vw - 32px)' }}>

@@ -6,3 +6,6 @@
  * to window.helm.core, so the code is loaded once and shared.
  */
 export * from './index';
+import { initializeTelemetry } from './telemetry';
+
+initializeTelemetry();

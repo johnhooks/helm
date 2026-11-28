@@ -1,0 +1,118 @@
+{
+	"distance_ly": 8,
+	"initial_power": 100,
+	"maximum_power": 100,
+	"initial_draw": 12,
+	"recharge_per_hour": 10,
+	"stop_after_seconds": 29359,
+	"points": [
+		{
+			"hours": 0,
+			"power": 100,
+			"chance": 0,
+			"draw": 12
+		},
+		{
+			"hours": 0.5,
+			"power": 98.787167,
+			"chance": 0.002997,
+			"draw": 12.861282
+		},
+		{
+			"hours": 1,
+			"power": 97.128417,
+			"chance": 0.005985,
+			"draw": 13.78438
+		},
+		{
+			"hours": 1.5,
+			"power": 94.991746,
+			"chance": 0.008964,
+			"draw": 14.773733
+		},
+		{
+			"hours": 2,
+			"power": 92.342851,
+			"chance": 0.01356,
+			"draw": 15.834095
+		},
+		{
+			"hours": 2.5,
+			"power": 89.144969,
+			"chance": 0.01672,
+			"draw": 16.970563
+		},
+		{
+			"hours": 3,
+			"power": 85.358696,
+			"chance": 0.028791,
+			"draw": 18.188599
+		},
+		{
+			"hours": 3.5,
+			"power": 80.941802,
+			"chance": 0.034472,
+			"draw": 19.494058
+		},
+		{
+			"hours": 4,
+			"power": 75.849025,
+			"chance": 0.057733,
+			"draw": 20.893214
+		},
+		{
+			"hours": 4.5,
+			"power": 70.031854,
+			"chance": 0.067437,
+			"draw": 22.392792
+		},
+		{
+			"hours": 5,
+			"power": 63.438298,
+			"chance": 0.103445,
+			"draw": 24
+		},
+		{
+			"hours": 5.5,
+			"power": 56.012631,
+			"chance": 0.117335,
+			"draw": 25.722563
+		},
+		{
+			"hours": 6,
+			"power": 47.695132,
+			"chance": 0.16559,
+			"draw": 27.568761
+		},
+		{
+			"hours": 6.5,
+			"power": 38.42179,
+			"chance": 0.183173,
+			"draw": 29.547466
+		},
+		{
+			"hours": 7,
+			"power": 28.124,
+			"chance": 0.241385,
+			"draw": 31.66819
+		},
+		{
+			"hours": 7.5,
+			"power": 16.728235,
+			"chance": 0.26167,
+			"draw": 33.941125
+		},
+		{
+			"hours": 8,
+			"power": 4.15569,
+			"chance": 0.326377,
+			"draw": 36.377198
+		},
+		{
+			"hours": 8.155229,
+			"power": 0,
+			"chance": 0.329159,
+			"draw": 37.168491
+		}
+	]
+}

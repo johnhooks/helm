@@ -17,11 +17,10 @@ import {
 	Title,
 	TitleBar,
 } from '@helm/ui';
-import { ErrorBoundary } from 'react-error-boundary';
+import { ReportableErrorBoundary, HelmErrorFallback } from '@helm/shell';
 import { store as navStore } from '@helm/nav';
 import { store as liveStore } from '@helm/live';
 import { HelmError } from '@helm/core';
-import { HelmErrorFallback } from '@helm/shell';
 import { log } from '@helm/logger';
 import { ShipProvider, useShip } from '@helm/ships';
 
@@ -235,10 +234,10 @@ function Settings() {
 const rootElement = document.querySelector('.helm-settings-root');
 if (rootElement) {
 	createRoot(rootElement).render(
-		<ErrorBoundary FallbackComponent={HelmErrorFallback}>
+		<ReportableErrorBoundary FallbackComponent={HelmErrorFallback}>
 			<Suspense fallback={null}>
 				<Settings />
 			</Suspense>
-		</ErrorBoundary>
+		</ReportableErrorBoundary>
 	);
 }

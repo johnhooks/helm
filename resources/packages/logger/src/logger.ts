@@ -23,6 +23,14 @@ const CONSOLE_METHOD: Record<LogLevel, 'log' | 'info' | 'warn' | 'error'> = {
 
 const MAX_ENTRIES = 1000;
 const entries: LogEntry[] = [];
+const listeners = new Set<(entry: LogEntry) => void>();
+
+export function subscribeLogs(listener: (entry: LogEntry) => void): () => void {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
+}
 
 function isDebug(): boolean {
 	try {
@@ -36,12 +44,20 @@ function emit(level: LogLevel, message: string, data?: unknown): void {
 	if (entries.length >= MAX_ENTRIES) {
 		entries.shift();
 	}
-	entries.push({
+	const entry = {
 		time: new Date().toISOString(),
 		level,
 		message,
 		data,
-	});
+	};
+	entries.push(entry);
+	for (const listener of listeners) {
+		try {
+			listener(entry);
+		} catch {
+			/* Diagnostics must not fail game code. */
+		}
+	}
 
 	if (isDebug() && LEVELS[level] >= LEVELS[consoleLevel]) {
 		const method = CONSOLE_METHOD[level];

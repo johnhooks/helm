@@ -1,6 +1,7 @@
 export interface ScanRoutePreview {
 	distance_ly: number;
 	initial_power: number;
+	maximum_power: number;
 	initial_draw: number;
 	recharge_per_hour: number;
 	stop_after_seconds: number | null;
