@@ -2,7 +2,8 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import type { DraftAction, ShipAction } from '@helm/actions';
 import { isScanRoute, store as actionsStore } from '@helm/actions';
 import { store as navStore } from '@helm/nav';
-import { useShip } from '@helm/ships';
+import { useShip, store as shipsStore } from '@helm/ships';
+import { useScanPreview } from './use-scan-preview';
 import type { ShipActionRenderProps } from '../types';
 import { DraftScanCard } from './draft-scan-card';
 import { ActiveScanCard } from './active-scan-card';
@@ -13,16 +14,21 @@ import { getScanTargetName } from './utils';
 
 function DraftScan({ draft }: { draft: DraftAction<'scan_route'> }) {
 	const { shipId } = useShip();
-	const { targetNode, originNode, isSubmitting } = useSelect(
+	const { targetNode, originNode, isSubmitting, configuration } = useSelect(
 		(select) => ({
 			targetNode: select(navStore).expectNode(
 				draft.params.target_node_id
 			),
 			originNode: select(navStore).getNode(draft.params.source_node_id),
 			isSubmitting: select(actionsStore).isCreating(),
+			configuration: JSON.stringify([
+				select(shipsStore).getShip(shipId),
+				select(shipsStore).getSystems(shipId),
+			]),
 		}),
-		[draft.params.target_node_id, draft.params.source_node_id]
+		[draft.params.target_node_id, draft.params.source_node_id, shipId]
 	);
+	const forecast = useScanPreview(shipId, draft.params, configuration);
 	const targetName = getScanTargetName(targetNode);
 	const details: NodeDetails = {
 		[draft.params.target_node_id]: nodeDetails(
@@ -52,6 +58,10 @@ function DraftScan({ draft }: { draft: DraftAction<'scan_route'> }) {
 			onCancel={clearDraft}
 			onSubmit={() => createAction(shipId, draft.type, draft.params)}
 			isSubmitting={isSubmitting}
+			preview={forecast.preview}
+			previewLoading={forecast.loading}
+			previewError={forecast.error}
+			onRetryPreview={forecast.retry}
 		/>
 	);
 }

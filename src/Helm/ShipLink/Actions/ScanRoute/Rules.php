@@ -17,6 +17,7 @@ final class Rules
     public const RETENTION = 0.85;
     public const CEILING = 0.6;
     public const MIN_DISCOVERY_CHANCE = 0.001;
+    public const POWER_DOUBLING_HOURS = 8.0;
 
     public function __construct(
         private readonly NavigationService $navigation,
@@ -45,6 +46,14 @@ final class Rules
         $state->requiredWork = 12 + 20 * $legDistance * sqrt($initial)
             * (5 / max(0.1, $ship->sensors()->getRange())) ** 1.5
             * (1 + 0.4 * $this->generator->corridorDifficulty($from, $to));
+        $this->prepareInterval($state, $action, $ship, $at, $initial);
+        return true;
+    }
+
+    /** Capture operating values after geometry has been validated. */
+    public function prepareInterval(RuntimeState $state, Action $action, Ship $ship, int $at, float $initialDistance): void
+    {
+        $params = Params::fromArray($action->params);
         $intensity = match ($params->intensity) {
             'economy' => 0.5, 'fast' => 2.0, default => 1.0,
         };
@@ -54,9 +63,29 @@ final class Rules
             * max(0.1, $ship->sensors()->getScanSuccessChance()) / 0.7
             * $intensity * $output;
         // Fast scanning costs more per unit of work, not just more per hour.
-        $state->powerPerHour = 8 * $intensity ** 2 * $output ** 2;
+        // The first interval is prepared before the action is inserted.
+        $started = isset($action->created_at) ? $action->created_at->getTimestamp() : $at;
+        $hours = max(0, $at - $started) / 3600;
+        $distanceScale = $initialDistance / max(0.1, $ship->sensors()->getRange());
+        $state->powerPerHour = $ship->sensors()->getRouteScanPowerPerHour() * $intensity ** 2 * $output ** 2
+            * 2 ** ($hours * $distanceScale / self::POWER_DOUBLING_HOURS);
         $state->cycleSeconds = min(self::CHECKPOINT_SECONDS, max(1, $state->sweepStartedAt + self::SWEEP_SECONDS - $at));
-        return true;
+    }
+
+    /** Shared checkpoint bookkeeping for execution and a no-discovery forecast. */
+    public static function completeCheckpoint(RuntimeState $state): void
+    {
+        $state->spent += $state->powerPerHour * $state->cycleSeconds / 3600;
+        $state->completed++;
+        $state->work += $state->workPerHour * $state->cycleSeconds / 3600;
+    }
+
+    public static function retuneAfterMiss(RuntimeState $state, int $at): void
+    {
+        if (self::phase($state, $at) >= 1) {
+            $state->work *= self::RETENTION;
+            $state->sweepStartedAt = $at;
+        }
     }
 
     public static function phase(RuntimeState $state, int $at): float

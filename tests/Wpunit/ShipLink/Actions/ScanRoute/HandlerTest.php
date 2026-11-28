@@ -35,7 +35,7 @@ class HandlerTest extends WPTestCase
         $this->assertArrayNotHasKey('profile', $action->runtime_state);
         $this->assertSame(['source_node_id', 'target_node_id'], array_keys($action->params));
         $this->assertSame(300, $action->runtime_state['cycleSeconds']);
-        $this->assertSame(8.0, $action->runtime_state['powerPerHour']);
+        $this->assertSame(12.0, $action->runtime_state['powerPerHour']);
         $this->assertSame(1.0, $action->result['distance_ly']);
         $this->assertArrayNotHasKey('distance_ly', $action->params);
         foreach (['path', 'discovered_node_ids', 'discovered_edge_ids'] as $view) {

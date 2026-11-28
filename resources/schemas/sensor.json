@@ -2,24 +2,37 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://helm.okaywp.com/resources/schemas/sensor.json",
   "title": "Sensor System Types",
-  "description": "Schema for sensor component seed data. Sensors determine scan range, survey speed, and detection accuracy.",
+  "description": "Schema for sensor component seed data. Sensors determine route scan power draw, reference range, survey speed, and detection accuracy.",
   "type": "object",
-  "required": ["items"],
+  "required": [
+    "items"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
     "items": {
       "type": "array",
       "items": {
         "allOf": [
-          { "$ref": "https://helm.okaywp.com/resources/schemas/system-type.json" },
+          {
+            "$ref": "https://helm.okaywp.com/resources/schemas/system-type.json"
+          },
           {
             "type": "object",
             "properties": {
-              "type": { "const": "sensor" },
-              "sustain": {
+              "type": {
+                "const": "sensor"
+              },
+              "rate": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Base route-scanning power draw in MJ/hour, before intensity and power-mode scaling."
+              },
+              "range": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Comfort scan range sustain (light-years)."
+                "description": "Route scan reference range in light-years, not a targeting cutoff."
               },
               "chance": {
                 "type": "number",
@@ -33,7 +46,12 @@
                 "description": "Survey duration multiplier. Lower = faster surveys."
               }
             },
-            "required": ["sustain", "chance", "mult_a"]
+            "required": [
+              "rate",
+              "range",
+              "chance",
+              "mult_a"
+            ]
           }
         ]
       }

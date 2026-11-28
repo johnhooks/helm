@@ -1,0 +1,6 @@
+.helm-scan-preview p {
+	margin: 12px 0 0;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--helm-ui-color-muted);
+}

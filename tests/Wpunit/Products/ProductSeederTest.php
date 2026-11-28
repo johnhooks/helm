@@ -80,6 +80,9 @@ class ProductSeederTest extends WPTestCase
         $this->assertSame('sensor', $vrs->type);
         $this->assertSame(5.0, $vrs->range);
         $this->assertSame(0.7, $vrs->chance);
+        $this->assertSame(12.0, $vrs->rate);
+        $this->assertSame(6.0, $this->repository->findBySlug('dsc_mk1')->rate);
+        $this->assertSame(24.0, $this->repository->findBySlug('acu_mk1')->rate);
 
         // Verify a shield product
         $aegisDelta = $this->repository->findBySlug('aegis_delta');

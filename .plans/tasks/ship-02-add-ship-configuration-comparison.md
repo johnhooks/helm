@@ -33,7 +33,7 @@ balance tables or separate scripts. Simulations must not change live ships or
 discoveries.
 
 Use the [scanning idea](../../docs/ideas/route-scanning.md) and
-[sensor power goals](../../docs/sensors.md#module-power-roles-balance-goal-not-yet-implemented)
+[sensor power roles](../../docs/sensors.md#module-power-roles)
 as future evaluation cases. This task does not implement those power changes or
 reintroduce discarded sweep prototypes. Keep it deferred while the core gameplay
 loop takes priority.

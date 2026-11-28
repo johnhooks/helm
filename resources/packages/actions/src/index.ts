@@ -18,3 +18,5 @@ export { isActive, isFailed, isFulfilled, isJump, isScanRoute } from './guards';
 export type { ActiveAction, FailedAction, FulfilledAction } from './guards';
 
 export { formatScanPower } from './scan/format-power';
+export type { ScanRoutePreview } from './scan/preview';
+export { fetchScanPreview } from './scan/preview';

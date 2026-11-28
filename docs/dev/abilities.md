@@ -9,14 +9,14 @@ serializer as the REST API. They operate on the running game's database.
 
 Abilities are grouped by data scope under `src/Helm/Abilities`:
 
-- `Player/`: owned ships, player discoveries, and ship actions. Contains
-  `ListShips`, `InspectShip`, `ListScanTargets`, `ListKnownEdges`, `ScanRoute`,
-  `Jump`, `GetAction`, `ListActions`, and `CancelAction`.
-- `System/`: star-system details and product catalog reads: `InspectSystem`,
-  `ListProducts`, and `GetProduct`. This is a
-  data scope, not an administrator permission level.
-- `Support/`: shared collection/action schemas and action submission diagnostics.
-- `Provider.php` and `McpServer.php`: registration and optional MCP transport.
+-   `Player/`: owned ships, player discoveries, and ship actions. Contains
+    `ListShips`, `InspectShip`, `ListScanTargets`, `ListKnownEdges`, `ScanRoute`,
+    `Jump`, `GetAction`, `ListActions`, and `CancelAction`.
+-   `System/`: star-system details and product catalog reads: `InspectSystem`,
+    `ListProducts`, and `GetProduct`. This is a
+    data scope, not an administrator permission level.
+-   `Support/`: shared collection/action schemas and action submission diagnostics.
+-   `Provider.php` and `McpServer.php`: registration and optional MCP transport.
 
 Each ability defines `register()`, `canExecute()`, and `execute()`, and receives
 only the services it uses. Add new abilities to the Provider's registration list
@@ -25,20 +25,20 @@ remain in existing services. Classes are imported with `use` declarations.
 
 ## Available operations
 
-| Ability                  | Inputs                                               | Result                                                        |
-| ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------- |
-| `helm/list-ships`        | Optional `page`, `per_page`                          | Ships owned by the authenticated player                       |
-| `helm/inspect-ship`      | `ship_id`                                            | Operational state, last reached node coordinates, equipped product IDs, power, core life, effective ranges |
-| `helm/list-scan-targets` | `ship_id`; optional `page`, `per_page`, `radius_ly` | Nearby star systems with coordinates; defaults to sensor reference range                       |
-| `helm/list-known-edges`  | Optional `page`, `per_page`                          | Only the player's discovered edges                            |
-| `helm/scan-route`        | `ship_id`, `target_node_id`; optional `source_node_id`                          | Queued scan action                                            |
-| `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edge IDs                 |
-| `helm/list-actions` | `ship_id`; optional `per_page`, `before` | Retained public action history, newest first, with `has_more` and `next_before` |
-| `helm/get-action`        | `action_id`                                          | Public action status, progress, and next checkpoint           |
-| `helm/cancel-action` | `action_id` | Updated action after stopping a route scan; finished actions are unchanged |
-| `helm/inspect-system` | `node_id` | Published stars linked to a system: catalog IDs, spectral types, distance from Sol, physical properties, confirmed planet counts |
-| `helm/list-products` | Optional `type`, `page`, `per_page` | Component blueprint summaries, including all versions |
-| `helm/get-product` | `product_id` | Exact blueprint version and raw component stats |
+| Ability                  | Inputs                                                 | Result                                                                                                                           |
+| ------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `helm/list-ships`        | Optional `page`, `per_page`                            | Ships owned by the authenticated player                                                                                          |
+| `helm/inspect-ship`      | `ship_id`                                              | Operational state, last reached node coordinates, equipped product IDs, power, core life, effective ranges                       |
+| `helm/list-scan-targets` | `ship_id`; optional `page`, `per_page`, `radius_ly`    | Nearby star systems with coordinates; defaults to sensor reference range                                                         |
+| `helm/list-known-edges`  | Optional `page`, `per_page`                            | Only the player's discovered edges                                                                                               |
+| `helm/scan-route`        | `ship_id`, `target_node_id`; optional `source_node_id` | Queued scan action                                                                                                               |
+| `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route`   | Queued jump along ordered discovered edge IDs                                                                                    |
+| `helm/list-actions`      | `ship_id`; optional `per_page`, `before`               | Retained public action history, newest first, with `has_more` and `next_before`                                                  |
+| `helm/get-action`        | `action_id`                                            | Public action status, progress, and next checkpoint                                                                              |
+| `helm/cancel-action`     | `action_id`                                            | Updated action after stopping a route scan; finished actions are unchanged                                                       |
+| `helm/inspect-system`    | `node_id`                                              | Published stars linked to a system: catalog IDs, spectral types, distance from Sol, physical properties, confirmed planet counts |
+| `helm/list-products`     | Optional `type`, `page`, `per_page`                    | Component blueprint summaries, including all versions                                                                            |
+| `helm/get-product`       | `product_id`                                           | Exact blueprint version and raw component stats                                                                                  |
 
 Pages default to 20 items and are limited to 100. Collection results include
 `total`, `page`, and `has_more`. Read all known-edge pages when planning a route.
@@ -82,6 +82,8 @@ performance. Catalog types are `core`, `drive`, `sensor`, `shield`, and `nav`.
 matching catalog through the existing repository, then paginates in memory;
 it does not introduce a repository pagination method. `get-product` describes
 the type-dependent meanings of the raw stat columns in its tool description.
+For sensors, `rate` is base route scan draw in MJ/hour before intensity and
+power-mode scaling; `range` is a performance reference, not a targeting cutoff.
 
 From the plugin directory inside the WordPress environment:
 

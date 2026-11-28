@@ -23,12 +23,13 @@ class GetProductTest extends WPTestCase
 
     public function test_returns_exact_version_and_nullable_stats_over_rest(): void
     {
-        $a = $this->tester->haveProduct(['slug' => 'ability-sensor', 'type' => 'sensor', 'version' => 1, 'range' => 4.5]);
+        $a = $this->tester->haveProduct(['slug' => 'ability-sensor', 'type' => 'sensor', 'version' => 1, 'range' => 4.5, 'rate' => 24.0]);
         $this->tester->haveProduct(['slug' => 'ability-sensor', 'type' => 'sensor', 'version' => 2, 'range' => 9.0]);
         $input = ['product_id' => (string) $a->id];
         $result = wp_get_ability('helm/get-product')->execute($input);
         $this->assertSame(1, $result['version']);
         $this->assertSame(4.5, $result['range']);
+        $this->assertSame(24.0, $result['rate']);
         $this->assertNull($result['chance']);
         $this->assertArrayNotHasKey('created_at', $result);
         $request = new WP_REST_Request('GET', '/wp-abilities/v1/abilities/helm/get-product/run');

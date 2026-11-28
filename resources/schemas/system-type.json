@@ -4,7 +4,12 @@
   "title": "System Type",
   "description": "Base schema for a system type catalog entry.",
   "type": "object",
-  "required": ["slug", "type", "label", "version"],
+  "required": [
+    "slug",
+    "type",
+    "label",
+    "version"
+  ],
   "properties": {
     "slug": {
       "type": "string",
@@ -13,7 +18,14 @@
     },
     "type": {
       "type": "string",
-      "enum": ["core", "drive", "sensor", "shield", "nav", "equipment"],
+      "enum": [
+        "core",
+        "drive",
+        "sensor",
+        "shield",
+        "nav",
+        "equipment"
+      ],
       "description": "Component category."
     },
     "label": {
@@ -27,7 +39,10 @@
       "description": "Balance version. New versions create new rows; old components keep their reference."
     },
     "hp": {
-      "type": ["integer", "null"],
+      "type": [
+        "integer",
+        "null"
+      ],
       "minimum": 0,
       "description": "Maximum hit points / life capacity. Cores use this as light-year capacity. Null for types without degradation."
     },
@@ -38,36 +53,65 @@
       "description": "Internal space consumed (m^3). Reduces cargo capacity."
     },
     "rate": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "minimum": 0,
       "description": "Per-time rate value (e.g., regeneration per hour)."
     },
     "sustain": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "minimum": 0,
       "description": "Comfort range / sustain value in light-years."
     },
+    "range": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Range in light-years; sensor range is a route scan performance scale."
+    },
     "capacity": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "minimum": 0,
       "description": "Maximum capacity value."
     },
     "chance": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "minimum": 0,
       "maximum": 1,
       "description": "Probability value (0.0 to 1.0)."
     },
     "mult_a": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "description": "Multiplier A (meaning varies by component type)."
     },
     "mult_b": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "description": "Multiplier B (meaning varies by component type)."
     },
     "mult_c": {
-      "type": ["number", "null"],
+      "type": [
+        "number",
+        "null"
+      ],
       "description": "Multiplier C (meaning varies by component type)."
     }
   },

@@ -69,8 +69,8 @@ First-generation sensors come from three competing manufacturers — **Deep Scan
 
 | Model    | Base Range | Survey Speed | Accuracy | Character               |
 | -------- | ---------- | ------------ | -------- | ----------------------- |
-| DSC Mk I | 7 ly      | 2x time      | 60%      | _"What's out there?"_   |
-| VRS Mk I | 5 ly      | 1x           | 70%      | _"Jack of all trades."_ |
+| DSC Mk I | 7 ly       | 2x time      | 60%      | _"What's out there?"_   |
+| VRS Mk I | 5 ly       | 1x           | 70%      | _"Jack of all trades."_ |
 | ACU Mk I | 3 ly       | 0.5x time    | 85%      | _"What's down there?"_  |
 
 _Starting values subject to balancing._
@@ -85,7 +85,7 @@ are impractical for other sensor configurations.
 -   Route scanning: Strong distant-search capability; 7 ly reference scale
 -   System surveys: Slow and basic
 -   Good for: Scouts, frontier exploration, route discovery
--   Power goal: Efficient sustained scanning that supports long route searches
+-   Route scan base draw: 6 MJ/hour for efficient sustained exploration
 
 ### ACU Mk I (Acuity)
 
@@ -95,7 +95,7 @@ Optimized for detail. Produces thorough surveys quickly.
 -   System surveys: Fast and comprehensive
 -   Good for: Surveyors, resource hunting, thorough exploration
 -   Planned specialization: In-system surveys and eventually in-system PvP scanning
--   Power goal: High active draw; short route searches spend substantial reserves,
+-   Route scan base draw: 24 MJ/hour; short route searches spend reserves,
     while long searches usually exhaust power before completing
 
 ### VRS Mk I (Versa)
@@ -105,39 +105,60 @@ The baseline. Adequate at both roles.
 -   Route scanning: Moderate distance capability; 5 ly reference scale
 -   System surveys: Normal speed
 -   Good for: General purpose, new players, balanced builds
--   Power goal: Moderate draw and endurance between ACU and DSC
+-   Route scan base draw: 12 MJ/hour, between ACU and DSC
 
 ## Power Consumption
 
 Route scanning draws regenerating ship power, charged at five-minute checkpoints.
-Normal intensity draws 8 MJ/hour before power-mode scaling. Economy reduces draw
+Normal intensity draws the module's catalog `rate` before power-mode scaling.
+Base rates are DSC 6, VRS 12, and ACU 24 MJ/hour. An exponential multiplier adds
+draw with elapsed time and distance. Economy reduces draw
 and acquisition; fast intensity doubles acquisition and quadruples draw. Core
 recharge and stored reserves determine whether scanning is sustainable. Scanning
 does not consume core life. System survey costs remain separate.
 
-### Module power roles: balance goal, not yet implemented
+### Module power roles
 
-All three modules currently use the same route-scanning draw. Module-specific
-draw is an outstanding balance goal; it should reinforce their different jobs:
+Module-specific route scan draw reinforces the different sensor roles:
 
-| Module | Intended active power behavior | Intended route-scanning outcome |
-| --- | --- | --- |
-| ACU | High draw, suited to focused in-system work | Nearby routes remain useful but spend a substantial part of the reserve; distant routes usually outlast the ship's endurance |
-| DSC | Efficient sustained operation | Supports the long searches needed for exploration and distant route discovery |
-| VRS | Moderate draw | A compromise between sustained exploration and in-system specialization |
+| Module | Intended active power behavior              | Intended route-scanning outcome                                                                                              |
+| ------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ACU    | High draw, suited to focused in-system work | Nearby routes remain useful but spend a substantial part of the reserve; distant routes usually outlast the ship's endurance |
+| DSC    | Efficient sustained operation               | Supports the long searches needed for exploration and distant route discovery                                                |
+| VRS    | Moderate draw                               | A compromise between sustained exploration and in-system specialization                                                      |
 
-For an explicitly chosen reference ship configuration, the initial ACU balance
-target is that 0.5 ly and approximately 2.4 ly route scans are practical but
-energy-expensive, while a 6.5 ly scan usually exhausts power before completing
-the route. This is a probabilistic endurance target, not a hard range cutoff or
-a guaranteed result. Lucky discoveries and partial routes remain possible.
+The initial reference ship uses Epoch-S, tier-3 navigation, 100 MJ capacity and
+starting charge, normal intensity, and normal power mode. Recharge is 10 MJ/hour.
+Draw increases from the module's base rate as scanning continues, with a faster
+exponential rise for targets farther relative to effective sensor range. It
+doubles every eight hours at the reference distance. There is no artificial cap;
+the operation stops when a checkpoint is unaffordable. A low initial draw does
+not promise indefinite endurance. Retunes and discoveries preserve elapsed time.
+
+The tuning target is majority completion at 0.5 and approximately 2.4 ly with
+ACU, and majority exhaustion before completing 6.5 ly. Production simulation used
+30 trials per corridor seed, three seeds at each distance, and the reference
+configuration. Full-route completions with the exponential rule were:
+
+| Module | 0.5 ly | 2.4 ly | 6.5 ly |
+| ------ | ------ | ------ | ------ |
+| DSC    | 90/90  | 90/90  | 90/90  |
+| VRS    | 90/90  | 90/90  | 7/90   |
+| ACU    | 90/90  | 57/90  | 0/90   |
+
+ACU's mean reserves after each attempt were approximately 85, 21, and 1.3 MJ
+respectively. Seeds were `module-power-a`, `module-power-b`, and `module-power-c`.
+The draft preview charts the next connection, so its chance can be much higher
+than the full-route completion rate in this table.
+
+These samples support the initial rates, not guaranteed completion probabilities.
+Lucky discoveries and partial routes remain possible; distance is not a cutoff.
 Power exhaustion means depleted scanning reserves, not hull destruction or
 permanent core loss.
 
 Core recharge, capacity, initial charge, navigation equipment, and operating mode
 all affect this outcome. A stronger supporting configuration may sustain ACU
-longer. Select and document the reference configuration and desired completion
-probabilities before setting draw values; exact coefficients are not agreed yet.
+longer. The catalog rates are initial balance values and can be tuned further.
 
 ACU does not need a nearby route-speed advantage over DSC to justify its role.
 Its intended strengths are system surveys and later in-system PvP scanning,

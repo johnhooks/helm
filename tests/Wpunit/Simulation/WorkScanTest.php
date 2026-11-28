@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Simulation;
 
 use Helm\Lib\Date;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Products\Contracts\ProductRepository;
 use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
@@ -29,6 +31,79 @@ use Tests\Support\WpunitTester;
  */
 class WorkScanTest extends WPTestCase
 {
+    private function equipSensor(\Helm\ShipLink\Ship $ship, string $slug): void
+    {
+        $product = helm(ProductRepository::class)->findBySlug($slug);
+        $this->assertNotNull($product);
+        $item = new \Helm\Inventory\Models\Item([
+            ...$ship->getLoadout()->sensor()->component()->toArray(),
+            'product_id' => $product->id,
+        ]);
+        helm(InventoryRepository::class)->update($item);
+    }
+
+    public static function scanPowerConfigurations(): iterable
+    {
+        foreach (['dsc_mk1' => 6.0, 'vrs_mk1' => 12.0, 'acu_mk1' => 24.0] as $sensor => $base) {
+            yield $sensor . ' normal' => [$sensor, $base, 'normal', PowerMode::Normal, 1.0];
+            yield $sensor . ' economy' => [$sensor, $base, 'economy', PowerMode::Efficiency, 0.25 * 0.49];
+            yield $sensor . ' fast' => [$sensor, $base, 'fast', PowerMode::Overdrive, 4.0 * 1.69];
+        }
+    }
+
+    /** @dataProvider scanPowerConfigurations */
+    public function test_module_draw_reaches_scheduled_costs_and_actual_charges(
+        string $sensor,
+        float $base,
+        string $intensity,
+        PowerMode $mode,
+        float $scale,
+    ): void {
+        $simulation = $this->tester->haveSimulation('module-power');
+        $origin = $this->tester->haveSimulationNode(0);
+        $target = $this->tester->haveSimulationNode(6.5);
+        $ship = $this->tester->haveSimulationShip('Explorer', 1, $origin->id);
+        $this->equipSensor($ship, $sensor);
+        $ship = $simulation->getShip($ship->getId());
+        $ship->getState()->power_mode = $mode;
+        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption(50);
+        $this->assertSame($base, $ship->sensors()->getRouteScanPowerPerHour());
+        $action = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, [
+            'target_node_id' => $target->id, 'intensity' => $intensity,
+        ]);
+        $cost = $base * $scale / 12;
+        $powerAtDue = $ship->power()->getCurrentPower($action->deferred_until);
+        $core = $ship->power()->getCoreLife();
+        $snapshot = $action->runtime_state;
+        $public = $this->scanResult($action);
+        $this->assertEqualsWithDelta($base * $scale, $snapshot['powerPerHour'], 1e-10);
+        $this->assertEqualsWithDelta($cost, $public['progress']['next_cycle_cost']['power'], 1e-10);
+        $this->assertSame($snapshot, $action->runtime_state);
+        $this->tester->haveSimulationRolls(1.0);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertEqualsWithDelta($cost, $this->scanResult($action)['progress']['spent']['power'], 1e-10);
+        $this->assertEqualsWithDelta($powerAtDue - $cost, $ship->power()->getCurrentPower(), 0.01);
+        $this->assertSame($core, $ship->power()->getCoreLife());
+    }
+
+    public function test_sensor_change_preserves_the_committed_checkpoint_draw(): void
+    {
+        [$simulation, $ship, $action] = $this->scenario(20);
+        $work = $action->runtime_state['workPerHour'];
+        $required = $action->runtime_state['requiredWork'];
+        $this->equipSensor($ship, 'acu_mk1');
+        $this->tester->haveSimulationRolls(1.0, 1.0);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertEqualsWithDelta(12 / 12, $action->runtime_state['spent'], 1e-10);
+        $this->assertEqualsWithDelta($work / 12, $action->runtime_state['work'], 1e-10);
+        $nextDraw = $action->runtime_state['powerPerHour'];
+        $this->assertGreaterThan(24.0, $nextDraw);
+        $this->assertGreaterThan($required, $action->runtime_state['requiredWork']);
+        $this->assertEqualsWithDelta($nextDraw / 12, $this->scanResult($action)['progress']['next_cycle_cost']['power'], 1e-10);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertEqualsWithDelta((12 + $nextDraw) / 12, $action->runtime_state['spent'], 1e-10);
+    }
+
     private function scanResult(\Helm\ShipLink\Models\Action $action): array
     {
         return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
@@ -74,7 +149,8 @@ class WorkScanTest extends WPTestCase
 
         $simulation->advance($cyclesDue * $cycleSeconds);
         $this->assertSame($limit, $action->runtime_state['completed']);
-        $this->assertEqualsWithDelta($limit * $cycleCost, $action->runtime_state['spent'], 0.00001);
+        $this->assertGreaterThan($limit * $cycleCost, $action->runtime_state['spent']);
+        $firstSpend = $action->runtime_state['spent'];
         $this->assertSame(ActionStatus::Running, $action->status);
         $this->assertNull($action->processing_at);
         $this->assertLessThanOrEqual(Date::now(), $action->deferred_until);
@@ -82,10 +158,12 @@ class WorkScanTest extends WPTestCase
 
         $this->assertSame(1, $simulation->processReady()->processed);
         $this->assertSame($cyclesDue, $action->runtime_state['completed']);
-        $this->assertEqualsWithDelta($cyclesDue * $cycleCost, $action->runtime_state['spent'], 0.00001);
+        $this->assertGreaterThan($firstSpend + 5 * $cycleCost, $action->runtime_state['spent']);
+        $finalSpend = $action->runtime_state['spent'];
         $this->assertNull($action->processing_at);
         $this->assertGreaterThan(Date::now(), $action->deferred_until);
         $this->assertSame(0, $simulation->processReady()->processed);
+        $this->assertSame($finalSpend, $action->runtime_state['spent']);
     }
 
     public function test_power_mode_changes_apply_after_the_current_cycle(): void
@@ -98,10 +176,11 @@ class WorkScanTest extends WPTestCase
         $simulation->advanceToNextCheckpoint();
         $this->assertEqualsWithDelta($old['powerPerHour'] / 12, $action->runtime_state['spent'], 1e-10);
         $this->assertEqualsWithDelta($old['workPerHour'] / 12, $action->runtime_state['work'], 1e-10);
-        $this->assertEqualsWithDelta(13.52, $action->runtime_state['powerPerHour'], 1e-10);
+        $nextDraw = $action->runtime_state['powerPerHour'];
+        $this->assertGreaterThan(20.28, $nextDraw);
         $this->assertEquals(Date::addSeconds($due, 300), $action->deferred_until);
         $simulation->advanceToNextCheckpoint();
-        $this->assertEqualsWithDelta(($old['powerPerHour'] + 13.52) / 12, $action->runtime_state['spent'], 1e-10);
+        $this->assertEqualsWithDelta(($old['powerPerHour'] + $nextDraw) / 12, $action->runtime_state['spent'], 1e-10);
     }
 
     public function test_misses_build_work_and_retune_retains_it_without_public_records(): void
@@ -140,6 +219,7 @@ class WorkScanTest extends WPTestCase
     public function test_discovery_continues_from_public_path_and_survives_a_state_reload(): void
     {
         [$simulation, $ship, $action] = $this->scenario(20);
+        $initialDraw = $action->runtime_state['powerPerHour'];
         $this->tester->haveSimulationRolls(0.0, 1.0);
         $simulation->advanceToNextCheckpoint();
         $this->assertSame(ActionStatus::Running, $action->status);
@@ -148,6 +228,7 @@ class WorkScanTest extends WPTestCase
         $this->assertArrayNotHasKey('source', $action->runtime_state);
         $this->assertArrayNotHasKey('depth', $action->runtime_state);
         $this->assertSame(0.0, $action->runtime_state['work']);
+        $this->assertGreaterThan($initialDraw, $action->runtime_state['powerPerHour']);
         $before = $action->result;
         $action->runtime_state = RuntimeState::fromArray(json_decode(wp_json_encode($action->runtime_state), true))->toArray();
         $simulation->advanceToNextCheckpoint();

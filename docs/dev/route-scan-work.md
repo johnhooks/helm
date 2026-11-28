@@ -56,16 +56,28 @@ practical time limit instead of a hard range boundary.
 
 ## Power and operating changes
 
-Power draw is `8 × intensity² × mode_output²` MJ/hour. Intensity is 0.5 for economy,
+Power draw in MJ/hour is:
+
+```text
+draw = sensor.rate × intensity² × mode_output²
+       × 2^(elapsed_hours × original_distance / effective_sensor_range / 8)
+```
+
+Elapsed time is measured at the start of the scheduled interval from the action's
+creation timestamp. At the sensor reference distance, draw doubles every eight
+hours. Farther targets ramp faster. Retuning and discovering a connection do not
+reset this clock. A new action starts a new clock, preserving the existing restart
+policy for work and discoveries. There is no artificial draw cap; affordability
+ends scanning. No separate start timestamp is added to runtime state.
+
+The sensor catalog sets base draw to DSC 6, VRS 12, and ACU 24 MJ/hour. Intensity is 0.5 for economy,
 1 for normal, and 2 for fast. Mode output is 0.7 for efficiency, 1 for normal,
 and 1.3 for overdrive. Fast scanning costs more power per unit of work.
 
-This base draw is currently identical for DSC, VRS, and ACU. That is an interim
-balance choice. The [module power goals](../sensors.md#module-power-roles-balance-goal-not-yet-implemented)
-call for high ACU draw, efficient sustained DSC scanning, and intermediate VRS
-draw. ACU's nearby route scans should spend substantial reserves, while distant
-searches commonly outlast a reference ship's endurance. Those distinct draw
-values and the reference configuration have not been selected or implemented.
+The [module power balance](../sensors.md#module-power-roles) uses high ACU draw,
+efficient sustained DSC scanning, and intermediate VRS draw. ACU's nearby route
+scans spend reserves, while distant searches commonly outlast a reference ship's
+endurance. Rates belong to sensor products; no extra action fields are needed.
 
 Power is charged at checkpoints using `draw × scheduled seconds / 3600`, against
 power available at that checkpoint. Recharge follows the existing ship power
@@ -91,12 +103,12 @@ launch in `result.distance_ly` for historical display.
 
 Only eight values are persisted in runtime state:
 
-- `work` and `sweepStartedAt`: the sweep mechanic.
-- `cycleSeconds`, `workPerHour`, `powerPerHour`, and `requiredWork`: the scheduled
-  interval's operating snapshot, including its committed duration and difficulty.
-  Keep the captured duration even while it defaults to 300 seconds, so future
-  adjustable intervals do not rewrite an interval already underway.
-- `completed` and `spent`: per-action accounting.
+-   `work` and `sweepStartedAt`: the sweep mechanic.
+-   `cycleSeconds`, `workPerHour`, `powerPerHour`, and `requiredWork`: the scheduled
+    interval's operating snapshot, including its committed duration and difficulty.
+    Keep the captured duration even while it defaults to 300 seconds, so future
+    adjustable intervals do not rewrite an interval already underway.
+-   `completed` and `spent`: per-action accounting.
 
 Source and discovery depth come from the discovery records. There is
 no stored miss history, sweep history, or precomputed future outcome.
@@ -128,7 +140,48 @@ Production sweep progress is calculated by PHP. Reusable loadout comparisons
 are deferred to [ship configuration comparison](../../.plans/tasks/ship-02-add-ship-configuration-comparison.md)
 in the simulator rather than separate experiment scripts or saved balance tables.
 
+## Draft forecast
+
+`GET /helm/v1/ships/{id}/actions/scan-preview` accepts `source_node_id`,
+`target_node_id`, and optional `intensity`, validates ship ownership and origin,
+and returns a read-only forecast. The response contains `distance_ly`,
+`initial_power`, `initial_draw`, `recharge_per_hour`, `stop_after_seconds`, and
+`points`. Each point contains `hours`, remaining `power` in MJ, cumulative
+`chance`, and scheduled `draw` in MJ/hour.
+
+`ScanRoute\Preview` initializes a detached action through the same validator and
+handler as submission, including retained work and discoveries. It uses production
+scan rules and a detached copy of the ship power state. It does not run a resolver,
+roll randomness, advance the clock, save actions, change the ship, or reveal future
+nodes. The horizon is twelve hours, ending sooner if a checkpoint is unaffordable.
+A null stop time means no power stop within this window, not unlimited endurance.
+
+At each affordable checkpoint with conditional chance `p`, survival is multiplied
+by `1 − p`. The plotted chance is `1 − survival`: the probability of finding at
+least the next connection by that time. It is not a full-route completion estimate.
+The work and power paths assume no earlier discovery and unchanged equipment and
+operating settings. The resulting cumulative chance never falls at a retune.
+
+The real draft card fetches this forecast and refetches when the target or ship
+configuration changes. Loading and errors block confirmation; errors can be
+retried. Cancel remains available. The shared `@helm/ui` forecast chart uses
+separate axes for draw and probability, the full card width, and its forecast's
+own duration. Hover or tap inspects values; there is no time scrubber or scenario
+selector inside the card. Storybook supplies scenarios outside the real card.
+
 ## Development reset
+
+On existing development databases, initialize the previously unused sensor rates:
+
+```sh
+lando wp eval-file /app/wp-content/plugins/helm/bin/initialize-sensor-scan-rates.php
+```
+
+The normal catalog seeder only inserts missing slug/version rows. This one-time
+initializer fills NULL rates from the catalog without replacing product IDs,
+inventory, or existing rates. Fresh databases receive rates through normal seeding.
+An equipped sensor with an uninitialized rate cannot start a new scan. Running
+checkpoints retain their captured draw; following checkpoints use the new rate.
 
 There is no migration or dual reader for old scan JSON. Before using this shape
 on a development database with older scans, run:
@@ -158,11 +211,11 @@ Local logs go to `tmp/logs/helm-YYYY-MM-DD.log`, also mounted at `/var/log/helm`
 in Lando. Each event is one JSON line, including its context and exception details.
 Rotation retains seven daily files. Configuration:
 
-- `HELM_LOG_DIR`: output directory; local defaults to `tmp/logs`, otherwise stderr.
-- `HELM_LOG_LEVEL`: level that flushes the buffer; defaults to `warning`.
-  Lando sets `debug` to write all records immediately.
-- `HELM_LOG_BUFFER_SIZE`: retained records before activation; defaults to 200,
-  bounded to 1–10,000. Oldest records are dropped when full.
+-   `HELM_LOG_DIR`: output directory; local defaults to `tmp/logs`, otherwise stderr.
+-   `HELM_LOG_LEVEL`: level that flushes the buffer; defaults to `warning`.
+    Lando sets `debug` to write all records immediately.
+-   `HELM_LOG_BUFFER_SIZE`: retained records before activation; defaults to 200,
+    bounded to 1–10,000. Oldest records are dropped when full.
 
 The fingers-crossed handler buffers lower-level records until a trigger arrives,
 then writes the retained context and subsequent records. Set `HELM_LOG_LEVEL=debug`

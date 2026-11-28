@@ -24,6 +24,9 @@ interface Sensors
      */
     public function getBaseRange(): float;
 
+    /** Base route-scanning draw in MJ/hour, before intensity and power mode. */
+    public function getRouteScanPowerPerHour(): float;
+
     /**
      * Check if a target is within sensor range.
      */

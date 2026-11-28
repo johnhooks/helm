@@ -173,3 +173,9 @@ export type {
 
 export { Disclosure } from './components/disclosure';
 export type { DisclosureProps } from './components/disclosure';
+
+export { ForecastChart } from './components/forecast-chart';
+export type {
+	ForecastChartProps,
+	ForecastSeries,
+} from './components/forecast-chart';

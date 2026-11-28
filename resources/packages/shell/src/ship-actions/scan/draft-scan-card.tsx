@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	Button,
 	LogCard,
@@ -7,10 +7,12 @@ import {
 	SystemCell,
 	SystemGrid,
 	RouteItinerary,
+	ForecastChart,
 } from '@helm/ui';
 import type { RouteItineraryProps } from '@helm/ui';
-import type { DraftAction } from '@helm/actions';
+import type { DraftAction, ScanRoutePreview } from '@helm/actions';
 import { getScanTitle } from './utils';
+import './draft-scan-card.css';
 
 interface DraftScanCardProps {
 	draft: DraftAction<'scan_route'>;
@@ -20,6 +22,10 @@ interface DraftScanCardProps {
 	onSubmit: () => void;
 	isSubmitting: boolean;
 	itinerary?: RouteItineraryProps;
+	preview?: ScanRoutePreview;
+	previewLoading?: boolean;
+	previewError?: string;
+	onRetryPreview?: () => void;
 }
 
 export function DraftScanCard({
@@ -30,6 +36,10 @@ export function DraftScanCard({
 	onSubmit,
 	isSubmitting,
 	itinerary,
+	preview,
+	previewLoading,
+	previewError,
+	onRetryPreview,
 }: DraftScanCardProps) {
 	const tone = 'lilac';
 	const title = getScanTitle(draft.type, targetName);
@@ -61,7 +71,9 @@ export function DraftScanCard({
 						size="sm"
 						variant="primary"
 						onClick={onSubmit}
-						disabled={isSubmitting}
+						disabled={
+							isSubmitting || previewLoading || !!previewError
+						}
 					>
 						{__('Confirm', 'helm')}
 					</Button>
@@ -71,8 +83,9 @@ export function DraftScanCard({
 			<SystemGrid columns={3} gap="sm">
 				<SystemCell>
 					<Readout
-						label={__('DUR', 'helm')}
-						value="--"
+						label={__('Recharge', 'helm')}
+						value={preview?.recharge_per_hour ?? '--'}
+						unit="MJ/h"
 						tone={tone}
 						size="sm"
 					/>
@@ -80,7 +93,7 @@ export function DraftScanCard({
 				<SystemCell>
 					<Readout
 						label={__('DST', 'helm')}
-						value={distanceLy}
+						value={preview?.distance_ly ?? distanceLy}
 						unit="ly"
 						tone={tone}
 						size="sm"
@@ -88,13 +101,83 @@ export function DraftScanCard({
 				</SystemCell>
 				<SystemCell>
 					<Readout
-						label={__('PWR', 'helm')}
-						value="--"
+						label={__('Initial draw', 'helm')}
+						value={preview?.initial_draw ?? '--'}
+						unit="MJ/h"
 						tone="gold"
 						size="sm"
 					/>
 				</SystemCell>
 			</SystemGrid>
+			{previewLoading && (
+				<p role="status">{__('Calculating scan forecast…', 'helm')}</p>
+			)}
+			{previewError && (
+				<div role="alert">
+					<p>{previewError}</p>
+					<Button
+						size="sm"
+						variant="tertiary"
+						onClick={onRetryPreview}
+					>
+						{__('Retry forecast', 'helm')}
+					</Button>
+				</div>
+			)}
+			{preview && (
+				<div className="helm-scan-preview helm-mt-4">
+					<ForecastChart
+						points={preview.points}
+						label={__(
+							'Scan power draw and cumulative discovery chance',
+							'helm'
+						)}
+						series={[
+							{
+								key: 'draw',
+								label: __('Power draw', 'helm'),
+								unit: 'MJ/h',
+								tone: 'gold',
+							},
+							{
+								key: 'chance',
+								label: __('Discovery by then', 'helm'),
+								unit: '%',
+								tone: 'lilac',
+								maximum: 1,
+								dashed: true,
+								formatValue: (value) =>
+									value >= 0.999
+										? '>99.9%'
+										: `${(value * 100).toFixed(1)}%`,
+							},
+						]}
+					/>
+					<p>
+						{preview.stop_after_seconds === null
+							? __(
+									'Power is sufficient throughout this forecast.',
+									'helm'
+							  )
+							: sprintf(
+									/* translators: %s: Forecast hours until the next checkpoint is unaffordable. */
+									__(
+										'Insufficient power after ~%s h.',
+										'helm'
+									),
+									(preview.stop_after_seconds / 3600).toFixed(
+										1
+									)
+							  )}
+					</p>
+					<p>
+						{__(
+							'Chance is for the next connection, not the whole route. Power assumes scanning continues without an earlier discovery.',
+							'helm'
+						)}
+					</p>
+				</div>
+			)}
 			{itinerary && (
 				<RouteItinerary {...itinerary} className="helm-mt-4" />
 			)}

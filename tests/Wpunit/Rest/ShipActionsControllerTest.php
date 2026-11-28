@@ -78,6 +78,45 @@ class ShipActionsControllerTest extends WPRestApiTestCase
     // Helpers
     // ------------------------------------------------------------------
 
+    public function test_scan_preview_uses_owned_ship_and_does_not_queue_or_mutate_it(): void
+    {
+        $ship = $this->createShip();
+        wp_set_current_user($this->ownerId);
+        $state = helm(\Helm\ShipLink\ShipFactory::class)->build($ship->postId())->getState()->toArray();
+        $request = new \WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/actions/scan-preview');
+        $request->set_query_params(['source_node_id' => $this->fromNodeId, 'target_node_id' => $this->toNodeId]);
+        $response = rest_do_request($request);
+        $this->assertSame(200, $response->get_status());
+        $data = $response->get_data();
+        $this->assertSame(12.0, $data['initial_draw']);
+        $this->assertGreaterThan(1, count($data['points']));
+        $this->assertLessThanOrEqual(145, count($data['points']));
+        $this->assertArrayNotHasKey('runtime_state', $data);
+        $this->assertArrayNotHasKey('discoveries', $data);
+        $this->assertEquals($state, helm(\Helm\ShipLink\ShipFactory::class)->build($ship->postId())->getState()->toArray());
+        $this->assertSame([], helm(ActionRepository::class)->findForShip($ship->postId()));
+        wp_set_current_user($this->otherId);
+        $this->assertSame(403, rest_do_request($request)->get_status());
+        wp_set_current_user(0);
+        $this->assertSame(401, rest_do_request($request)->get_status());
+        wp_set_current_user($this->ownerId);
+        $states = helm(\Helm\ShipLink\Contracts\ShipStateRepository::class);
+        $states->delete($ship->postId());
+        $this->assertGreaterThanOrEqual(400, rest_do_request($request)->get_status());
+        $this->assertNull($states->find($ship->postId()));
+    }
+
+    public function test_scan_preview_rejects_an_origin_that_does_not_match_the_ship(): void
+    {
+        $ship = $this->createShip();
+        wp_set_current_user($this->ownerId);
+        $request = new \WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/actions/scan-preview');
+        $request->set_query_params(['source_node_id' => $this->toNodeId, 'target_node_id' => $this->toNodeId]);
+        $response = rest_do_request($request);
+        $this->assertGreaterThanOrEqual(400, $response->get_status());
+        $this->assertSame([], helm(ActionRepository::class)->findForShip($ship->postId()));
+    }
+
     /**
      * Create a ship owned by the test owner, positioned at the "from" node.
      *

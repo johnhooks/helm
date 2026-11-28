@@ -20,9 +20,11 @@ use Helm\StellarWP\Models\ModelPropertyDefinition;
  * |--------|-------|---------|----------|---------|----------|-------------|-----------|---------------------|--------|--------|
  * | core   | regen | -       | (hp)     | -       | output   | cost        | -         | -                   | -      | -      |
  * | drive  | -     | sustain | -        | -       | speed    | consumption | amplitude | transit shield frac  | -      | -      |
- * | sensor | -     | range   | -        | success | duration | -           | -         | core resonance split | -      | -      |
+ * | sensor | draw  | range   | -        | success | duration | -           | -         | core resonance split | -      | -      |
  * | shield | regen | -       | capacity | -       | -        | -           | -         | sensor range bonus   | -      | -      |
  * | nav    | -     | -       | -        | -       | skill    | efficiency  | -         | -                   | -      | -      |
+ *
+ * Sensor rate is base route-scanning draw in MJ/hour, before intensity and mode.
  *
  * @property int $id
  * @property string $slug

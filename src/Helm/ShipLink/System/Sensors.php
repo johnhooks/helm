@@ -50,6 +50,12 @@ final class Sensors implements SensorsContract
         return $this->loadout->sensor()->product()->range ?? 0.0;
     }
 
+    public function getRouteScanPowerPerHour(): float
+    {
+        return $this->loadout->sensor()->product()->rate
+            ?? throw new \LogicException('Sensor route scan power rate is missing. Initialize the sensor catalog rates.');
+    }
+
     public function canScan(float $distanceLy): bool
     {
         return $distanceLy <= $this->getRange();

@@ -19,7 +19,7 @@ final class GetProduct
     {
         wp_register_ability('helm/get-product', [
             'label' => __('Inspect product blueprint', 'helm'),
-            'description' => __('Read one exact product version by product_id from list-products. Raw stats match the product REST API. Meanings depend on type: core rate=regen, mult_a=output, mult_b=cost; drive range=sustain, mult_a=speed, mult_b=consumption, mult_c=amplitude, mult_d=transit shield fraction; sensor range=range, chance=success, mult_a=duration, mult_d=core resonance split; shield rate=regen, capacity=capacity, mult_d=sensor range bonus; nav mult_a=skill, mult_b=efficiency. Null means unspecified. These are blueprint stats, not effective installed-ship readings.', 'helm'),
+            'description' => __('Read one exact product version by product_id from list-products. Raw stats match the product REST API. Meanings depend on type: core rate=regen, mult_a=output, mult_b=cost; drive range=sustain, mult_a=speed, mult_b=consumption, mult_c=amplitude, mult_d=transit shield fraction; sensor rate=base route scan draw in MJ/hour, range=reference range, chance=accuracy, mult_a=duration, mult_d=core resonance split; shield rate=regen, capacity=capacity, mult_d=sensor range bonus; nav mult_a=skill, mult_b=efficiency. Null means unspecified. These are blueprint stats, not effective installed-ship readings.', 'helm'),
             'category' => 'helm',
             'input_schema' => [
                 'type' => 'object',

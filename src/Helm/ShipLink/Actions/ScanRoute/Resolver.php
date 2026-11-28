@@ -61,9 +61,7 @@ final class Resolver implements ActionHandler
         $chance = Rules::nextChance($state, $action->deferred_until->getTimestamp());
         $cost = $state->powerPerHour * $state->cycleSeconds / 3600;
         $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($cost, $action->deferred_until);
-        $state->spent += $cost;
-        $state->completed++;
-        $state->work += $state->workPerHour * $state->cycleSeconds / 3600;
+        Rules::completeCheckpoint($state);
         $result = Result::fromArray($action->result ?? []);
         $source = $result->source($params->sourceNodeId);
 
@@ -129,9 +127,8 @@ final class Resolver implements ActionHandler
             return;
         }
 
-        if ($discovered === null && Rules::phase($state, $action->deferred_until->getTimestamp()) >= 1) {
-            $state->work *= Rules::RETENTION;
-            $state->sweepStartedAt = $action->deferred_until->getTimestamp();
+        if ($discovered === null) {
+            Rules::retuneAfterMiss($state, $action->deferred_until->getTimestamp());
         }
         if (!$this->rules->prepare($state, $action, $ship, $action->deferred_until->getTimestamp())) {
             $action->fail(ErrorCode::NavigationInvalidTarget->error(__('Scan destination is no longer available.', 'helm')));

@@ -14,7 +14,7 @@ final class RuntimeState
         public int $completed = 0,
         public int $cycleSeconds = 300,
         public float $workPerHour = 30.0,
-        public float $powerPerHour = 8.0,
+        public float $powerPerHour = 0.0,
         public float $requiredWork = 1.0,
     ) {
     }

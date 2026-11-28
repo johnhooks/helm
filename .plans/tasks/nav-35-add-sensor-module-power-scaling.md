@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 ---
@@ -22,13 +22,15 @@ catalog value, preserving the current scaling:
 
 ```text
 draw/hour = module base draw × intensity² × mode output²
+            × 2^(elapsed hours × original distance / effective sensor range / 8)
 checkpoint cost = draw/hour × cycleSeconds / 3600
 ```
 
 Choose low draw for DSC, moderate draw for VRS, and high draw for ACU. Preserve
 the current discovery model. Distance already increases search time and therefore
-total energy use; do not introduce an additional distance-based draw penalty or
-a hard targeting cutoff.
+total energy use. The adopted exponential ramp also raises draw over time, faster
+for more distant targets. Keep targeting unrestricted and stop at an unaffordable
+checkpoint. Do not cap the draw artificially.
 
 Capture calculated draw in the existing runtime `powerPerHour` field. Keep the
 scheduled checkpoint's committed values and apply equipment or mode changes to
@@ -49,7 +51,7 @@ For the reference ship, ACU nearby routes should be useful but consume substanti
 reserves, while 6.5 ly searches should usually exhaust power before completing.
 Agree on target completion probabilities during tuning. Lucky discoveries remain
 possible, and stronger supporting configurations may sustain ACU longer. Account
-for recharge explicitly; draw at or below recharge can sustain indefinite scanning.
+for recharge explicitly; initially affordable draw can rise beyond recharge.
 
 Verify catalog rates reach the production rules, scheduled draw remains committed,
 and checkpoint cost and public spending agree with actual charges. Update catalog
@@ -61,5 +63,26 @@ Use the existing simulator for initial evaluation. The deferred
 provides reusable comparison tooling; it is not a prerequisite for this change.
 Do not restore standalone experiment scripts or committed balance reports.
 
-See the [sensor power goals](../../docs/sensors.md#module-power-roles-balance-goal-not-yet-implemented)
+See the [sensor power roles](../../docs/sensors.md#module-power-roles)
 and [scanning idea](../../docs/ideas/route-scanning.md) for the intended roles.
+
+## Implementation
+
+Catalog base rates are DSC 6, VRS 12, and ACU 24 MJ/hour. The reference ship uses
+Epoch-S, tier-3 navigation, 100 MJ capacity and starting charge, normal intensity,
+and normal power mode. The initial target is majority completion for ACU at
+0.5 and approximately 2.4 ly, and majority exhaustion at 6.5 ly. Production
+simulation across three corridor seeds and 90 trials per module/distance supports
+those targets. Exact probabilities remain balance estimates rather than promises.
+
+Sensor rates use the existing product column and the existing runtime snapshot.
+The development initializer fills missing catalog rates without replacing product
+IDs or inventory. Tests cover catalog values, module/intensity/mode scaling,
+public costs, actual power charges, and changing sensors between checkpoints.
+
+The adopted rule ramps exponentially from the action creation time. Retunes and
+discoveries do not reset its clock. The real draft card consumes a read-only
+backend forecast, sharing checkpoint rules and power accounting. Cumulative chance
+means the next connection by that time. The shared chart uses LCARS tones, a
+forecast-specific timeline, and hover/tap identification. Scenario selection is
+outside the card in Storybook; the constant-profile branch has been removed.

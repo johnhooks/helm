@@ -1,0 +1,86 @@
+.helm-forecast-chart__plot {
+	min-width: 0;
+	position: relative;
+}
+
+.helm-forecast-chart__legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.helm-forecast-chart__legend-item {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.helm-forecast-chart__swatch {
+	width: 18px;
+	border-top: 2px solid var(--helm-tone);
+}
+
+.helm-forecast-chart__swatch--dashed {
+	border-top-style: dashed;
+}
+
+.helm-forecast-chart__tooltip {
+	position: absolute;
+	top: 60px;
+	width: 184px;
+	box-sizing: border-box;
+	padding: 10px;
+	background: var(--helm-ui-color-surface);
+	border: 1px solid var(--helm-ui-color-border);
+	border-radius: var(--helm-ui-radius-md);
+	font-size: 11px;
+	line-height: 1.6;
+	pointer-events: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.helm-forecast-chart__tooltip > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.helm-forecast-chart__tooltip-active {
+	font-weight: 700;
+}
+
+.helm-forecast-chart__plot svg {
+	display: block;
+	overflow: visible;
+}
+
+.helm-forecast-chart__plot text {
+	fill: var(--helm-ui-color-muted);
+	font-family: var(--helm-ui-font-family);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+.helm-forecast-chart__grid {
+	stroke: var(--helm-ui-color-border);
+	stroke-width: 1;
+}
+
+.helm-forecast-chart__curve {
+	fill: none;
+	stroke: var(--helm-tone);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.helm-forecast-chart__point {
+	fill: var(--helm-tone);
+}
+
+.helm-forecast-chart__cursor {
+	stroke: var(--helm-ui-color-muted);
+	stroke-width: 1;
+	stroke-dasharray: 2 4;
+}

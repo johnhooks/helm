@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { DraftAction } from '@helm/actions';
 import { DraftScanCard } from './draft-scan-card';
+import previewFixtures from './scan-preview-fixtures.json';
 
 const TARGET_NAME = 'Tau Ceti';
 const noop = vi.fn();
@@ -16,6 +17,58 @@ const draft: DraftAction<'scan_route'> = {
 };
 
 describe('DraftScanCard', () => {
+	it('shows the production forecast without scenario or time controls', () => {
+		const preview = previewFixtures.cases.find(
+			(item) => item.sensor === 'vrs_mk1' && item.distance === 2.4
+		)!.preview;
+		render(
+			<DraftScanCard
+				draft={draft}
+				targetName={TARGET_NAME}
+				preview={preview}
+				{...draftProps}
+			/>
+		);
+		expect(
+			screen.getByRole('img', {
+				name: /Scan power draw and cumulative discovery chance/,
+			})
+		).toBeVisible();
+		expect(screen.getByText('12')).toBeVisible();
+		expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+	});
+
+	it('blocks confirmation while loading or after an error, but permits retry', () => {
+		const retry = vi.fn();
+		const { rerender } = render(
+			<DraftScanCard
+				draft={draft}
+				targetName={TARGET_NAME}
+				previewLoading
+				{...draftProps}
+			/>
+		);
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+		rerender(
+			<DraftScanCard
+				draft={draft}
+				targetName={TARGET_NAME}
+				previewError="Could not load forecast"
+				onRetryPreview={retry}
+				{...draftProps}
+			/>
+		);
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			'Could not load forecast'
+		);
+		screen.getByRole('button', { name: 'Retry forecast' }).click();
+		expect(retry).toHaveBeenCalledOnce();
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	});
+
 	it('renders the target name in the title', () => {
 		render(
 			<DraftScanCard
