@@ -58,17 +58,13 @@ function prependActionToLoadedQueries(
 function actions(state: State['actions'], action: Action): State['actions'] {
 	switch (action.type) {
 		case 'CREATE_ACTION_FINISHED': {
-			const queryId = createIndexQueryId(action.action.ship_post_id);
-			const existingIds = state.queries[queryId];
 			return {
 				...state,
 				byId: { ...state.byId, [action.action.id]: action.action },
-				...(existingIds && {
-					queries: {
-						...state.queries,
-						[queryId]: [action.action.id, ...existingIds],
-					},
-				}),
+				queries: prependActionToLoadedQueries(
+					state.queries,
+					action.action
+				),
 			};
 		}
 		case 'FETCH_ACTION_START': {
@@ -192,7 +188,9 @@ function actions(state: State['actions'], action: Action): State['actions'] {
 				byId: mergedById,
 				queries: {
 					...state.queries,
-					[action.queryId]: [...existingIds, ...appendedIds],
+					[action.queryId]: [
+						...new Set([...existingIds, ...appendedIds]),
+					],
 				},
 				meta: {
 					...state.meta,

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { HelmError } from '@helm/errors';
 import { reducer, initializeDefaultState } from '../reducer';
+import { getActions } from '../selectors';
 import { createShipAction, createState } from './fixtures';
 
 function reduce(
@@ -165,6 +166,49 @@ describe('reducer', () => {
 			]);
 			expect(state.actions.byId[10]).toBe(newAction);
 		});
+
+		it.each(['broadcast first', 'response first'])(
+			'keeps one scan card through failure when creation arrives %s',
+			(order) => {
+				const queryId = '/helm/v1/ships/1/actions';
+				const older = createShipAction({ id: 9, ship_post_id: 1 });
+				const scan = createShipAction({
+					id: 10,
+					ship_post_id: 1,
+					type: 'scan_route',
+					status: 'running',
+				});
+				let state = createState({
+					actions: {
+						byId: { 9: older },
+						queries: { [queryId]: [9] },
+					},
+				});
+				const response = {
+					type: 'CREATE_ACTION_FINISHED' as const,
+					action: scan,
+				};
+				const broadcast = {
+					type: 'RECEIVE_ACTIONS' as const,
+					actions: [scan],
+				};
+				const deliveries =
+					order === 'broadcast first'
+						? [broadcast, response]
+						: [response, broadcast];
+				for (const delivery of deliveries) {
+					state = reduce(state, delivery);
+				}
+				const failed = { ...scan, status: 'failed' as const };
+				state = reduce(state, {
+					type: 'RECEIVE_ACTIONS',
+					actions: [failed],
+				});
+
+				expect(state.actions.queries[queryId]).toEqual([10, 9]);
+				expect(getActions(state, 1)).toEqual([failed, older]);
+			}
+		);
 
 		it('does not create a query when none exists for that ship', () => {
 			const newAction = createShipAction({ id: 10, ship_post_id: 1 });
@@ -726,6 +770,35 @@ describe('reducer', () => {
 				isLoading: false,
 				error: null,
 			});
+		});
+
+		it('deduplicates a paginated action already received through live delivery', () => {
+			const queryId = '/helm/v1/ships/1/actions';
+			const older = createShipAction({ id: 9 });
+			let state = createState({
+				actions: {
+					byId: {
+						11: createShipAction({ id: 11 }),
+						10: createShipAction({ id: 10 }),
+					},
+					queries: { [queryId]: [11, 10] },
+				},
+			});
+			state = reduce(state, {
+				type: 'RECEIVE_ACTIONS',
+				actions: [older],
+			});
+			state = reduce(state, {
+				type: 'LOAD_MORE_FINISHED',
+				queryId,
+				actions: [older, createShipAction({ id: 8 })],
+				next: 'http://test/page3',
+			});
+
+			expect(getActions(state, 1).map((action) => action.id)).toEqual([
+				11, 10, 9, 8,
+			]);
+			expect(state.actions.meta[queryId]?.next).toBe('http://test/page3');
 		});
 
 		it('sets next to null on last page', () => {
