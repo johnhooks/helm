@@ -5,7 +5,7 @@ import {
 	createAction,
 	loadMore,
 	receiveAction,
-	receiveHeartbeat,
+	receiveActions,
 	draftCreate,
 	clearDraft,
 	submitDraft,
@@ -159,7 +159,7 @@ describe('receiveAction', () => {
 	});
 });
 
-describe('receiveHeartbeat', () => {
+describe('receiveActions', () => {
 	let dispatch: ReturnType<typeof vi.fn>;
 	let invalidateResolution: ReturnType<typeof vi.fn>;
 	let syncUserEdgesIfStale: ReturnType<typeof vi.fn>;
@@ -180,25 +180,25 @@ describe('receiveHeartbeat', () => {
 		};
 	});
 
-	it('dispatches a RECEIVE_HEARTBEAT action', async () => {
+	it('dispatches a RECEIVE_ACTIONS action', async () => {
 		const actions = [
 			createShipAction({ id: 1, ship_post_id: 1 }),
 			createShipAction({ id: 2, ship_post_id: 2 }),
 		];
 
-		await receiveHeartbeat(actions)({ dispatch, registry } as never);
+		await receiveActions(actions)({ dispatch, registry } as never);
 
 		expect(dispatch).toHaveBeenCalledWith({
-			type: 'RECEIVE_HEARTBEAT',
+			type: 'RECEIVE_ACTIONS',
 			actions,
 		});
 	});
 
-	it('dispatches a RECEIVE_HEARTBEAT action for empty array', async () => {
-		await receiveHeartbeat([])({ dispatch, registry } as never);
+	it('dispatches a RECEIVE_ACTIONS action for empty array', async () => {
+		await receiveActions([])({ dispatch, registry } as never);
 
 		expect(dispatch).toHaveBeenCalledWith({
-			type: 'RECEIVE_HEARTBEAT',
+			type: 'RECEIVE_ACTIONS',
 			actions: [],
 		});
 	});
@@ -219,7 +219,7 @@ describe('receiveHeartbeat', () => {
 			}),
 		];
 
-		await receiveHeartbeat(actions)({ dispatch, registry } as never);
+		await receiveActions(actions)({ dispatch, registry } as never);
 
 		expect(invalidateResolution).toHaveBeenCalledWith('getShip', [1]);
 		expect(invalidateResolution).toHaveBeenCalledWith('getShip', [2]);
@@ -241,7 +241,7 @@ describe('receiveHeartbeat', () => {
 			}),
 		];
 
-		await receiveHeartbeat(actions)({ dispatch, registry } as never);
+		await receiveActions(actions)({ dispatch, registry } as never);
 
 		expect(invalidateResolution).toHaveBeenCalledTimes(1);
 		expect(invalidateResolution).toHaveBeenCalledWith('getShip', [1]);
@@ -263,12 +263,12 @@ describe('receiveHeartbeat', () => {
 			}),
 		];
 
-		await receiveHeartbeat(actions)({ dispatch, registry } as never);
+		await receiveActions(actions)({ dispatch, registry } as never);
 
 		expect(invalidateResolution).not.toHaveBeenCalled();
 	});
 
-	it('syncs discovered scan edges once when heartbeat receives scan discoveries', async () => {
+	it('syncs discovered scan edges once when live delivery receives scan discoveries', async () => {
 		const actions = [
 			createShipAction({
 				id: 11,
@@ -296,7 +296,7 @@ describe('receiveHeartbeat', () => {
 			}),
 		];
 
-		await receiveHeartbeat(actions)({ dispatch, registry } as never);
+		await receiveActions(actions)({ dispatch, registry } as never);
 
 		expect(syncUserEdgesByIds).toHaveBeenCalledTimes(1);
 		expect(syncUserEdgesByIds).toHaveBeenCalledWith([7, 8]);
@@ -316,7 +316,7 @@ describe('receiveHeartbeat', () => {
 				},
 			});
 
-			await receiveHeartbeat([action])({ dispatch, registry } as never);
+			await receiveActions([action])({ dispatch, registry } as never);
 
 			expect(syncUserEdgesByIds).toHaveBeenCalledWith([7, 8]);
 		}
@@ -338,7 +338,7 @@ describe('receiveHeartbeat', () => {
 			}),
 		];
 
-		await receiveHeartbeat(actions)({ dispatch, registry } as never);
+		await receiveActions(actions)({ dispatch, registry } as never);
 
 		expect(syncUserEdgesByIds).not.toHaveBeenCalled();
 	});

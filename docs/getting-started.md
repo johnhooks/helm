@@ -51,10 +51,41 @@ Both migrate and product seed are idempotent.
 
 ## Background Jobs
 
-Helm uses Action Scheduler for async work (scans, travel, mining). The default WP-Cron — which fires on page loads — is not reliable enough for a game where ship actions resolve in real time. Configure a real cron:
+Helm uses Action Scheduler for async ship work. Configure a real server cron so
+processing does not depend on page loads. Run it as the site's Unix user, with
+absolute paths appropriate for the host:
 
-```
-* * * * * curl -s https://<your-site>/wp-cron.php >/dev/null 2>&1
+Use a short wrapper such as `/path/to/run-helm-cron`, owned by the site user:
+
+```sh
+#!/bin/sh
+set -eu
+/path/to/php /path/to/wp --path=/path/to/wordpress cron event run --due-now
+/path/to/php /path/to/wp --path=/path/to/wordpress action-scheduler run --batches=1
 ```
 
-And set `define('DISABLE_WP_CRON', true);` in `wp-config.php` so jobs don't also fire on page loads.
+Make it executable and schedule it once per minute:
+
+```cron
+* * * * * /usr/bin/flock -n /tmp/helm-cron.lock /path/to/run-helm-cron >> /path/to/cron.log 2>&1
+```
+
+The shared lock covers both commands. The first runs normal WordPress scheduled
+jobs. The second checks Action Scheduler directly, independent of its WP-Cron
+trigger's due time. Use the host's actual PHP CLI and WP-CLI executable paths.
+Load relay credentials through the same `wp-config.php` as web requests; PHP-FPM
+environment settings are not automatically inherited by cron. Configure log
+ownership and rotation on the host.
+
+Set `define('DISABLE_WP_CRON', true);` in `wp-config.php` after installing and
+verifying the replacement cron. Action Scheduler's claims protect queue work
+when its normal runner also executes.
+
+Helm's recurring ship-action sweep remains once per minute, so processing can
+still lag a deadline by the cron and sweep intervals. This setup provides
+traffic-independent scheduling rather than exact-time execution. See the
+[WordPress cron guide](https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/)
+and [Action Scheduler CLI reference](https://actionscheduler.org/wp-cli/).
+
+The provided Lando configuration installs and starts this cron setup inside the
+appserver. See [local background processing](dev/getting-started.md#background-processing).

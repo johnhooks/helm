@@ -1,4 +1,4 @@
-import { registerHeartbeatTransport } from './heartbeat';
+import { registerLiveTransport } from './transport';
 
 export { store } from './store';
 export { registerHeartbeatTransport } from './heartbeat';
@@ -7,11 +7,11 @@ export type {
 	BroadcastChannelResponse,
 	BroadcastEvent,
 	BroadcastEventType,
-	BroadcastHeartbeatRequest,
-	BroadcastHeartbeatResponse,
+	BroadcastReplayRequest,
+	BroadcastReplayResponse,
 	ShipActionUpdatedEvent,
 	ShipStateUpdatedEvent,
 } from './types';
 export type { LiveChannelError, LiveChannelState, State } from './store/types';
 
-registerHeartbeatTransport();
+registerLiveTransport();

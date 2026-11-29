@@ -166,6 +166,7 @@ final class Provider extends ServiceProvider
                     'userId'       => get_current_user_id(),
                     'shipId'       => $shipPostId,
                     'liveCursors'  => $liveCursors,
+                    'reverb'       => $this->container->get(\Helm\Broadcasting\ReverbSettings::class)->browser(),
                 ]) . ';',
                 'before',
             );

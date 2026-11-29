@@ -14,12 +14,15 @@ services:
         - ./tmp/wordpress:/app
         - .:/app/wp-content/plugins/helm
         - ./tmp/logs:/var/log/helm
+        - ./bin/setup-lando-cron.sh:/scripts/helm-cron.sh:ro
       environment:
         XDEBUG_MODE: "off"
         HELM_LOG_DIR: /var/log/helm
         HELM_LOG_LEVEL: debug
         HELM_LOG_BUFFER_SIZE: "200"
     build_as_root:
+      - apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=1 -o Acquire::http::Timeout=20 update && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends cron
+      - /app/wp-content/plugins/helm/bin/setup-lando-cron.sh
       - rm -f /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini || true
 
   database:
@@ -42,6 +45,12 @@ proxy:
     - pma.helm.lndo.site
 
 tooling:
+  cron-run:
+    service: appserver
+    description: Run due WordPress jobs and the Action Scheduler queue
+    cmd: /app/wp-content/plugins/helm/bin/run-lando-cron.sh
+    dir: /app
+
   mcp-setup:
     service: appserver
     description: Install the local MCP adapter and provision a player connection

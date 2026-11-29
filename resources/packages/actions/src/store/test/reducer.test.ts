@@ -367,7 +367,7 @@ describe('reducer', () => {
 		});
 	});
 
-	describe('RECEIVE_HEARTBEAT', () => {
+	describe('RECEIVE_ACTIONS', () => {
 		it('merges actions into byId', () => {
 			const actions = [
 				createShipAction({ id: 10, ship_post_id: 1 }),
@@ -375,7 +375,7 @@ describe('reducer', () => {
 			];
 
 			const state = reduce(undefined, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions,
 			});
 
@@ -391,7 +391,7 @@ describe('reducer', () => {
 
 			const incoming = createShipAction({ id: 2, ship_post_id: 1 });
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [incoming],
 			});
 
@@ -405,7 +405,7 @@ describe('reducer', () => {
 			});
 
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [],
 			});
 
@@ -428,7 +428,7 @@ describe('reducer', () => {
 				status: 'fulfilled',
 			});
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [updated],
 			});
 
@@ -443,7 +443,7 @@ describe('reducer', () => {
 			});
 
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [createShipAction({ id: 10, ship_post_id: 1 })],
 			});
 
@@ -460,7 +460,7 @@ describe('reducer', () => {
 			});
 
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [createShipAction({ id: 10, ship_post_id: 1 })],
 			});
 
@@ -470,9 +470,9 @@ describe('reducer', () => {
 			]);
 		});
 
-		it('does not create unloaded queries from heartbeat actions', () => {
+		it('does not create unloaded queries from live actions', () => {
 			const state = reduce(undefined, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [createShipAction({ id: 10, ship_post_id: 1 })],
 			});
 
@@ -489,7 +489,7 @@ describe('reducer', () => {
 			});
 
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [createShipAction({ id: 10, ship_post_id: 1 })],
 			});
 
@@ -506,7 +506,7 @@ describe('reducer', () => {
 			});
 
 			const state = reduce(prev, {
-				type: 'RECEIVE_HEARTBEAT',
+				type: 'RECEIVE_ACTIONS',
 				actions: [createShipAction({ id: 10, ship_post_id: 1 })],
 			});
 

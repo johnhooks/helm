@@ -1,10 +1,7 @@
 import { dispatch, select } from '@wordpress/data';
 import { log } from '@helm/core';
 import { store } from './store';
-import type {
-	BroadcastHeartbeatRequest,
-	BroadcastHeartbeatResponse,
-} from './types';
+import type { BroadcastReplayRequest, BroadcastReplayResponse } from './types';
 
 declare const jQuery:
 	| undefined
@@ -12,19 +9,10 @@ declare const jQuery:
 			on: (event: string, handler: (...args: unknown[]) => void) => void;
 	  });
 
+declare const wp: undefined | { heartbeat?: { connectNow?: () => void } };
+
 const RESUME_HEARTBEAT_AFTER_MS = 60_000;
 let lastHeartbeatAt = Date.now();
-
-function subscribeInitialShipChannel(): void {
-	const shipId = window.helm?.settings?.shipId;
-	if (!shipId) {
-		return;
-	}
-
-	const channel = `private-ship.${shipId}`;
-	const cursor = window.helm?.settings?.liveCursors?.[channel] ?? null;
-	dispatch(store).subscribeChannel(channel, cursor);
-}
 
 function requestResumeHeartbeat(reason: string): void {
 	const elapsed = Date.now() - lastHeartbeatAt;
@@ -32,7 +20,11 @@ function requestResumeHeartbeat(reason: string): void {
 		return;
 	}
 
-	dispatch(store).requestHeartbeatNow(reason);
+	const heartbeat = typeof wp !== 'undefined' ? wp.heartbeat : undefined;
+	if (typeof heartbeat?.connectNow === 'function') {
+		heartbeat.connectNow();
+		log.debug('live.heartbeat.connect_now', { reason });
+	}
 }
 
 function registerResumeHeartbeatTrigger(): void {
@@ -52,18 +44,17 @@ function registerResumeHeartbeatTrigger(): void {
 }
 
 export function registerHeartbeatTransport(): void {
-	if (typeof jQuery === 'undefined') {
+	if (window.helm?.settings?.reverb || typeof jQuery === 'undefined') {
 		return;
 	}
 
-	subscribeInitialShipChannel();
 	registerResumeHeartbeatTrigger();
 
 	jQuery(document).on('heartbeat-send', (...args: unknown[]) => {
 		const data = args[1] as Record<string, unknown>;
 		const request = select(
 			store
-		).getHeartbeatRequest() as BroadcastHeartbeatRequest | null;
+		).getReplayRequest() as BroadcastReplayRequest | null;
 
 		if (!request) {
 			return;
@@ -76,7 +67,7 @@ export function registerHeartbeatTransport(): void {
 	jQuery(document).on('heartbeat-tick', (...args: unknown[]) => {
 		const data = args[1] as Record<string, unknown>;
 		const response = data.helm_broadcast as
-			| BroadcastHeartbeatResponse
+			| BroadcastReplayResponse
 			| undefined;
 
 		if (!response) {
@@ -85,7 +76,7 @@ export function registerHeartbeatTransport(): void {
 		}
 
 		lastHeartbeatAt = Date.now();
-		dispatch(store).receiveHeartbeat(response);
+		dispatch(store).receiveEventBatch(response);
 
 		log.debug('live.heartbeat.tick', {
 			channels: Object.keys(response.channels ?? {}).length,

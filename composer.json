@@ -10,6 +10,7 @@
         "lucatume/di52": "^4.0",
         "monolog/monolog": "^3.0",
         "psr/log": "^3.0",
+        "pusher/pusher-php-server": "^7.3",
         "stellarwp/models": "^2.0",
         "woocommerce/action-scheduler": "^3.8"
     },
@@ -76,7 +77,16 @@
             "delete_vendor_packages": false,
             "packages": [
                 "lucatume/di52",
-                "stellarwp/models"
+                "stellarwp/models",
+                "pusher/pusher-php-server",
+                "guzzlehttp/guzzle",
+                "guzzlehttp/promises",
+                "guzzlehttp/psr7",
+                "psr/http-client",
+                "psr/http-factory",
+                "psr/http-message",
+                "ralouphie/getallheaders",
+                "symfony/deprecation-contracts"
             ]
         }
     }

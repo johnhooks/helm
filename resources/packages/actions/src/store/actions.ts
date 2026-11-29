@@ -46,10 +46,10 @@ export function receiveAction(action: ShipAction): Action {
 	return { type: 'RECEIVE_ACTION', action };
 }
 
-export const receiveHeartbeat =
+export const receiveActions =
 	(actions: ShipAction[]): Thunk<Action, typeof store> =>
 	async ({ dispatch, registry }) => {
-		dispatch({ type: 'RECEIVE_HEARTBEAT', actions });
+		dispatch({ type: 'RECEIVE_ACTIONS', actions });
 
 		// A fulfilled jump has moved ship.node_id and burned core life on the
 		// server. Invalidate the ship resolver so the next read refetches.

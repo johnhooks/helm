@@ -64,4 +64,15 @@ describe('live reducer', () => {
 			},
 		});
 	});
+	it('never rewinds a cursor when an older HTTP response arrives late', () => {
+		const state = reducer(
+			{ channels: { 'private-ship.45': { cursor: 123, error: null } } },
+			{
+				type: 'SET_CHANNEL_CURSOR',
+				channel: 'private-ship.45',
+				cursor: 100,
+			}
+		);
+		expect(state.channels['private-ship.45'].cursor).toBe(123);
+	});
 });

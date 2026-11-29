@@ -13,6 +13,7 @@ final class Broadcaster
 {
     public function __construct(
         private readonly EventRepository $events,
+        private readonly ReverbPublisher $publisher,
     ) {
     }
 
@@ -27,12 +28,14 @@ final class Broadcaster
 
     public function broadcast(Broadcastable $event): Event
     {
-        return $this->events->append(new Event([
+        $stored = $this->events->append(new Event([
             'channel'       => $event->channel(),
             'type'          => $event->type(),
             'payload'       => $event->payload(),
             'resource_type' => $event->resourceType(),
             'resource_id'   => $event->resourceId(),
         ]));
+        $this->publisher->queue($stored);
+        return $stored;
     }
 }

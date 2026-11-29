@@ -36,6 +36,11 @@ export enum ServerErrorCode {
 	ShipSystemsNotFound = 'helm.ship.systems_not_found',
 	ShipInvalidPowerMode = 'helm.ship.invalid_power_mode',
 
+	// Broadcast errors
+	BroadcastChannelForbidden = 'helm.broadcast.channel_forbidden',
+	BroadcastTooManyChannels = 'helm.broadcast.too_many_channels',
+	BroadcastUnavailable = 'helm.broadcast.unavailable',
+
 	// Product errors
 	ProductNotFound = 'helm.product.not_found',
 

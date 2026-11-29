@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	getChannelCursor,
 	getChannelError,
-	getHeartbeatRequest,
+	getReplayRequest,
 	getSubscribedChannels,
 } from './selectors';
 import type { State } from './types';
@@ -36,8 +36,8 @@ describe('live selectors', () => {
 		);
 	});
 
-	it('builds heartbeat request from channel cursors', () => {
-		expect(getHeartbeatRequest(state)).toEqual({
+	it('builds replay request from channel cursors', () => {
+		expect(getReplayRequest(state)).toEqual({
 			channels: {
 				'private-ship.45': 123,
 				'private-ship.99': null,

@@ -37,3 +37,6 @@ resources/packages/workbench/reports/
 
 # Working drafts
 docs/plans/.wip/
+
+# Machine-specific Lando overrides
+/.lando.local.yml

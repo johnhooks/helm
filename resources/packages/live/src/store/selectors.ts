@@ -1,4 +1,4 @@
-import type { BroadcastHeartbeatRequest } from '../types';
+import type { BroadcastReplayRequest } from '../types';
 import type { LiveChannelError, State } from './types';
 
 export function getSubscribedChannels(state: State): string[] {
@@ -16,9 +16,7 @@ export function getChannelError(
 	return state.channels[channel]?.error ?? null;
 }
 
-export function getHeartbeatRequest(
-	state: State
-): BroadcastHeartbeatRequest | null {
+export function getReplayRequest(state: State): BroadcastReplayRequest | null {
 	const channels = Object.fromEntries(
 		Object.entries(state.channels).map(([channel, channelState]) => [
 			channel,
@@ -27,4 +25,8 @@ export function getHeartbeatRequest(
 	);
 
 	return Object.keys(channels).length > 0 ? { channels } : null;
+}
+
+export function getTransport(state: State): 'heartbeat' | 'websocket' {
+	return state.transport ?? 'heartbeat';
 }

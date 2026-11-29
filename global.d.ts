@@ -5,6 +5,12 @@ declare global {
 		userId: number;
 		shipId: number | null;
 		liveCursors: Record<string, number>;
+		reverb?: {
+			key: string;
+			host: string;
+			port: number;
+			tls: boolean;
+		} | null;
 	}
 
 	interface HelmGlobal {

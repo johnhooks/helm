@@ -15,7 +15,7 @@ function useJumpDetails(value: DraftAction<'jump'> | ShipAction<'jump'>) {
 	const { from_node_id: from, target_node_id: target } = value.params;
 	const current =
 		'status' in value ? value.result?.current_node_id : undefined;
-	return useSelect(
+	const selected = useSelect(
 		(select) => {
 			const nav = select(navStore);
 			const path = nav.findKnownPath(from, target);
@@ -25,21 +25,32 @@ function useJumpDetails(value: DraftAction<'jump'> | ShipAction<'jump'>) {
 				...(acceptedPath ?? [current ?? from]),
 				target,
 			]);
-			const details: NodeDetails = {};
+			const nodes: Record<number, ReturnType<typeof nav.getNode>> = {};
 			for (const id of ids) {
-				details[id] = nodeDetails(nav.getNode(id), id);
+				nodes[id] = nav.getNode(id);
 			}
-			return {
+			return Object.assign(nodes, {
 				targetName: getJumpTargetName(nav.expectNode(target)),
 				routePath: path,
 				userEdges,
-				details,
-				routeNodeNames:
-					acceptedPath?.map((id) => details[id].label) ?? [],
-			};
+			});
 		},
 		[value, from, target, current]
 	);
+	// Select raw node references; format new objects outside useSelect's shallow comparison.
+	const { targetName, routePath, userEdges, ...selectedNodes } = selected;
+	const details: NodeDetails = {};
+	for (const [id, node] of Object.entries(selectedNodes)) {
+		details[Number(id)] = nodeDetails(node, Number(id));
+	}
+	const acceptedPath = jumpPath(value, routePath, userEdges);
+	return {
+		targetName,
+		routePath,
+		userEdges,
+		details,
+		routeNodeNames: acceptedPath?.map((id) => details[id].label) ?? [],
+	};
 }
 
 function DraftJump({ draft }: { draft: DraftAction<'jump'> }) {

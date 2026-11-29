@@ -76,7 +76,7 @@ export type Action =
 	| { type: 'FETCH_ACTION_FINISHED'; action: ShipAction }
 	| { type: 'FETCH_ACTION_FAILED'; actionId: number; error: HelmError }
 	| { type: 'RECEIVE_ACTION'; action: ShipAction }
-	| { type: 'RECEIVE_HEARTBEAT'; actions: ShipAction[] }
+	| { type: 'RECEIVE_ACTIONS'; actions: ShipAction[] }
 	| { type: 'CREATE_DRAFT'; action: DraftAction }
 	| { type: 'CLEAR_DRAFT' }
 	| { type: 'FETCH_ACTIONS_START'; queryId: string }

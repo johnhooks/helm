@@ -54,6 +54,33 @@ lando composer test:unit
 
 Bun runs on the host, so `bun install` / `bun run dev` stay unprefixed.
 
+### Background processing
+
+The appserver runs a real cron daemon. Every minute, it runs due WordPress cron
+jobs and one batch of the Action Scheduler queue through WP-CLI as `www-data`.
+A file lock prevents overlapping cron invocations. `bin/install-wp.sh` sets
+`DISABLE_WP_CRON` in the local WordPress configuration, so scheduling does not
+rely on page loads. Action Scheduler may still process work on admin requests.
+
+Cron is installed during `lando rebuild -y` and starts automatically whenever
+the appserver container starts. Existing installations need one rebuild to add
+it. No host crontab or separate worker service is required.
+
+```bash
+lando cron-run                       # run the same commands manually
+lando wp cron event list             # inspect scheduled WordPress hooks
+tail -f tmp/logs/cron.log             # timestamps, commands, and failures
+```
+
+The cron log is local and is not automatically rotated. Helm's structured game
+logs remain in `tmp/logs/helm-*.log`. The cron process and log stop advancing
+while Lando is stopped or the host sleeps.
+
+Helm still checks due ship actions on its existing 60-second recurring schedule.
+An every-minute cron removes dependence on traffic; it does not guarantee that
+a checkpoint executes at its exact deadline. The minute boundary and Helm sweep
+can still add latency. A more frequent game worker is separate work.
+
 ### If something breaks
 
 -   `wp: not found` inside the container — `lando rebuild -y`, then `lando install-wp`.

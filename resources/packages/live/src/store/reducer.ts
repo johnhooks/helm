@@ -22,6 +22,8 @@ export function reducer(
 	action: Action
 ): State {
 	switch (action.type) {
+		case 'SET_TRANSPORT':
+			return { ...state, transport: action.transport };
 		case 'SUBSCRIBE_CHANNEL':
 			return {
 				...state,
@@ -40,7 +42,10 @@ export function reducer(
 				channels: {
 					...state.channels,
 					[action.channel]: {
-						cursor: action.cursor,
+						cursor: Math.max(
+							state.channels[action.channel]?.cursor ?? 0,
+							action.cursor
+						),
 						error: null,
 					},
 				},

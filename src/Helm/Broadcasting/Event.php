@@ -26,6 +26,20 @@ use Helm\StellarWP\Models\ModelPropertyDefinition;
  */
 final class Event extends Model
 {
+    /** @return array<string, mixed> */
+    public function toPayload(): array
+    {
+        return [
+            'id'            => $this->id,
+            'channel'       => $this->channel,
+            'type'          => $this->type->value,
+            'payload'       => $this->payload,
+            'resource_type' => $this->resource_type,
+            'resource_id'   => $this->resource_id,
+            'created_at'    => $this->created_at->format('c'),
+        ];
+    }
+
     /**
      * @inheritDoc
      */

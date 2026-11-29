@@ -66,23 +66,22 @@ function DraftScan({ draft }: { draft: DraftAction<'scan_route'> }) {
 	);
 }
 
-function ActiveScan({ action }: { action: ShipAction<'scan_route'> }) {
-	const { targetNode, details } = useSelect(
+function useScanDetails(action: ShipAction<'scan_route'>) {
+	const { targetNode, ...selectedNodes } = useSelect(
 		(select) => {
 			const nav = select(navStore);
-			const ids = [
+			const ids = new Set([
 				action.params.target_node_id,
 				action.params.source_node_id,
 				...(action.result?.path ?? []),
-			];
-			const nodeInfo: NodeDetails = {};
+			]);
+			const nodes: Record<number, ReturnType<typeof nav.getNode>> = {};
 			for (const id of ids) {
-				nodeInfo[id] = nodeDetails(nav.getNode(id), id);
+				nodes[id] = nav.getNode(id);
 			}
-			return {
+			return Object.assign(nodes, {
 				targetNode: nav.expectNode(action.params.target_node_id),
-				details: nodeInfo,
-			};
+			});
 		},
 		[
 			action.params.target_node_id,
@@ -90,7 +89,15 @@ function ActiveScan({ action }: { action: ShipAction<'scan_route'> }) {
 			action.result?.path,
 		]
 	);
-	const targetName = getScanTargetName(targetNode);
+	const details: NodeDetails = {};
+	for (const [id, node] of Object.entries(selectedNodes)) {
+		details[Number(id)] = nodeDetails(node, Number(id));
+	}
+	return { targetName: getScanTargetName(targetNode), details };
+}
+
+function ActiveScan({ action }: { action: ShipAction<'scan_route'> }) {
+	const { targetName, details } = useScanDetails(action);
 	return (
 		<ActiveScanCard
 			action={action}
@@ -101,30 +108,7 @@ function ActiveScan({ action }: { action: ShipAction<'scan_route'> }) {
 }
 
 function CompleteScan({ action }: { action: ShipAction<'scan_route'> }) {
-	const { targetNode, details } = useSelect(
-		(select) => {
-			const nav = select(navStore);
-			const ids = [
-				action.params.target_node_id,
-				action.params.source_node_id,
-				...(action.result?.path ?? []),
-			];
-			const nodeInfo: NodeDetails = {};
-			for (const id of ids) {
-				nodeInfo[id] = nodeDetails(nav.getNode(id), id);
-			}
-			return {
-				targetNode: nav.expectNode(action.params.target_node_id),
-				details: nodeInfo,
-			};
-		},
-		[
-			action.params.target_node_id,
-			action.params.source_node_id,
-			action.result?.path,
-		]
-	);
-	const targetName = getScanTargetName(targetNode);
+	const { targetName, details } = useScanDetails(action);
 	return (
 		<CompleteScanCard
 			action={action}

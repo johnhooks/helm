@@ -9,9 +9,12 @@
 		"@helm/actions": "workspace:*",
 		"@helm/core": "workspace:*",
 		"@helm/ships": "workspace:*",
-		"@helm/types": "workspace:*"
+		"@helm/types": "workspace:*",
+		"laravel-echo": "^2.6.3",
+		"pusher-js": "^8.6.0"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^10.0.0"
+		"@wordpress/data": "^10.0.0",
+		"@wordpress/api-fetch": "^7.0.0"
 	}
 }

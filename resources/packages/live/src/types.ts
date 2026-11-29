@@ -27,7 +27,7 @@ export type BroadcastEvent = ShipActionUpdatedEvent | ShipStateUpdatedEvent;
 
 export type BroadcastChannelCursors = Record<string, number | null>;
 
-export interface BroadcastHeartbeatRequest {
+export interface BroadcastReplayRequest {
 	channels: BroadcastChannelCursors;
 }
 
@@ -44,11 +44,12 @@ export interface WpRestErrorResponse {
 
 export interface BroadcastChannelResponse {
 	events?: BroadcastEvent[];
+	has_more?: boolean;
 	cursor?: number;
 	error?: WpRestErrorResponse;
 }
 
-export interface BroadcastHeartbeatResponse {
+export interface BroadcastReplayResponse {
 	channels?: Record<string, BroadcastChannelResponse>;
 	error?: WpRestErrorResponse;
 }

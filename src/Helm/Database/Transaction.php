@@ -14,7 +14,7 @@ namespace Helm\Database;
  * - If not in a transaction: starts a real transaction
  * - If already in a transaction (e.g., test harness): uses savepoints
  *
- * Detection uses @@in_transaction (MySQL 5.7.2+) or falls back to depth tracking.
+ * Detection uses MariaDB transaction state or a savepoint probe on MySQL.
  */
 final class Transaction
 {
@@ -84,6 +84,11 @@ final class Transaction
         }
     }
 
+    public static function isActive(): bool
+    {
+        return self::depth() > 0 || self::isInTransaction();
+    }
+
     /**
      * Check if we're currently in a database transaction.
      */
@@ -91,17 +96,23 @@ final class Transaction
     {
         global $wpdb;
 
-        // @@in_transaction available in MySQL 5.7.2+, MariaDB 10.3+
-        $wpdb->suppress_errors(true);
-        $result = $wpdb->get_var('SELECT @@in_transaction');
-        $wpdb->suppress_errors(false);
+        $previous = $wpdb->suppress_errors(true);
+        try {
+            $result = $wpdb->get_var('SELECT @@in_transaction');
+            if ($result !== null) {
+                return (int) $result === 1;
+            }
 
-        // If variable doesn't exist, assume not in transaction
-        if ($result === null) {
-            return false;
+            // MySQL lacks MariaDB's variable. Outside a transaction SAVEPOINT is a
+            // no-op and RELEASE fails; inside one both succeed without committing.
+            $probe = 'helm_tx_probe_' . bin2hex(random_bytes(8));
+            if ($wpdb->query($wpdb->prepare('SAVEPOINT %i', $probe)) === false) {
+                throw new \RuntimeException('Unable to determine database transaction state.');
+            }
+            return $wpdb->query($wpdb->prepare('RELEASE SAVEPOINT %i', $probe)) !== false;
+        } finally {
+            $wpdb->suppress_errors($previous);
         }
-
-        return (int) $result === 1;
     }
 
     /**

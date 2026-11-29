@@ -62,6 +62,7 @@ enum ErrorCode: string
     // Broadcast errors
     case BroadcastChannelForbidden = 'broadcast.channel_forbidden';
     case BroadcastTooManyChannels = 'broadcast.too_many_channels';
+    case BroadcastUnavailable = 'broadcast.unavailable';
 
     // Product errors
     case ProductNotFound = 'product.not_found';
@@ -123,6 +124,9 @@ enum ErrorCode: string
 
             // Conflict
             self::ActionInProgress => 409,
+
+            // Service unavailable
+            self::BroadcastUnavailable => 503,
 
             // Server error
             self::ActionInsertFailed => 500,

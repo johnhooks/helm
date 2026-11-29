@@ -37,6 +37,9 @@ if [ ! -f "$WP_DIR/wp-config.php" ]; then
   wp config set WP_ENVIRONMENT_TYPE 'local' --path="$WP_DIR"
 fi
 
+# Real cron in the appserver replaces page-load WP-Cron triggering.
+wp config set DISABLE_WP_CRON true --raw --path="$WP_DIR"
+
 # ------------------------------------------------------------------
 # Install WordPress if not already installed
 # ------------------------------------------------------------------

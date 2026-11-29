@@ -16,6 +16,7 @@
 .eslintrc.js
 .gitignore
 .lando.yml
+.lando.*.yml
 .prettierignore
 .phpunit.cache
 .phpunit.result.cache

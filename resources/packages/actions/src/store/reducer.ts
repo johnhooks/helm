@@ -104,7 +104,7 @@ function actions(state: State['actions'], action: Action): State['actions'] {
 				...state,
 				byId: { ...state.byId, [action.action.id]: action.action },
 			};
-		case 'RECEIVE_HEARTBEAT': {
+		case 'RECEIVE_ACTIONS': {
 			if (action.actions.length === 0) {
 				return state;
 			}

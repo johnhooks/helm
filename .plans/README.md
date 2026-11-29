@@ -3,6 +3,8 @@
 This is the repo-native tracking document for current Helm implementation
 tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
+Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
+
 ## Active
 
 -   [nav-31-add-accumulated-route-scan-work](tasks/nav-31-add-accumulated-route-scan-work.md) - Add accumulated work to route scans. `navigation` `p2`
@@ -23,6 +25,9 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 ## Draft
 
+-   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`
+-   [broadcast-10-order-rest-and-live-snapshots](tasks/broadcast-10-order-rest-and-live-snapshots.md) - Add record versions for REST and live snapshot ordering. `dev` `p2`
+-   [broadcast-11-define-server-enforced-access-revocation](tasks/broadcast-11-define-server-enforced-access-revocation.md) - Define server enforced live access revocation. `dev` `p2`
 -   [ship-02-add-ship-configuration-comparison](tasks/ship-02-add-ship-configuration-comparison.md) - Add ship configuration comparison to the simulator. `simulation` `p3`
 -   [actions-02-add-typed-action-contracts](tasks/actions-02-add-typed-action-contracts.md) - Add typed action contracts. `dev` `p2`
 -   [actions-07-add-shared-opentelemetry-action-traces](tasks/actions-07-add-shared-opentelemetry-action-traces.md) - Add shared OpenTelemetry traces for ship actions. `dev` `p2`
@@ -57,6 +62,10 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 ## Done
 
+-   [broadcast-07-integrate-pusher-publishing-and-authorization](tasks/broadcast-07-integrate-pusher-publishing-and-authorization.md) - Integrate Pusher publishing and WordPress channel authorization. `dev` `p1`
+-   [broadcast-08-add-echo-delivery-and-recovery](tasks/broadcast-08-add-echo-delivery-and-recovery.md) - Add Echo delivery, catch-up, and configuration-based transport selection. `ui` `p1`
+-   [broadcast-09-verify-websocket-fallback-and-operation](tasks/broadcast-09-verify-websocket-fallback-and-operation.md) - Verify optional WebSocket delivery and document operation. `testing` `p1`
+-   [broadcast-06-create-helm-reverb-relay](tasks/broadcast-06-create-helm-reverb-relay.md) - Create the separate Helm Reverb relay. `dev` `p1`
 -   [nav-35-add-sensor-module-power-scaling](tasks/nav-35-add-sensor-module-power-scaling.md) - Add sensor module power scaling to route scans. `navigation` `p2`
 -   [actions-03-standardize-multiphase-processing](tasks/actions-03-standardize-multiphase-processing.md) - Standardize multiphase action processing. `dev` `p1`
 -   [actions-05-evaluate-overdue-phase-catchup](tasks/actions-05-evaluate-overdue-phase-catchup.md) - Add locked overdue phase draining. `dev` `p1`
