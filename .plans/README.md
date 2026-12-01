@@ -3,6 +3,8 @@
 This is the repo-native tracking document for current Helm implementation
 tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
+Planned: [System discoveries without a map](system-discoveries.md).
+
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
 ## Active
@@ -25,6 +27,11 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 
 ## Draft
 
+-   [scan-01-define-initial-system-discoveries](tasks/scan-01-define-initial-system-discoveries.md) - Define the first useful system discoveries. `exploration` `p2`
+-   [scan-02-model-seeded-system-discovery-state](tasks/scan-02-model-seeded-system-discovery-state.md) - Separate seeded contents, private discoveries, and shared consumption. `exploration` `p2`
+-   [scan-03-add-player-system-survey-actions](tasks/scan-03-add-player-system-survey-actions.md) - Add timed player system surveys. `exploration` `p2`
+-   [scan-04-list-known-system-discoveries](tasks/scan-04-list-known-system-discoveries.md) - Show known system discoveries in a table. `ui` `p2`
+-   [scan-05-mine-shared-resource-deposits](tasks/scan-05-mine-shared-resource-deposits.md) - Mine one shared deposit safely. `exploration` `p2`
 -   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`
 -   [broadcast-10-order-rest-and-live-snapshots](tasks/broadcast-10-order-rest-and-live-snapshots.md) - Add record versions for REST and live snapshot ordering. `dev` `p2`
 -   [broadcast-11-define-server-enforced-access-revocation](tasks/broadcast-11-define-server-enforced-access-revocation.md) - Define server enforced live access revocation. `dev` `p2`

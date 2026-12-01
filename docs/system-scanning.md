@@ -1,253 +1,317 @@
-# System Scanning
+# System scanning and discoveries
+
+System scanning gives pilots reasons to stay, investigate, and return after
+finding a route to a star. The first interface is a table of known discoveries
+opened from the star map. A separate system map is optional future presentation.
+
+This document records the current design direction and unresolved choices. It
+does not describe a completed survey, mining, or salvage implementation. See the
+[system discoveries plan](../.plans/system-discoveries.md) for the draft tasks.
+The [system discoveries idea](ideas/system-discoveries.md) explores separate object
+models, private knowledge, shared resources, and wrecks represented by actual ships.
+
+## The gameplay loop
+
+Arrive, survey the system, discover an opportunity, and act on it. Start with a
+resource deposit that can be mined. Record planets and other major bodies even
+before they have detailed gameplay attached to them.
+
+Discovery should have value beyond revealing another map marker. A finding might
+provide mineable material, recoverable equipment, useful information, or a reason
+to investigate further. Finding something does not claim it or guarantee that its
+rewards will still be available when the pilot returns.
+
+## Three kinds of state
 
-How ships discover what's in a star system.
+| State             | Meaning                                                                     | Ownership         |
+| ----------------- | --------------------------------------------------------------------------- | ----------------- |
+| Starting contents | What exists initially, reproduced from a fixed seed                         | Shared world      |
+| Discovery records | What a player found, what they learned, and when they observed it           | Individual player |
+| World changes     | Resources extracted, equipment recovered, infrastructure built or destroyed | Shared world      |
+
+Two players can discover the same object independently. Their knowledge remains
+separate, but their actions affect the same underlying object. Reopening a saved
+discovery does not automatically reveal what another player has since consumed.
 
-## The Problem
-
-A ship arrives at a new star system. What does the crew know?
-
-From Earth, we've found roughly 5,000 exoplanets after decades of effort with specialized telescopes. Being in-system makes detection far easier, but even then, surveying a solar system takes real work. You can't just arrive and instantly know everything.
-
-We want exploration to feel meaningful:
-
--   Arriving somewhere new should require effort to understand
--   First explorers should get recognition
--   Information should be valuable and tradeable
--   The moment of discovery should have tension
-
-## Two Types of Scanning
-
-### System Survey (Broad Scan)
-
-When you arrive at an uncharted system, you know nothing except the star exists (and maybe a few confirmed exoplanets from Earth-based astronomy).
-
-To learn what's actually there, you run a system survey:
-
--   Detects all planets and asteroid belts
--   Maps orbital positions
--   Identifies basic planet types (rocky, gas giant, ice world)
--   Generates the system content deterministically
-
-**The surprise:** You don't know if someone else already surveyed the system until you complete your own scan. You might race to a distant star, spend time scanning, excited to be first... only to see "First surveyed by Captain Chen, 3 days ago." Or you see your own name. That moment of tension is part of the fun.
-
-### Planet Scan (Detailed Scan)
-
-Once you have the system survey, you can select individual planets for detailed analysis:
-
--   Resource deposits
--   Habitability assessment
--   Moons and rings
--   Atmospheric composition
--   Anomalies and points of interest
-
-You choose which planets to scan. Each takes time. A thorough explorer might scan every world; someone passing through might just scan the one that looks promising.
-
-## Scan Time
-
-System survey duration depends on ship sensors, not fixed timers. Survey-speed
-and resolution benefits remain distinct from route-scan work. Route scanning
-uses sensor range and reliability plus navigation-computer work rate; see
-[route scan work](dev/route-scan-work.md).
-
-**Scout ships** with advanced sensor arrays scan faster. **Haulers** and **combat ships** have basic sensors - they can scan, but it takes longer.
-
-This creates meaningful ship choice:
-
--   Racing to claim discoveries? Fly a scout.
--   Planning to mine what you find? Different loadout.
--   Passing through hostile space? Maybe accept slower scans for better weapons.
-
-Ship classes and sensor loadouts are defined elsewhere. The scanning system just reads the ship's sensor rating.
-
-## Privacy and Trading
-
-### Everything is Private
-
-Both system surveys and planet scans are private to the player who did them:
-
--   You can't see someone else's scan data
--   You don't know a system was surveyed until you survey it yourself
--   Your detailed planet scans are yours alone
-
-### Trading Maps
-
-Scan data is tradeable:
-
--   Sell your system survey to another player
--   Sell detailed planet scans (individually or bundled)
--   Buy maps for systems you haven't visited
-
-When you buy a map, you get a copy of that scan data. The seller keeps theirs too. Information can spread, but it costs something.
-
-### Discovery Credit
-
-First surveyor gets permanent credit:
-
--   "Tau Ceti - First surveyed by USS Enterprise"
--   "Tau Ceti III - First detailed scan by Captain Kirk"
-
-This credit is visible to anyone who later scans (or buys a map). Your name is on your discoveries forever.
-
-## What Gets Stored
-
-Two pivot tables track scan ownership:
-
-```
-helm_player_system_scans
-├── player_id
-├── star_id
-├── acquired_at     (when this player got access)
-└── acquired_from   (null = self-scanned, player_id = bought from)
-
-helm_player_planet_scans
-├── player_id
-├── planet_post_id
-├── acquired_at
-└── acquired_from
-```
-
-If `acquired_from` is null, then `acquired_at` is when you scanned it yourself.
-
-### Queries
-
-First surveyor:
-
-```sql
-SELECT player_id FROM helm_player_system_scans
-WHERE star_id = X AND acquired_from IS NULL
-ORDER BY acquired_at LIMIT 1
-```
-
-When was system first scanned:
-
-```sql
-SELECT MIN(acquired_at) FROM helm_player_system_scans
-WHERE star_id = X AND acquired_from IS NULL
-```
-
-Did I scan this myself:
-
-```sql
-SELECT * FROM helm_player_system_scans
-WHERE player_id = me AND star_id = X AND acquired_from IS NULL
-```
-
-### Trading
-
-Selling a map creates a new row for the buyer:
-
--   `acquired_at` = purchase timestamp
--   `acquired_from` = seller's player_id
-
-Seller keeps their row. Buyer gets a copy. Both now have access.
-
-### Deterministic Generation
-
-Planet properties, resources, etc. are generated from seeds. We don't store "planet 3 has iron" - we store "player X has scanned planet 3" and compute the resources from the seed when displaying.
-
-## Consistency with Navigation
-
-Navigation routes are private and tradeable. System scans follow the same model:
-
-| Data Type     | Private? | Tradeable? | First Credit? |
-| ------------- | -------- | ---------- | ------------- |
-| Route to star | Yes      | Yes        | Yes           |
-| System survey | Yes      | Yes        | Yes           |
-| Planet scan   | Yes      | Yes        | Yes           |
-
-Information is valuable. Exploration is rewarded. The economy includes knowledge.
-
-## User Experience
-
-### Arriving at Uncharted System
-
-```
-You arrive at Tau Ceti.
-
-[!] No survey data for this system.
-    Run a system survey to detect planets and map orbits.
-
-[Begin Survey] [Continue Journey]
-```
-
-### Completing Survey (First!)
-
-```
-System survey complete.
-
-★ FIRST SURVEY ★
-You are the first to survey Tau Ceti!
-
-Detected:
-• 6 planets
-• 1 asteroid belt
-
-Select a planet to view details or begin detailed scan.
+Keep discoveries across a player's ships. Scope reads and writes on the server;
+hiding an entry in the interface is not an access boundary. Public astronomical
+catalog information remains distinct from private scan findings.
+
+## Content layers
+
+Determine the broad categories up front so the generator can grow coherently.
+These are content layers, not a requirement for four separate scan actions or
+four serial processing phases.
+
+| Layer                | Possible contents                                                               | What gives systems variety                                     |
+| -------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| System structure     | Planets, moons, asteroid belts, substantial gas clouds                          | Number and arrangement of major bodies                         |
+| Natural resources    | Deposits, concentrated resource pockets, collectible gases and ices             | Composition, occurrence, reserves, and extraction productivity |
+| Evidence of activity | Wrecks, cargo stashes, probes, abandoned facilities, alien infrastructure       | The system's history and later activity                        |
+| Unusual phenomena    | Unexplained signals, artifacts, spatial disturbances, unusual energy signatures | Sparse opportunities for investigation and mystery             |
+
+A resource pocket can be a point of interest without belonging to a belt. A large
+gas cloud could be part of the system's structure, while a small concentrated
+pocket could require deeper searching. The initial catalog should define those
+cases explicitly.
+
+### Structure first, then points of interest
+
+Think of surveying as peeling an onion. The first pass identifies major bodies
+and records their basic arrangement. Continued searching uncovers less obvious
+opportunities within the system.
+
+The initial structural survey should be relatively predictable. A starting model
+is linear survey effort, with more planets and belts requiring more cataloguing
+work. Finding a planet at this level means learning that it exists and where it
+orbits. Detailed planetary analysis can remain a separate activity.
+
+Deeper searches should have uneven returns. Some systems have several worthwhile
+points of interest; others have little to offer. More planets do not necessarily
+mean more hidden rewards. Keep two characteristics distinct:
+
+-   **System complexity** determines how much work the structural survey requires.
+-   **System character** influences the kinds and abundance of opportunities.
+
+For example, a sparse system might contain an excellent wreck. A crowded system
+might offer little beyond its major bodies. A resource-rich system might contain
+concentrated deposits, lost cargo, or abandoned extraction equipment.
+
+The exact transition remains open. Decide whether all major bodies must be
+catalogued before points of interest can appear, or whether that is the usual
+progression with occasional earlier finds. Likewise, decide whether a survey can
+ever declare a system thoroughly searched or only reach diminishing returns.
+
+## Resources and abundance
+
+Abundance needs explicit meanings before we tune it. The generator currently
+uses small resource values described as richness or deposit size. Those values
+are not yet a complete reserves-and-extraction model.
+
+| Metric             | Meaning                                                 |
+| ------------------ | ------------------------------------------------------- |
+| Composition        | Which resources can occur in this system or object      |
+| Occurrence         | How frequently deposits or pockets appear               |
+| Initial reserves   | How many extractable units a pool starts with           |
+| Richness           | How productive extraction is for a given amount of work |
+| Remaining reserves | Shared state after resources have been extracted        |
+
+Global resource rarity, local richness, and total reserves serve different
+purposes. A globally rare resource could have a particularly rich deposit in one
+system. A common resource could occur in a large but slow-to-extract deposit.
+
+Define a reproducible resource profile for a system and use local body or deposit
+conditions to shape individual findings. This should make systems recognizable
+without giving every object the same resources. Decide the profile's actual
+fields and weights before implementing a broad abundance model.
+
+The existing catalog includes ores, gases, ices, organics, and crystals. See
+[economy resources](economy-resources.md) for resource families and mining ideas.
+For the first playable slice, select one resource and a concrete unit and quantity
+model. A full refining, manufacturing, and trading economy is not required.
+
+### Consumption policies
+
+The seed describes starting conditions. It must never restore extracted resources
+when someone scans or regenerates a system again.
+
+Different object types may have different consumption rules:
+
+-   A cargo stash or equipment cache can be completely recovered and disappear
+    from the pool of available rewards.
+-   A wreck can remain a known location after its useful salvage has been removed.
+-   An asteroid belt remains a structural landmark after its deposits become poor.
+
+The older economy design proposes belts with diminishing yields that never fully
+exhaust. Recent discovery examples use finite, exhaustible deposits. Resolve how
+those policies fit together before implementing shared resource quantities. Do not
+silently apply one depletion rule to every kind of object.
+
+## Wrecks, infrastructure, and anomalies
+
+These are candidate discoveries to organize, not a commitment to implement every
+category in the first release.
+
+| Candidate                         | Possible information or payoff                                    |
+| --------------------------------- | ----------------------------------------------------------------- |
+| Resource pocket or drifting stash | A concentrated resource opportunity outside the main belts        |
+| Wreck or debris field             | Recoverable materials, equipment, or evidence of an earlier event |
+| Abandoned probe or facility       | Data, salvage, or a lead to another discovery                     |
+| Alien wreck or mining platform    | Unfamiliar components, materials, and clues about the Others      |
+| Unexplained signal                | A source to investigate or information to decode                  |
+| Artifact or ancient structure     | Research material, unusual equipment, or a piece of history       |
+| Spatial or energy disturbance     | An investigation opportunity, hazard, or unusual resource source  |
+
+See [the Others](others.md) for existing ideas about unexplained extraction,
+alien wreckage, mining platforms, and activity in resource-rich systems. These
+are longer-term possibilities, not prerequisites for mining the first deposit.
+
+Distinguish seeded historical objects from things created by gameplay. An old
+abandoned wreck may be part of starting contents. A ship destroyed during play
+creates a new wreck through a world event. Existing, constructed, or active
+stations need authoritative world records and their own service or ownership
+rules. A discovery does not manufacture an active station.
+
+Black holes and other unusual stellar objects belong in the astronomical design
+as major system features or companions. Decide which are catalog knowledge and
+which exploration may reveal. They are not ordinary consumable loot. Existing
+ideas are in [astronomy](astronomy.md), including debris fields, outer icy belts,
+and black-hole hazards.
+
+## Seeds and stable identities
+
+Use a fixed system seed for starting contents. Separate derived random streams
+can generate structure, resources, and historical points of interest, so adding a
+new category need not reshuffle existing objects.
+
+```text
+System seed
+├── Structure
+├── Resources
+└── Historical points of interest
 ```
 
-### Completing Survey (Not First)
+Each object needs a stable identity within its system and generation version.
+Keep seeds and undiscovered candidates on the server. Scanning reveals selected
+records; it does not send the hidden catalog to the browser.
 
-```
-System survey complete.
+An ordered list of candidates, filtered by player knowledge and current
+availability, is a possible first selection mechanism. A scan must not advance a
+shared seed or consume a global next-discovery cursor. Another pilot scanning the
+system should not change which starting objects exist.
 
-First surveyed by: Captain Chen (3 days ago)
+Preserve world changes separately from generation. Algorithm changes must not
+accidentally resurrect consumed rewards or invalidate existing discoveries.
+Replenishment, new arrivals, and temporary events need explicit rules later.
 
-Detected:
-• 6 planets
-• 1 asteroid belt
+## Survey effort and selective searching
 
-Select a planet to view details or begin detailed scan.
-```
+One option is accumulated survey effort. Scanning makes progress through a
+system, with object visibility or detection difficulty determining when a finding
+can be revealed. Sensor survey speed changes how quickly effort accumulates;
+power draw determines how much searching a ship can sustain.
 
-### Planet Selection
+The exact mechanism remains open. We discussed reproducible per-player variation
+in detection difficulty, growing discovery chances, and retaining effort between
+attempts. None is a settled formula yet. Choose a small model against example
+systems before adopting a full set of mechanics.
 
-```
-Tau Ceti System
+Eventually, pilots should be able to direct their search toward resources,
+salvage, or unusual phenomena. A focus changes eligible candidates or search
+effectiveness. It does not create different world contents. General surveying can
+be the initial action, with explicit search intent leaving room for later choices.
 
-① Tau Ceti I    - Rocky     - 0.4 AU  [Not Scanned]
-② Tau Ceti II   - Rocky     - 0.8 AU  [Not Scanned]
-③ Tau Ceti III  - Ocean     - 1.1 AU  [Not Scanned]
-④ Tau Ceti IV   - Gas Giant - 5.2 AU  [Not Scanned]
-⑤ Tau Ceti V    - Ice       - 12 AU   [Not Scanned]
-⑥ Tau Ceti VI   - Ice       - 28 AU   [Not Scanned]
-◎ Asteroid Belt            - 2.8 AU  [Not Scanned]
+Searching for an object and examining a known object are separate activities.
+Decide how much a broad survey reveals about a belt or deposit, and whether another
+scan is needed before mining it. Detailed planet scans may later reveal
+composition, habitability, atmospheres, moons, and surface opportunities.
 
-[Scan Selected] [View Market] [Depart]
-```
+System-survey performance remains separate from route-scan range and work. ACU's
+intended in-system strengths should have a role, with VRS and DSC retaining their
+own uses. See [sensors](sensors.md) and [route scan work](dev/route-scan-work.md).
+Do not automatically copy rising sweeps, retuning, or exponential route-scan power
+costs into the system-survey model.
 
-### After Detailed Scan
+### Ship searches and PvP
 
-```
-Tau Ceti III - Detailed Scan Complete
+Ship detection searches live state and emissions rather than fixed system
+contents. Contacts describe an observation at a particular time. They can become
+stale when a ship moves, stops transmitting, or changes activity.
 
-★ FIRST SCAN ★
+Leave room for directed ship searches without treating a temporary contact as a
+permanent discovery of another player's location. Active scanning can itself
+produce detectable emissions. Follow the [DSP design](dev/dsp.md) and
+[scanning design](scanning.md) when defining those mechanics.
 
-Type: Ocean World
-Orbit: 1.1 AU
-Habitability: 78% (Promising!)
+## Private observations and concurrency
 
-Resources:
-• Water (abundant)
-• Organic compounds (moderate)
-• Rare earths (trace)
+Discovery records capture what the player learned and when they learned it.
+After departure, they can reopen those observations. Reading them does not grant
+a fresh remote scan or automatically expose another player's extraction activity.
 
-Moons: 2
-• Tau Ceti III-a (rocky, small)
-• Tau Ceti III-b (ice, tiny)
+For example, two pilots may both find the same deposit. One observes 100 units,
+then extracts 30. The other can subsequently observe 70 units. The first pilot's
+older observation remains historical until updated through an appropriate action.
 
-Anomalies: None detected
-```
+Concurrent scanning does not create an exclusive claim:
 
-## Summary
+-   Different players can independently discover the same object.
+-   A unique player/object constraint prevents duplicate discovery records for one
+    player, including concurrent scans by that player's ships.
+-   Check candidate availability consistently when committing a discovery. If
+    consumption wins that ordering, do not reveal an exhausted reward as available.
+-   A discovery committed before exhaustion remains a valid observation, without
+    guaranteeing later extraction.
+-   Mining and salvage atomically update shared availability and award only what
+    was actually taken. Two ships cannot both receive the final units or component.
+-   Action retries cannot repeat discoveries, charges, or rewards.
 
-System scanning in Helm:
+Exact storage schemas remain an implementation decision. The older proposal of
+separate system-scan and planet-scan pivot tables is not sufficient by itself for
+object-level observations and shared consumption.
 
-1. **Two-phase scanning** - System survey first, then detailed planet scans
-2. **Private data** - Your scans are yours until you share/sell them
-3. **Tradeable maps** - Information has value in the economy
-4. **Discovery credit** - First surveyor/scanner gets permanent recognition
-5. **Ship-dependent timing** - Scouts scan fast, other ships slower
-6. **Surprise reveal** - You don't know if you're first until you finish
-7. **Deterministic content** - Generated from seeds, minimal storage
+## Initial interface
 
-The result: exploration is meaningful, information is valuable, and discovering something first actually matters.
+Keep the star map as the primary navigation view. Open known system discoveries
+from the system's context menu, and run work through the existing ship action
+cards. A compact table can show:
+
+| Discovery           | Recorded information             | Last observed | Follow-up                       |
+| ------------------- | -------------------------------- | ------------- | ------------------------------- |
+| Asteroid belt       | Metallic composition             | Yesterday     | Survey or mine when implemented |
+| Resource pocket     | Iron-bearing, estimated reserves | Today         | Mine                            |
+| Unidentified object | Artificial signature             | Today         | Investigate when implemented    |
+
+Show only implemented follow-up controls. Keep private records outside the public
+star cache. Reuse the same discoveries if a system map becomes useful later.
+
+## Later possibilities
+
+-   **Naming proposals.** A detailed scan could earn the opportunity to suggest a
+    planet name. Stable designations identify bodies beforehand. Naming authority,
+    competing proposals, and moderation remain undecided.
+-   **Discovery credit.** Recognize first surveyors or discoverers without revealing
+    another player's private findings prematurely. Credit is not resource ownership.
+-   **Information trading.** Players may eventually share or sell recorded scan data.
+    That transfers knowledge, not a claim on an object's remaining rewards.
+-   **Further content.** Salvage, alien activity, detailed planetary work, unusual
+    astronomy, and dynamic events can build on the discovery records.
+
+## What exists today
+
+The current generator produces planets, including confirmed catalog planets, and
+asteroid belts deterministically. Resources are selected from type-specific pools
+with rarity weights. Belt density influences generated resource values.
+
+Resource enums and products define categories, rarity, volume, and baseline
+properties. Wreck and anomaly types and data structures also exist. However, the
+ordinary system generator explicitly leaves stations deliberately placed and
+anomalies event-driven. Sol has authored contents. Generating seeded historical
+points of interest would require a deliberate extension of those policies.
+
+The broader [world generation document](generation.md) sketches generated
+stations and anomalies and a resource-presence model. Those sketches do not fully
+match the current code. Gas clouds have been discussed as resource sources but
+have no implemented generation model.
+
+### Presentation scope
+
+The system-map viewport prototype has been removed. The existing star map remains
+the navigation interface. Introduce private observations and any visit or survey
+progress storage with the exploration actions that need them. A map and its
+arrival-time planet snapshots are not prerequisites for the first gameplay loop.
+
+## Decisions to settle first
+
+1. Choose the first resource and discovery objects and the information each scan
+   reveals.
+2. Define resource units, occurrence, reserves, richness, and consumption policies.
+3. Decide how structural survey work progresses and when deeper finds become
+   eligible.
+4. Choose the first points of interest that can exist, while keeping their later
+   interaction mechanics out of the first mining loop.
+5. Define an initial sensor timing and power model, including retained progress
+   and discovery uncertainty.
+
+Build survey, discover a deposit, and mine it before expanding every content
+category into a complete subsystem.
