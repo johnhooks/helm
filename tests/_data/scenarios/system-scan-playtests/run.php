@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Helm\Playtests;
+
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Inventory\LocationType;
+use Helm\Lib\Date;
+use Helm\Logistics\CargoSpace;
+use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\NodeType;
+use Helm\ShipLink\ActionType;
+use Helm\ShipLink\Components\PowerMode;
+use Helm\ShipLink\Models\Action;
+use Helm\ShipLink\Ship;
+use Helm\Simulation\Environment;
+use Helm\Simulation\Simulation;
+use Helm\Stars\Star;
+use WP_CLI;
+
+/** Scratch gameplay scenarios. Only the detached memory world is mutated. */
+function world(): array
+{
+    Date::setTestNow('2300-01-01 00:00:00');
+    $container = Environment::create('system-discovery-review');
+    $sim = $container->get(Simulation::class);
+    $node = $container->get(NodeRepository::class)->create(0, 0, 0, NodeType::System);
+    $sim->setSystem($node->id, new Star('SOL', 'Sol', 'G2V', 0, 0, 0));
+    return [$container, $sim, $node->id];
+}
+
+function scan(Simulation $sim, Ship $ship, string $focus, bool $finish = false): array
+{
+    $start = Date::now()->getTimestamp();
+    $life = $ship->power()->getCoreLife();
+    $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $ship->getState()->node_id, 'focus' => $focus]);
+    $first = null;
+    $last = null;
+    $count = 0;
+    for ($i = 0; $i < 864 && !$action->status->isFinalState(); $i++) {
+        $sim->runFor(300);
+        $next = count($action->result['discoveries'] ?? []);
+        if ($next > $count) {
+            $first ??= Date::now()->getTimestamp() - $start;
+            $last = Date::now()->getTimestamp() - $start;
+            $count = $next;
+        }
+        if (!$finish && $count > 0) {
+            break;
+        }
+    }
+    if (!$action->status->isFinalState()) {
+        $sim->stop($action->id);
+    }
+    $elapsed = Date::now()->getTimestamp() - $start;
+    return [
+        'focus' => $focus, 'first_minutes' => $first === null ? null : $first / 60,
+        'elapsed_hours' => round($elapsed / 3600, 3), 'findings' => $count,
+        'hours_after_last_find' => $last === null ? null : round(($elapsed - $last) / 3600, 3),
+        'study' => round($action->result['survey_work'], 3),
+        'spent_mj' => round($action->result['spent_power'], 3),
+        'power_left_mj' => round($sim->getShip($ship->getId())->power()->getCurrentPower(), 3),
+        'core_life_used' => $life - $ship->power()->getCoreLife(),
+        'reason' => $action->result['stop_reason'],
+    ];
+}
+
+function recover(Simulation $sim, Ship $ship, ActionType $type, ?int $batch = null): array
+{
+    $start = Date::now()->getTimestamp();
+    $params = ['node_id' => $ship->getState()->node_id, 'discovery_key' => $type === ActionType::Mine ? 'v1:deposit:1' : 'v1:wreck:1'];
+    if ($batch !== null) {
+        $params['quantity'] = $batch;
+    }
+    $action = $sim->dispatch($ship->getId(), $type, $params);
+    $sim->advanceUntilIdle();
+    return ['minutes' => (Date::now()->getTimestamp() - $start) / 60, 'result' => $action->result];
+}
+
+function matrix(): array
+{
+    $rows = [];
+    foreach (['normal', 'efficiency', 'overdrive'] as $mode) {
+        foreach (['vrs_mk1', 'acu_mk1', 'dsc_mk1'] as $sensor) {
+            foreach (['survey', 'resources', 'salvage'] as $focus) {
+                [, $sim, $node] = world();
+                $ship = $sim->createShipAtNode('Matrix', 1, $node);
+                $sim->fit($ship->getId(), 'sensor', $sensor);
+                $ship->getState()->power_mode = PowerMode::fromSlug($mode);
+                $rows[] = ['sensor' => $sensor, 'mode' => $mode, ...scan($sim, $ship, $focus, true)];
+            }
+        }
+    }
+    return $rows;
+}
+
+function expedition(): array
+{
+    $runs = [];
+    foreach (['vrs_mk1', 'acu_mk1', 'dsc_mk1'] as $sensor) {
+        [$container, $sim, $node] = world();
+        $ship = $sim->createShipAtNode('Explorer', 1, $node);
+        $sim->fit($ship->getId(), 'sensor', $sensor);
+        $start = Date::now()->getTimestamp();
+        $steps = [];
+        $steps[] = scan($sim, $ship, 'survey', true);
+        $steps[] = scan($sim, $ship, 'resources');
+        if ($steps[1]['findings'] > 0) {
+            $steps[] = recover($sim, $ship, ActionType::Mine);
+        }
+        $steps[] = scan($sim, $ship, 'salvage');
+        if ($steps[array_key_last($steps)]['findings'] > 0) {
+            $steps[] = recover($sim, $ship, ActionType::Salvage);
+        }
+        $used = $container->get(CargoSpace::class)->usedVolume(1, LocationType::Ship, $ship->getId());
+        $capacity = $sim->getShip($ship->getId())->getLoadout()->cargoCapacity();
+        $runs[] = ['sensor' => $sensor, 'elapsed_hours' => round((Date::now()->getTimestamp() - $start) / 3600, 3),
+            'steps' => $steps, 'cargo_volume' => $used, 'cargo_capacity' => $capacity,
+            'hold_percent' => round(100 * $used / $capacity, 2)];
+    }
+    return $runs;
+}
+
+function repeatFocus(): array
+{
+    [, $sim, $node] = world();
+    $ship = $sim->createShipAtNode('Repeat scanner', 1, $node);
+    $first = scan($sim, $ship, 'resources');
+    $between = scan($sim, $ship, 'salvage');
+    $repeat = scan($sim, $ship, 'resources', true);
+    $afterExhaustion = round($ship->power()->getCurrentPower(), 3);
+    // Controlled idle interval. Retained work and observations are not reset.
+    $sim->runFor(10 * 3600);
+    $recharged = round($ship->power()->getCurrentPower(), 3);
+    $third = scan($sim, $ship, 'resources', true);
+    return compact('first', 'between', 'repeat', 'afterExhaustion', 'recharged', 'third');
+}
+
+function contention(): array
+{
+    [$container, $sim, $node] = world();
+    $a = $sim->createShipAtNode('First', 1, $node);
+    $b = $sim->createShipAtNode('Second', 2, $node);
+    $late = $sim->createShipAtNode('Late arrival', 3, $node);
+    foreach ([$a, $b] as $ship) {
+        scan($sim, $ship, 'resources');
+        scan($sim, $ship, 'salvage');
+    }
+    $repo = $container->get(DiscoveryRepository::class);
+    // Arrange a nearly depleted pool. Discovery and recovery still use actual actions.
+    $repo->setRemainingUnits($node, 'v1:deposit:1', 15);
+    $miners = [];
+    foreach ([$a, $b] as $ship) {
+        $miners[] = $sim->dispatch($ship->getId(), ActionType::Mine, ['node_id' => $node, 'discovery_key' => 'v1:deposit:1']);
+    }
+    $sim->advanceUntilIdle();
+    $salvagers = [];
+    foreach ([$a, $b] as $ship) {
+        $salvagers[] = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node, 'discovery_key' => 'v1:wreck:1']);
+    }
+    $sim->advanceUntilIdle();
+    $lateResource = scan($sim, $late, 'resources');
+    $lateSalvage = scan($sim, $late, 'salvage');
+    return ['fixture_remaining_units' => 15,
+        'miners' => array_map(static fn (Action $action): array => $action->result, $miners),
+        'salvagers' => array_map(static fn (Action $action): array => $action->result, $salvagers),
+        'late_resource_scan' => $lateResource, 'late_salvage_scan' => $lateSalvage,
+        'late_observations' => $sim->knownDiscoveries($late->getId())];
+}
+
+function nearFullHold(): array
+{
+    [$container, $sim, $node] = world();
+    $ship = $sim->createShipAtNode('Nearly full', 1, $node);
+    scan($sim, $ship, 'resources');
+    $capacity = $sim->getShip($ship->getId())->getLoadout()->cargoCapacity();
+    // Arrange just seven ore units of room using actual resource volume (0.1 each).
+    $ship->cargo()->add('iron_ore', (int) round($capacity / 0.1) - 7);
+    $large = recover($sim, $ship, ActionType::Mine, 10);
+    $small = recover($sim, $ship, ActionType::Mine, 1);
+    $used = $container->get(CargoSpace::class)->usedVolume(1, LocationType::Ship, $ship->getId());
+    return ['fixture_free_ore_units' => 7, 'batch_10' => $large, 'batch_1' => $small, 'volume_left' => round($capacity - $used, 5)];
+}
+
+$scenarios = ['matrix' => matrix(...), 'expedition' => expedition(...), 'repeat-focus' => repeatFocus(...), 'contention' => contention(...), 'near-full-hold' => nearFullHold(...)];
+$selected = $args[0] ?? 'all';
+if ($selected !== 'all' && !isset($scenarios[$selected])) {
+    WP_CLI::error('Choose all, matrix, expedition, repeat-focus, contention, or near-full-hold.');
+}
+$previous = Date::getTestNow();
+try {
+    $report = [];
+    foreach ($scenarios as $name => $run) {
+        if ($selected === 'all' || $selected === $name) {
+            $report[$name] = $run();
+        }
+    }
+    WP_CLI::line(wp_json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+} finally {
+    Date::setTestNow($previous);
+}

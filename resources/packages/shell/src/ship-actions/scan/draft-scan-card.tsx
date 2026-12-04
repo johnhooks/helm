@@ -1,3 +1,8 @@
+import type { HelmError } from '@helm/errors';
+import {
+	DraftActionControls,
+	draftActionError,
+} from '../draft-action-controls';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	Button,
@@ -21,6 +26,7 @@ interface DraftScanCardProps {
 	onCancel: () => void;
 	onSubmit: () => void;
 	isSubmitting: boolean;
+	createError?: HelmError | null;
 	itinerary?: RouteItineraryProps;
 	preview?: ScanRoutePreview;
 	previewLoading?: boolean;
@@ -35,6 +41,7 @@ export function DraftScanCard({
 	onCancel,
 	onSubmit,
 	isSubmitting,
+	createError,
 	itinerary,
 	preview,
 	previewLoading,
@@ -50,34 +57,19 @@ export function DraftScanCard({
 			title={title}
 			tone={tone}
 			variant="draft"
+			error={draftActionError(createError)}
 			status={
 				<StatusBadge tone="warning" size="sm">
 					{__('Pending', 'helm')}
 				</StatusBadge>
 			}
 			action={
-				<div
-					className={`helm-tone--${tone} helm-flex helm-items-center helm-justify-end helm-gap-x-2`}
-				>
-					<Button
-						size="sm"
-						variant="tertiary"
-						onClick={onCancel}
-						disabled={isSubmitting}
-					>
-						{__('Cancel', 'helm')}
-					</Button>
-					<Button
-						size="sm"
-						variant="primary"
-						onClick={onSubmit}
-						disabled={
-							isSubmitting || previewLoading || !!previewError
-						}
-					>
-						{__('Confirm', 'helm')}
-					</Button>
-				</div>
+				<DraftActionControls
+					onCancel={onCancel}
+					onSubmit={onSubmit}
+					isSubmitting={isSubmitting}
+					disabled={previewLoading || !!previewError || !preview}
+				/>
 			}
 		>
 			<SystemGrid columns={3} gap="sm">

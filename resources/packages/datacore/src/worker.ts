@@ -1,6 +1,6 @@
 import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite.mjs';
 import * as SQLite from 'wa-sqlite';
-import { AccessHandlePoolVFS } from 'wa-sqlite/src/examples/AccessHandlePoolVFS.js';
+import { openCacheStorage } from './storage';
 import { exec, run } from './db';
 import type { Database } from './db';
 import type {
@@ -12,7 +12,7 @@ import type {
 	SQLiteValue,
 } from './types';
 
-const VFS_DIR = 'helm-datacore';
+let storage: Awaited<ReturnType<typeof openCacheStorage>> | null = null;
 
 let database: Database | null = null;
 
@@ -31,15 +31,22 @@ async function init(id: string): Promise<void> {
 	const module = await SQLiteESMFactory();
 	const sqlite3 = SQLite.Factory(module);
 
-	const vfs = new AccessHandlePoolVFS(VFS_DIR);
-	await vfs.isReady;
+	storage = await openCacheStorage();
+	const { vfs } = storage;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	sqlite3.vfs_register(vfs as any, true);
 
-	const db = await sqlite3.open_v2(
-		'datacore.db',
-		SQLite.SQLITE_OPEN_CREATE | SQLite.SQLITE_OPEN_READWRITE
-	);
+	let db: number;
+	try {
+		db = await sqlite3.open_v2(
+			'datacore.db',
+			SQLite.SQLITE_OPEN_CREATE | SQLite.SQLITE_OPEN_READWRITE
+		);
+	} catch (error) {
+		await storage.close();
+		storage = null;
+		throw error;
+	}
 
 	database = { sqlite3, db };
 
@@ -75,6 +82,8 @@ async function handleClose(id: string): Promise<void> {
 		await database.sqlite3.close(database.db);
 		database = null;
 	}
+	await storage?.close();
+	storage = null;
 	post({ id, type: 'result', payload: { rows: [], columns: [] } });
 }
 

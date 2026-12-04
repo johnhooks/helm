@@ -1,41 +1,17 @@
 ---
-status: draft
+status: done
 area: exploration
 priority: p2
 ---
 
-# Define initial system discoveries
+# Define the first useful system discoveries
 
 ## Problem
 
-Route scans and jumps let players reach systems, but arrival offers little to do.
-The existing system-scanning document covers planets, maps, trading, and discovery
-credit together. Implementing that whole design would require too many gameplay
-decisions before exploration has a useful payoff.
+Exploration has many possible content types, but we need a small catalog to test a complete loop.
 
 ## Proposed solution
 
-Define the smallest catalog that supports discovering something useful and acting
-on it. Start by evaluating one mineable resource deposit as the first playable
-reward. For each included discovery, describe what a scan reveals, the follow-up
-action, its benefit to the player, and whether the object can be exhausted.
-Decide a minimal resource identity, quantity model, and starter equipment needs
-so the mining task has a concrete target.
+Use generated planets and asteroid belts as the structural layer. Every prototype system then has one seeded 30–80 unit ore pocket and one abandoned ship with a used ACU Mk I. Survey up to two structural objects at a time, then one deeper find. Keep names generic. Guarantee the two actionable finds to make local evaluation easy; defer scarcity, richness, resource composition, search focus and broader anomalies until after playtesting.
 
-Consider planets, mineral deposits, unidentified contacts, salvageable equipment,
-and unusual phenomena as future possibilities without requiring all of them in
-the initial implementation. Distinguish objects that always remain discoverable
-from rewards that can be consumed. Decide which information is already public
-catalog knowledge and which must be learned by scanning. Avoid inventing a
-complete mining economy, naming workflow, or investigation system here.
-
-Define the first scan's scope and selection rule, including whether it reveals
-one object or several, whether it can find nothing, and what repeat scans do.
-An ordered candidate list filtered by player knowledge and availability is an
-acceptable starting point. Scanning does not claim or consume an object.
-
-Record these decisions in the system-scanning documentation, with a short example
-of two players finding the same deposit and competing to extract its resources.
-A system map is not required for this feature.
-
-Part of [system discoveries](../system-discoveries.md).
+Implemented locally as part of [the playable prototype](../system-discoveries.md). Final gameplay balance is deferred.

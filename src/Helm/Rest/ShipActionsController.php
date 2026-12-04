@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
+use Helm\ShipLink\Actions\SystemScan\Preview as SystemScanPreview;
 use Psr\Log\LoggerInterface;
 use Helm\Core\ErrorCode;
 use Helm\ShipLink\ActionException;
@@ -42,6 +43,7 @@ final class ShipActionsController
         private readonly LoggerInterface $logger,
         private readonly ShipFactory $ships,
         private readonly Preview $scanPreview,
+        private readonly SystemScanPreview $systemScanPreview,
         private readonly ShipStateRepository $states,
         private readonly LoadoutFactory $loadouts,
     ) {
@@ -60,6 +62,15 @@ final class ShipActionsController
                 'source_node_id' => ['type' => 'integer', 'minimum' => 1],
                 'target_node_id' => ['type' => 'integer', 'minimum' => 1, 'required' => true],
                 'intensity' => ['type' => 'string', 'enum' => ['economy', 'normal', 'fast'], 'default' => 'normal'],
+            ],
+        ]);
+        register_rest_route(self::NAMESPACE, self::ROUTE . '/system-scan-preview', [
+            'methods' => 'GET',
+            'callback' => [$this, 'previewSystemScan'],
+            'permission_callback' => [$this, 'permissions'],
+            'args' => [
+                'node_id' => ['type' => 'integer', 'minimum' => 1, 'required' => true],
+                'focus' => ['type' => 'string', 'enum' => ['survey', 'resources', 'salvage'], 'default' => 'survey'],
             ],
         ]);
         register_rest_route(self::NAMESPACE, '/actions/(?P<actionId>\d+)/cancel', [
@@ -133,6 +144,29 @@ final class ShipActionsController
                 'permission_callback' => [$this, 'actionPermissions'],
             ]
         );
+    }
+
+    /** @param WP_REST_Request<array<string, mixed>> $request */
+    public function previewSystemScan(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $id = (int) $request->get_param('id');
+        $post = ShipPost::fromId($id);
+        $state = $this->states->find($id);
+        if ($post === null || $state === null) {
+            return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
+        }
+        try {
+            $ship = $this->ships->buildFromParts($post, $state, $this->loadouts->build($id));
+            $response = new WP_REST_Response($this->systemScanPreview->forShip($ship, [
+                'node_id' => $request->get_param('node_id'), 'focus' => $request->get_param('focus'),
+            ]));
+            $response->header('Cache-Control', 'private, no-store');
+            return $response;
+        } catch (ActionException $exception) {
+            $error = $exception->toWpError();
+            $error->add_data(['status' => $exception->errorCode->httpStatus()]);
+            return $error;
+        }
     }
 
     /** @param WP_REST_Request<array<string, mixed>> $request */

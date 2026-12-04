@@ -7,9 +7,10 @@ namespace Helm\Inventory;
 use Helm\Database\Schema;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\Models\Item;
+use Helm\Inventory\LocationType;
 use Helm\Lib\Date;
 use Helm\Lib\HydratesModels;
-use Helm\StellarWP\Models\Model;
+use RuntimeException;
 
 /**
  * Repository for inventory operations.
@@ -48,16 +49,17 @@ final class WpdbInventoryRepository implements InventoryRepository
      *
      * @return array<Item>
      */
-    public function findAtLocation(int $userId, LocationType $locationType, ?int $locationId = null): array
+    public function findAtLocation(int $userId, LocationType $locationType, ?int $locationId = null, bool $forUpdate = false): array
     {
         global $wpdb;
 
         $table = $wpdb->prefix . Schema::TABLE_INVENTORY;
+        $lock = $forUpdate ? ' FOR UPDATE' : '';
 
         if ($locationId === null) {
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT * FROM {$table} WHERE user_id = %d AND location_type = %d AND location_id IS NULL ORDER BY created_at DESC",
+                    "SELECT * FROM {$table} WHERE user_id = %d AND location_type = %d AND location_id IS NULL ORDER BY created_at DESC{$lock}",
                     $userId,
                     $locationType->value
                 ),
@@ -66,13 +68,17 @@ final class WpdbInventoryRepository implements InventoryRepository
         } else {
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT * FROM {$table} WHERE user_id = %d AND location_type = %d AND location_id = %d ORDER BY created_at DESC",
+                    "SELECT * FROM {$table} WHERE user_id = %d AND location_type = %d AND location_id = %d ORDER BY created_at DESC{$lock}",
                     $userId,
                     $locationType->value,
                     $locationId
                 ),
                 ARRAY_A
             );
+        }
+
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException('Unable to read inventory at this location.');
         }
 
         return array_map(
@@ -196,6 +202,10 @@ final class WpdbInventoryRepository implements InventoryRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException('Unable to read inventory at this location.');
+        }
+
         if ($row === null) {
             return null;
         }
@@ -254,6 +264,10 @@ final class WpdbInventoryRepository implements InventoryRepository
                 ),
                 ARRAY_A
             );
+        }
+
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException('Unable to read inventory at this location.');
         }
 
         return array_map(
@@ -341,6 +355,21 @@ final class WpdbInventoryRepository implements InventoryRepository
         }
 
         return $result !== false;
+    }
+
+    public function transfer(Item $item, int $userId, LocationType $locationType, int $locationId, ?string $slot = null, ?array $meta = null): bool
+    {
+        global $wpdb;
+        return $wpdb->update(Schema::table(Schema::TABLE_INVENTORY), [
+            'user_id' => $userId, 'location_type' => $locationType->value,
+            'location_id' => $locationId, 'slot' => $slot,
+            'meta' => wp_json_encode($meta ?? $item->meta), 'updated_at' => Date::nowString(),
+        ], [
+            'id' => $item->id, 'user_id' => $item->user_id,
+            'location_type' => $item->location_type->value,
+            'location_id' => $item->location_id, 'slot' => $item->slot,
+            'quantity' => $item->quantity, 'product_id' => $item->product_id,
+        ]) === 1;
     }
 
     /**

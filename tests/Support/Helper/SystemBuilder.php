@@ -18,6 +18,7 @@ use Helm\ShipLink\System\Power;
 use Helm\ShipLink\System\Propulsion;
 use Helm\ShipLink\System\Sensors;
 use Helm\ShipLink\System\Shields;
+use RuntimeException;
 
 /**
  * Builds ship system objects from fixture data.
@@ -49,7 +50,7 @@ final class SystemBuilder
         if (isset($s['power_mode'])) {
             $mode = PowerMode::fromSlug($s['power_mode']);
             if ($mode === null) {
-                throw new \RuntimeException("Unknown power mode: {$s['power_mode']}");
+                throw new RuntimeException("Unknown power mode: {$s['power_mode']}");
             }
             $data['power_mode'] = $mode;
         }
@@ -93,7 +94,7 @@ final class SystemBuilder
 
             $product = $this->products->findBySlug($slug);
             if ($product === null) {
-                throw new \RuntimeException("Product not found: {$slug}");
+                throw new RuntimeException("Product not found: {$slug}");
             }
 
             $slots[$slot->value] = $this->makeFitted($product, $slot);
@@ -161,7 +162,7 @@ final class SystemBuilder
 
         $dt = DateTimeImmutable::createFromFormat('U', (string) $timestamp);
         if ($dt === false) {
-            throw new \RuntimeException("Invalid timestamp: {$timestamp}");
+            throw new RuntimeException("Invalid timestamp: {$timestamp}");
         }
 
         return $dt;

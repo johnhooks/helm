@@ -7,6 +7,19 @@ namespace Tests\Wpunit\Lib;
 use Helm\Lib\MethodInvoker;
 use Helm\lucatume\DI52\Container;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use RuntimeException;
+use Tests\Support\MethodInvoker\AnotherDependency;
+use Tests\Support\MethodInvoker\TestClassNoConstructor;
+use Tests\Support\MethodInvoker\TestClassWithDefaultParam;
+use Tests\Support\MethodInvoker\TestClassWithDependency;
+use Tests\Support\MethodInvoker\TestClassWithMixedDeps;
+use Tests\Support\MethodInvoker\TestDependency;
+use Tests\Support\MethodInvoker\TestHandler;
+use Tests\Support\MethodInvoker\TestHandlerWithDefault;
+use Tests\Support\MethodInvoker\TestHandlerWithMixed;
+use Tests\Support\MethodInvoker\TestHandlerWithMultipleDeps;
+use Tests\Support\MethodInvoker\TestHandlerWithNullable;
+use Tests\Support\MethodInvoker\TestHandlerWithPrimitive;
 
 /**
  * @covers \Helm\Lib\MethodInvoker
@@ -159,7 +172,7 @@ class MethodInvokerTest extends WPTestCase
     {
         $handler = new TestHandlerWithPrimitive();
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Cannot resolve parameter $name');
 
         $this->invoker->call($handler, 'handle');
@@ -260,128 +273,5 @@ class MethodInvokerTest extends WPTestCase
         $result = $this->invoker->make(TestClassWithDefaultParam::class);
 
         $this->assertSame('injected-default', $result->getResult());
-    }
-}
-
-class TestDependency
-{
-    public function __construct(
-        private string $value,
-    ) {
-    }
-
-    public function getValue(): string
-    {
-        return $this->value;
-    }
-}
-
-class AnotherDependency
-{
-    public function __construct(
-        private int $number,
-    ) {
-    }
-
-    public function getNumber(): int
-    {
-        return $this->number;
-    }
-}
-
-class TestHandler
-{
-    public function handle(TestDependency $dep): string
-    {
-        return $dep->getValue();
-    }
-}
-
-class TestHandlerWithPrimitive
-{
-    public function handle(string $name): string
-    {
-        return "Hello, {$name}!";
-    }
-}
-
-class TestHandlerWithDefault
-{
-    public function handle(string $name = 'default'): string
-    {
-        return "Hello, {$name}!";
-    }
-}
-
-class TestHandlerWithMultipleDeps
-{
-    public function handle(TestDependency $dep1, AnotherDependency $dep2): string
-    {
-        return $dep1->getValue() . '-' . $dep2->getNumber();
-    }
-}
-
-class TestHandlerWithMixed
-{
-    public function handle(TestDependency $dep, int $multiplier): string
-    {
-        return implode('-', array_fill(0, $multiplier, $dep->getValue()));
-    }
-}
-
-class TestHandlerWithNullable
-{
-    public function handle(?TestDependency $dep = null): string
-    {
-        return $dep?->getValue() ?? 'no-dep';
-    }
-}
-
-class TestClassNoConstructor
-{
-    public function getValue(): string
-    {
-        return 'no-constructor';
-    }
-}
-
-class TestClassWithDependency
-{
-    public function __construct(
-        private TestDependency $dep,
-    ) {
-    }
-
-    public function getValue(): string
-    {
-        return $this->dep->getValue();
-    }
-}
-
-class TestClassWithMixedDeps
-{
-    public function __construct(
-        private string $name,
-        private AnotherDependency $dep,
-    ) {
-    }
-
-    public function getResult(): string
-    {
-        return $this->name . '-' . $this->dep->getNumber();
-    }
-}
-
-class TestClassWithDefaultParam
-{
-    public function __construct(
-        private TestDependency $dep,
-        private string $suffix = 'default',
-    ) {
-    }
-
-    public function getResult(): string
-    {
-        return $this->dep->getValue() . '-' . $this->suffix;
     }
 }

@@ -6,6 +6,8 @@ namespace Helm\Exceptions;
 
 use Helm\Core\ErrorCode;
 use RuntimeException;
+use Throwable;
+use WP_Error;
 
 /**
  * Base exception for all Helm errors.
@@ -17,7 +19,7 @@ class HelmException extends RuntimeException
     public function __construct(
         public readonly ErrorCode $errorCode,
         string $message,
-        ?\Throwable $previous = null,
+        ?Throwable $previous = null,
     ) {
         parent::__construct($message, 0, $previous);
     }
@@ -27,7 +29,7 @@ class HelmException extends RuntimeException
      *
      * Chains any previous HelmException errors.
      */
-    public function toWpError(): \WP_Error
+    public function toWpError(): WP_Error
     {
         $error = $this->errorCode->error($this->getMessage());
 

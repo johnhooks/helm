@@ -16,6 +16,8 @@
 import { ErrorCode, HelmError } from '@helm/errors';
 import type { DraftAction, ShipAction, ShipActionType } from '@helm/actions';
 import { renderScanAction } from './scan/scan-action';
+import { DraftExplorationCard } from './draft-exploration-card';
+import { ExplorationActionCard } from './exploration-action-card';
 import { renderJumpAction } from './jump/jump-action';
 
 export interface ShipActionCardProps {
@@ -31,8 +33,23 @@ export function ShipActionCard({ type, action, draft }: ShipActionCardProps) {
 		case 'jump':
 			return <>{renderJumpAction({ action, draft })}</>;
 		case 'survey':
-		case 'scan_planet':
 		case 'mine':
+		case 'salvage':
+			if (draft) {
+				return (
+					<DraftExplorationCard
+						draft={
+							draft as DraftAction<'survey' | 'mine' | 'salvage'>
+						}
+					/>
+				);
+			}
+			return action ? (
+				<ExplorationActionCard
+					action={action as ShipAction<'survey' | 'mine' | 'salvage'>}
+				/>
+			) : null;
+		case 'scan_planet':
 		case 'refine':
 		case 'buy':
 		case 'sell':

@@ -11,11 +11,13 @@ use Helm\Navigation\NavigationService;
 use Helm\Navigation\NearbyStar;
 use Helm\Navigation\Node;
 use Helm\Navigation\Contracts\NodeRepository;
-use Helm\PostTypes\PostTypeRegistry;
 use Helm\Stars\Star;
 use Helm\Stars\StarRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use WP_Error;
+use Helm\Navigation\ScanResult;
+use Helm\Stars\StarPost;
 
 /**
  * @covers \Helm\Navigation\NavigationService
@@ -47,7 +49,7 @@ class NavigationServiceTest extends WPTestCase
     /**
      * Helper to create a star with its nav node.
      *
-     * @return array{star: \Helm\Stars\StarPost, node: Node}
+     * @return array{star: StarPost, node: Node}
      */
     private function createStarWithNode(float $x, float $y, float $z, string $catalogId, ?string $name = null): array
     {
@@ -101,7 +103,7 @@ class NavigationServiceTest extends WPTestCase
         // No edge created
         $result = $this->service->getEdgeInfo($nodeA->id, $nodeB->id);
 
-        $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertTrue(ErrorCode::NavigationNoRoute->matches($result));
     }
 
@@ -111,7 +113,7 @@ class NavigationServiceTest extends WPTestCase
 
         $result = $this->service->getEdgeInfo(99999, $nodeB->id);
 
-        $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertTrue(ErrorCode::NavigationInvalidNode->matches($result));
     }
 
@@ -121,7 +123,7 @@ class NavigationServiceTest extends WPTestCase
 
         $result = $this->service->getEdgeInfo($nodeA->id, 99999);
 
-        $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertTrue(ErrorCode::NavigationInvalidTarget->matches($result));
     }
 
@@ -220,7 +222,7 @@ class NavigationServiceTest extends WPTestCase
         );
 
         // ScanResult should be returned (success or failure based on scan logic)
-        $this->assertInstanceOf(\Helm\Navigation\ScanResult::class, $result);
+        $this->assertInstanceOf(ScanResult::class, $result);
     }
 
     public function test_scan_fails_for_invalid_nodes(): void

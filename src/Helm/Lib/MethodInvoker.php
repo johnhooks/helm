@@ -9,6 +9,8 @@ use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionParameter;
+use Throwable;
+use RuntimeException;
 
 /**
  * Invokes methods and creates instances with auto-wired parameters from the container.
@@ -107,7 +109,7 @@ final class MethodInvoker
             if ($type->allowsNull() && $param->isDefaultValueAvailable()) {
                 try {
                     return $this->container->get($type->getName());
-                } catch (\Throwable) {
+                } catch (Throwable) {
                     return $param->getDefaultValue();
                 }
             }
@@ -121,7 +123,7 @@ final class MethodInvoker
         }
 
         // 4. Cannot resolve - throw
-        throw new \RuntimeException(sprintf(
+        throw new RuntimeException(sprintf(
             'Cannot resolve parameter $%s for %s::%s()',
             $name,
             $method->getDeclaringClass()->getName(),

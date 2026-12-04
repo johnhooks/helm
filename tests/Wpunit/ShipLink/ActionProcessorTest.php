@@ -17,13 +17,15 @@ use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ProcessingResult;
 use Helm\ShipLink\WpdbShipStateRepository;
 use Tests\Support\WpunitTester;
+use Codeception\TestCase\WPTestCase;
+use Helm\Navigation\Contracts\UserEdgeRepository;
 
 /**
  * @covers \Helm\ShipLink\ActionProcessor
  *
  * @property WpunitTester $tester
  */
-class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
+class ActionProcessorTest extends WPTestCase
 {
     private WpdbActionRepository $repository;
     private ActionProcessor $processor;
@@ -73,7 +75,7 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
 
         // Create edge between nodes
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'name' => 'Process Ship',
@@ -132,7 +134,7 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'name' => 'Past Deferred Ship',
@@ -170,7 +172,7 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
             $node2 = $this->tester->getNodeForStar($star2);
 
             $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-            helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+            helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
             $ship = $this->tester->haveShip([
                 'name' => "Limit Ship {$i}",
@@ -211,7 +213,7 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
         $route = [];
         for ($i = 0; $i < 5; $i++) {
             $edge = $this->edgeRepository->create($nodes[$i]->id, $nodes[$i + 1]->id, 1.0);
-            helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+            helm(UserEdgeRepository::class)->upsert(1, $edge->id);
             $route[] = $edge->id;
         }
 
@@ -263,8 +265,8 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
 
         $edge1 = $this->edgeRepository->create($node1->id, $node2->id, 1.0);
         $edge2 = $this->edgeRepository->create($node2->id, $node3->id, 2.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge1->id);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge2->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge1->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge2->id);
 
         $ship = $this->tester->haveShip([
             'name' => 'Future Drain Ship',
@@ -308,10 +310,10 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
     {
         $ship = $this->tester->haveShip(['name' => 'Fail Ship']);
 
-        // Create an action that will fail (Survey has no resolver)
+        // Create an action that will fail (planet scanning has no resolver)
         $action = new Action([
             'ship_post_id' => $ship->postId(),
-            'type' => ActionType::Survey,
+            'type' => ActionType::ScanPlanet,
             'params' => [],
         ]);
         $this->repository->insert($action);
@@ -320,7 +322,7 @@ class ActionProcessorTest extends \Codeception\TestCase\WPTestCase
         // Process
         $result = $this->processor->processReady();
 
-        // Should have 1 failure (Survey has no resolver, will fail)
+        // Should have 1 failure (planet scanning has no resolver)
         $this->assertGreaterThanOrEqual(1, $result->failed);
 
         // Action should be marked as failed

@@ -13,6 +13,7 @@ use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\Resources\ActionResource;
 use Helm\ShipLink\Resources\ShipStateResource;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
 
 /**
  * @covers \Helm\Resources\Resource
@@ -64,7 +65,7 @@ class ResourcesTest extends WPTestCase
             'type' => ActionType::ScanRoute,
             'status' => ActionStatus::Running,
             'params' => ['target_node_id' => 9],
-            'runtime_state' => (new \Helm\ShipLink\Actions\ScanRoute\RuntimeState(sweepStartedAt: Date::now()->getTimestamp()))->toArray(),
+            'runtime_state' => (new RuntimeState(sweepStartedAt: Date::now()->getTimestamp()))->toArray(),
             'created_at' => Date::now(),
             'updated_at' => Date::now(),
         ]);

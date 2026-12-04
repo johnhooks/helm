@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import { Fragment } from 'react';
 import type { SystemPlanet } from '@helm/types';
-import { PlanetGlyph, StarGlyph } from '../glyphs';
+import { PlanetGlyph, StarGlyph, StarArc } from '../glyphs';
+import { spectralColor } from '../glyphs/spectral-color';
 import type { PlanetType, SpectralClass, StellarType } from '../glyphs';
 import { planetSizeMap } from './planet-size-map';
 import type { GlyphSize } from './planet-size-map';
@@ -50,16 +51,6 @@ const COMPACT_TYPES = new Set<string>([
 	'brownDwarf',
 ]);
 
-const spectralColor: Record<SpectralClass, string> = {
-	O: '#9bb0ff',
-	B: '#aabfff',
-	A: '#cad7ff',
-	F: '#f8f7ff',
-	G: '#fff4ea',
-	K: '#ffd2a1',
-	M: '#ffcc6f',
-};
-
 /**
  * Primary star arc diameter — scales with the largest planet so bigger systems
  * get a gentler curve and smaller systems get a tighter one. Every value is much
@@ -106,6 +97,7 @@ export function SystemMap({
 	const arcDiam = ARC_DIAMETER[Math.min(planetIdx, ARC_DIAMETER.length - 1)];
 	const companionPx = BODY_PX[Math.min(planetIdx + 1, BODY_PX.length - 1)];
 	const color = spectralColor[spectralClass];
+	const Body = onPlanetSelect ? 'button' : 'div';
 
 	return (
 		<div className={`helm-system-map ${className}`.trim()} style={style}>
@@ -122,24 +114,11 @@ export function SystemMap({
 					/>
 				</div>
 			) : (
-				<div
-					className="helm-system-map__star"
-					style={
-						{ gridRow: 1, '--star-color': color } as CSSProperties
-					}
-				>
-					<span className="helm-system-map__star-clip">
-						<span
-							className="helm-system-map__star-circle"
-							style={{
-								width: arcDiam,
-								height: arcDiam,
-								background: color,
-							}}
-							aria-hidden="true"
-						/>
-					</span>
-				</div>
+				<StarArc
+					spectralClass={spectralClass}
+					diameter={arcDiam}
+					style={{ gridRow: 1 }}
+				/>
 			)}
 			<span className="helm-system-map__label" style={{ gridRow: 2 }}>
 				{starName ?? spectralClass}
@@ -153,11 +132,15 @@ export function SystemMap({
 				if (isCompanion) {
 					return (
 						<Fragment key={planet.id}>
-							<button
-								type="button"
+							<Body
+								type={onPlanetSelect ? 'button' : undefined}
 								className="helm-system-map__glyph helm-system-map__glyph--star"
 								style={{ gridRow: 1 }}
-								onClick={() => onPlanetSelect?.(planet)}
+								onClick={
+									onPlanetSelect
+										? () => onPlanetSelect(planet)
+										: undefined
+								}
 							>
 								<span
 									style={{
@@ -169,7 +152,7 @@ export function SystemMap({
 									}}
 									aria-hidden="true"
 								/>
-							</button>
+							</Body>
 							<span
 								className="helm-system-map__label"
 								style={{ gridRow: 2 }}
@@ -193,15 +176,19 @@ export function SystemMap({
 
 				return (
 					<Fragment key={planet.id}>
-						<button
-							type="button"
+						<Body
+							type={onPlanetSelect ? 'button' : undefined}
 							className={`helm-system-map__glyph${
 								!scanned
 									? ' helm-system-map__glyph--unscanned'
 									: ''
 							}`}
 							style={{ gridRow: 1 }}
-							onClick={() => onPlanetSelect?.(planet)}
+							onClick={
+								onPlanetSelect
+									? () => onPlanetSelect(planet)
+									: undefined
+							}
 						>
 							<PlanetGlyph
 								type={
@@ -212,7 +199,7 @@ export function SystemMap({
 								ringed={scanned ? planet.ringed : false}
 								size={glyphSize}
 							/>
-						</button>
+						</Body>
 						<span
 							className={`helm-system-map__label${
 								!scanned ? ' helm-system-map__label--muted' : ''

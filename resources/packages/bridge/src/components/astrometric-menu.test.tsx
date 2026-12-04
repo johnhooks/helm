@@ -1,11 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { dispatch, select } from '@wordpress/data';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StarNode } from '@helm/types';
 import type { NavigationTarget } from '@helm/astrometric';
 import { store as actionsStore } from '@helm/actions';
 import { store as navStore } from '@helm/nav';
 import { AstrometricMenu } from './astrometric-menu';
+import { SystemRecordsProvider } from '@helm/shell';
+
+const system = vi.hoisted(() => ({
+	data: { survey_complete: false },
+	loading: false,
+	error: null,
+}));
+vi.mock('../../../shell/src/hooks/use-system-exploration', () => ({
+	useSystemExploration: () => system,
+}));
 
 const star: StarNode = {
 	id: 1,
@@ -68,12 +79,139 @@ function seedKnownPath(
 }
 
 describe('AstrometricMenu', () => {
+	beforeEach(() => {
+		system.data.survey_complete = false;
+		system.loading = false;
+		dispatch(actionsStore).clearDraft();
+	});
+	it('opens system records from a star without starting a ship action', () => {
+		const records = vi.fn(() => <p>Recorded discoveries</p>);
+		const onClose = vi.fn();
+		function MenuFlow() {
+			const [open, setOpen] = useState(true);
+			return (
+				<SystemRecordsProvider renderRecords={records}>
+					{open && (
+						<AstrometricMenu
+							shipId={88}
+							target={starTarget}
+							currentNodeId={star.node_id}
+							selectedDistance={0}
+							hasActiveAction={true}
+							onClose={() => {
+								onClose();
+								setOpen(false);
+							}}
+						/>
+					)}
+				</SystemRecordsProvider>
+			);
+		}
+		render(<MenuFlow />);
+		fireEvent.click(screen.getByRole('menuitem', { name: /^View system/ }));
+		expect(records).toHaveBeenCalledWith(
+			star.node_id,
+			expect.any(Function),
+			undefined
+		);
+		expect(screen.getByRole('dialog')).toHaveTextContent(
+			'Recorded discoveries'
+		);
+		expect(onClose).toHaveBeenCalledOnce();
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(select(actionsStore).getDraft()).toBeNull();
+	});
+	it('does not offer system records for waypoints', () => {
+		render(
+			<SystemRecordsProvider renderRecords={() => null}>
+				<AstrometricMenu
+					shipId={88}
+					target={waypointTarget}
+					currentNodeId={1}
+					selectedDistance={1}
+					hasActiveAction={false}
+					onClose={vi.fn()}
+				/>
+			</SystemRecordsProvider>
+		);
+		expect(
+			screen.queryByRole('menuitem', { name: /^View system/ })
+		).not.toBeInTheDocument();
+	});
+	it('drafts a finite system scan only when the ship is at the selected system', () => {
+		const onClose = vi.fn();
+		render(
+			<AstrometricMenu
+				shipId={88}
+				target={starTarget}
+				currentNodeId={star.node_id}
+				selectedDistance={0}
+				hasActiveAction={false}
+				onClose={onClose}
+			/>
+		);
+		fireEvent.click(screen.getByRole('menuitem', { name: /^System Scan/ }));
+		expect(select(actionsStore).getDraft()).toEqual({
+			type: 'survey',
+			params: { node_id: star.node_id, focus: 'survey' },
+		});
+		expect(onClose).toHaveBeenCalledOnce();
+		expect(
+			screen.queryByRole('menuitem', { name: /^Scan Resources/ })
+		).not.toBeInTheDocument();
+	});
+	it('replaces the completed survey with focused scan drafts', () => {
+		system.data.survey_complete = true;
+		render(
+			<AstrometricMenu
+				shipId={88}
+				target={starTarget}
+				currentNodeId={star.node_id}
+				selectedDistance={0}
+				hasActiveAction={false}
+				onClose={vi.fn()}
+			/>
+		);
+		expect(
+			screen.queryByRole('menuitem', { name: /^System Scan/ })
+		).not.toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole('menuitem', { name: /^Scan Resources/ })
+		);
+		expect(select(actionsStore).getDraft()?.params).toEqual({
+			node_id: star.node_id,
+			focus: 'resources',
+		});
+		fireEvent.click(
+			screen.getByRole('menuitem', { name: /^Scan Salvage/ })
+		);
+		expect(select(actionsStore).getDraft()?.params).toEqual({
+			node_id: star.node_id,
+			focus: 'salvage',
+		});
+	});
+	it('does not offer in-system scans for a remote star', () => {
+		render(
+			<AstrometricMenu
+				shipId={88}
+				target={starTarget}
+				currentNodeId={1}
+				selectedDistance={4}
+				hasActiveAction={false}
+				onClose={vi.fn()}
+			/>
+		);
+		expect(
+			screen.queryByRole('menuitem', { name: /^System Scan/ })
+		).not.toBeInTheDocument();
+	});
 	// Tests run sequentially in declaration order; the "no route known" cases
 	// are asserted before any seedDirectEdge() call so the module-singleton
 	// wp-data registry is still clean at that point.
 	it('renders the selected star header and a disabled Jump for the current star', () => {
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={star.node_id}
 				selectedDistance={0}
@@ -103,6 +241,7 @@ describe('AstrometricMenu', () => {
 		});
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={1}
 				selectedDistance={11.9}
@@ -125,6 +264,7 @@ describe('AstrometricMenu', () => {
 
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={1}
 				selectedDistance={11.9}
@@ -145,6 +285,7 @@ describe('AstrometricMenu', () => {
 		seedKnownPath(1, star.node_id);
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={1}
 				selectedDistance={11.9}
@@ -165,6 +306,7 @@ describe('AstrometricMenu', () => {
 
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={1}
 				selectedDistance={11.9}
@@ -199,6 +341,7 @@ describe('AstrometricMenu', () => {
 
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={1}
 				selectedDistance={11.9}
@@ -220,6 +363,7 @@ describe('AstrometricMenu', () => {
 
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={starTarget}
 				currentNodeId={star.node_id}
 				selectedDistance={0}
@@ -243,6 +387,7 @@ describe('AstrometricMenu', () => {
 
 		render(
 			<AstrometricMenu
+				shipId={88}
 				target={waypointTarget}
 				currentNodeId={1}
 				selectedDistance={4.2}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\Inventory\Models\Item;
+use RuntimeException;
 
 /**
  * Aggregates all fitted components for a ship, keyed by slot.
@@ -25,7 +26,7 @@ final class Loadout
     }
 
     /**
-     * @throws \RuntimeException If core slot is not fitted
+     * @throws RuntimeException If core slot is not fitted
      */
     public function core(): FittedComponent
     {
@@ -33,7 +34,7 @@ final class Loadout
     }
 
     /**
-     * @throws \RuntimeException If drive slot is not fitted
+     * @throws RuntimeException If drive slot is not fitted
      */
     public function drive(): FittedComponent
     {
@@ -41,7 +42,7 @@ final class Loadout
     }
 
     /**
-     * @throws \RuntimeException If sensor slot is not fitted
+     * @throws RuntimeException If sensor slot is not fitted
      */
     public function sensor(): FittedComponent
     {
@@ -49,7 +50,7 @@ final class Loadout
     }
 
     /**
-     * @throws \RuntimeException If shield slot is not fitted
+     * @throws RuntimeException If shield slot is not fitted
      */
     public function shield(): FittedComponent
     {
@@ -57,7 +58,7 @@ final class Loadout
     }
 
     /**
-     * @throws \RuntimeException If nav slot is not fitted
+     * @throws RuntimeException If nav slot is not fitted
      */
     public function nav(): FittedComponent
     {
@@ -139,13 +140,13 @@ final class Loadout
     /**
      * Get a required slot, throwing if missing.
      *
-     * @throws \RuntimeException
+     * @throws RuntimeException
      */
     private function requireSlot(ShipFittingSlot $slot): FittedComponent
     {
         $key = $slot->value;
         if (!isset($this->slots[$key])) {
-            throw new \RuntimeException("Required slot '{$key}' is not fitted");
+            throw new RuntimeException("Required slot '{$key}' is not fitted");
         }
 
         return $this->slots[$key];

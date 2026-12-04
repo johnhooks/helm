@@ -16,6 +16,7 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
 use Psr\Log\NullLogger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use wpdb;
 
 class ReverbPublisherTest extends WPTestCase
 {
@@ -119,7 +120,7 @@ class ReverbPublisherTest extends WPTestCase
     {
         global $wpdb;
         $original = $wpdb;
-        $database = $this->getMockBuilder(\wpdb::class)->disableOriginalConstructor()
+        $database = $this->getMockBuilder(wpdb::class)->disableOriginalConstructor()
             ->onlyMethods(['get_var', 'query'])->getMock();
         $database->method('get_var')->willReturn(null);
         $database->method('query')->willReturn(false);
@@ -151,7 +152,7 @@ class ReverbPublisherTest extends WPTestCase
     {
         global $wpdb;
         $original = $wpdb;
-        $wpdb = $this->getMockBuilder(\wpdb::class)->disableOriginalConstructor()->onlyMethods(['get_var'])->getMock();
+        $wpdb = $this->getMockBuilder(wpdb::class)->disableOriginalConstructor()->onlyMethods(['get_var'])->getMock();
         $wpdb->method('get_var')->willReturn('0');
         try {
             $callback();

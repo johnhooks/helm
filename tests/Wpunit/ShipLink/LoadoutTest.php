@@ -12,6 +12,7 @@ use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\ShipFittingSlot;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use RuntimeException;
 
 /**
  * @covers \Helm\ShipLink\Loadout
@@ -48,7 +49,7 @@ class LoadoutTest extends WPTestCase
     {
         $loadout = new Loadout([]);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage("Required slot 'core' is not fitted");
         $loadout->core();
     }

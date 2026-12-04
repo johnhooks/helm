@@ -7,7 +7,7 @@ The simulation layer runs the full PHP game loop without a database. Ships, acti
 The game engine is built on WordPress: `wp_posts` for ships, `wp_options` for state, custom tables for actions, inventory, navigation. Every query goes through `$wpdb`. That's fine in production but painful for testing and design iteration:
 
 -   **Speed.** Database tests take seconds. In-memory tests take milliseconds.
--   **Isolation.** No transaction rollback edge cases, no stale object cache, no leaked state between tests.
+-   **Isolation.** Failed action transactions restore the memory world. No stale object cache or leaked state between tests.
 -   **CLI access.** Inspect a ship's system readings or run a multi-step scenario without standing up a WordPress instance.
 -   **Parity testing.** Run the same fixture data through PHP and TypeScript to verify both implementations agree.
 
@@ -323,18 +323,31 @@ bun run test -- --filter contract
 
 ### Simulation runtime
 
-| File                                                | Role                                              |
-| --------------------------------------------------- | ------------------------------------------------- |
-| `src/Helm/Simulation/Provider.php`                  | Rebinds container for simulation mode             |
-| `src/Helm/Simulation/Simulation.php`                | Scenario driver (create ships, dispatch, advance) |
-| `src/Helm/Simulation/MemoryShipIdentity.php`        | Ship identity DTO (replaces `ShipPost`)           |
-| `src/Helm/Simulation/MemoryShipStateRepository.php` | In-memory ship state                              |
-| `src/Helm/Simulation/MemoryActionRepository.php`    | In-memory actions with `claimReady()`             |
-| `src/Helm/Simulation/MemoryInventoryRepository.php` | In-memory inventory                               |
-| `src/Helm/Simulation/MemoryProductRepository.php`   | In-memory product catalog                         |
-| `src/Helm/Simulation/MemoryNodeRepository.php`      | In-memory navigation nodes                        |
-| `src/Helm/Simulation/MemoryEdgeRepository.php`      | In-memory navigation edges                        |
-| `src/Helm/Simulation/MemoryLoadoutFactory.php`      | Builds loadouts from in-memory repos              |
+Memory implementations live in `Simulation/Memory/`; providers and scenario drivers
+stay in the simulation root. System findings are registered under `Discovery/Systems`,
+while mining and salvage have separate `ShipLink/Actions/Mine` and
+`ShipLink/Actions/Salvage` implementations. Both use `Logistics/CargoSpace`, rebound
+to the memory repositories by the simulation provider. See the
+[system discovery integration review](system-discovery-review.md) for those boundaries.
+
+| File | Role |
+| --- | --- |
+| `src/Helm/Simulation/Environment.php` | Builds a detached simulation container |
+| `src/Helm/Simulation/Provider.php` | Binds memory implementations and shared game services |
+| `src/Helm/Simulation/Simulation.php` | Creates ships, dispatches actions and advances time |
+| `src/Helm/Simulation/ScanRunner.php` | Runs bounded route scan comparisons |
+| `src/Helm/Simulation/Memory/MemoryShipIdentity.php` | Ship identity without a WordPress post |
+| `src/Helm/Simulation/Memory/MemoryShipRegistry.php` | Allocates player and derelict ship identities |
+| `src/Helm/Simulation/Memory/MemoryShipStateRepository.php` | In-memory ship state |
+| `src/Helm/Simulation/Memory/MemoryActionRepository.php` | In-memory actions and queue claims |
+| `src/Helm/Simulation/Memory/MemoryInventoryRepository.php` | In-memory inventory |
+| `src/Helm/Simulation/Memory/MemoryProductRepository.php` | In-memory product catalog |
+| `src/Helm/Simulation/Memory/MemoryNodeRepository.php` | In-memory navigation nodes |
+| `src/Helm/Simulation/Memory/MemoryEdgeRepository.php` | In-memory navigation edges |
+| `src/Helm/Simulation/Memory/MemoryUserEdgeRepository.php` | Player-known route edges |
+| `src/Helm/Simulation/Memory/MemoryDiscoveryRepository.php` | Private observations, study work and shared reserves |
+| `src/Helm/Simulation/Memory/MemorySystemCatalog.php` | Seeded candidates from detached star identities |
+| `src/Helm/Simulation/Memory/MemoryLoadoutFactory.php` | Builds loadouts from memory repositories |
 
 ### Contracts
 
@@ -378,3 +391,33 @@ throw new \BadMethodCallException('MemoryActionRepository::deleteOldCompleted() 
 ```
 
 If the simulation hits one, it means a code path needs wiring — loud and specific rather than a subtle wrong-answer bug. As scenarios expand to cover more game mechanics, the stubs get replaced with real implementations.
+
+### Continue a world across actions
+
+One simulation environment retains ships, cargo, knowledge, shared depletion and
+active actions across repeated dispatch and time-advance calls. Scenario actions
+execute in that same world. A fresh CLI invocation creates a fresh world; its seed
+reproduces initial contents, not accumulated history. Save/load support is planned
+in [Save and resume simulation worlds](../../.plans/tasks/sim-01-save-and-resume-simulation-worlds.md).
+
+Mining and salvage now repeat through the production action processor. Every
+acquisition checkpoint rechecks the locked target and retains earlier awards.
+Scenarios can use `run_for_seconds` for scanning, mining or salvage to advance to a
+bounded horizon and stop the operation, or omit it to run recovery until it ends.
+The canonical system-discovery scenario mines a full pocket over multiple cycles,
+then lets another pilot encounter the exhausted deposit and stripped wreck.
+
+## Action transaction parity
+
+Action creation, checkpoints and cancellation use the `Database\Contracts\Transactions`
+boundary. Production delegates to the existing SQL transactions and savepoints.
+The simulator uses nested memory checkpoints across action, ship, inventory,
+discovery, navigation and identity stores. Rollback restores existing model
+references, collections and allocation counters without copying repository
+services. A failed recovery keeps earlier committed acquisitions and discards
+only the failed checkpoint's changes.
+
+Ship row contention uses `LockUnavailableException`. The queue releases the claim
+and retries on its next processing pass. It preserves the original logical
+checkpoint deadline, so retrying cannot move the work interval or charge it twice.
+Persistence failures remain errors and roll back the complete checkpoint.

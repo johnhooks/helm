@@ -1,0 +1,11 @@
+.helm-hover-popover .components-popover__content {
+	width: 240px;
+	max-width: calc(100vw - 32px);
+	padding: 12px;
+	background: var(--helm-ui-color-bg);
+	color: var(--helm-ui-color-text);
+	border: 1px solid var(--helm-tone);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px #0008;
+	font-family: var(--helm-ui-font-family);
+}

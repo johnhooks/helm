@@ -14,20 +14,24 @@ import { getScanTargetName } from './utils';
 
 function DraftScan({ draft }: { draft: DraftAction<'scan_route'> }) {
 	const { shipId } = useShip();
-	const { targetNode, originNode, isSubmitting, configuration } = useSelect(
-		(select) => ({
-			targetNode: select(navStore).expectNode(
-				draft.params.target_node_id
-			),
-			originNode: select(navStore).getNode(draft.params.source_node_id),
-			isSubmitting: select(actionsStore).isCreating(),
-			configuration: JSON.stringify([
-				select(shipsStore).getShip(shipId),
-				select(shipsStore).getSystems(shipId),
-			]),
-		}),
-		[draft.params.target_node_id, draft.params.source_node_id, shipId]
-	);
+	const { targetNode, originNode, isSubmitting, createError, configuration } =
+		useSelect(
+			(select) => ({
+				targetNode: select(navStore).expectNode(
+					draft.params.target_node_id
+				),
+				originNode: select(navStore).getNode(
+					draft.params.source_node_id
+				),
+				isSubmitting: select(actionsStore).isCreating(),
+				createError: select(actionsStore).getCreateError(),
+				configuration: JSON.stringify([
+					select(shipsStore).getShip(shipId),
+					select(shipsStore).getSystems(shipId),
+				]),
+			}),
+			[draft.params.target_node_id, draft.params.source_node_id, shipId]
+		);
 	const forecast = useScanPreview(shipId, draft.params, configuration);
 	const targetName = getScanTargetName(targetNode);
 	const details: NodeDetails = {
@@ -58,6 +62,7 @@ function DraftScan({ draft }: { draft: DraftAction<'scan_route'> }) {
 			onCancel={clearDraft}
 			onSubmit={() => createAction(shipId, draft.type, draft.params)}
 			isSubmitting={isSubmitting}
+			createError={createError}
 			preview={forecast.preview}
 			previewLoading={forecast.loading}
 			previewError={forecast.error}

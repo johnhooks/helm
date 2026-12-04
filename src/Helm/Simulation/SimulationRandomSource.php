@@ -6,6 +6,7 @@ namespace Helm\Simulation;
 
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\Origin\SeededRandom;
+use InvalidArgumentException;
 
 /** Repeatable rolls with optional scripted outcomes for simulation scenarios. */
 final class SimulationRandomSource implements RandomSource
@@ -25,7 +26,7 @@ final class SimulationRandomSource implements RandomSource
     {
         foreach ($rolls as $roll) {
             if (!is_finite($roll) || $roll < 0.0 || $roll > 1.0) {
-                throw new \InvalidArgumentException('Simulation rolls must be between 0 and 1');
+                throw new InvalidArgumentException('Simulation rolls must be between 0 and 1');
             }
         }
         $this->rolls = $rolls;

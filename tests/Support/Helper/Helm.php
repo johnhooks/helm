@@ -31,6 +31,9 @@ use Helm\Stars\Star;
 use Helm\Stars\StarPost;
 use Helm\Stars\StarRepository;
 use Tests\Support\FakeEventDispatcher;
+use Helm\Origin\OriginConfig;
+use Helm\Planets\PlanetPost;
+use RuntimeException;
 
 /**
  * Helm-specific test helper.
@@ -78,9 +81,9 @@ class Helm extends Module
      *
      * @param string $id Origin ID
      * @param string $seed Master seed
-     * @return \Helm\Origin\OriginConfig
+     * @return OriginConfig
      */
-    public function haveOrigin(string $id = 'test-origin', string $seed = 'test-seed'): \Helm\Origin\OriginConfig
+    public function haveOrigin(string $id = 'test-origin', string $seed = 'test-seed'): OriginConfig
     {
         /** @var Origin $origin */
         $origin = helm(Origin::class);
@@ -141,9 +144,9 @@ class Helm extends Module
      * Create a star in the database.
      *
      * @param array<string, mixed> $attributes Star attributes to override defaults
-     * @return \Helm\Stars\StarPost
+     * @return StarPost
      */
-    public function haveStar(array $attributes = []): \Helm\Stars\StarPost
+    public function haveStar(array $attributes = []): StarPost
     {
         $defaults = [
             'id' => 'TEST_' . uniqid(),
@@ -180,7 +183,7 @@ class Helm extends Module
      *
      * @param int $count Number of stars to create
      * @param array<string, mixed> $attributes Attributes to apply to all stars
-     * @return array<\Helm\Stars\StarPost>
+     * @return array<StarPost>
      */
     public function haveStars(int $count, array $attributes = []): array
     {
@@ -198,9 +201,9 @@ class Helm extends Module
      *
      * @param int $starPostId Parent star post ID
      * @param array<string, mixed> $attributes Planet attributes to override defaults
-     * @return \Helm\Planets\PlanetPost
+     * @return PlanetPost
      */
-    public function havePlanet(int $starPostId, array $attributes = []): \Helm\Planets\PlanetPost
+    public function havePlanet(int $starPostId, array $attributes = []): PlanetPost
     {
         $defaults = [
             'id' => 'TEST_P' . uniqid(),
@@ -246,7 +249,7 @@ class Helm extends Module
      * @param int $starPostId Parent star post ID
      * @param int $count Number of planets to create
      * @param array<string, mixed> $attributes Attributes to apply to all planets
-     * @return array<\Helm\Planets\PlanetPost>
+     * @return array<PlanetPost>
      */
     public function havePlanets(int $starPostId, int $count, array $attributes = []): array
     {
@@ -286,7 +289,7 @@ class Helm extends Module
         ], true);
 
         if (is_wp_error($postId)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 sprintf('Failed to create ship post: %s', $postId->get_error_message())
             );
         }
@@ -333,7 +336,7 @@ class Helm extends Module
 
         $shipPost = ShipPost::fromId($postId);
         if ($shipPost === null) {
-            throw new \RuntimeException('Failed to load ship post after creation');
+            throw new RuntimeException('Failed to load ship post after creation');
         }
 
         return $shipPost;
@@ -365,7 +368,7 @@ class Helm extends Module
         ], true);
 
         if (is_wp_error($postId)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 sprintf('Failed to create ship post: %s', $postId->get_error_message())
             );
         }
@@ -374,7 +377,7 @@ class Helm extends Module
 
         $shipPost = ShipPost::fromId($postId);
         if ($shipPost === null) {
-            throw new \RuntimeException('Failed to load ship post after creation');
+            throw new RuntimeException('Failed to load ship post after creation');
         }
 
         return $shipPost;
@@ -548,7 +551,7 @@ class Helm extends Module
     /**
      * Get a star by ID.
      */
-    public function grabStar(string $id): ?\Helm\Stars\StarPost
+    public function grabStar(string $id): ?StarPost
     {
         /** @var StarRepository $repository */
         $repository = helm(StarRepository::class);

@@ -9,6 +9,8 @@ use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\Contracts\Cargo as CargoContract;
+use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Cargo system implementation.
@@ -75,7 +77,7 @@ final class Cargo implements CargoContract
     {
         $product = $this->productRepository->findBySlug($resourceSlug);
         if ($product === null) {
-            throw new \InvalidArgumentException("Unknown resource: {$resourceSlug}");
+            throw new InvalidArgumentException("Unknown resource: {$resourceSlug}");
         }
 
         $item = $this->findByProductId($product->id);
@@ -83,7 +85,9 @@ final class Cargo implements CargoContract
         if ($item !== null) {
             // Update existing
             $item->quantity += $quantity;
-            $this->inventoryRepository->update($item);
+            if (!$this->inventoryRepository->update($item)) {
+                throw new RuntimeException('Unable to add cargo.');
+            }
             return $item->quantity;
         }
 
@@ -96,7 +100,9 @@ final class Cargo implements CargoContract
             'slot' => null,
             'quantity' => $quantity,
         ]);
-        $this->inventoryRepository->insert($item);
+        if ($this->inventoryRepository->insert($item) === false) {
+            throw new RuntimeException('Unable to add cargo.');
+        }
 
         return $quantity;
     }

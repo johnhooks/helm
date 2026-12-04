@@ -22,6 +22,7 @@ use Helm\Events\Provider as EventsProvider;
 use Helm\Generation\Provider as GenerationProvider;
 use Helm\Inventory\Provider as InventoryProvider;
 use Helm\Logging\Provider as LoggingProvider;
+use Helm\Logistics\Provider as LogisticsProvider;
 use Helm\lucatume\DI52\Container;
 use Helm\Navigation\Provider as NavigationProvider;
 use Helm\Origin\Provider as OriginProvider;
@@ -69,6 +70,7 @@ final class Helm
         DiscoveryProvider::class,
         GenerationProvider::class,
         InventoryProvider::class,
+        LogisticsProvider::class,
         NavigationProvider::class,
         OriginProvider::class,
         PlanetsProvider::class,

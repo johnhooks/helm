@@ -56,7 +56,7 @@ export function LcarsModal({
 		<Modal
 			title={title}
 			onRequestClose={onRequestClose}
-			className={`helm-lcars-modal helm-tone--${tone} helm-lcars-modal--${size}`}
+			className={`helm-page-root helm-lcars-modal helm-tone--${tone} helm-lcars-modal--${size}`}
 			overlayClassName="helm-lcars-modal__overlay"
 			__experimentalHideHeader
 		>

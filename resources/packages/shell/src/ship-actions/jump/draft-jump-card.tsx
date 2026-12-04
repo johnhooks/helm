@@ -1,7 +1,11 @@
+import type { HelmError } from '@helm/errors';
+import {
+	DraftActionControls,
+	draftActionError,
+} from '../draft-action-controls';
 import { __ } from '@wordpress/i18n';
 import type { KnownPathResult } from '@helm/datacore';
 import {
-	Button,
 	LogCard,
 	Readout,
 	StatusBadge,
@@ -21,6 +25,7 @@ interface DraftJumpCardProps {
 	onCancel: () => void;
 	onSubmit: () => void;
 	isSubmitting: boolean;
+	createError?: HelmError | null;
 	itinerary?: RouteItineraryProps;
 }
 
@@ -32,6 +37,7 @@ export function DraftJumpCard({
 	onCancel,
 	onSubmit,
 	isSubmitting,
+	createError,
 	itinerary,
 }: DraftJumpCardProps) {
 	const tone = 'sky';
@@ -48,32 +54,19 @@ export function DraftJumpCard({
 			title={title}
 			tone={tone}
 			variant="draft"
+			error={draftActionError(createError)}
 			status={
 				<StatusBadge tone="warning" size="sm">
 					{__('Pending', 'helm')}
 				</StatusBadge>
 			}
 			action={
-				<div
-					className={`helm-tone--${tone} helm-flex helm-items-center helm-justify-end helm-gap-x-2`}
-				>
-					<Button
-						size="sm"
-						variant="tertiary"
-						onClick={onCancel}
-						disabled={isSubmitting}
-					>
-						{__('Cancel', 'helm')}
-					</Button>
-					<Button
-						size="sm"
-						variant="primary"
-						onClick={onSubmit}
-						disabled={isSubmitting}
-					>
-						{__('Confirm', 'helm')}
-					</Button>
-				</div>
+				<DraftActionControls
+					onCancel={onCancel}
+					onSubmit={onSubmit}
+					isSubmitting={isSubmitting}
+					disabled={false}
+				/>
 			}
 		>
 			<SystemGrid columns={3} gap="sm">

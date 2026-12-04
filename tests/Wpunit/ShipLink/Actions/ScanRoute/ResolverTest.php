@@ -8,7 +8,6 @@ use Helm\ShipLink\Actions\ScanRoute\Resolver;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\Lib\Date;
-use Helm\ShipLink\Resources\ActionResource;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
 

@@ -9,6 +9,8 @@ use Helm\Navigation\RouteRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Helm\Navigation\Node;
+use InvalidArgumentException;
 
 /**
  * @covers \Helm\Navigation\RouteRepository
@@ -27,7 +29,7 @@ class RouteRepositoryTest extends WPTestCase
         $this->nodeRepository = helm(NodeRepository::class);
     }
 
-    private function createStarNode(float $x = 0.0, float $y = 0.0, float $z = 0.0): \Helm\Navigation\Node
+    private function createStarNode(float $x = 0.0, float $y = 0.0, float $z = 0.0): Node
     {
         return $this->nodeRepository->create($x, $y, $z, type: NodeType::System);
     }
@@ -267,7 +269,7 @@ class RouteRepositoryTest extends WPTestCase
 
     public function test_route_create_throws_for_path_with_fewer_than_two_nodes(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         Route::create([1], 5.0, 'ship-001');
     }

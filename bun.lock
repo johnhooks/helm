@@ -108,6 +108,7 @@
         "@helm/types": "workspace:*",
         "@react-three/drei": "^9.117.0",
         "@react-three/fiber": "^8.17.0",
+        "its-fine": "^1.2.5",
         "three": "^0.170.0",
       },
       "devDependencies": {
@@ -277,6 +278,7 @@
         "@wordpress/components": "^28.0.0",
         "@wordpress/data": "^10.0.0",
         "@wordpress/i18n": "^5.0.0",
+        "@wordpress/icons": "^10.0.0",
         "react": "^18.3.1",
       },
     },

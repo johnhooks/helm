@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://helm.okaywp.com/resources/schemas/sensor.json",
   "title": "Sensor System Types",
-  "description": "Schema for sensor component seed data. Sensors determine route scan power draw, reference range, survey speed, and detection accuracy.",
+  "description": "Schema for sensor component seed data. Sensors determine route scan draw, reference range, accuracy, and independent survey, resource and salvage work rates.",
   "type": "object",
   "required": [
     "items"
@@ -43,14 +43,38 @@
               "mult_a": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Survey duration multiplier. Lower = faster surveys."
+                "description": "Legacy duration multiplier for direct ship diagnostics; continuous system scans use focus work rates."
+              },
+              "mult_b": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Survey study hours per operating hour."
+              },
+              "mult_c": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Resource study hours per operating hour."
+              },
+              "mult_e": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Salvage study hours per operating hour."
+              },
+              "mult_f": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Base system scanning draw in MJ/hour before core output and depth scaling."
               }
             },
             "required": [
               "rate",
               "range",
               "chance",
-              "mult_a"
+              "mult_a",
+              "mult_b",
+              "mult_c",
+              "mult_e",
+              "mult_f"
             ]
           }
         ]

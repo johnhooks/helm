@@ -9,6 +9,8 @@ use Helm\PostTypes\PostTypeRegistry;
 use Helm\Stars\StarRepository;
 use WP_Post;
 use WP_Query;
+use RuntimeException;
+use Helm\Generation\Generated\SystemContents;
 
 /**
  * Repository for Planet CPT operations.
@@ -108,7 +110,7 @@ final class PlanetRepository
         ], true);
 
         if (is_wp_error($postId)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 sprintf('Failed to create planet post: %s', $postId->get_error_message())
             );
         }
@@ -133,7 +135,7 @@ final class PlanetRepository
         ], true);
 
         if (is_wp_error($postId)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 sprintf('Failed to create planet post: %s', $postId->get_error_message())
             );
         }
@@ -313,13 +315,13 @@ final class PlanetRepository
      * Creates planet posts from SystemContents if they don't already exist.
      * Returns existing planets if already created.
      *
-     * @param \Helm\Generation\Generated\SystemContents $contents The generated system
+     * @param SystemContents $contents The generated system
      * @param string $starId The star's catalog ID
      * @param int $starPostId The star's WordPress post ID
      * @return array<PlanetPost> The planets (existing or newly created)
      */
     public function ensureSystemPlanetsExist(
-        \Helm\Generation\Generated\SystemContents $contents,
+        SystemContents $contents,
         string $starId,
         int $starPostId
     ): array {

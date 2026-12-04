@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Helm\Rest;
 
 use Helm\Core\ErrorCode;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
+use Helm\Inventory\Models\Item;
+use Helm\Products\Contracts\ProductRepository;
 use Helm\Lib\Date;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\Database\Transaction;
@@ -39,6 +43,8 @@ final class ShipController
         private readonly ShipStateRepository $stateRepository,
         private readonly EventDispatcher $events,
         private readonly ActionRepository $actions,
+        private readonly InventoryRepository $inventory,
+        private readonly ProductRepository $products,
     ) {
     }
 
@@ -82,6 +88,9 @@ final class ShipController
                 'permission_callback' => [$this, 'permissions'],
             ]
         );
+        register_rest_route(self::NAMESPACE, '/ships/(?P<id>\d+)/cargo-items', [
+            'methods' => 'GET', 'callback' => [$this, 'cargoItems'], 'permission_callback' => [$this, 'permissions'],
+        ]);
     }
 
     /**
@@ -221,6 +230,26 @@ final class ShipController
         $ship = $this->shipFactory->build($shipPostId);
 
         return new WP_REST_Response($ship->cargo()->all());
+    }
+
+    /** @param WP_REST_Request<array<string, mixed>> $request */
+    public function cargoItems(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $id = (int) $request->get_param('id');
+        $owner = ShipPost::fromId($id);
+        if ($owner === null) {
+            return ErrorCode::ShipNotFound->error(__('Ship not found.', 'helm'));
+        }
+        $cargo = $this->inventory->findAllCargoAtLocation($owner->ownerId(), LocationType::Ship, $id);
+        $products = $this->products->findByIds(array_map(static fn (Item $item): int => $item->product_id, $cargo));
+        $items = [];
+        foreach ($cargo as $item) {
+            $product = $products[$item->product_id] ?? null;
+            $items[] = ['inventory_id' => $item->id, 'label' => $product?->label ?? __('Unknown cargo', 'helm'), 'quantity' => $item->quantity, 'life' => $item->life];
+        }
+        $response = new WP_REST_Response($items);
+        $response->header('Cache-Control', 'private, no-store');
+        return $response;
     }
 
     /**

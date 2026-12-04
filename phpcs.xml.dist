@@ -21,6 +21,22 @@
         <exclude name="PSR1.Files.SideEffects.FoundWithSymbols"/>
     </rule>
 
+    <!-- Import class names (including PHPDoc references); remove unused imports. -->
+    <rule ref="SlevomatCodingStandard.Namespaces.ReferenceUsedNamesOnly">
+        <properties>
+            <property name="searchAnnotations" value="true"/>
+            <property name="allowPartialUses" value="false"/>
+            <property name="allowFullyQualifiedNameForCollidingClasses" value="false"/>
+            <property name="allowFullyQualifiedGlobalFunctions" value="true"/>
+            <property name="allowFullyQualifiedGlobalConstants" value="true"/>
+        </properties>
+    </rule>
+    <rule ref="SlevomatCodingStandard.Namespaces.UnusedUses">
+        <properties>
+            <property name="searchAnnotations" value="true"/>
+        </properties>
+    </rule>
+
     <!-- WordPress security and best practices -->
     <rule ref="WordPress.Security">
         <!-- Exceptions don't need escaping -->

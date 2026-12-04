@@ -6,6 +6,7 @@ namespace Helm\Ships;
 
 use Helm\PostTypes\PostTypeRegistry;
 use WP_Post;
+use InvalidArgumentException;
 
 /**
  * Ship CPT wrapper.
@@ -79,7 +80,7 @@ final class ShipPost implements ShipIdentity
     public static function fromPost(WP_Post $post): self
     {
         if ($post->post_type !== PostTypeRegistry::POST_TYPE_SHIP) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Expected post type %s, got %s', PostTypeRegistry::POST_TYPE_SHIP, $post->post_type)
             );
         }
@@ -94,7 +95,7 @@ final class ShipPost implements ShipIdentity
     {
         $posts = get_posts([
             'post_type'   => PostTypeRegistry::POST_TYPE_SHIP,
-            'post_author' => $userId,
+            'author'      => $userId,
             'numberposts' => 1,
             'post_status' => 'publish',
             'orderby'     => 'ID',

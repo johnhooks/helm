@@ -6,6 +6,7 @@ export interface DisclosureProps {
 	label: string;
 	children: ReactNode;
 	defaultOpen?: boolean;
+	onToggle?: (open: boolean) => void;
 	className?: string;
 }
 
@@ -16,6 +17,7 @@ export function Disclosure({
 	label,
 	children,
 	defaultOpen = false,
+	onToggle,
 	className = '',
 }: DisclosureProps) {
 	const [open, setOpen] = useState(defaultOpen);
@@ -29,7 +31,10 @@ export function Disclosure({
 					className="helm-disclosure__toggle"
 					aria-expanded={open}
 					aria-controls={id}
-					onClick={() => setOpen((previous) => !previous)}
+					onClick={() => {
+						setOpen(!open);
+						onToggle?.(!open);
+					}}
 				>
 					<span>{label}</span>
 					<svg

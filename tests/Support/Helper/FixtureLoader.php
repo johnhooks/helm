@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Helper;
 
+use RuntimeException;
+
 /**
  * Load JSON fixture files from tests/_data/.
  */
@@ -21,7 +23,7 @@ final class FixtureLoader
 
         $json = file_get_contents($fullPath);
         if ($json === false) {
-            throw new \RuntimeException("Cannot read fixture: {$fullPath}");
+            throw new RuntimeException("Cannot read fixture: {$fullPath}");
         }
 
         return json_decode($json, true, 512, JSON_THROW_ON_ERROR);

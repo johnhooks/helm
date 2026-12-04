@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\Core\ErrorCode;
-use Helm\Database\Transaction;
+use Helm\Database\Contracts\Transactions;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
@@ -28,13 +28,14 @@ final class ActionCancellation
         private readonly Container $container,
         private readonly EventDispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly Transactions $transactions,
     ) {
     }
 
     public function cancel(int $actionId): Action
     {
         $changed = false;
-        $action = Transaction::run(function () use ($actionId, &$changed): Action {
+        $action = $this->transactions->run(function () use ($actionId, &$changed): Action {
             $action = $this->actions->findForUpdate($actionId);
             if ($action === null) {
                 throw new ActionException(ErrorCode::ActionNotFound, __('Action not found.', 'helm'));

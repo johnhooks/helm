@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\View;
 
+use Throwable;
+
 /**
  * Simple PHP view renderer.
  *
@@ -57,7 +59,7 @@ final class ViewRenderer implements View
             include $file;
 
             return (string) ob_get_clean();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Clean up any output buffers we started
             while (ob_get_level() > $level) {
                 ob_end_clean();

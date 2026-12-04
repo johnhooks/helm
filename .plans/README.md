@@ -3,7 +3,7 @@
 This is the repo-native tracking document for current Helm implementation
 tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
-Planned: [System discoveries without a map](system-discoveries.md).
+Implemented locally: [System discoveries and recovery](system-discoveries.md).
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
@@ -27,11 +27,8 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 
 ## Draft
 
--   [scan-01-define-initial-system-discoveries](tasks/scan-01-define-initial-system-discoveries.md) - Define the first useful system discoveries. `exploration` `p2`
--   [scan-02-model-seeded-system-discovery-state](tasks/scan-02-model-seeded-system-discovery-state.md) - Separate seeded contents, private discoveries, and shared consumption. `exploration` `p2`
--   [scan-03-add-player-system-survey-actions](tasks/scan-03-add-player-system-survey-actions.md) - Add timed player system surveys. `exploration` `p2`
--   [scan-04-list-known-system-discoveries](tasks/scan-04-list-known-system-discoveries.md) - Show known system discoveries in a table. `ui` `p2`
--   [scan-05-mine-shared-resource-deposits](tasks/scan-05-mine-shared-resource-deposits.md) - Mine one shared deposit safely. `exploration` `p2`
+-   [sim-01-save-and-resume-simulation-worlds](tasks/sim-01-save-and-resume-simulation-worlds.md) - Save and resume worlds for long-running simulation playtests. `simulation` `p2`
+-   [datacore-01-share-persistent-cache-across-tabs](tasks/datacore-01-share-persistent-cache-across-tabs.md) - Evaluate a shared persistent cache for multiple tabs. `navigation` `p2`
 -   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`
 -   [broadcast-10-order-rest-and-live-snapshots](tasks/broadcast-10-order-rest-and-live-snapshots.md) - Add record versions for REST and live snapshot ordering. `dev` `p2`
 -   [broadcast-11-define-server-enforced-access-revocation](tasks/broadcast-11-define-server-enforced-access-revocation.md) - Define server enforced live access revocation. `dev` `p2`
@@ -68,6 +65,14 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 -   [actions-04-research-processor-owned-resolution](tasks/actions-04-research-processor-owned-resolution.md) - Research processor-owned action resolution. `dev` `p2`
 
 ## Done
+
+-   [scan-07-playtest-system-discovery-prototype](tasks/scan-07-playtest-system-discovery-prototype.md) - Validate and play the complete discovery loop. `testing` `p2`
+-   [scan-01-define-initial-system-discoveries](tasks/scan-01-define-initial-system-discoveries.md) - Define the first useful system discoveries. `exploration` `p2`
+-   [scan-02-model-seeded-system-discovery-state](tasks/scan-02-model-seeded-system-discovery-state.md) - Separate seeded contents, private discoveries, and shared consumption. `exploration` `p2`
+-   [scan-03-add-player-system-survey-actions](tasks/scan-03-add-player-system-survey-actions.md) - Add timed player system surveys. `exploration` `p2`
+-   [scan-04-list-known-system-discoveries](tasks/scan-04-list-known-system-discoveries.md) - Show known system discoveries in a table. `ui` `p2`
+-   [scan-05-mine-shared-resource-deposits](tasks/scan-05-mine-shared-resource-deposits.md) - Mine one shared deposit safely. `exploration` `p2`
+-   [scan-06-salvage-existing-derelict-components](tasks/scan-06-salvage-existing-derelict-components.md) - Recover an existing module from a persistent wreck. `exploration` `p2`
 
 -   [broadcast-07-integrate-pusher-publishing-and-authorization](tasks/broadcast-07-integrate-pusher-publishing-and-authorization.md) - Integrate Pusher publishing and WordPress channel authorization. `dev` `p1`
 -   [broadcast-08-add-echo-delivery-and-recovery](tasks/broadcast-08-add-echo-delivery-and-recovery.md) - Add Echo delivery, catch-up, and configuration-based transport selection. `ui` `p1`

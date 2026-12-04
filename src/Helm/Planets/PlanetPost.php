@@ -7,6 +7,7 @@ namespace Helm\Planets;
 use Helm\Generation\PlanetType;
 use Helm\PostTypes\PostTypeRegistry;
 use WP_Post;
+use InvalidArgumentException;
 
 /**
  * Adapter between WP_Post and Planet value object.
@@ -143,7 +144,7 @@ final class PlanetPost
     public static function fromPost(WP_Post $post): self
     {
         if ($post->post_type !== PostTypeRegistry::POST_TYPE_PLANET) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Expected post type %s, got %s', PostTypeRegistry::POST_TYPE_PLANET, $post->post_type)
             );
         }

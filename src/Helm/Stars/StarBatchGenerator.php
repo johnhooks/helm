@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Helm\Stars;
 
 use Psr\Log\LoggerInterface;
+use RuntimeException;
+use Throwable;
 
 /**
  * Batch generator for Star CPTs using Action Scheduler.
@@ -52,7 +54,7 @@ final class StarBatchGenerator
     public function scheduleBatch(int $offset, int $batchSize = self::DEFAULT_BATCH_SIZE): void
     {
         if (! function_exists('as_schedule_single_action')) {
-            throw new \RuntimeException('Action Scheduler is not available');
+            throw new RuntimeException('Action Scheduler is not available');
         }
 
         as_schedule_single_action(
@@ -89,7 +91,7 @@ final class StarBatchGenerator
                 $star = $allStars[$starId];
                 $this->repository->save($star);
                 $processed++;
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->logger->error('Operation {event} failed', [
                     'event' => 'generation.star_failed',
                     'star_id' => $starId,
@@ -157,7 +159,7 @@ final class StarBatchGenerator
                     $star = $allStars[$starId];
                     $this->repository->save($star);
                     $progress['processed']++;
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     $this->logger->error('Operation {event} failed', [
                         'event' => 'generation.star_failed',
                         'star_id' => $starId,

@@ -39,6 +39,76 @@ final class Schemas
     }
 
     /** @return array<string, mixed> */
+    public static function systemExploration(): array
+    {
+        $scan = [
+            'type' => 'object',
+            'properties' => [
+                'continuous' => ['type' => 'boolean'], 'cycle_seconds' => ['type' => 'integer'],
+                'work_per_hour' => ['type' => 'number'], 'power_per_hour' => ['type' => 'number'],
+            ],
+            'required' => ['continuous', 'cycle_seconds', 'work_per_hour', 'power_per_hour'],
+            'additionalProperties' => false,
+        ];
+        return [
+            'type' => 'object',
+            'properties' => [
+                'node_id' => ['type' => 'integer'], 'current_node_id' => ['type' => ['integer', 'null']],
+                'survey_complete' => ['type' => 'boolean'],
+                'discoveries' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'key' => ['type' => 'string'],
+                            'kind' => ['type' => 'string', 'enum' => ['planet', 'belt', 'deposit', 'wreck']],
+                            'label' => ['type' => 'string'],
+                            'details' => ['type' => 'object', 'description' => 'Recorded properties specific to this discovery kind.'],
+                            'discovered_at' => ['type' => 'string'],
+                        ],
+                        'required' => ['key', 'kind', 'label', 'details', 'discovered_at'],
+                        'additionalProperties' => false,
+                    ],
+                ],
+                'systems' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => ['node_id' => ['type' => 'integer'], 'label' => ['type' => 'string']],
+                        'required' => ['node_id', 'label'], 'additionalProperties' => false,
+                    ],
+                ],
+                'scans' => [
+                    'type' => 'object', 'properties' => ['survey' => $scan, 'resources' => $scan, 'salvage' => $scan],
+                    'required' => ['survey', 'resources', 'salvage'], 'additionalProperties' => false,
+                ],
+                'operations' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'survey' => $scan,
+                        'mine' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'cycle_seconds' => ['type' => 'integer'], 'power_cost' => ['type' => 'number'],
+                                'max_quantity' => ['type' => 'integer'],
+                            ],
+                            'required' => ['cycle_seconds', 'power_cost', 'max_quantity'], 'additionalProperties' => false,
+                        ],
+                        'salvage' => [
+                            'type' => 'object',
+                            'properties' => ['cycle_seconds' => ['type' => 'integer'], 'power_cost' => ['type' => 'number']],
+                            'required' => ['cycle_seconds', 'power_cost'], 'additionalProperties' => false,
+                        ],
+                    ],
+                    'required' => ['survey', 'mine', 'salvage'], 'additionalProperties' => false,
+                ],
+            ],
+            'required' => ['node_id', 'current_node_id', 'survey_complete', 'discoveries', 'systems', 'scans', 'operations'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    /** @return array<string, mixed> */
     public static function action(): array
     {
         return [

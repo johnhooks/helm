@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Core\ErrorCode;
 use Helm\ShipLink\Contracts\Cargo;
 use Helm\ShipLink\Contracts\Hull;
 use Helm\ShipLink\Contracts\Navigation;
@@ -15,6 +16,7 @@ use Helm\ShipLink\Contracts\ShipLink;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Models\ShipState;
 use Helm\Ships\ShipIdentity;
+use WP_Error;
 
 /**
  * Ship implementation of ShipLink.
@@ -71,14 +73,14 @@ final class Ship implements ShipLink
     {
         // Basic validation - use Systems for state checks
         if ($this->hullSystem->isDestroyed()) {
-            return ActionResult::withError('ship', new \WP_Error(
+            return ActionResult::withError('ship', new WP_Error(
                 'ship_destroyed',
                 __('Ship is destroyed and cannot perform actions.', 'helm')
             ));
         }
 
         if ($this->powerSystem->isDepleted()) {
-            return ActionResult::withError('power', new \WP_Error(
+            return ActionResult::withError('power', new WP_Error(
                 'core_depleted',
                 __('Core is depleted. Ship is derelict.', 'helm')
             ));
@@ -88,9 +90,9 @@ final class Ship implements ShipLink
         return match ($action->type) {
             ActionType::Jump => $this->processJump($action),
             ActionType::ScanRoute => $this->processScanRoute($action),
-            ActionType::Survey => $this->processSurvey($action),
             ActionType::ScanPlanet => $this->processScanPlanet($action),
-            ActionType::Mine => $this->processMine($action),
+            // These operations require the scheduled lifecycle, including locks and continuation state.
+            ActionType::Survey, ActionType::Mine, ActionType::Salvage => ActionResult::withError('exploration', ErrorCode::ActionNoHandler->error(__('System operations require a scheduled action.', 'helm'))),
             ActionType::Refine => $this->processRefine($action),
             ActionType::Buy => $this->processBuy($action),
             ActionType::Sell => $this->processSell($action),
@@ -155,7 +157,7 @@ final class Ship implements ShipLink
         $targetNodeId = $action->params['target_node_id'] ?? null;
 
         if ($targetNodeId === null) {
-            return ActionResult::withError('navigation', new \WP_Error(
+            return ActionResult::withError('navigation', new WP_Error(
                 'no_target',
                 __('No target node specified.', 'helm')
             ));
@@ -171,7 +173,7 @@ final class Ship implements ShipLink
 
         // 2. Propulsion reports if it can reach
         if (!$this->propulsionSystem->canReach($distance)) {
-            return ActionResult::withError('propulsion', new \WP_Error(
+            return ActionResult::withError('propulsion', new WP_Error(
                 'out_of_range',
                 __('Target is beyond jump range.', 'helm'),
                 ['distance' => $distance, 'max_range' => $this->propulsionSystem->getMaxRange()]
@@ -184,7 +186,7 @@ final class Ship implements ShipLink
 
         // 4. Validate resources
         if ($this->powerSystem->getCoreLife() < $coreCost) {
-            return ActionResult::withError('power', new \WP_Error(
+            return ActionResult::withError('power', new WP_Error(
                 'insufficient_core_life',
                 __('Insufficient core life for this jump.', 'helm'),
                 ['required' => $coreCost, 'available' => $this->powerSystem->getCoreLife()]
@@ -233,7 +235,7 @@ final class Ship implements ShipLink
 
         // Sensors report if scan is possible
         if (!$this->sensorSystem->canScan($distance)) {
-            return ActionResult::withError('sensors', new \WP_Error(
+            return ActionResult::withError('sensors', new WP_Error(
                 'out_of_range',
                 __('Target is beyond sensor range.', 'helm')
             ));
@@ -243,7 +245,7 @@ final class Ship implements ShipLink
 
         // Power reports if enough available
         if (!$this->powerSystem->hasAvailable($powerCost)) {
-            return ActionResult::withError('power', new \WP_Error(
+            return ActionResult::withError('power', new WP_Error(
                 'insufficient_power',
                 __('Insufficient power for scan.', 'helm')
             ));
@@ -264,33 +266,6 @@ final class Ship implements ShipLink
     }
 
     /**
-     * Process a system survey action.
-     */
-    private function processSurvey(Action $action): ActionResult
-    {
-        // Surveys consume power over time
-        $duration = $action->params['duration'] ?? 3600; // Default 1 hour
-        $hours = $duration / 3600.0;
-        $powerCost = $this->sensorSystem->getSurveyCostPerHour() * $hours;
-
-        if (!$this->powerSystem->hasAvailable($powerCost)) {
-            return ActionResult::withError('power', new \WP_Error(
-                'insufficient_power',
-                __('Insufficient power for survey.', 'helm')
-            ));
-        }
-
-        // Ship mutates state directly
-        $this->state->power_full_at = $this->powerSystem->calculatePowerFullAtAfterConsumption($powerCost);
-
-        $result = new ActionResult();
-        return $result->add('survey', SystemResult::from([
-            'duration' => $duration,
-            'power_cost' => $powerCost,
-        ]));
-    }
-
-    /**
      * Process a planet scan action.
      */
     private function processScanPlanet(Action $action): ActionResult
@@ -298,7 +273,7 @@ final class Ship implements ShipLink
         $powerCost = 5.0; // Base cost for planet scan
 
         if (!$this->powerSystem->hasAvailable($powerCost)) {
-            return ActionResult::withError('power', new \WP_Error(
+            return ActionResult::withError('power', new WP_Error(
                 'insufficient_power',
                 __('Insufficient power for planet scan.', 'helm')
             ));
@@ -311,16 +286,6 @@ final class Ship implements ShipLink
         return $result->add('planet_scan', SystemResult::from([
             'power_cost' => $powerCost,
         ]));
-    }
-
-    /**
-     * Process a mining action.
-     */
-    private function processMine(Action $action): ActionResult
-    {
-        // Mining will be implemented with resource systems
-        $result = new ActionResult();
-        return $result->add('mine', SystemResult::from(['status' => 'not_implemented']));
     }
 
     /**

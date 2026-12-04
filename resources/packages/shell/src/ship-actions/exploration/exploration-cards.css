@@ -1,0 +1,53 @@
+.helm-exploration-card__stack {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.helm-exploration-card__records {
+	align-self: flex-start;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+}
+.helm-exploration-card__records svg {
+	fill: currentColor;
+}
+.helm-exploration-card p {
+	margin: 0;
+	line-height: 1.5;
+}
+.helm-exploration-card__target {
+	text-transform: capitalize;
+	color: var(--helm-tone);
+	font-size: 12px;
+}
+.helm-exploration-card__muted {
+	color: var(--helm-ui-color-muted);
+	font-size: 11px;
+}
+.helm-exploration-card__outcome {
+	color: var(--helm-ui-color-muted);
+	font-size: 11px;
+}
+.helm-exploration-card__findings {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 8px;
+}
+.helm-exploration-card__findings li {
+	border-left: 2px solid var(--helm-tone);
+	padding-left: 10px;
+	overflow-wrap: anywhere;
+}
+.helm-exploration-card__findings strong {
+	display: block;
+	font-size: 12px;
+	font-weight: 500;
+}
+.helm-exploration-card__findings small {
+	display: block;
+	color: var(--helm-ui-color-muted);
+	font-size: 11px;
+}

@@ -7,11 +7,13 @@ namespace Tests\Wpunit\View;
 use Helm\View\ViewNotFoundException;
 use Helm\View\ViewRenderer;
 use Tests\Support\WpunitTester;
+use Codeception\Test\Unit;
+use RuntimeException;
 
 /**
  * @covers \Helm\View\ViewRenderer
  */
-class ViewRendererTest extends \Codeception\Test\Unit
+class ViewRendererTest extends Unit
 {
     protected WpunitTester $tester;
 
@@ -76,7 +78,7 @@ class ViewRendererTest extends \Codeception\Test\Unit
         try {
             $this->view->toString('throws');
             $this->fail('Expected exception was not thrown');
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             $this->assertEquals('Test exception', $e->getMessage());
         }
 

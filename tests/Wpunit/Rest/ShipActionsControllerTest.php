@@ -13,6 +13,10 @@ use Helm\Ships\ShipPost;
 use Helm\StellarWP\Models\Model;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
 use Tests\Support\WpunitTester;
+use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\ShipLink\ShipFactory;
+use WP_REST_Request;
+use Helm\ShipLink\Contracts\ShipStateRepository;
 
 /**
  * @covers \Helm\Rest\ShipActionsController
@@ -71,7 +75,7 @@ class ShipActionsControllerTest extends WPRestApiTestCase
         $this->ownerId = self::factory()->user->create(['role' => 'subscriber']);
         $this->otherId = self::factory()->user->create(['role' => 'subscriber']);
 
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert($this->ownerId, $this->edgeId);
+        helm(UserEdgeRepository::class)->upsert($this->ownerId, $this->edgeId);
     }
 
     // ------------------------------------------------------------------
@@ -82,8 +86,8 @@ class ShipActionsControllerTest extends WPRestApiTestCase
     {
         $ship = $this->createShip();
         wp_set_current_user($this->ownerId);
-        $state = helm(\Helm\ShipLink\ShipFactory::class)->build($ship->postId())->getState()->toArray();
-        $request = new \WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/actions/scan-preview');
+        $state = helm(ShipFactory::class)->build($ship->postId())->getState()->toArray();
+        $request = new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/actions/scan-preview');
         $request->set_query_params(['source_node_id' => $this->fromNodeId, 'target_node_id' => $this->toNodeId]);
         $response = rest_do_request($request);
         $this->assertSame(200, $response->get_status());
@@ -93,14 +97,14 @@ class ShipActionsControllerTest extends WPRestApiTestCase
         $this->assertLessThanOrEqual(145, count($data['points']));
         $this->assertArrayNotHasKey('runtime_state', $data);
         $this->assertArrayNotHasKey('discoveries', $data);
-        $this->assertEquals($state, helm(\Helm\ShipLink\ShipFactory::class)->build($ship->postId())->getState()->toArray());
+        $this->assertEquals($state, helm(ShipFactory::class)->build($ship->postId())->getState()->toArray());
         $this->assertSame([], helm(ActionRepository::class)->findForShip($ship->postId()));
         wp_set_current_user($this->otherId);
         $this->assertSame(403, rest_do_request($request)->get_status());
         wp_set_current_user(0);
         $this->assertSame(401, rest_do_request($request)->get_status());
         wp_set_current_user($this->ownerId);
-        $states = helm(\Helm\ShipLink\Contracts\ShipStateRepository::class);
+        $states = helm(ShipStateRepository::class);
         $states->delete($ship->postId());
         $this->assertGreaterThanOrEqual(400, rest_do_request($request)->get_status());
         $this->assertNull($states->find($ship->postId()));
@@ -110,7 +114,7 @@ class ShipActionsControllerTest extends WPRestApiTestCase
     {
         $ship = $this->createShip();
         wp_set_current_user($this->ownerId);
-        $request = new \WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/actions/scan-preview');
+        $request = new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/actions/scan-preview');
         $request->set_query_params(['source_node_id' => $this->toNodeId, 'target_node_id' => $this->toNodeId]);
         $response = rest_do_request($request);
         $this->assertGreaterThanOrEqual(400, $response->get_status());

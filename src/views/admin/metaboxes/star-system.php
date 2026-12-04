@@ -1,8 +1,11 @@
 <?php
+
+use Helm\Planets\PlanetPost;
+
 /**
  * Star system contents meta box view.
  *
- * @var array<\Helm\Planets\PlanetPost> $planets
+ * @var array<PlanetPost> $planets
  * @var bool $originInitialized
  * @var string|null $generateUrl
  */

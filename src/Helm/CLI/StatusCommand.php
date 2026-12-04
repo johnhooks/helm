@@ -14,6 +14,8 @@ use Helm\Stars\StarCatalog;
 use Helm\Stars\StarRepository;
 use WP_CLI;
 
+use function WP_CLI\Utils\format_items;
+
 /**
  * Show Helm status and statistics.
  */
@@ -117,7 +119,7 @@ class StatusCommand
         }
 
         if ($format === 'yaml') {
-            WP_CLI::log(\WP_CLI\Utils\format_items('yaml', array_values($data), ['label', 'value']));
+            WP_CLI::log(format_items('yaml', array_values($data), ['label', 'value']));
             return;
         }
 

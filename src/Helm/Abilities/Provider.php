@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities;
 
 use Helm\Abilities\Player\CancelAction;
+use Helm\Abilities\Player\ExploreSystem;
 use Helm\Abilities\Player\GetAction;
 use Helm\Abilities\Player\InspectShip;
 use Helm\Abilities\Player\Jump;
@@ -26,6 +27,7 @@ use Helm\lucatume\DI52\ServiceProvider;
 final class Provider extends ServiceProvider
 {
     private const ABILITIES = [
+        ExploreSystem::class,
         ListShips::class,
         InspectShip::class,
         ListScanTargets::class,

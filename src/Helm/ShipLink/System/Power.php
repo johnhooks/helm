@@ -103,8 +103,13 @@ final class Power implements PowerSystem
         $now ??= Date::now();
 
         $current = $this->getCurrentPower($now);
-        $newLevel = max(0.0, $current - $amount);
-        $deficit = $this->state->power_max - $newLevel;
+        return $this->calculatePowerFullAtForLevel($current - $amount, $now);
+    }
+
+    public function calculatePowerFullAtForLevel(float $level, ?DateTimeImmutable $now = null): DateTimeImmutable
+    {
+        $now ??= Date::now();
+        $deficit = $this->state->power_max - max(0.0, min($this->state->power_max, $level));
 
         if ($deficit <= 0) {
             return $now;

@@ -12,6 +12,7 @@ use Helm\Origin\Origin;
 use Helm\Planets\PlanetRepository;
 use Helm\Stars\StarRepository;
 use Helm\View\View;
+use WP_Post;
 
 /**
  * Meta boxes for the Star CPT edit screen.
@@ -84,7 +85,7 @@ final class StarMetaBoxes
     /**
      * Render star properties meta box.
      */
-    public function renderProperties(\WP_Post $post): void
+    public function renderProperties(WP_Post $post): void
     {
         $starPost = $this->starRepository->getByPostId($post->ID);
         if ($starPost === null) {
@@ -100,7 +101,7 @@ final class StarMetaBoxes
     /**
      * Render system contents meta box.
      */
-    public function renderSystem(\WP_Post $post): void
+    public function renderSystem(WP_Post $post): void
     {
         $planets = $this->planetRepository->forStarPostId($post->ID);
 
@@ -122,7 +123,7 @@ final class StarMetaBoxes
     /**
      * Render discovery meta box.
      */
-    public function renderDiscovery(\WP_Post $post): void
+    public function renderDiscovery(WP_Post $post): void
     {
         $catalogId = get_post_meta($post->ID, PostTypeRegistry::META_STAR_CATALOG_ID, true);
         if ($catalogId === '' || $catalogId === false) {
@@ -141,7 +142,7 @@ final class StarMetaBoxes
     /**
      * Render navigation meta box.
      */
-    public function renderNavigation(\WP_Post $post): void
+    public function renderNavigation(WP_Post $post): void
     {
         $starPost = $this->starRepository->getByPostId($post->ID);
         if ($starPost === null) {

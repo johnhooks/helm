@@ -7,6 +7,8 @@ namespace Helm\ShipLink\System;
 use Helm\ShipLink\Contracts\PowerSystem;
 use Helm\ShipLink\Contracts\Sensors as SensorsContract;
 use Helm\ShipLink\Loadout;
+use Helm\Discovery\Systems\ScanFocus;
+use LogicException;
 
 /**
  * Sensor system implementation.
@@ -24,11 +26,6 @@ final class Sensors implements SensorsContract
     private const BASE_SCAN_POWER_PER_LY = 2.0;
 
     /**
-     * Base power cost per hour for system surveys.
-     */
-    private const BASE_SURVEY_POWER_PER_HOUR = 10.0;
-
-    /**
      * Base scan duration in seconds per light-year.
      */
     private const BASE_SCAN_SECONDS_PER_LY = 30;
@@ -37,6 +34,23 @@ final class Sensors implements SensorsContract
         private Loadout $loadout,
         private PowerSystem $power,
     ) {
+    }
+
+    public function getSystemScanWorkRate(ScanFocus $focus): float
+    {
+        $product = $this->loadout->sensor()->product();
+        $rate = match ($focus) {
+            ScanFocus::Survey => $product->mult_b,
+            ScanFocus::Resources => $product->mult_c,
+            ScanFocus::Salvage => $product->mult_e,
+        };
+        return $rate ?? throw new LogicException('System scan work rates are missing. Seed the sensor catalog.');
+    }
+
+    public function getSystemScanPowerPerHour(): float
+    {
+        return $this->loadout->sensor()->product()->mult_f
+            ?? throw new LogicException('System scan power rate is missing. Seed the sensor catalog.');
     }
 
     public function getRange(): float
@@ -53,7 +67,7 @@ final class Sensors implements SensorsContract
     public function getRouteScanPowerPerHour(): float
     {
         return $this->loadout->sensor()->product()->rate
-            ?? throw new \LogicException('Sensor route scan power rate is missing. Initialize the sensor catalog rates.');
+            ?? throw new LogicException('Sensor route scan power rate is missing. Initialize the sensor catalog rates.');
     }
 
     public function canScan(float $distanceLy): bool
@@ -64,11 +78,6 @@ final class Sensors implements SensorsContract
     public function getRouteScanCost(float $distanceLy): float
     {
         return $distanceLy * self::BASE_SCAN_POWER_PER_LY;
-    }
-
-    public function getSurveyCostPerHour(): float
-    {
-        return self::BASE_SURVEY_POWER_PER_HOUR;
     }
 
     public function getRouteScanDuration(float $distanceLy): int

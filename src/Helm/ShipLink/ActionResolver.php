@@ -6,7 +6,8 @@ namespace Helm\ShipLink;
 
 use Psr\Log\LoggerInterface;
 use Helm\Core\ErrorCode;
-use Helm\Database\Transaction;
+use Helm\Database\Contracts\Transactions;
+use Helm\Database\LockUnavailableException;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\ShipLink\Contracts\ActionHandler;
@@ -17,6 +18,8 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Models\ShipState;
 use Helm\lucatume\DI52\Container;
+use Throwable;
+use RuntimeException;
 
 /**
  * Resolves scheduled ship actions.
@@ -34,6 +37,7 @@ final class ActionResolver
         private readonly ShipFactory $shipFactory,
         private readonly EventDispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly Transactions $transactions,
     ) {
     }
 
@@ -66,14 +70,14 @@ final class ActionResolver
             throw $error;
         }
 
-        // Load ship
-        $ship = $this->shipFactory->build($action->ship_post_id);
-
         /** @var ActionHandler $resolver */
         $resolver = $this->container->get($resolverClass);
 
         try {
-            return $this->resolveAndDispatch($action, $ship, $resolver);
+            return $this->resolveAndDispatch($action, $resolver);
+        } catch (LockUnavailableException $e) {
+            // The processor releases the claim without changing the logical checkpoint.
+            throw $e;
         } catch (ActionException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'action.rejected',
@@ -83,7 +87,7 @@ final class ActionResolver
             ]);
             $this->failAndDispatch($actionId, $action->ship_post_id, $e);
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->logger->error('Operation {event} failed', [
                 'event' => 'action.resolution_failed',
                 'action_id' => $actionId,
@@ -96,9 +100,13 @@ final class ActionResolver
         }
     }
 
-    private function resolveAndDispatch(Action $action, Ship $ship, ActionHandler $resolver): Action
+    private function resolveAndDispatch(Action $action, ActionHandler $resolver): Action
     {
-        return Transaction::run(function () use ($action, $ship, $resolver): Action {
+        return $this->transactions->run(function () use ($action, $resolver): Action {
+            // Build only after locking, so calculations and writes share one snapshot.
+            $this->stateRepository->lockForUpdate($action->ship_post_id);
+            $ship = $this->shipFactory->build($action->ship_post_id);
+
             // Resolver mutates action.result and ship state/systems
             $resolver->handle($action, $ship);
 
@@ -110,17 +118,23 @@ final class ActionResolver
                 $action->status = ActionStatus::Running;
             }
 
-            $this->actionRepository->update($action);
+            if (!$this->actionRepository->update($action)) {
+                throw new RuntimeException('Unable to persist action lifecycle state.');
+            }
 
             $state = $ship->getState();
             if ($action->status->isFinalState()) {
                 $state->current_action_id = null;
             }
 
-            $this->stateRepository->update($state);
+            if (!$this->stateRepository->update($state)) {
+                throw new RuntimeException('Unable to persist action lifecycle state.');
+            }
 
             foreach ($ship->getLoadout()->dirtyComponents() as $component) {
-                $this->inventoryRepository->update($component);
+                if (!$this->inventoryRepository->update($component)) {
+                    throw new RuntimeException('Unable to persist action lifecycle state.');
+                }
             }
 
             $this->dispatchUpdates($action, $state);
@@ -131,7 +145,7 @@ final class ActionResolver
 
     private function failAndDispatch(int $actionId, int $shipPostId, ActionException $error): ?Action
     {
-        return Transaction::run(function () use ($actionId, $shipPostId, $error): ?Action {
+        return $this->transactions->run(function () use ($actionId, $shipPostId, $error): ?Action {
             $failedAction = $this->fail($actionId, $error);
             $state = $this->clearCurrentAction($shipPostId);
             $this->dispatchUpdates($failedAction, $state);
@@ -148,7 +162,9 @@ final class ActionResolver
         $action = $this->actionRepository->find($actionId);
         if ($action !== null) {
             $action->fail($error->toWpError());
-            $this->actionRepository->update($action);
+            if (!$this->actionRepository->update($action)) {
+                throw new RuntimeException('Unable to persist action lifecycle state.');
+            }
         }
 
         return $action;
@@ -162,7 +178,9 @@ final class ActionResolver
         }
 
         $state->current_action_id = null;
-        $this->stateRepository->update($state);
+        if (!$this->stateRepository->update($state)) {
+            throw new RuntimeException('Unable to persist action lifecycle state.');
+        }
 
         return $state;
     }

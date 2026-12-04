@@ -6,6 +6,7 @@ namespace Helm\Lib;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use LogicException;
 
 /**
  * Date utility functions.
@@ -73,12 +74,12 @@ final class Date
      *
      * @internal For unit tests and simulation only.
      *
-     * @throws \LogicException If no test time is set.
+     * @throws LogicException If no test time is set.
      */
     public static function advanceTestNow(int $seconds): DateTimeImmutable
     {
         if (self::$testNow === null) {
-            throw new \LogicException('Cannot advance test time: no test time is set. Call Date::setTestNow() first.');
+            throw new LogicException('Cannot advance test time: no test time is set. Call Date::setTestNow() first.');
         }
         self::$testNow = self::addSeconds(self::$testNow, $seconds);
         return self::$testNow;

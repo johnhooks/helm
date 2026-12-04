@@ -52,5 +52,4 @@ class TestCase extends WPTestCase
     {
         return $prefix . '_' . uniqid();
     }
-
 }

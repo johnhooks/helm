@@ -8,3 +8,6 @@ export type {
 	SystemSlots,
 	SystemStats,
 } from '@helm/types';
+
+export { fetchShipCargo } from './cargo';
+export type { ShipCargoItem } from './cargo';

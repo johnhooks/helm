@@ -20,7 +20,7 @@ use Helm\StellarWP\Models\ModelPropertyDefinition;
  * |--------|-------|---------|----------|---------|----------|-------------|-----------|---------------------|--------|--------|
  * | core   | regen | -       | (hp)     | -       | output   | cost        | -         | -                   | -      | -      |
  * | drive  | -     | sustain | -        | -       | speed    | consumption | amplitude | transit shield frac  | -      | -      |
- * | sensor | draw  | range   | -        | success | duration | -           | -         | core resonance split | -      | -      |
+ * | sensor | draw  | range   | -        | success | legacy duration | survey work | resource work | core resonance split | salvage work | system draw |
  * | shield | regen | -       | capacity | -       | -        | -           | -         | sensor range bonus   | -      | -      |
  * | nav    | -     | -       | -        | -       | skill    | efficiency  | -         | -                   | -      | -      |
  *

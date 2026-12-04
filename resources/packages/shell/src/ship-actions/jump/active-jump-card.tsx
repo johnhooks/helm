@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useActionTiming } from '../use-action-timing';
+import { ActionTiming } from '../action-timing';
 import { __ } from '@wordpress/i18n';
 import {
 	Button,
-	Countdown,
 	LogCard,
 	Readout,
 	SystemCell,
@@ -13,7 +13,6 @@ import type { LcarsTone, RouteItineraryProps } from '@helm/ui';
 import type { ShipAction } from '@helm/actions';
 import { isActive } from '@helm/actions';
 import { ActionStatusBadge } from '../action-status';
-import { getRemainingSeconds } from '../utils';
 import { getJumpTitle } from './utils';
 
 export function ActiveJumpCard({
@@ -90,20 +89,7 @@ function ActiveJumpProgress({
 	action: ShipAction<'jump'> & { status: 'pending' | 'running' };
 	tone: LcarsTone;
 }) {
-	const [remaining, setRemaining] = useState(() =>
-		getRemainingSeconds(action.deferred_until)
-	);
-
-	useEffect(() => {
-		if (!action.deferred_until) {
-			return;
-		}
-		setRemaining(getRemainingSeconds(action.deferred_until));
-		const interval = setInterval(() => {
-			setRemaining(getRemainingSeconds(action.deferred_until!));
-		}, 1000);
-		return () => clearInterval(interval);
-	}, [action.deferred_until]);
+	const { remaining } = useActionTiming(action.deferred_until, true);
 
 	if (!action.deferred_until) {
 		return null;
@@ -111,22 +97,17 @@ function ActiveJumpProgress({
 
 	return (
 		<>
-			<div
-				className={`helm-flex helm-items-center helm-justify-between helm-gap-x-3 helm-tone--${tone}`}
+			<ActionTiming
+				remaining={remaining}
+				tone={tone}
+				label={__('Remaining', 'helm')}
 			>
-				<Countdown
-					label={__('Remaining', 'helm')}
-					remaining={remaining}
-					tone={tone}
-					active
-					size="sm"
-				/>
 				<div className="helm-flex helm-items-center helm-justify-end helm-gap-x-2">
 					<Button size="sm" variant="tertiary">
 						{__('Cancel', 'helm')}
 					</Button>
 				</div>
-			</div>
+			</ActionTiming>
 		</>
 	);
 }

@@ -40,6 +40,36 @@ class TransactionTest extends WPTestCase
         $this->withDatabase($database, static fn () => Transaction::isActive());
     }
 
+    public function test_failed_begin_does_not_push_a_transaction_frame(): void
+    {
+        $database = $this->database();
+        $database->method('query')->willReturnCallback(static fn (string $sql): int|bool => str_starts_with($sql, 'SAVEPOINT helm_sp_') ? false : 0);
+        $depth = Transaction::depth();
+        try {
+            $this->withDatabase($database, static fn () => Transaction::begin());
+            $this->fail('A failed SAVEPOINT must throw.');
+        } catch (RuntimeException $expected) {
+            $this->assertSame($depth, Transaction::depth());
+        }
+    }
+
+    public function test_failed_commit_keeps_the_frame_until_rollback_completes(): void
+    {
+        global $wpdb;
+        $original = $wpdb;
+        $database = $this->database();
+        $database->method('query')->willReturnCallback(static function (string $sql) use ($original): int|bool {
+            return str_starts_with($sql, 'RELEASE SAVEPOINT helm_sp_') ? false : $original->query($sql);
+        });
+        $depth = Transaction::depth();
+        try {
+            $this->withDatabase($database, static fn () => Transaction::run(static fn (): int => 42));
+            $this->fail('A failed RELEASE must reject the transaction.');
+        } catch (RuntimeException $expected) {
+            $this->assertSame($depth, Transaction::depth());
+        }
+    }
+
     private function database(): wpdb
     {
         $database = $this->getMockBuilder(wpdb::class)->disableOriginalConstructor()

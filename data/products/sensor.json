@@ -10,7 +10,11 @@
       "rate": 6.0,
       "range": 7.0,
       "chance": 0.6,
-      "mult_a": 2.0
+      "mult_a": 2.0,
+      "mult_b": 1.0,
+      "mult_c": 1.4,
+      "mult_e": 0.7,
+      "mult_f": 10.0
     },
     {
       "slug": "vrs_mk1",
@@ -21,7 +25,11 @@
       "rate": 12.0,
       "range": 5.0,
       "chance": 0.7,
-      "mult_a": 1.0
+      "mult_a": 1.0,
+      "mult_b": 1.3,
+      "mult_c": 1.0,
+      "mult_e": 1.0,
+      "mult_f": 10.0
     },
     {
       "slug": "acu_mk1",
@@ -32,7 +40,11 @@
       "rate": 24.0,
       "range": 3.0,
       "chance": 0.85,
-      "mult_a": 0.5
+      "mult_a": 0.5,
+      "mult_b": 0.9,
+      "mult_c": 0.7,
+      "mult_e": 1.5,
+      "mult_f": 16.0
     }
   ]
 }

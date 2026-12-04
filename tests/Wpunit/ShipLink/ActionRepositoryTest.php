@@ -10,13 +10,15 @@ use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Models\Action;
 use Tests\Support\WpunitTester;
+use Codeception\TestCase\WPTestCase;
+use WP_Error;
 
 /**
  * @covers \Helm\ShipLink\WpdbActionRepository
  *
  * @property WpunitTester $tester
  */
-class ActionRepositoryTest extends \Codeception\TestCase\WPTestCase
+class ActionRepositoryTest extends WPTestCase
 {
     private WpdbActionRepository $repository;
 
@@ -249,7 +251,7 @@ class ActionRepositoryTest extends \Codeception\TestCase\WPTestCase
         $action = new Action(['ship_post_id' => $ship->postId(), 'type' => ActionType::Jump]);
         $this->repository->insert($action);
 
-        $action->fail(new \WP_Error('helm.test.out_of_range', 'Target out of range'));
+        $action->fail(new WP_Error('helm.test.out_of_range', 'Target out of range'));
         $this->repository->update($action);
 
         $found = $this->repository->find($action->id);

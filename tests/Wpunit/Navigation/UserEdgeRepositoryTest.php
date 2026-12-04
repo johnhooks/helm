@@ -6,13 +6,14 @@ namespace Tests\Wpunit\Navigation;
 
 use DateTimeImmutable;
 use Helm\Lib\Date;
-use Helm\Simulation\MemoryUserEdgeRepository;
+use Helm\Simulation\Memory\MemoryUserEdgeRepository;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NodeType;
 use InvalidArgumentException;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use DateTimeZone;
 
 /**
  * @covers \Helm\Navigation\WpdbUserEdgeRepository
@@ -190,11 +191,11 @@ class UserEdgeRepositoryTest extends WPTestCase
         $edgeId = $this->createEdge();
         $userId = 42;
 
-        Date::setTestNow(new \DateTimeImmutable('2026-04-01 00:00:00', new \DateTimeZone('UTC')));
+        Date::setTestNow(new DateTimeImmutable('2026-04-01 00:00:00', new DateTimeZone('UTC')));
         $this->userEdgeRepository->upsert($userId, $edgeId);
         $firstDiscovery = $this->userEdgeRepository->lastDiscovered($userId);
 
-        Date::setTestNow(new \DateTimeImmutable('2026-04-19 00:00:00', new \DateTimeZone('UTC')));
+        Date::setTestNow(new DateTimeImmutable('2026-04-19 00:00:00', new DateTimeZone('UTC')));
         $this->userEdgeRepository->upsert($userId, $edgeId);
         $secondDiscovery = $this->userEdgeRepository->lastDiscovered($userId);
 
@@ -207,10 +208,10 @@ class UserEdgeRepositoryTest extends WPTestCase
         $edgeB = $this->createEdge();
         $userId = 42;
 
-        Date::setTestNow(new \DateTimeImmutable('2026-04-01 00:00:00', new \DateTimeZone('UTC')));
+        Date::setTestNow(new DateTimeImmutable('2026-04-01 00:00:00', new DateTimeZone('UTC')));
         $this->userEdgeRepository->upsert($userId, $edgeA);
 
-        Date::setTestNow(new \DateTimeImmutable('2026-04-19 12:34:56', new \DateTimeZone('UTC')));
+        Date::setTestNow(new DateTimeImmutable('2026-04-19 12:34:56', new DateTimeZone('UTC')));
         $this->userEdgeRepository->upsert($userId, $edgeB);
 
         $this->assertSame('2026-04-19T12:34:56+00:00', $this->userEdgeRepository->lastDiscovered($userId));

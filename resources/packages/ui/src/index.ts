@@ -154,11 +154,13 @@ export type { PlanetGlyphProps, PlanetType } from './components/glyphs';
 
 export {
 	StarGlyph,
+	StarArc,
 	SPECTRAL_CLASSES,
 	STELLAR_TYPES,
 } from './components/glyphs';
 export type {
 	StarGlyphProps,
+	StarArcProps,
 	SpectralClass,
 	StellarType,
 } from './components/glyphs';
@@ -179,3 +181,6 @@ export type {
 	ForecastChartProps,
 	ForecastSeries,
 } from './components/forecast-chart';
+
+export { HoverPopover } from './components/hover-popover';
+export type { HoverPopoverProps } from './components/hover-popover';

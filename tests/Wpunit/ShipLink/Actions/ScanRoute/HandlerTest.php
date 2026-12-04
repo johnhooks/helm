@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Wpunit\ShipLink\Actions\ScanRoute;
 
 use Helm\Lib\Date;
-use Helm\ShipLink\Resources\ActionResource;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use lucatume\WPBrowser\TestCase\WPTestCase;

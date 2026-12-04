@@ -34,4 +34,19 @@ class ShipPostTest extends WPTestCase
 
         $this->assertNull($found);
     }
+
+    public function test_find_for_user_filters_owners_before_selecting_the_latest_ship(): void
+    {
+        $firstUser = $this->factory()->user->create();
+        $secondUser = $this->factory()->user->create();
+        $emptyUser = $this->factory()->user->create();
+        $this->tester->haveShipPost(['ownerId' => $firstUser]);
+        $firstShip = $this->tester->haveShipPost(['ownerId' => $firstUser]);
+        $secondShip = $this->tester->haveShipPost(['ownerId' => $secondUser]);
+        $this->tester->haveShipPost(['ownerId' => 0]);
+
+        $this->assertSame($firstShip->postId(), ShipPost::findForUser($firstUser)?->postId());
+        $this->assertSame($secondShip->postId(), ShipPost::findForUser($secondUser)?->postId());
+        $this->assertNull(ShipPost::findForUser($emptyUser));
+    }
 }

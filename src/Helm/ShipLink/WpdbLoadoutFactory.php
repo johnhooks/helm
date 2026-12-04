@@ -12,6 +12,7 @@ use Helm\Products\Contracts\ProductRepository;
 use Helm\Products\Models\Product;
 use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\StellarWP\Models\Model;
+use RuntimeException;
 
 /**
  * Builds Loadout instances from database data.
@@ -128,7 +129,7 @@ final class WpdbLoadoutFactory implements LoadoutFactory
         foreach ($defaults as $slot => $slug) {
             $product = $this->productRepository->findBySlug($slug);
             if ($product === null) {
-                throw new \RuntimeException("Product not found: {$slug}");
+                throw new RuntimeException("Product not found: {$slug}");
             }
 
             // Create inventory item with lifecycle data inline
@@ -147,13 +148,13 @@ final class WpdbLoadoutFactory implements LoadoutFactory
             ]);
             $itemId = $this->inventoryRepository->insert($item);
             if ($itemId === false) {
-                throw new \RuntimeException("Failed to insert inventory item for slot: {$slot}");
+                throw new RuntimeException("Failed to insert inventory item for slot: {$slot}");
             }
 
             // Refetch to get the item with ID set
             $item = $this->inventoryRepository->find($itemId);
             if ($item === null) {
-                throw new \RuntimeException("Failed to find inserted inventory item: {$itemId}");
+                throw new RuntimeException("Failed to find inserted inventory item: {$itemId}");
             }
 
             $slots[$slot] = new FittedComponent($item, $product);

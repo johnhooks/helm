@@ -13,6 +13,7 @@ final class Provider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->container->singleton(ExplorationController::class);
         $this->container->singleton(ProductsController::class);
         $this->container->singleton(ShipActionsController::class);
         $this->container->singleton(ShipController::class);
@@ -25,6 +26,7 @@ final class Provider extends ServiceProvider
 
     public function boot(): void
     {
+        add_action('rest_api_init', $this->container->callback(ExplorationController::class, 'register'));
         add_action('rest_api_init', $this->container->callback(ProductsController::class, 'register'));
         add_action('rest_api_init', $this->container->callback(ShipActionsController::class, 'register'));
         add_action('rest_api_init', $this->container->callback(ShipController::class, 'register'));

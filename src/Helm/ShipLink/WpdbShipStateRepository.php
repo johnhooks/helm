@@ -10,6 +10,8 @@ use Helm\Lib\HydratesModels;
 use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\Ships\ShipPost;
+use RuntimeException;
+use Helm\Database\LockUnavailableException;
 
 /**
  * Repository for ship state table operations.
@@ -275,7 +277,7 @@ final class WpdbShipStateRepository implements ShipStateRepository
      * Uses NOWAIT to fail immediately if locked by another transaction.
      * Must be called within an active transaction.
      *
-     * @throws \RuntimeException If row is locked by another transaction
+     * @throws RuntimeException If row is locked by another transaction
      */
     public function lockForUpdate(int $shipPostId): ?int
     {
@@ -283,21 +285,23 @@ final class WpdbShipStateRepository implements ShipStateRepository
 
         $table = $wpdb->prefix . Schema::TABLE_SHIP_STATE;
 
-        // Suppress errors - we'll check for lock failure via the result
-        $wpdb->suppress_errors(true);
-
-        $currentActionId = $wpdb->get_var(
-            $wpdb->prepare(
-                "SELECT current_action_id FROM {$table} WHERE ship_post_id = %d FOR UPDATE NOWAIT",
-                $shipPostId
-            )
-        );
-
-        $error = $wpdb->last_error;
-        $wpdb->suppress_errors(false);
-
-        if ($error !== '' && str_contains($error, 'lock')) {
-            throw new \RuntimeException('Ship is locked by another operation');
+        $previous = $wpdb->suppress_errors(true);
+        try {
+            $currentActionId = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT current_action_id FROM {$table} WHERE ship_post_id = %d FOR UPDATE NOWAIT",
+                    $shipPostId
+                )
+            );
+            $error = $wpdb->last_error;
+        } finally {
+            $wpdb->suppress_errors($previous);
+        }
+        if ($error !== '') {
+            if (str_contains(strtolower($error), 'lock')) {
+                throw new LockUnavailableException('Ship is locked by another operation');
+            }
+            throw new RuntimeException('Unable to lock ship state.');
         }
 
         return $currentActionId !== null ? (int) $currentActionId : null;

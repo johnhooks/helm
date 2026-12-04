@@ -20,3 +20,17 @@ export type { ActiveAction, FailedAction, FulfilledAction } from './guards';
 export { formatScanPower } from './scan/format-power';
 export type { ScanRoutePreview } from './scan/preview';
 export { fetchScanPreview } from './scan/preview';
+
+export type {
+	SystemDiscovery,
+	SystemExploration,
+	SystemScanPreview,
+	SystemOperationQuote,
+	SystemScanFocus,
+	SystemScanQuote,
+} from './contracts';
+
+export {
+	fetchSystemExploration,
+	fetchSystemScanPreview,
+} from './system-exploration';

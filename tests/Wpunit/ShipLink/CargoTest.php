@@ -11,6 +11,7 @@ use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\System\Cargo;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use InvalidArgumentException;
 
 /**
  * @covers \Helm\ShipLink\System\Cargo
@@ -91,7 +92,7 @@ class CargoTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $cargo = $this->createCargo($shipPost->postId(), $shipPost->ownerId());
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Unknown resource: nonexistent');
 
         $cargo->add('nonexistent', 100);

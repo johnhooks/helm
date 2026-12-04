@@ -1,0 +1,712 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Wpunit\Simulation;
+
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Discovery\Systems\Contracts\SystemCatalog;
+use Helm\Discovery\Systems\Generation\CandidateGenerator;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
+use Helm\Inventory\Models\Item;
+use Helm\Lib\Date;
+use Helm\Navigation\NodeType;
+use Helm\Products\Contracts\ProductRepository;
+use Helm\ShipLink\ActionException;
+use Helm\ShipLink\ActionResolver;
+use Helm\ShipLink\ActionStatus;
+use Helm\ShipLink\ActionType;
+use Helm\ShipLink\Contracts\ShipStateRepository;
+use Helm\ShipLink\Models\Action;
+use Helm\ShipLink\Ship;
+use Helm\Simulation\Memory\MemorySystemCatalog;
+use Helm\Simulation\Simulation;
+use Helm\Stars\Star;
+use lucatume\WPBrowser\TestCase\WPTestCase;
+use Tests\Support\WpunitTester;
+use Helm\Simulation\Environment;
+use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Core\ErrorCode;
+use Helm\ShipLink\Components\PowerMode;
+
+/** @property WpunitTester $tester */
+class SystemDiscoveryTest extends WPTestCase
+{
+    private Simulation $sim;
+    private int $nodeId;
+
+    public function test_catalog_preserves_saturn_rings_without_marking_every_gas_giant(): void
+    {
+        $candidates = array_column(helm(SystemCatalog::class)->candidates($this->nodeId), null, 'key');
+        $this->assertSame(1, $candidates['v1:planet:SOL_SATURN']['details']['ringed']);
+        $this->assertArrayNotHasKey('ringed', $candidates['v1:planet:SOL_JUPITER']['details']);
+    }
+
+    public function set_up(): void
+    {
+        parent::set_up();
+        $this->sim = $this->tester->haveSimulation('system-discovery-review');
+        $this->nodeId = $this->tester->haveSimulationNode(0.0)->id;
+        $this->sim->setSystem($this->nodeId, new Star('SOL', 'Sol', 'G2V', 0.0, 0.0, 0.0));
+    }
+
+    public function test_detached_environment_does_not_replace_live_bindings_or_query_game_tables(): void
+    {
+        $activeRepository = helm(DiscoveryRepository::class);
+        $queries = [];
+        $record = static function (string $sql) use (&$queries): string {
+            if (
+                preg_match('/\\b(?:FROM|INTO|UPDATE|JOIN)\\s+`?(?:wp_|test_)?helm_/i', $sql)
+                || preg_match('/^\\s*(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE)\\b/i', $sql)
+            ) {
+                $queries[] = $sql;
+            }
+            return $sql;
+        };
+        add_filter('query', $record);
+        try {
+            $container = Environment::create('detached-discovery');
+            $nodes = $container->get(NodeRepository::class);
+            $node = $nodes->create(0.0, 0.0, 0.0, NodeType::System);
+            $sim = $container->get(Simulation::class);
+            $ship = $sim->createShipAtNode('Detached', 1, $node->id);
+            $container->get(DiscoveryRepository::class)->saveScanWork(1, $node->id, 'salvage', 20.0);
+            $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'salvage']);
+            $sim->runFor(300);
+            $sim->stop($action->id);
+            $action = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node->id, 'discovery_key' => 'v1:wreck:1']);
+            $sim->advanceUntilIdle();
+            $this->assertCount(1, $action->result['items']);
+            $this->assertSame($activeRepository, helm(DiscoveryRepository::class));
+            $this->assertNotSame($activeRepository, $container->get(DiscoveryRepository::class));
+            $this->assertSame([], $queries);
+        } finally {
+            remove_filter('query', $record);
+        }
+    }
+
+    public function test_catalog_uses_the_same_generator_without_wordpress_system_posts(): void
+    {
+        $catalog = helm(SystemCatalog::class);
+        $this->assertInstanceOf(MemorySystemCatalog::class, $catalog);
+        $star = new Star('SIM_REVIEW', 'Review system', 'M3V', 1.0, 0.0, 0.0);
+        $catalog->setSystem($this->nodeId, $star);
+        $this->assertSame(helm(CandidateGenerator::class)->generate($star, 'system-discovery-review'), $catalog->candidates($this->nodeId));
+    }
+
+    public function test_survey_waits_for_its_checkpoint_and_reveals_only_private_facts(): void
+    {
+        $ship = $this->sim->createShipAtNode('Surveyor', 1, $this->nodeId);
+        $action = $this->queue($ship, ActionType::Survey);
+        $this->assertSame([], helm(DiscoveryRepository::class)->known(1, $this->nodeId));
+        $this->assertSame(0, $this->sim->advance(299)->processed);
+        $this->assertSame(ActionStatus::Pending, $action->status);
+        $this->sim->advance(1);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertSame([], $action->result['discoveries']);
+        $this->sim->runFor(3600);
+        $this->assertNotEmpty(helm(DiscoveryRepository::class)->known(1, $this->nodeId));
+        $this->assertSame([], helm(DiscoveryRepository::class)->known(2, $this->nodeId));
+        $this->assertArrayNotHasKey('scan_work', $action->result['discoveries'][0]);
+        $this->sim->stop($action->id);
+    }
+
+    public function test_survey_coverage_counts_only_current_structure_known_by_the_pilot(): void
+    {
+        $ship = $this->sim->createShipAtNode('Coverage', 1, $this->nodeId);
+        $catalog = helm(SystemCatalog::class)->candidates($this->nodeId);
+        $structure = array_values(array_filter($catalog, static fn (array $candidate): bool => in_array($candidate['kind'], ['planet', 'belt'], true)));
+        $repository = helm(DiscoveryRepository::class);
+        $repository->remember(1, $this->nodeId, $structure[0]);
+        $repository->remember(1, $this->nodeId, ['key' => 'old:planet', 'kind' => 'planet', 'label' => 'Historical', 'details' => []]);
+        $action = $this->queue($ship, ActionType::Survey);
+        $this->assertSame(1, $action->result['survey_discovered']);
+        $this->assertSame(count($structure), $action->result['survey_total']);
+        $this->assertSame([], $action->result['discoveries']);
+        $this->assertSame(0, helm(DiscoveryService::class)->surveyProgress(2, $this->nodeId)['survey_discovered']);
+        $repository->saveScanWork(1, $this->nodeId, 'survey', 20.0);
+        $this->sim->runFor(300);
+        $this->assertSame($action->result['survey_total'], $action->result['survey_discovered']);
+        $this->assertTrue($action->result['survey_complete']);
+    }
+
+    public function test_two_ships_of_one_pilot_advance_knowledge_without_duplicate_discoveries(): void
+    {
+        $a = $this->sim->createShipAtNode('First surveyor', 1, $this->nodeId);
+        $b = $this->sim->createShipAtNode('Second surveyor', 1, $this->nodeId);
+        $first = $this->queue($a, ActionType::Survey);
+        $second = $this->queue($b, ActionType::Survey);
+        $this->sim->advanceUntilIdle();
+        $keys = [...array_column($first->result['discoveries'], 'key'), ...array_column($second->result['discoveries'], 'key')];
+        $this->assertSame(count($keys), count(array_unique($keys)));
+        $this->assertCount(count($keys), helm(DiscoveryRepository::class)->known(1, $this->nodeId));
+    }
+
+    public function test_historical_records_do_not_make_a_new_survey_look_complete(): void
+    {
+        $ship = $this->sim->createShipAtNode('Historical records', 1, $this->nodeId);
+        for ($i = 0; $i < 30; $i++) {
+            helm(DiscoveryRepository::class)->remember(1, $this->nodeId, ['key' => 'historical:' . $i, 'kind' => 'planet', 'label' => 'Old observation', 'details' => []]);
+        }
+        $first = $this->runAction($ship, ActionType::Survey);
+        $this->assertSame([], $first->result['discoveries']);
+        $this->surveyAll($ship);
+    }
+
+    public function test_each_focus_has_a_different_winning_module_in_actual_actions(): void
+    {
+        $times = [];
+        foreach (['survey' => 'planet', 'resources' => 'deposit', 'salvage' => 'wreck'] as $focus => $kind) {
+            foreach (['acu_mk1', 'vrs_mk1', 'dsc_mk1'] as $index => $sensor) {
+                $ship = $this->sim->createShipAtNode($sensor, 100 + count($times) * 10 + $index, $this->nodeId);
+                $this->sim->fit($ship->getId(), 'sensor', $sensor);
+                $action = $this->queue($ship, ActionType::Survey, ['focus' => $focus]);
+                $seconds = 0;
+                while ($action->result['discoveries'] === [] && $seconds < 86400) {
+                    $this->sim->runFor(300);
+                    $seconds += 300;
+                }
+                $this->assertNotEmpty($action->result['discoveries']);
+                $this->assertSame($kind, $action->result['discoveries'][0]['kind']);
+                $times[$focus][$sensor] = $seconds;
+                $this->sim->stop($action->id);
+            }
+        }
+        $this->assertLessThan($times['survey']['acu_mk1'], $times['survey']['vrs_mk1']);
+        $this->assertLessThan($times['survey']['dsc_mk1'], $times['survey']['vrs_mk1']);
+        $this->assertLessThan($times['resources']['vrs_mk1'], $times['resources']['dsc_mk1']);
+        $this->assertLessThan($times['resources']['acu_mk1'], $times['resources']['dsc_mk1']);
+        $this->assertLessThan($times['salvage']['dsc_mk1'], $times['salvage']['acu_mk1']);
+        $this->assertLessThan($times['salvage']['vrs_mk1'], $times['salvage']['acu_mk1']);
+    }
+
+    public function test_two_pilots_compete_for_the_same_final_units_and_module(): void
+    {
+        $a = $this->sim->createShipAtNode('A', 1, $this->nodeId);
+        $b = $this->sim->createShipAtNode('B', 2, $this->nodeId);
+        $this->surveyAll($a);
+        $this->surveyAll($b);
+        $repository = helm(DiscoveryRepository::class);
+        $repository->setRemainingUnits($this->nodeId, 'v1:deposit:1', 3);
+        $mineA = $this->queue($a, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $mineB = $this->queue($b, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $this->assertSame(2, $this->sim->advanceUntilIdle()->processed);
+        $this->assertSame(3, $mineA->result['quantity'] + $mineB->result['quantity']);
+        $this->assertSame(0, $repository->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $wreckId = $repository->wreck($this->nodeId, 'v1:wreck:1')['ship_post_id'];
+        $inventory = helm(InventoryRepository::class);
+        $before = $inventory->findAtLocation(0, LocationType::Ship, $wreckId)[0];
+        $salvageA = $this->queue($a, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $salvageB = $this->queue($b, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->sim->advanceUntilIdle();
+        $items = [...$salvageA->result['items'], ...$salvageB->result['items']];
+        $this->assertCount(1, $items);
+        $this->assertSame($before->id, $items[0]['inventory_id']);
+        $after = $inventory->find($before->id);
+        $this->assertSame($before->life, $after->life);
+        $this->assertSame($before->usage_count, $after->usage_count);
+        $this->assertFalse($inventory->transfer($before, 999, LocationType::Ship, 999));
+        $this->assertSame($after->location_id, $inventory->find($before->id)->location_id);
+        $this->assertSame($before->product_id, $after->product_id);
+        $this->assertSame($before->created_at, $after->created_at);
+        $this->assertSame('stripped', $repository->wreck($this->nodeId, 'v1:wreck:1')['status']);
+        $this->assertSame(0, $this->sim->processReady()->processed);
+        $this->expectException(ActionException::class);
+        helm(ActionResolver::class)->resolve($salvageA->id);
+    }
+
+    public function test_multiple_components_remain_salvageable_until_all_are_transferred(): void
+    {
+        $ship = $this->sim->createShipAtNode('Salvager', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $repo = helm(DiscoveryRepository::class);
+        $wreckId = $repo->wreck($this->nodeId, 'v1:wreck:1')['ship_post_id'];
+        $product = helm(ProductRepository::class)->findBySlug('acu_mk1');
+        $inventory = helm(InventoryRepository::class);
+        $inventory->insert(new Item(['user_id' => 0, 'product_id' => $product->id, 'location_type' => LocationType::Ship, 'location_id' => $wreckId, 'slot' => null]));
+        $action = $this->queue($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->sim->runFor(60);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertCount(1, $action->result['items']);
+        $this->assertSame('salvageable', $repo->wreck($this->nodeId, 'v1:wreck:1')['status']);
+        $this->sim->runFor(60);
+        $this->assertCount(2, $action->result['items']);
+        $this->assertSame('target_exhausted', $action->result['stop_reason']);
+        $this->assertSame('stripped', $repo->wreck($this->nodeId, 'v1:wreck:1')['status']);
+        $this->assertCount(2, $inventory->findAllCargoAtLocation(1, LocationType::Ship, $ship->getId()));
+        $this->assertSame([], $ship->cargo()->all());
+    }
+
+    public function test_full_cargo_stops_without_consuming_the_reward_and_can_be_retried(): void
+    {
+        $ship = $this->sim->createShipAtNode('Full hold', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $ship->cargo()->add('iron_ore', 100000);
+        $action = $this->queue($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->assertSame(0, $this->sim->advanceUntilIdle()->failed);
+        $this->assertSame(ActionStatus::Partial, $action->status);
+        $this->assertSame('cargo_full', $action->result['stop_reason']);
+        $this->assertSame('salvageable', helm(DiscoveryRepository::class)->wreck($this->nodeId, 'v1:wreck:1')['status']);
+        $ship->cargo()->remove('iron_ore', 100000);
+        $this->assertCount(1, $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1'])->result['items']);
+    }
+
+    public function test_rescanning_does_not_refill_or_recreate_rewards(): void
+    {
+        $ship = $this->sim->createShipAtNode('Repeat survey', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->setRemainingUnits($this->nodeId, 'v1:deposit:1', 0);
+        $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $repeat = $this->runAction($ship, ActionType::Survey);
+        $this->assertSame([], $repeat->result['discoveries']);
+        $this->assertSame(0, $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $this->assertSame([], $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1'])->result['items']);
+    }
+
+    public function test_busy_ship_unknown_discovery_wrong_node_and_extra_params_are_rejected(): void
+    {
+        $ship = $this->sim->createShipAtNode('Validation', 1, $this->nodeId);
+        foreach (
+            [
+            [ActionType::Survey, ['node_id' => $this->nodeId + 1]],
+            [ActionType::Survey, ['node_id' => $this->nodeId, 'extra' => true]],
+            [ActionType::Survey, ['node_id' => $this->nodeId, 'focus' => 'mine']],
+            [ActionType::Survey, ['node_id' => $this->nodeId, 'focus' => []]],
+            [ActionType::Mine, ['node_id' => $this->nodeId, 'discovery_key' => 'v1:deposit:1']],
+            ] as [$type, $params]
+        ) {
+            try {
+                $this->sim->dispatch($ship->getId(), $type, $params);
+                $this->fail('Invalid action accepted.');
+            } catch (ActionException $error) {
+                $this->assertNotEmpty($error->getMessage());
+            }
+        }
+        $this->queue($ship, ActionType::Survey);
+        $this->expectException(ActionException::class);
+        $this->queue($ship, ActionType::Survey);
+    }
+
+    public function test_rejected_busy_submission_does_not_charge_the_memory_backed_ship_again(): void
+    {
+        $ship = $this->sim->createShipAtNode('Busy power', 1, $this->nodeId);
+        $this->queue($ship, ActionType::Survey);
+        $before = $ship->power()->getCurrentPower();
+        try {
+            $this->queue($ship, ActionType::Survey);
+            $this->fail('Busy submission accepted.');
+        } catch (ActionException $error) {
+            $this->assertSame(ErrorCode::ActionInProgress, $error->errorCode);
+        }
+        $this->assertEqualsWithDelta($before, $ship->power()->getCurrentPower(), 0.000001);
+    }
+
+    public function test_moved_derelicts_are_not_recovered_from_stale_observations(): void
+    {
+        $ship = $this->sim->createShipAtNode('Stale wreck position', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $wreck = helm(DiscoveryRepository::class)->wreck($this->nodeId, 'v1:wreck:1');
+        $state = helm(ShipStateRepository::class)->find($wreck['ship_post_id']);
+        $state->node_id = $this->tester->haveSimulationNode(1.0)->id;
+        $action = $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->assertSame([], $action->result['items']);
+        $this->assertCount(1, helm(InventoryRepository::class)->findAtLocation(0, LocationType::Ship, $wreck['ship_post_id']));
+    }
+
+    public function test_ore_volume_and_loose_modules_share_the_same_cargo_capacity(): void
+    {
+        $ship = $this->sim->createShipAtNode('Capacity accounting', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $capacity = $ship->getLoadout()->cargoCapacity();
+        $ship->cargo()->add('iron_ore', ($capacity - 10) * 10);
+        $action = $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->assertSame(ActionStatus::Partial, $action->status);
+        $this->assertSame('cargo_full', $action->result['stop_reason']);
+        $this->assertSame('salvageable', helm(DiscoveryRepository::class)->wreck($this->nodeId, 'v1:wreck:1')['status']);
+    }
+
+    public function test_low_power_rejects_launch_and_moving_the_ship_fails_completion(): void
+    {
+        $ship = $this->sim->createShipAtNode('Power and location', 1, $this->nodeId);
+        $state = $ship->getState();
+        $state->power_full_at = Date::addSeconds(Date::now(), 1000000);
+        try {
+            $this->queue($ship, ActionType::Survey);
+            $this->fail('Insufficient power accepted.');
+        } catch (ActionException $error) {
+            $this->assertStringContainsString('Recharge', $error->getMessage());
+        }
+        $state->power_full_at = Date::now();
+        $action = $this->queue($ship, ActionType::Survey);
+        $state->node_id = $this->tester->haveSimulationNode(1.0)->id;
+        $this->sim->advanceUntilIdle();
+        $this->assertSame(ActionStatus::Failed, $action->status);
+        $this->assertSame([], helm(DiscoveryRepository::class)->known(1, $this->nodeId));
+    }
+
+    public function test_waypoints_cannot_be_surveyed(): void
+    {
+        $nodeId = $this->tester->haveSimulationNode(1.0, 0.0, 0.0, NodeType::Waypoint)->id;
+        $ship = $this->sim->createShipAtNode('Waypoint', 1, $nodeId);
+        $this->expectException(ActionException::class);
+        $this->sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $nodeId]);
+    }
+
+    public function test_stopping_retains_work_and_restarting_preserves_the_ramped_draw(): void
+    {
+        $ship = $this->sim->createShipAtNode('Retained study', 1, $this->nodeId);
+        $action = $this->queue($ship, ActionType::Survey, ['focus' => 'resources']);
+        $initialDraw = $action->result['power_per_hour'];
+        $this->sim->runFor(3600);
+        $work = $action->result['survey_work'];
+        $draw = $action->result['power_per_hour'];
+        $spent = $action->result['spent_power'];
+        $this->sim->runFor(100);
+        $this->sim->stop($action->id);
+        $this->assertSame('player_stopped', $action->result['stop_reason']);
+        $this->assertSame($spent, $action->result['spent_power']);
+        $this->assertGreaterThan($initialDraw, $draw);
+        $restart = $this->queue($ship, ActionType::Survey, ['focus' => 'resources']);
+        $this->assertEqualsWithDelta($work, $restart->result['survey_work'], 0.000001);
+        $this->assertEqualsWithDelta($draw, $restart->result['power_per_hour'], 0.000001);
+        $this->sim->stop($restart->id);
+        $otherFocus = $this->queue($ship, ActionType::Survey, ['focus' => 'salvage']);
+        $this->assertSame(0.0, $otherFocus->result['survey_work']);
+    }
+
+    public function test_late_catchup_matches_incremental_processing_and_creates_no_empty_discovery_rows(): void
+    {
+        $a = $this->sim->createShipAtNode('Incremental', 1, $this->nodeId);
+        $first = $this->queue($a, ActionType::Survey, ['focus' => 'salvage']);
+        for ($i = 0; $i < 24; $i++) {
+            $this->sim->runFor(300);
+        }
+        $powerAtStop = $this->sim->getShip($a->getId())->power()->getCurrentPower();
+        $this->sim->stop($first->id);
+        $b = $this->sim->createShipAtNode('Catchup', 2, $this->nodeId);
+        $second = $this->queue($b, ActionType::Survey, ['focus' => 'salvage']);
+        $this->sim->runFor(7200);
+        $this->assertEqualsWithDelta($first->result['spent_power'], $second->result['spent_power'], 0.000001);
+        $this->assertEqualsWithDelta($first->result['survey_work'], $second->result['survey_work'], 0.000001);
+        $this->assertEqualsWithDelta($powerAtStop, $this->sim->getShip($b->getId())->power()->getCurrentPower(), 0.01);
+        $this->assertSame([], $second->result['discoveries']);
+        $this->assertSame([], helm(DiscoveryRepository::class)->known(2, $this->nodeId));
+        $this->assertSame(24, $second->result['completed_cycles']);
+        $this->assertSame(ActionStatus::Running, $second->status);
+    }
+
+    public function test_exhaustion_credits_only_sustainable_work_and_recharges_after_the_logical_stop(): void
+    {
+        $ship = $this->sim->createShipAtNode('Small reserve', 1, $this->nodeId);
+        $this->sim->fit($ship->getId(), 'sensor', 'acu_mk1');
+        $ship = $this->sim->getShip($ship->getId());
+        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtForLevel(1.0);
+        $action = $this->queue($ship, ActionType::Survey, ['focus' => 'resources']);
+        $start = Date::now();
+        $this->sim->runFor(3600);
+        $this->assertSame(ActionStatus::Partial, $action->status);
+        $this->assertSame('power_depleted', $action->result['stop_reason']);
+        $this->assertLessThan(0.2, $action->result['survey_work']);
+        $this->assertGreaterThan(0.0, $action->result['survey_work']);
+        $this->assertLessThan(Date::addSeconds($start, 900), $action->deferred_until);
+        $this->assertGreaterThan(5.0, $this->sim->getShip($ship->getId())->power()->getCurrentPower());
+        $this->assertNull($ship->getState()->current_action_id);
+    }
+
+    public function test_operating_mode_changes_apply_after_the_committed_interval(): void
+    {
+        $ship = $this->sim->createShipAtNode('Changing mode', 1, $this->nodeId);
+        $action = $this->queue($ship, ActionType::Survey);
+        $rate = $action->result['work_per_hour'];
+        $ship->getState()->power_mode = PowerMode::Overdrive;
+        $this->sim->runFor(300);
+        $this->assertEqualsWithDelta($rate / 12, $action->result['survey_work'], 0.000001);
+        $this->assertEqualsWithDelta($rate * 1.3, $action->result['work_per_hour'], 0.000001);
+        $this->sim->runFor(300);
+        $this->assertEqualsWithDelta(($rate + $rate * 1.3) / 12, $action->result['survey_work'], 0.000001);
+    }
+
+    public function test_long_scan_exhausts_reserves_without_losing_earned_discoveries(): void
+    {
+        $ship = $this->sim->createShipAtNode('Long scan', 1, $this->nodeId);
+        $this->sim->fit($ship->getId(), 'sensor', 'acu_mk1');
+        $action = $this->queue($ship, ActionType::Survey, ['focus' => 'resources']);
+        $this->sim->runFor(7 * 86400);
+        $this->assertSame('power_depleted', $action->result['stop_reason']);
+        $this->assertNotEmpty($action->result['discoveries']);
+        $this->assertEquals(array_column($action->result['discoveries'], 'key'), array_column(helm(DiscoveryRepository::class)->known(1, $this->nodeId), 'key'));
+        $this->assertSame(0, $this->sim->processReady()->processed);
+    }
+
+    public function test_separate_actions_capture_intent_once_and_reject_each_others_parameters(): void
+    {
+        $ship = $this->sim->createShipAtNode('Separate operations', 1, $this->nodeId);
+        $scan = $this->queue($ship, ActionType::Survey);
+        $this->assertSame('survey', $scan->params['focus']);
+        $this->sim->stop($scan->id);
+        $this->surveyAll($ship);
+
+        $mine = $this->queue($ship, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $this->assertSame(10, $mine->params['quantity']);
+        $intent = $mine->params;
+        $this->sim->advanceUntilIdle();
+        $this->assertSame($intent, $mine->params);
+        $this->assertGreaterThan(10, $mine->result['quantity']);
+        $this->assertSame('target_exhausted', $mine->result['stop_reason']);
+
+        foreach (
+            [
+            [ActionType::Mine, ['discovery_key' => 'v1:deposit:1', 'focus' => 'resources']],
+            [ActionType::Salvage, ['discovery_key' => 'v1:wreck:1', 'quantity' => 1]],
+            ] as [$type, $params]
+        ) {
+            try {
+                $this->queue($ship, $type, $params);
+                $this->fail('Parameters for another action were accepted.');
+            } catch (ActionException $error) {
+                $this->assertSame(ErrorCode::NavigationInvalidTarget, $error->errorCode);
+            }
+        }
+        $salvage = $this->queue($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->assertArrayNotHasKey('quantity', $salvage->params);
+        $this->assertNotSame(ActionType::Mine->getHandlerClass(), ActionType::Salvage->getHandlerClass());
+        $this->assertNotSame(ActionType::Mine->getResolverClass(), ActionType::Salvage->getResolverClass());
+        $this->assertNotSame(ActionType::Mine->getValidatorClass(), ActionType::Salvage->getValidatorClass());
+        $this->sim->advanceUntilIdle();
+        $this->assertCount(1, $salvage->result['items']);
+    }
+
+    public function test_repeating_mining_rechecks_depletion_and_retains_prior_cycles(): void
+    {
+        $a = $this->sim->createShipAtNode('First miner', 1, $this->nodeId);
+        $b = $this->sim->createShipAtNode('Second miner', 2, $this->nodeId);
+        $this->surveyAll($a);
+        $this->surveyAll($b);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->setRemainingUnits($this->nodeId, 'v1:deposit:1', 25);
+        $first = $this->queue($a, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $second = $this->queue($b, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $this->sim->runFor(59);
+        $this->assertSame(25, $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $this->sim->runFor(1);
+        $this->assertSame(10, $first->result['quantity']);
+        $this->assertSame(10, $second->result['quantity']);
+        $this->assertSame(ActionStatus::Running, $first->status);
+        $this->assertSame(5, $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $this->sim->runFor(60);
+        $this->assertSame(25, $first->result['quantity'] + $second->result['quantity']);
+        foreach ([$first, $second] as $action) {
+            $this->assertSame('target_exhausted', $action->result['stop_reason']);
+            $this->assertSame(2, $action->result['completed_cycles']);
+            $this->assertSame(4.0, $action->result['spent_power']);
+            $this->assertNull($action->deferred_until);
+        }
+        $this->assertSame(0, $this->sim->advance(86400)->processed);
+    }
+
+    public function test_stopping_recovery_keeps_cargo_without_completing_the_next_cycle(): void
+    {
+        $ship = $this->sim->createShipAtNode('Stop miner', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->setRemainingUnits($this->nodeId, 'v1:deposit:1', 100);
+        $action = $this->queue($ship, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $this->sim->runFor(90);
+        $this->sim->stop($action->id);
+        $this->assertSame('player_stopped', $action->result['stop_reason']);
+        $this->assertSame(10, $action->result['quantity']);
+        $this->assertSame(90, $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $this->assertSame(0, $this->sim->advance(86400)->processed);
+    }
+
+    public function test_recovery_stops_when_next_cycle_cannot_be_powered(): void
+    {
+        $ship = $this->sim->createShipAtNode('Low power miner', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtForLevel(2.1);
+        $action = $this->queue($ship, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $this->sim->runFor(60);
+        $this->assertSame('power_depleted', $action->result['stop_reason']);
+        $this->assertSame(10, $action->result['quantity']);
+        $this->assertSame(2.0, $action->result['spent_power']);
+        $this->assertNull($action->deferred_until);
+    }
+
+    public function test_overdue_recovery_matches_on_time_power_and_rewards(): void
+    {
+        $a = $this->sim->createShipAtNode('Timely miner', 1, $this->nodeId);
+        $b = $this->sim->createShipAtNode('Delayed miner', 2, $this->nodeId);
+        $this->surveyAll($a);
+        $this->surveyAll($b);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->setRemainingUnits($this->nodeId, 'v1:deposit:1', 100);
+        $a->getState()->power_full_at = $a->power()->calculatePowerFullAtForLevel(20.0);
+        $b->getState()->power_full_at = $b->power()->calculatePowerFullAtForLevel(20.0);
+        $start = Date::now();
+        $first = $this->queue($a, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        for ($i = 0; $i < 3; $i++) {
+            $this->sim->runFor(60);
+        }
+        $power = $a->power()->getCurrentPower();
+        $this->sim->stop($first->id);
+        Date::setTestNow($start);
+        $second = $this->queue($b, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        $this->sim->runFor(180);
+        $this->assertSame($first->result['quantity'], $second->result['quantity']);
+        $this->assertSame($first->result['spent_power'], $second->result['spent_power']);
+        $this->assertEqualsWithDelta($power, $b->power()->getCurrentPower(), 0.000001);
+        $this->sim->stop($second->id);
+    }
+
+    public function test_competing_salvagers_stop_after_last_item_without_losing_prior_items(): void
+    {
+        $a = $this->sim->createShipAtNode('First salvager', 1, $this->nodeId);
+        $b = $this->sim->createShipAtNode('Second salvager', 2, $this->nodeId);
+        $this->surveyAll($a);
+        $this->surveyAll($b);
+        $repo = helm(DiscoveryRepository::class);
+        $wreckId = $repo->wreck($this->nodeId, 'v1:wreck:1')['ship_post_id'];
+        $inventory = helm(InventoryRepository::class);
+        $product = helm(ProductRepository::class)->findBySlug('acu_mk1');
+        for ($i = 0; $i < 2; $i++) {
+            $inventory->insert(new Item(['user_id' => 0, 'product_id' => $product->id, 'location_type' => LocationType::Ship, 'location_id' => $wreckId]));
+        }
+        $originalIds = array_map(static fn (Item $item): int => $item->id, $inventory->findAtLocation(0, LocationType::Ship, $wreckId));
+        $first = $this->queue($a, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $second = $this->queue($b, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->sim->runFor(60);
+        $this->assertCount(1, $first->result['items']);
+        $this->assertCount(1, $second->result['items']);
+        $this->sim->runFor(60);
+        $awardedIds = array_column([...$first->result['items'], ...$second->result['items']], 'inventory_id');
+        $this->assertEqualsCanonicalizing($originalIds, $awardedIds);
+        foreach ([$first, $second] as $action) {
+            $this->assertSame('target_exhausted', $action->result['stop_reason']);
+            $this->assertEquals(6.0, $action->result['spent_power']);
+            $this->assertNull($action->deferred_until);
+        }
+        $this->assertSame(0, $this->sim->advance(86400)->processed);
+    }
+
+    public function test_salvage_rechecks_wreck_position_after_a_successful_cycle(): void
+    {
+        $ship = $this->sim->createShipAtNode('Wreck moves', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $repo = helm(DiscoveryRepository::class);
+        $wreckId = $repo->wreck($this->nodeId, 'v1:wreck:1')['ship_post_id'];
+        $inventory = helm(InventoryRepository::class);
+        $product = helm(ProductRepository::class)->findBySlug('acu_mk1');
+        $inventory->insert(new Item(['user_id' => 0, 'product_id' => $product->id, 'location_type' => LocationType::Ship, 'location_id' => $wreckId]));
+        $action = $this->queue($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+        $this->sim->runFor(60);
+        helm(ShipStateRepository::class)->find($wreckId)->node_id = $this->tester->haveSimulationNode(1.0)->id;
+        $this->sim->runFor(60);
+        $this->assertSame('target_unavailable', $action->result['stop_reason']);
+        $this->assertCount(1, $action->result['items']);
+        $this->assertCount(1, $inventory->findAtLocation(0, LocationType::Ship, $wreckId));
+        $this->assertNull($action->deferred_until);
+    }
+
+    public function test_initial_survey_completes_structure_without_revealing_resource_or_salvage_targets(): void
+    {
+        $ship = $this->sim->createShipAtNode('Chart system', 1, $this->nodeId);
+        $repo = helm(DiscoveryRepository::class);
+        $service = helm(DiscoveryService::class);
+        $repo->saveScanWork(1, $this->nodeId, 'survey', 20.0);
+        $this->assertFalse($service->surveyComplete(1, $this->nodeId));
+        $action = $this->queue($ship, ActionType::Survey);
+        $this->sim->runFor(300);
+        $this->assertSame(ActionStatus::Fulfilled, $action->status);
+        $this->assertTrue($action->result['survey_complete']);
+        $this->assertSame('survey_complete', $action->result['stop_reason']);
+        $this->assertTrue($service->surveyComplete(1, $this->nodeId));
+        $this->assertFalse($service->surveyComplete(2, $this->nodeId));
+        $this->assertNotEmpty($action->result['discoveries']);
+        foreach ($action->result['discoveries'] as $find) {
+            $this->assertContains($find['kind'], ['planet', 'belt']);
+        }
+        $this->assertNull($repo->deposit($this->nodeId, 'v1:deposit:1'));
+        $this->assertNull($repo->wreck($this->nodeId, 'v1:wreck:1'));
+        $this->assertNull($ship->getState()->current_action_id);
+        $this->assertSame(0, $this->sim->advance(3600)->processed);
+        $repo->saveScanWork(1, $this->nodeId, 'resources', 2.0);
+        $focused = $this->queue($ship, ActionType::Survey, ['focus' => 'resources']);
+        $this->sim->runFor(300);
+        $this->assertSame(ActionStatus::Running, $focused->status);
+        $this->assertSame('deposit', $focused->result['discoveries'][0]['kind']);
+        $this->sim->stop($focused->id);
+    }
+
+    public function test_partial_system_survey_resumes_until_all_structure_is_charted(): void
+    {
+        $ship = $this->sim->createShipAtNode('Resume survey', 1, $this->nodeId);
+        $first = $this->queue($ship, ActionType::Survey);
+        $this->sim->runFor(300);
+        $work = $first->result['survey_work'];
+        $this->sim->stop($first->id);
+        $this->assertFalse(helm(DiscoveryService::class)->surveyComplete(1, $this->nodeId));
+        $resumed = $this->queue($ship, ActionType::Survey);
+        $this->assertEqualsWithDelta($work, $resumed->result['survey_work'], 0.000001);
+        $this->sim->runFor(4 * 3600);
+        $this->assertSame('survey_complete', $resumed->result['stop_reason']);
+        $this->assertSame(ActionStatus::Fulfilled, $resumed->status);
+        $this->assertTrue(helm(DiscoveryService::class)->surveyComplete(1, $this->nodeId));
+    }
+
+    public function test_empty_structure_requires_a_checkpoint_before_becoming_charted(): void
+    {
+        $container = Environment::create('empty-system-survey');
+        $container->singleton(SystemCatalog::class, new class implements SystemCatalog {
+            public function candidates(int $nodeId): array
+            {
+                return [['key' => 'v1:deposit:1', 'kind' => 'deposit', 'label' => 'Hidden deposit',
+                    'details' => ['resource' => 'iron_ore', 'initial_units' => 20], 'scan_work' => ['resources' => 2.0]]];
+            }
+        });
+        $node = $container->get(NodeRepository::class)->create(0, 0, 0, NodeType::System);
+        $sim = $container->get(Simulation::class);
+        $ship = $sim->createShipAtNode('Empty structure', 1, $node->id);
+        $discoveries = $container->get(DiscoveryService::class);
+        $this->assertFalse($discoveries->surveyComplete(1, $node->id));
+        $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id]);
+        $sim->runFor(300);
+        $this->assertSame(ActionStatus::Fulfilled, $action->status);
+        $this->assertSame([], $action->result['discoveries']);
+        $this->assertTrue($discoveries->surveyComplete(1, $node->id));
+        $this->assertNull($container->get(DiscoveryRepository::class)->deposit($node->id, 'v1:deposit:1'));
+    }
+
+    private function surveyAll(Ship $ship): int
+    {
+        // Recovery tests arrange known-world fixtures; pacing has separate action-level tests.
+        foreach (['survey', 'resources', 'salvage'] as $focus) {
+            helm(DiscoveryRepository::class)->saveScanWork($ship->getOwnerId(), $this->nodeId, $focus, 20.0);
+            $this->runAction($ship, ActionType::Survey, ['focus' => $focus]);
+        }
+        return 1;
+    }
+
+    /** @param array<string, mixed> $params */
+    private function queue(Ship $ship, ActionType $type, array $params = []): Action
+    {
+        return $this->sim->dispatch($ship->getId(), $type, ['node_id' => $this->nodeId, ...$params]);
+    }
+
+    /** @param array<string, mixed> $params */
+    private function runAction(Ship $ship, ActionType $type, array $params = []): Action
+    {
+        $action = $this->queue($ship, $type, $params);
+        if ($type === ActionType::Survey) {
+            $this->sim->runFor(300);
+            if (!$action->status->isFinalState()) {
+                $this->sim->stop($action->id);
+            }
+        } else {
+            $this->sim->advanceUntilIdle();
+        }
+        return $this->sim->findAction($action->id);
+    }
+}

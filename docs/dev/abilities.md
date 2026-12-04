@@ -35,7 +35,7 @@ remain in existing services. Classes are imported with `use` declarations.
 | `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route`   | Queued jump along ordered discovered edge IDs                                                                                    |
 | `helm/list-actions`      | `ship_id`; optional `per_page`, `before`               | Retained public action history, newest first, with `has_more` and `next_before`                                                  |
 | `helm/get-action`        | `action_id`                                            | Public action status, progress, and next checkpoint                                                                              |
-| `helm/cancel-action`     | `action_id`                                            | Updated action after stopping a route scan; finished actions are unchanged                                                       |
+| `helm/cancel-action`     | `action_id`                                            | Updated action after stopping a route or system scan; finished actions are unchanged                                                       |
 | `helm/inspect-system`    | `node_id`                                              | Published stars linked to a system: catalog IDs, spectral types, distance from Sol, physical properties, confirmed planet counts |
 | `helm/list-products`     | Optional `type`, `page`, `per_page`                    | Component blueprint summaries, including all versions                                                                            |
 | `helm/get-product`       | `product_id`                                           | Exact blueprint version and raw component stats                                                                                  |
@@ -137,12 +137,16 @@ not process actions, charge power, or expose runtime state.
 `helm-cancel-action`. It shares the `ActionCancellation` service with
 `POST /helm/v1/actions/{actionId}/cancel`; both enforce ship ownership.
 
-Currently only route scans can be stopped. Stopping preserves discoveries,
+Route and system scans can be stopped. Stopping preserves discoveries,
 completed cycles, and power already spent, but does not run the pending cycle.
-The result reports `progress.stop_reason: "player_stopped"`; the action becomes
+For route scans, the result reports `progress.stop_reason: "player_stopped"`; the action becomes
 `partial` with discoveries or `fulfilled` without them. The next checkpoint is
 cleared and the ship is available immediately. A subsequent scan retains known
-connections but starts with zero accumulated work.
+connections but starts with zero accumulated route work.
+
+System scans report top-level `stop_reason: "player_stopped"` and become `partial`.
+Their study work persists per player, system and focus; restarting does not reset
+depth or draw. The system scan timeline card has a working **Stop scanning** control.
 
 The service locks the action row and reads fresh state before changing it.
 If a queue worker already holds a processing claim, cancellation returns
@@ -152,7 +156,7 @@ over unclaimed overdue work. Repeated cancellation returns finished actions
 unchanged and emits no duplicate updates.
 
 Jump cancellation returns `helm.action.cancellation_unsupported`; stopping at
-the next waypoint is a separate follow-up. The scan card button is not wired
+the next waypoint is a separate follow-up. The route scan card button is not wired
 yet. Refresh MCP tool discovery after deploying the ability.
 
 ## Local harness

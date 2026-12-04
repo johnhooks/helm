@@ -8,6 +8,7 @@ use Helm\Navigation\NavigationService;
 use Helm\Navigation\NodeGenerator;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use Helm\Lib\Date;
 
 /** Rising sweeps with partial retention; no hard targeting range. */
 final class Rules
@@ -128,7 +129,7 @@ final class Rules
         $due = $action->deferred_until?->getTimestamp() ?? $state->sweepStartedAt;
         // Observing an overdue scan does not process work or advance its sweep.
         $last = $final ? $due : $due - $state->cycleSeconds;
-        $now = $final ? $last : min($due, max($last, \Helm\Lib\Date::now()->getTimestamp()));
+        $now = $final ? $last : min($due, max($last, Date::now()->getTimestamp()));
         $phase = self::phase($state, $now);
         return [
             'cycle_seconds' => $state->cycleSeconds,

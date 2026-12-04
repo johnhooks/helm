@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Rest;
 
 use Helm\Broadcasting\Channel;
+use Helm\Database\Schema;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
+use Helm\Inventory\Models\Item;
 use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\Ships\ShipPost;
@@ -15,6 +19,8 @@ use Helm\ShipLink\ActionType;
 use Helm\Lib\Date;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
 use Tests\Support\WpunitTester;
+use WP_REST_Response;
+use WP_REST_Request;
 
 /**
  * @covers \Helm\Rest\ShipController
@@ -43,15 +49,15 @@ class ShipControllerTest extends WPRestApiTestCase
         ], $overrides));
     }
 
-    private function getShip(int $shipId): \WP_REST_Response
+    private function getShip(int $shipId): WP_REST_Response
     {
-        $request = new \WP_REST_Request('GET', "/helm/v1/ships/{$shipId}");
+        $request = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}");
         return rest_do_request($request);
     }
 
-    private function getCargo(int $shipId): \WP_REST_Response
+    private function getCargo(int $shipId): WP_REST_Response
     {
-        $request = new \WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/cargo");
+        $request = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/cargo");
         return rest_do_request($request);
     }
 
@@ -151,7 +157,7 @@ class ShipControllerTest extends WPRestApiTestCase
         $ship = $this->createShip();
 
         // Add cargo via the Ship object
-        $shipFactory = helm(\Helm\ShipLink\ShipFactory::class);
+        $shipFactory = helm(ShipFactory::class);
         $shipObj = $shipFactory->build($ship->postId());
         $shipObj->cargo()->add('ore', 100);
         $shipObj->cargo()->add('fuel', 50);
@@ -163,6 +169,57 @@ class ShipControllerTest extends WPRestApiTestCase
         $data = $response->get_data();
         $this->assertSame(100, $data['ore']);
         $this->assertSame(50, $data['fuel']);
+    }
+
+    public function test_cargo_items_include_loose_equipment_and_resources_without_a_system_position(): void
+    {
+        $ore = $this->tester->haveProduct(['slug' => 'ore', 'type' => 'resource', 'label' => 'Ore']);
+        $sensor = $this->tester->haveProduct(['slug' => 'spare_sensor', 'type' => 'sensor', 'label' => 'Spare sensor', 'hp' => 100]);
+        $post = $this->createShip();
+        $ship = helm(ShipFactory::class)->build($post->postId());
+        $ship->cargo()->add('ore', 10);
+        helm(InventoryRepository::class)->insert(new Item([
+            'user_id' => $this->ownerId, 'product_id' => $sensor->id,
+            'location_type' => LocationType::Ship, 'location_id' => $post->postId(),
+            'slot' => null, 'life' => 40,
+        ]));
+        $state = helm(ShipStateRepository::class)->find($post->postId());
+        $state->node_id = null;
+        helm(ShipStateRepository::class)->update($state);
+        wp_set_current_user($this->ownerId);
+        wp_cache_delete($ore->id, 'helm_products');
+        wp_cache_delete($sensor->id, 'helm_products');
+        $queries = [];
+        $table = Schema::table(Schema::TABLE_PRODUCTS);
+        $record = static function (string $sql) use ($table, &$queries): string {
+            if (str_contains($sql, "SELECT * FROM {$table} WHERE id")) {
+                $queries[] = $sql;
+            }
+            return $sql;
+        };
+        add_filter('query', $record);
+        try {
+            $response = rest_do_request(new WP_REST_Request('GET', '/helm/v1/ships/' . $post->postId() . '/cargo-items'));
+        } finally {
+            remove_filter('query', $record);
+        }
+        $this->assertCount(1, $queries);
+        $this->assertSame(200, $response->get_status());
+        $this->assertCount(2, $response->get_data());
+        $byName = array_column($response->get_data(), null, 'label');
+        $this->assertSame(10, $byName['Ore']['quantity']);
+        $this->assertSame(40, $byName['Spare sensor']['life']);
+        $this->assertSame('private, no-store', $response->get_headers()['Cache-Control']);
+    }
+
+    public function test_cargo_items_require_the_ship_owner(): void
+    {
+        $post = $this->createShip();
+        $path = '/helm/v1/ships/' . $post->postId() . '/cargo-items';
+        wp_set_current_user(0);
+        $this->assertSame(401, rest_do_request(new WP_REST_Request('GET', $path))->get_status());
+        wp_set_current_user($this->otherId);
+        $this->assertSame(403, rest_do_request(new WP_REST_Request('GET', $path))->get_status());
     }
 
     public function test_response_has_self_link(): void
@@ -192,6 +249,20 @@ class ShipControllerTest extends WPRestApiTestCase
         $this->assertTrue($links['helm:systems'][0]['attributes']['embeddable'] ?? false);
     }
 
+    public function test_embedded_systems_wrap_the_linked_collection(): void
+    {
+        $ship = $this->createShip();
+        wp_set_current_user($this->ownerId);
+
+        $data = rest_get_server()->response_to_data($this->getShip($ship->postId()), ['helm:systems']);
+
+        $this->assertCount(1, $data['_embedded']['helm:systems']);
+        $systems = $data['_embedded']['helm:systems'][0];
+        $this->assertCount(5, $systems);
+        $this->assertContains('core', array_column($systems, 'slot'));
+        $this->assertContains('sensor', array_column($systems, 'slot'));
+    }
+
     public function test_cargo_endpoint_requires_authentication(): void
     {
         $ship = $this->createShip();
@@ -214,9 +285,9 @@ class ShipControllerTest extends WPRestApiTestCase
 
     // ---- PATCH /ships/{id} ----
 
-    private function patchShip(int $shipId, array $body): \WP_REST_Response
+    private function patchShip(int $shipId, array $body): WP_REST_Response
     {
-        $request = new \WP_REST_Request('PATCH', "/helm/v1/ships/{$shipId}");
+        $request = new WP_REST_Request('PATCH', "/helm/v1/ships/{$shipId}");
         $request->set_header('Content-Type', 'application/json');
         $request->set_body(wp_json_encode($body));
 

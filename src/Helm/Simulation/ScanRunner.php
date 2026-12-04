@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace Helm\Simulation;
 
-use Helm\Events\Contracts\Event;
-use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\Models\Item;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\RandomSource;
-use Helm\Origin\Origin;
-use Helm\Origin\OriginConfig;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionType;
@@ -21,7 +17,6 @@ use Helm\ShipLink\Actions\ScanRoute\Rules;
 use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
 use Helm\ShipLink\Actions\ScanRoute\StopReason;
 use Helm\ShipLink\Components\PowerMode;
-use Helm\lucatume\DI52\Container;
 use InvalidArgumentException;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -69,16 +64,7 @@ final class ScanRunner
         $runs = [];
         try {
             for ($trial = 0; $trial < $trials; $trial++) {
-                $container = new Container();
-                $container->singleton(Origin::class, Origin::detached(new OriginConfig('simulation', $seed)));
-                $container->singleton(EventDispatcher::class, new class implements EventDispatcher {
-                    public function dispatch(Event $event): void
-                    {
-                    }
-                });
-                $provider = new Provider($container);
-                $provider->register();
-                $provider->boot();
+                $container = Environment::create($seed);
                 // Only retain diagnostics for the first trial; other trials use NullLogger.
                 $trace = new TestHandler();
                 if ($trial === 0) {

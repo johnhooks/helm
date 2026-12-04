@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Codeception\Actor;
+use Tests\Support\_generated\WpunitTesterActions;
+
 /**
  * Inherited Methods
  *
@@ -18,7 +21,7 @@ namespace Tests\Support;
  * @method void comment($description)
  * @method void pause($vars = [])
  */
-class WpunitTester extends \Codeception\Actor
+class WpunitTester extends Actor
 {
-    use _generated\WpunitTesterActions;
+    use WpunitTesterActions;
 }

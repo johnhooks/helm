@@ -1,0 +1,173 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErrorCode, HelmError } from '@helm/errors';
+import type { SystemExploration } from '@helm/actions';
+import { DraftExplorationCard } from './draft-exploration-card';
+
+const mocks = vi.hoisted(() => ({
+	create: vi.fn(),
+	cancel: vi.fn(),
+	refresh: vi.fn(),
+	data: null as SystemExploration | null,
+	loading: false,
+	error: null as string | null,
+	createError: null as HelmError | null,
+	ship: {
+		node_id: 7,
+		current_action_id: null as number | null,
+		updated_at: '2026-12-02',
+		power_mode: 'normal',
+	},
+}));
+vi.mock('@helm/ships', () => ({
+	useShip: () => ({ shipId: 42, ship: mocks.ship }),
+}));
+vi.mock('../hooks/use-system-exploration', () => ({
+	useSystemExploration: () => ({
+		data: mocks.data,
+		loading: mocks.loading,
+		error: mocks.error,
+		refresh: mocks.refresh,
+	}),
+}));
+vi.mock('../hooks/use-system-scan-preview', () => ({
+	useSystemScanPreview: (
+		_ship: number,
+		params: { focus?: 'survey' | 'resources' | 'salvage' } | null
+	) => ({
+		preview:
+			params && mocks.data
+				? {
+						...mocks.data.scans[params.focus ?? 'survey'],
+						initial_power: 100,
+						survey_complete: mocks.data.survey_complete,
+				  }
+				: undefined,
+		loading: mocks.loading,
+		error: mocks.error,
+		retry: mocks.refresh,
+	}),
+}));
+vi.mock('@wordpress/data', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@wordpress/data')>()),
+	useDispatch: () => ({
+		createAction: mocks.create,
+		clearDraft: mocks.cancel,
+	}),
+	useSelect: (selector: (select: () => unknown) => unknown) =>
+		selector(() => ({
+			getNode: () => ({ title: 'Sol' }),
+			isCreating: () => false,
+			getCreateError: () => mocks.createError,
+		})),
+}));
+const survey = {
+	type: 'survey' as const,
+	params: { node_id: 7, focus: 'survey' as const },
+};
+beforeEach(() => {
+	vi.clearAllMocks();
+	mocks.loading = false;
+	mocks.error = null;
+	mocks.createError = null;
+	mocks.ship.current_action_id = null;
+	mocks.data = {
+		node_id: 7,
+		current_node_id: 7,
+		survey_complete: false,
+		systems: [],
+		discoveries: [
+			{
+				key: 'ore',
+				kind: 'deposit',
+				label: 'Iron pocket',
+				details: { remaining_units: 30 },
+			},
+		],
+		scans: {
+			survey: {
+				continuous: false,
+				cycle_seconds: 300,
+				power_per_hour: 17.2,
+				work_per_hour: 1.3,
+			},
+			resources: {
+				continuous: true,
+				cycle_seconds: 300,
+				power_per_hour: 24,
+				work_per_hour: 1.4,
+			},
+			salvage: {
+				continuous: true,
+				cycle_seconds: 300,
+				power_per_hour: 16,
+				work_per_hour: 1.5,
+			},
+		},
+		operations: {
+			mine: { cycle_seconds: 60, power_cost: 2, max_quantity: 10 },
+			salvage: { cycle_seconds: 60, power_cost: 3 },
+		},
+	};
+});
+describe('System action drafts', () => {
+	it('shows backend estimates and waits for confirmation before creating an action', () => {
+		render(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByText('17.2')).toBeInTheDocument();
+		expect(screen.getByText('Rate')).toBeInTheDocument();
+		expect(mocks.create).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+		expect(mocks.create).toHaveBeenCalledWith(42, 'survey', survey.params);
+	});
+	it('cancels a draft without creating an action', () => {
+		render(<DraftExplorationCard draft={survey} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(mocks.cancel).toHaveBeenCalledOnce();
+		expect(mocks.create).not.toHaveBeenCalled();
+	});
+	it('uses the selected focus and its backend profile', () => {
+		render(
+			<DraftExplorationCard
+				draft={{
+					type: 'survey',
+					params: { node_id: 7, focus: 'resources' },
+				}}
+			/>
+		);
+		expect(screen.getByText('24')).toBeInTheDocument();
+		expect(screen.getByText('Resource scan · Sol')).toBeInTheDocument();
+	});
+	it('disables submission until estimates load and allows retry after a read error', () => {
+		mocks.error = 'Unable to load system records.';
+		render(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Retry estimates' })
+		);
+		expect(mocks.refresh).toHaveBeenCalledOnce();
+	});
+	it('prevents repeating a completed system survey from a stale draft', () => {
+		mocks.data!.survey_complete = true;
+		render(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+		expect(screen.getByText(/already charted/)).toBeInTheDocument();
+	});
+	it('preserves recovery intent and displays the discovered target', () => {
+		const draft = {
+			type: 'mine' as const,
+			params: { node_id: 7, discovery_key: 'ore', quantity: 3 },
+		};
+		render(<DraftExplorationCard draft={draft} />);
+		expect(screen.getByText('Iron pocket')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+		expect(mocks.create).toHaveBeenCalledWith(42, 'mine', draft.params);
+	});
+	it('keeps a rejected submission visible with its normal error', () => {
+		mocks.createError = HelmError.safe(
+			ErrorCode.ActionsCreateFailed,
+			'Ship is busy'
+		);
+		render(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByText('Ship is busy')).toBeInTheDocument();
+	});
+});

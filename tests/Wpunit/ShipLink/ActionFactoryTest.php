@@ -19,6 +19,8 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\FakeEventDispatcher;
 use Tests\Support\WpunitTester;
+use Helm\Navigation\Contracts\UserEdgeRepository;
+use ActionScheduler_Store;
 
 /**
  * @covers \Helm\ShipLink\ActionFactory
@@ -53,9 +55,9 @@ class ActionFactoryTest extends WPTestCase
     {
         $ship = $this->tester->haveShip();
 
-        // Survey has no creator class
+        // Refining has no creator class
         try {
-            $this->factory->create($ship->postId(), ActionType::Survey, []);
+            $this->factory->create($ship->postId(), ActionType::Refine, []);
             $this->fail('Expected ActionException was not thrown');
         } catch (ActionException $e) {
             $this->assertSame(ErrorCode::ActionNoHandler, $e->errorCode);
@@ -71,7 +73,7 @@ class ActionFactoryTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip(['node_id' => $node1->id, 'core_life' => 1000]);
 
@@ -97,7 +99,7 @@ class ActionFactoryTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip(['node_id' => $node1->id, 'core_life' => 1000]);
 
@@ -123,7 +125,7 @@ class ActionFactoryTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip(['node_id' => $node1->id, 'core_life' => 1000]);
 
@@ -147,7 +149,7 @@ class ActionFactoryTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip(['node_id' => $node1->id, 'core_life' => 1000]);
 
@@ -178,7 +180,7 @@ class ActionFactoryTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         // Ship already has a current action
         $ship = $this->tester->haveShip([
@@ -241,7 +243,7 @@ class ActionFactoryTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip(['node_id' => $node1->id, 'core_life' => 1000]);
 
@@ -264,7 +266,7 @@ class ActionFactoryTest extends WPTestCase
         $scheduled = as_get_scheduled_actions([
             'hook' => 'helm_action_jump',
             'args' => ['action_id' => $action->id],
-            'status' => \ActionScheduler_Store::STATUS_PENDING,
+            'status' => ActionScheduler_Store::STATUS_PENDING,
         ]);
 
         $this->assertCount(0, $scheduled);

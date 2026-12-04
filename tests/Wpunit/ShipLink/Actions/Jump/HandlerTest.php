@@ -15,6 +15,7 @@ use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use Helm\Navigation\Contracts\UserEdgeRepository;
 
 /**
  * @covers \Helm\ShipLink\Actions\Jump\Handler
@@ -55,7 +56,7 @@ class HandlerTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $shipPost = $this->tester->haveShip(['node_id' => $node1->id]);
         $ship = $this->shipFactory->build($shipPost->postId());
@@ -80,7 +81,7 @@ class HandlerTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $shipPost = $this->tester->haveShip(['node_id' => $node1->id]);
         $ship = $this->shipFactory->build($shipPost->postId());
@@ -107,7 +108,7 @@ class HandlerTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $shipPost = $this->tester->haveShip(['node_id' => $node1->id]);
         $ship = $this->shipFactory->build($shipPost->postId());
@@ -134,9 +135,9 @@ class HandlerTest extends WPTestCase
         $node3 = $this->tester->getNodeForStar($star3);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 2.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
         $edgeFar = $this->edgeRepository->create($node1->id, $node3->id, 10.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edgeFar->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edgeFar->id);
 
         $shipPost = $this->tester->haveShip(['node_id' => $node1->id]);
         $ship = $this->shipFactory->build($shipPost->postId());
@@ -177,9 +178,9 @@ class HandlerTest extends WPTestCase
         $node3 = $this->tester->getNodeForStar($star3);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 3.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
         $edge2 = $this->edgeRepository->create($node2->id, $node3->id, 4.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge2->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge2->id);
 
         $shipPost = $this->tester->haveShip(['node_id' => $node1->id]);
         $ship = $this->shipFactory->build($shipPost->postId());

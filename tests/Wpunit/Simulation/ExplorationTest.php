@@ -17,6 +17,7 @@ use Helm\ShipLink\Resources\ActionResource;
 use Helm\ShipLink\Ship;
 use Tests\Support\WpunitTester;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Helm\ShipLink\ActionCancellation;
 
 /**
  * End-to-end coverage for accumulated-work scans and route jumps.
@@ -26,9 +27,9 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
  */
 class ExplorationTest extends WPTestCase
 {
-    private function scanResult(\Helm\ShipLink\Models\Action $action): array
+    private function scanResult(Action $action): array
     {
-        return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
+        return (new ActionResource($action))->toArray()['result'];
     }
 
     public function _before(): void
@@ -150,7 +151,7 @@ class ExplorationTest extends WPTestCase
             $scan = $this->scan($ship, 2);
             $this->assertSame(0, $this->tester->advanceSimulationToNextCheckpoint()->failed);
             if (!$scan->status->isFinalState()) {
-                helm(\Helm\ShipLink\ActionCancellation::class)->cancel($scan->id);
+                helm(ActionCancellation::class)->cancel($scan->id);
             }
             $scan = $this->tester->grabSimulationAction($scan->id);
             $path = $this->scanResult($scan)['path'];

@@ -8,6 +8,7 @@ const nav = vi.hoisted(() => ({
 	getNode: vi.fn(),
 	expectNode: vi.fn(),
 	isCreating: () => false,
+	getCreateError: () => null,
 }));
 
 vi.mock('@wordpress/data', async (importOriginal) => ({

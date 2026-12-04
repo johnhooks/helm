@@ -4,6 +4,23 @@ declare(strict_types=1);
 
 namespace Helm\Simulation;
 
+use Helm\Database\Contracts\Transactions;
+use Helm\Simulation\Memory\MemoryTransactions;
+use Helm\Simulation\Memory\MemoryUserEdgeRepository;
+use Helm\Simulation\Memory\MemorySystemCatalog;
+use Helm\Simulation\Memory\MemoryShipStateRepository;
+use Helm\Simulation\Memory\MemoryShipRegistry;
+use Helm\Simulation\Memory\MemoryProductRepository;
+use Helm\Simulation\Memory\MemoryNodeRepository;
+use Helm\Simulation\Memory\MemoryLoadoutFactory;
+use Helm\Simulation\Memory\MemoryInventoryRepository;
+use Helm\Simulation\Memory\MemoryEdgeRepository;
+use Helm\Simulation\Memory\MemoryDiscoveryRepository;
+use Helm\Simulation\Memory\MemoryActionRepository;
+use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Logistics\CargoSpace;
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
@@ -21,6 +38,9 @@ use Helm\ShipLink\ShipFactory;
 use Helm\lucatume\DI52\ServiceProvider;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Helm\Navigation\Contracts\RandomSource;
+use Helm\ShipLink\ActionCancellation;
+use Helm\Products\ProductSeeder;
 
 /**
  * Re-binds the container for simulation mode.
@@ -34,10 +54,15 @@ final class Provider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->container->singleton(\Helm\Navigation\Contracts\RandomSource::class, SimulationRandomSource::class);
+        $this->container->singleton(RandomSource::class, SimulationRandomSource::class);
 
         $this->container->singleton(LoggerInterface::class, NullLogger::class);
 
+        $this->container->singleton(MemoryShipRegistry::class);
+        $this->container->singleton(SystemCatalog::class, MemorySystemCatalog::class);
+        $this->container->singleton(DiscoveryRepository::class, MemoryDiscoveryRepository::class);
+        $this->container->singleton(DiscoveryService::class);
+        $this->container->singleton(CargoSpace::class);
         // Repositories
         $this->container->singleton(ShipStateRepository::class, MemoryShipStateRepository::class);
         $this->container->singleton(ActionRepository::class, MemoryActionRepository::class);
@@ -47,6 +72,20 @@ final class Provider extends ServiceProvider
         $this->container->singleton(EdgeRepository::class, MemoryEdgeRepository::class);
         $this->container->singleton(UserEdgeRepository::class, MemoryUserEdgeRepository::class);
 
+        $this->container->singleton(Transactions::class, function (): MemoryTransactions {
+            return new MemoryTransactions([
+                $this->container->get(ActionRepository::class),
+                $this->container->get(ShipStateRepository::class),
+                $this->container->get(InventoryRepository::class),
+                $this->container->get(DiscoveryRepository::class),
+                $this->container->get(NodeRepository::class),
+                $this->container->get(EdgeRepository::class),
+                $this->container->get(UserEdgeRepository::class),
+                $this->container->get(ProductRepository::class),
+                $this->container->get(MemoryShipRegistry::class),
+            ]);
+        });
+
         // LoadoutFactory
         $this->container->singleton(LoadoutFactory::class, MemoryLoadoutFactory::class);
 
@@ -55,6 +94,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(NavComputer::class);
         $this->container->singleton(NavigationService::class);
         $this->container->singleton(ShipFactory::class);
+        $this->container->singleton(ActionCancellation::class);
         $this->container->singleton(ActionFactory::class);
         $this->container->singleton(ActionResolver::class);
         $this->container->singleton(ActionProcessor::class);
@@ -68,7 +108,7 @@ final class Provider extends ServiceProvider
         // Seed products into in-memory store.
         // Create the seeder directly to ensure it uses the rebound
         // MemoryProductRepository, not a cached singleton with Wpdb*.
-        $seeder = new \Helm\Products\ProductSeeder(
+        $seeder = new ProductSeeder(
             $this->container->get(ProductRepository::class)
         );
         $seeder->seed();

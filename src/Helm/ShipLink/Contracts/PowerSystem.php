@@ -76,6 +76,9 @@ interface PowerSystem
      */
     public function getDecayMultiplier(): float;
 
+    /** Encode a continuous-operation energy level at its logical processing time. */
+    public function calculatePowerFullAtForLevel(float $level, ?DateTimeImmutable $now = null): DateTimeImmutable;
+
     /**
      * Calculate what powerFullAt should be after consuming power.
      *

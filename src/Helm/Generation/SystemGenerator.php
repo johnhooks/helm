@@ -11,6 +11,7 @@ use Helm\Generation\Generated\Station;
 use Helm\Generation\Generated\SystemContents;
 use Helm\Origin\SeededRandom;
 use Helm\Stars\Star;
+use RuntimeException;
 
 // phpcs:disable Squiz.Arrays.ArrayDeclaration.KeySpecified
 
@@ -64,7 +65,7 @@ final class SystemGenerator
         $path = HELM_PATH . 'data/sol-system.json';
 
         if (! file_exists($path)) {
-            throw new \RuntimeException('Sol system data not found: ' . $path);
+            throw new RuntimeException('Sol system data not found: ' . $path);
         }
 
         $json = file_get_contents($path);
@@ -222,6 +223,7 @@ final class SystemGenerator
                     orbitalPeriodDays: $planet->orbitalPeriodDays,
                     equilibriumTempK: $planet->equilibriumTempK,
                     confirmed: true,
+                    ringed: $planet->ringed,
                 );
             } else {
                 // Generated planet - update orbit index
@@ -233,6 +235,7 @@ final class SystemGenerator
                     resources: $planet->resources,
                     habitable: $planet->habitable,
                     moons: $planet->moons,
+                    ringed: $planet->ringed,
                     radiusEarth: $planet->radiusEarth,
                     massEarth: $planet->massEarth,
                 );

@@ -6,6 +6,7 @@ namespace Helm\Stars;
 
 use Helm\PostTypes\PostTypeRegistry;
 use WP_Post;
+use InvalidArgumentException;
 
 /**
  * Adapter between WP_Post and Star value object.
@@ -90,7 +91,7 @@ final class StarPost
     public static function fromPost(WP_Post $post): self
     {
         if ($post->post_type !== PostTypeRegistry::POST_TYPE_STAR) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Expected post type %s, got %s', PostTypeRegistry::POST_TYPE_STAR, $post->post_type)
             );
         }

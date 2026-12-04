@@ -21,6 +21,7 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\FakeEventDispatcher;
 use Tests\Support\WpunitTester;
+use Helm\Navigation\Contracts\UserEdgeRepository;
 
 /**
  * @covers \Helm\ShipLink\ActionResolver
@@ -100,7 +101,7 @@ class ActionResolverTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,
@@ -158,7 +159,7 @@ class ActionResolverTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,
@@ -193,7 +194,7 @@ class ActionResolverTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,
@@ -232,7 +233,7 @@ class ActionResolverTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,
@@ -258,10 +259,10 @@ class ActionResolverTest extends WPTestCase
     {
         $ship = $this->tester->haveShip();
 
-        // Survey action has no resolver class yet
+        // Refine action has no resolver class yet
         $action = new Action([
             'ship_post_id' => $ship->postId(),
-            'type' => ActionType::Survey,
+            'type' => ActionType::Refine,
             'params' => [],
         ]);
         $this->actionRepository->insert($action);
@@ -287,7 +288,7 @@ class ActionResolverTest extends WPTestCase
 
         $action = new Action([
             'ship_post_id' => $ship->postId(),
-            'type' => ActionType::Survey,
+            'type' => ActionType::Refine,
             'params' => [],
         ]);
         $this->actionRepository->insert($action);
@@ -315,10 +316,10 @@ class ActionResolverTest extends WPTestCase
     {
         $ship = $this->tester->haveShip();
 
-        // Survey action has no resolver class yet - will fail
+        // Refine action has no resolver class yet - will fail
         $action = new Action([
             'ship_post_id' => $ship->postId(),
-            'type' => ActionType::Survey,
+            'type' => ActionType::Refine,
             'params' => [],
         ]);
         $this->actionRepository->insert($action);
@@ -344,7 +345,7 @@ class ActionResolverTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,
@@ -379,7 +380,7 @@ class ActionResolverTest extends WPTestCase
         $node2 = $this->tester->getNodeForStar($star2);
 
         $edge = $this->edgeRepository->create($node1->id, $node2->id, 5.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,
@@ -416,8 +417,8 @@ class ActionResolverTest extends WPTestCase
 
         $edge1 = $this->edgeRepository->create($node1->id, $node2->id, 3.0);
         $edge2 = $this->edgeRepository->create($node2->id, $node3->id, 4.0);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge1->id);
-        helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->upsert(1, $edge2->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge1->id);
+        helm(UserEdgeRepository::class)->upsert(1, $edge2->id);
 
         $ship = $this->tester->haveShip([
             'node_id' => $node1->id,

@@ -38,6 +38,14 @@ use Helm\Simulation\Provider;
 use Helm\Simulation\SimulationRandomSource;
 use Helm\Simulation\Simulation as Driver;
 use Tests\Support\FakeEventDispatcher;
+use Helm\Discovery\Systems\Contracts\SystemCatalog;
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Logistics\CargoSpace;
+use Helm\Simulation\Memory\MemoryShipRegistry;
+use Helm\ShipLink\ActionCancellation;
+use RuntimeException;
+use LogicException;
 
 /**
  * Codeception fixtures and controls for the PHP simulation.
@@ -68,6 +76,11 @@ class Simulation extends Module
         $container = helm()->getContainer();
         $this->previousTime = Date::getTestNow();
         $services = [
+            SystemCatalog::class,
+            DiscoveryRepository::class,
+            DiscoveryService::class,
+            CargoSpace::class,
+            MemoryShipRegistry::class,
             LoggerInterface::class,
             ShipStateRepository::class,
             ActionRepository::class,
@@ -83,6 +96,7 @@ class Simulation extends Module
             NavComputer::class,
             NavigationService::class,
             ShipFactory::class,
+            ActionCancellation::class,
             ActionFactory::class,
             ActionResolver::class,
             ActionProcessor::class,
@@ -157,7 +171,7 @@ class Simulation extends Module
     public function grabSimulationAction(int $actionId): Action
     {
         return $this->driver()->findAction($actionId)
-            ?? throw new \RuntimeException("Simulation action {$actionId} not found");
+            ?? throw new RuntimeException("Simulation action {$actionId} not found");
     }
 
     public function grabSimulationShip(int $shipId): Ship
@@ -169,7 +183,7 @@ class Simulation extends Module
     {
         $this->driver();
         return helm(NodeRepository::class)->get($nodeId)
-            ?? throw new \RuntimeException("Simulation node {$nodeId} not found");
+            ?? throw new RuntimeException("Simulation node {$nodeId} not found");
     }
 
     public function setSimulationCoreLife(int $shipId, int $life): void
@@ -201,7 +215,7 @@ class Simulation extends Module
 
     private function driver(): Driver
     {
-        return $this->simulation ?? throw new \LogicException('Call haveSimulation() before using simulation helpers');
+        return $this->simulation ?? throw new LogicException('Call haveSimulation() before using simulation helpers');
     }
 
     private function restore(): void

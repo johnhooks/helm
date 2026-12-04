@@ -1,14 +1,81 @@
 # System scanning and discoveries
 
 System scanning gives pilots reasons to stay, investigate, and return after
-finding a route to a star. The first interface is a table of known discoveries
-opened from the star map. A separate system map is optional future presentation.
+finding a route to a star. Known discoveries open in a modal from the star map or
+a survey action. System records present known bodies as glyphs,
+with compact recovery entries for resources and wrecks.
 
-This document records the current design direction and unresolved choices. It
-does not describe a completed survey, mining, or salvage implementation. See the
-[system discoveries plan](../.plans/system-discoveries.md) for the draft tasks.
-The [system discoveries idea](ideas/system-discoveries.md) explores separate object
-models, private knowledge, shared resources, and wrecks represented by actual ships.
+This document defines the system scanning direction. The current implementation uses
+one multiphase `survey` ship action with survey, resources and salvage focuses.
+Mining and salvage recovery run as separate continuous actions with short prototype
+cycles; day-scale extraction, broader content and PvP detection are still deferred. See the
+[system discoveries plan](../.plans/system-discoveries.md) for implementation history.
+
+## Sensor roles and scan focuses
+
+| Sensor   | Survey work/hour | Resource work/hour | Salvage work/hour | Base system draw |
+| -------- | ---------------: | -----------------: | ----------------: | ---------------: |
+| VRS Mk I |          **1.3** |                1.0 |               1.0 |          10 MJ/h |
+| DSC Mk I |              1.0 |            **1.4** |               0.7 |          10 MJ/h |
+| ACU Mk I |              0.9 |                0.7 |           **1.5** |          16 MJ/h |
+
+Rates are reference study hours per operating hour before core output. These are
+starting balance values, not promises of finalized pacing. All modules can use all
+focuses. VRS leads broad surveys, DSC supports the miner/explorer through routes
+and resources, and ACU resolves wrecks and detailed contacts quickly. ACU's faster
+salvage search trades against higher draw; fastest need not mean cheapest.
+
+Focus is a parameter of the existing `survey` action, not three duplicate action
+types. `survey` catalogs planets and belts and finishes when that structure is charted.
+`resources` searches deposits directly; `salvage` searches wrecks directly.
+The star menu initially offers System Scan, then replaces it with resource and salvage
+scan drafts when the pilot has charted the system. Focused actions remain independently
+usable through the API; this menu progression adds no new backend prerequisite.
+Leads granting search bonuses and detailed examination are future extensions.
+Recovery requires a known target and remains a separate action.
+
+Work persists per player, system and focus, shared across that player's ships.
+Switching focus does not transfer work between specialties. Discoveries themselves
+are shared across focuses, so finding a wreck again cannot create another reward.
+
+The action commits every 300 seconds. Empty checkpoints add no discovery records.
+The structural survey fulfills when all generated planets and belts are known to
+that pilot. An empty system still needs a committed scan checkpoint. Focused searches
+continue until stopped or depleted, even when current content has all been found. Stop retains the
+committed work and discoveries; the unfinished interval is neither charged nor
+credited, matching the route scan's checkpoint contract.
+
+```text
+work/hour = sensor focus rate × core output
+power/hour = sensor system draw × core output² × 2^(retained focus work / 24)
+energy change = (recharge/hour − scheduled power/hour) × elapsed hours
+```
+
+Core output includes operating mode. The interval's work rate, draw, recharge and
+starting energy are committed until its checkpoint; the next interval uses the
+current configuration. Processing late uses logical checkpoint times. Exhaustion
+credits only the sustainable fraction of the final interval and permits idle
+recharge after that logical stopping time. Restarting does not reset depth costs.
+
+A first structural object requires one study hour, then 0.25 hours per object.
+The initial resource pocket requires two resource study hours; the initial wreck
+requires three salvage study hours. Structural surveys do not discover those targets. These deterministic thresholds make module comparisons reproducible.
+Harder deposits and variable rarity are subsequent content work; the initial
+catalog still supplies one pocket and one wreck per system. Continued scanning
+cannot generate replacement rewards. The UI shows study, draw and actual findings,
+not a hidden inventory of future discoveries or a fictitious completion time.
+
+### Future ship detection and PvP
+
+ACU should excel at active in-system ship search and resolving targeting detail.
+Active scanning emits a detectable signature: effective searching creates exposure.
+DSC should support passive listening and tracking emissions over time, trading
+speed and certainty for discretion. VRS provides balanced awareness. A future
+passive specialist may outperform DSC at listening while sacrificing exploration.
+
+Active detection, passive sensitivity and emitted signature are separate future
+capabilities. They are not inferred from resource/salvage rates. PvP searches live
+ship state, not the seeded discovery catalog. See [DSP](dev/dsp.md).
 
 ## The gameplay loop
 
@@ -186,42 +253,14 @@ Replenishment, new arrivals, and temporary events need explicit rules later.
 
 ## Survey effort and selective searching
 
-One option is accumulated survey effort. Scanning makes progress through a
-system, with object visibility or detection difficulty determining when a finding
-can be revealed. Sensor survey speed changes how quickly effort accumulates;
-power draw determines how much searching a ship can sustain.
+The focus rates and continuous lifecycle above replace the earlier one-shot
+survey experiment. More time builds effort, while deeper thresholds produce
+less frequent findings and rising draw limits sustainable depth. Do not copy
+route acquisition probabilities, retuning or range difficulty into static system
+surveying: the shared parts are action scheduling and energy accounting.
 
-The exact mechanism remains open. We discussed reproducible per-player variation
-in detection difficulty, growing discovery chances, and retaining effort between
-attempts. None is a settled formula yet. Choose a small model against example
-systems before adopting a full set of mechanics.
-
-Eventually, pilots should be able to direct their search toward resources,
-salvage, or unusual phenomena. A focus changes eligible candidates or search
-effectiveness. It does not create different world contents. General surveying can
-be the initial action, with explicit search intent leaving room for later choices.
-
-Searching for an object and examining a known object are separate activities.
-Decide how much a broad survey reveals about a belt or deposit, and whether another
-scan is needed before mining it. Detailed planet scans may later reveal
-composition, habitability, atmospheres, moons, and surface opportunities.
-
-System-survey performance remains separate from route-scan range and work. ACU's
-intended in-system strengths should have a role, with VRS and DSC retaining their
-own uses. See [sensors](sensors.md) and [route scan work](dev/route-scan-work.md).
-Do not automatically copy rising sweeps, retuning, or exponential route-scan power
-costs into the system-survey model.
-
-### Ship searches and PvP
-
-Ship detection searches live state and emissions rather than fixed system
-contents. Contacts describe an observation at a particular time. They can become
-stale when a ship moves, stops transmitting, or changes activity.
-
-Leave room for directed ship searches without treating a temporary contact as a
-permanent discovery of another player's location. Active scanning can itself
-produce detectable emissions. Follow the [DSP design](dev/dsp.md) and
-[scanning design](scanning.md) when defining those mechanics.
+Searching and recovery are distinct. More detailed target examination, rare
+resources and player-specific variation in detection thresholds remain open.
 
 ## Private observations and concurrency
 
@@ -254,16 +293,25 @@ object-level observations and shared consumption.
 
 Keep the star map as the primary navigation view. Open known system discoveries
 from the system's context menu, and run work through the existing ship action
-cards. A compact table can show:
+cards. The initial table established which observations and recovery controls we
+needed. The current view replaces structural rows with an ordered diagram
+of known planets and belts. Hover or keyboard focus opens a compact LCARS
+observation popover that dismisses when leaving the body and popover. Reuse the
+existing planet glyphs with a compressed size range and cropped primary-star arc. This is an overview,
+not a map of actual positions or distances to scale.
 
-| Discovery           | Recorded information             | Last observed | Follow-up                       |
-| ------------------- | -------------------------------- | ------------- | ------------------------------- |
-| Asteroid belt       | Metallic composition             | Yesterday     | Survey or mine when implemented |
-| Resource pocket     | Iron-bearing, estimated reserves | Today         | Mine                            |
-| Unidentified object | Artificial signature             | Today         | Investigate when implemented    |
+When opened from a scan action, use that action's recorded discovery keys to mark
+its findings while retaining older known bodies. Opening from the context menu
+shows accumulated knowledge without scan-specific markers. Deposits and wrecks
+remain compact points of interest with their existing Mine and Salvage controls.
+
+Planet glyphs support physical rings. The catalog records Saturn's rings and
+passes that property into discoveries. Only ringed bodies use the existing tight
+ring treatment. Use a compact strip that wraps into rows, with diamond symbols for belts. Mark a scan's new
+findings through label color matching the scan theme; do not add dots or outlines.
 
 Show only implemented follow-up controls. Keep private records outside the public
-star cache. Reuse the same discoveries if a system map becomes useful later.
+star cache. Presentation must not generate or expose undiscovered bodies.
 
 ## Later possibilities
 

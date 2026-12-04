@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Celestials;
 
 use Helm\Database\Schema;
+use RuntimeException;
 
 /**
  * Repository for celestial links.
@@ -115,7 +116,7 @@ final class CelestialRepository
         $result = $wpdb->insert(Schema::table(Schema::TABLE_CELESTIALS), $data);
 
         if ($result === false) {
-            throw new \RuntimeException('Failed to insert celestial link.');
+            throw new RuntimeException('Failed to insert celestial link.');
         }
 
         return $this->get((int) $wpdb->insert_id);

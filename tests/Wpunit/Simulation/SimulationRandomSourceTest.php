@@ -6,6 +6,7 @@ namespace Tests\Wpunit\Simulation;
 
 use Helm\Simulation\SimulationRandomSource;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use InvalidArgumentException;
 
 class SimulationRandomSourceTest extends WPTestCase
 {
@@ -46,7 +47,7 @@ class SimulationRandomSourceTest extends WPTestCase
         try {
             $source->setRolls([1.1]);
             $this->fail('Out-of-range rolls must be rejected');
-        } catch (\InvalidArgumentException) {
+        } catch (InvalidArgumentException) {
             $this->assertSame(0.5, $source->next());
         }
     }

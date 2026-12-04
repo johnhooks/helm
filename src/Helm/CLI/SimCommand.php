@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\CLI;
 
+use Helm\Inventory\Models\Item;
+use Helm\Simulation\Environment;
 use Helm\Lib\Date;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Ship;
@@ -25,6 +27,9 @@ class SimCommand
     private const SUPPORTED_ACTIONS = [
         'scan_route',
         'jump',
+        'survey',
+        'mine',
+        'salvage',
     ];
 
     /**
@@ -56,15 +61,18 @@ class SimCommand
     {
         $format = $assoc_args['format'] ?? 'table';
 
-        $sim = $this->boot();
-        $ship = $sim->createShip('Pioneer', 1);
-
-        if ($format === 'json') {
-            $this->outputShipJson($ship);
-            return;
+        $previousTime = Date::getTestNow();
+        try {
+            $sim = $this->boot();
+            $ship = $sim->createShip('Pioneer', 1);
+            if ($format === 'json') {
+                $this->outputShipJson($ship);
+                return;
+            }
+            $this->outputShipTable($ship);
+        } finally {
+            Date::setTestNow($previousTime);
         }
-
-        $this->outputShipTable($ship);
     }
 
     /**
@@ -72,7 +80,7 @@ class SimCommand
      *
      * Reads the same scenario JSON format as the TS workbench. Each action
      * is dispatched, time advances until it resolves, and a state snapshot
-     * is captured. Only scan_route and jump actions are supported.
+     * is captured. Route scans, jumps, system surveys, mining and salvage are supported.
      *
      * ## OPTIONS
      *
@@ -85,10 +93,10 @@ class SimCommand
      * ## EXAMPLES
      *
      *     # Run a scenario
-     *     wp helm sim run resources/packages/workbench/data/scenarios/scan-and-jump.json
+     *     wp helm sim run tests/_data/scenarios/system-discovery-and-salvage.json
      *
      *     # Run scenario and get JSON output
-     *     wp helm sim run resources/packages/workbench/data/scenarios/scan-and-jump.json --format=json
+     *     wp helm sim run tests/_data/scenarios/system-discovery-and-salvage.json --format=json
      *
      * @when after_wp_load
      *
@@ -96,6 +104,19 @@ class SimCommand
      * @param array<string, string> $assoc_args
      */
     public function run(array $args, array $assoc_args): void
+    {
+        $previousTime = Date::getTestNow();
+        try {
+            $this->runScenario($args, $assoc_args);
+        } finally {
+            Date::setTestNow($previousTime);
+        }
+    }
+
+    /** @param array<string> $args
+     * @param array<string, string> $assoc_args
+     */
+    private function runScenario(array $args, array $assoc_args): void
     {
         $scenarioPath = $args[0] ?? null;
         $format = $assoc_args['format'] ?? 'table';
@@ -113,10 +134,10 @@ class SimCommand
             WP_CLI::error(sprintf('Cannot read scenario file: %s', $scenarioPath));
         }
 
-        /** @var array{name: string, description: string, masterSeed?: string, ships: array<string, array{node?: int}>, actions: array<array{ship: string, type: string, params?: array<string, mixed>}>} $scenario */
+        /** @var array{name: string, description: string, masterSeed?: string, ships: array<string, array{node?: int, ownerId?: int, core?: string, drive?: string, sensor?: string, shield?: string, nav?: string}>, actions: array<array{ship: string, type: string, params?: array<string, mixed>}>} $scenario */
         $scenario = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 
-        $sim = $this->boot();
+        $sim = $this->boot((string) ($scenario['masterSeed'] ?? 'helm'));
         $sim->seedGraph($this->graphPath());
 
         // Create ships
@@ -124,7 +145,12 @@ class SimCommand
         $shipMap = [];
         foreach ($scenario['ships'] as $name => $spec) {
             $nodeId = $spec['node'] ?? 1;
-            $ship = $sim->createShipAtNode(ucfirst($name), 1, $nodeId);
+            $ship = $sim->createShipAtNode(ucfirst($name), (int) ($spec['ownerId'] ?? 1), $nodeId);
+            foreach (['core', 'drive', 'sensor', 'shield', 'nav'] as $slot) {
+                if (isset($spec[$slot])) {
+                    $sim->fit($ship->getId(), $slot, (string) $spec[$slot]);
+                }
+            }
             $shipMap[$name] = $ship->getId();
         }
 
@@ -159,7 +185,14 @@ class SimCommand
 
             $type = ActionType::from($typeString);
             $action = $sim->dispatch($shipPostId, $type, $params);
-            $sim->advanceUntilIdle();
+            if ($type->getCancellationHandlerClass() !== null && isset($actionSpec['run_for_seconds'])) {
+                $sim->runFor((int) $actionSpec['run_for_seconds']);
+                if (!$action->status->isFinalState()) {
+                    $sim->stop($action->id);
+                }
+            } else {
+                $sim->advanceUntilIdle();
+            }
 
             // Reload the action to get its result
             $resolved = $sim->findAction($action->id);
@@ -174,6 +207,9 @@ class SimCommand
                 ['ship' => $shipName, 'type' => $typeString, 'params' => $params],
                 $actionResult,
             );
+            $timeline[array_key_last($timeline)]['status'] = $resolved?->status->value;
+            $timeline[array_key_last($timeline)]['discoveries'] = $sim->knownDiscoveries($shipPostId);
+            $timeline[array_key_last($timeline)]['cargo'] = array_map(static fn (Item $item): array => $item->toArray(), $sim->cargoItems($shipPostId));
         }
 
         if ($format === 'json') {
@@ -187,15 +223,10 @@ class SimCommand
     /**
      * Boot the simulation layer.
      */
-    private function boot(): Simulation
+    private function boot(string $seed = 'helm'): Simulation
     {
-        $provider = new \Helm\Simulation\Provider(helm()->getContainer());
-        $provider->register();
-        $provider->boot();
-
         Date::setTestNow(self::START_TIME);
-
-        return helm(Simulation::class);
+        return Environment::create($seed)->get(Simulation::class);
     }
 
     /**

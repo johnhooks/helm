@@ -14,8 +14,9 @@
 		"@helm/actions": "workspace:*",
 		"@helm/nav": "workspace:*",
 		"@helm/types": "workspace:*",
-		"@react-three/fiber": "^8.17.0",
 		"@react-three/drei": "^9.117.0",
+		"@react-three/fiber": "^8.17.0",
+		"its-fine": "^1.2.5",
 		"three": "^0.170.0"
 	},
 	"devDependencies": {

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useActionTiming } from '../use-action-timing';
+import { ActionTiming } from '../action-timing';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	Button,
-	Countdown,
 	LogCard,
 	Readout,
 	ProgressBar,
@@ -14,7 +14,7 @@ import type { LcarsTone, RouteItineraryProps } from '@helm/ui';
 import type { ShipAction } from '@helm/actions';
 import { isActive, formatScanPower } from '@helm/actions';
 import { ActionStatusBadge } from '../action-status';
-import { getRemainingSeconds, getProgressPercentage } from '../utils';
+import { getProgressPercentage } from '../utils';
 import { getScanTitle } from './utils';
 
 export function ActiveScanCard({
@@ -140,20 +140,7 @@ function ActiveScanProgress({
 	action: ShipAction<'scan_route'> & { status: 'pending' | 'running' };
 	tone: LcarsTone;
 }) {
-	const [remaining, setRemaining] = useState(() =>
-		getRemainingSeconds(action.deferred_until)
-	);
-
-	useEffect(() => {
-		if (!action.deferred_until) {
-			return;
-		}
-		setRemaining(getRemainingSeconds(action.deferred_until));
-		const interval = setInterval(() => {
-			setRemaining(getRemainingSeconds(action.deferred_until!));
-		}, 1000);
-		return () => clearInterval(interval);
-	}, [action.deferred_until]);
+	const { remaining } = useActionTiming(action.deferred_until, true);
 
 	const progress = action.result?.progress;
 	const cycle = action.deferred_until
@@ -227,22 +214,17 @@ function ActiveScanProgress({
 				</div>
 			)}
 			{action.deferred_until && (
-				<div
-					className={`helm-flex helm-items-center helm-justify-between helm-gap-x-3 helm-tone--${tone}`}
+				<ActionTiming
+					remaining={remaining}
+					tone={tone}
+					label={__('Next update', 'helm')}
 				>
-					<Countdown
-						label={__('Next update', 'helm')}
-						remaining={remaining === 0 ? '00:00' : remaining}
-						tone={tone}
-						active
-						size="sm"
-					/>
 					<div className="helm-flex helm-items-center helm-justify-end helm-gap-x-2">
 						<Button size="sm" variant="tertiary">
 							{__('Cancel', 'helm')}
 						</Button>
 					</div>
-				</div>
+				</ActionTiming>
 			)}
 		</>
 	);

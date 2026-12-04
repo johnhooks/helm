@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace Helm\Planets;
 
+use Helm\Generation\Generated\Planet as GeneratedPlanet;
 use Psr\Log\LoggerInterface;
 use Helm\Generation\SystemGenerator;
 use Helm\Origin\Origin;
 use Helm\Stars\StarRepository;
+use RuntimeException;
+use Throwable;
+use WP_Query;
+use Helm\PostTypes\PostTypeRegistry;
+use WP_Post;
+use Helm\Stars\StarPost;
+use InvalidArgumentException;
 
 /**
  * Batch generator for Planet CPTs using Action Scheduler.
@@ -59,7 +67,7 @@ final class PlanetBatchGenerator
     public function scheduleBatch(int $offset, int $batchSize = self::DEFAULT_BATCH_SIZE): void
     {
         if (! function_exists('as_schedule_single_action')) {
-            throw new \RuntimeException('Action Scheduler is not available');
+            throw new RuntimeException('Action Scheduler is not available');
         }
 
         as_schedule_single_action(
@@ -105,7 +113,7 @@ final class PlanetBatchGenerator
                 }
 
                 $starsProcessed++;
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->logger->error('Operation {event} failed', [
                     'event' => 'generation.planets_failed',
                     'star_id' => $starPost->catalogId(),
@@ -144,12 +152,12 @@ final class PlanetBatchGenerator
     /**
      * Get a batch of stars by offset.
      *
-     * @return array<\Helm\Stars\StarPost>
+     * @return array<StarPost>
      */
     private function getStarBatch(int $offset, int $limit): array
     {
-        $query = new \WP_Query([
-            'post_type' => \Helm\PostTypes\PostTypeRegistry::POST_TYPE_STAR,
+        $query = new WP_Query([
+            'post_type' => PostTypeRegistry::POST_TYPE_STAR,
             'post_status' => 'publish',
             'posts_per_page' => $limit,
             'offset' => $offset,
@@ -161,7 +169,7 @@ final class PlanetBatchGenerator
         ]);
 
         return array_map(
-            fn(\WP_Post $post) => \Helm\Stars\StarPost::fromPost($post),
+            fn(WP_Post $post) => StarPost::fromPost($post),
             $query->posts
         );
     }
@@ -170,7 +178,7 @@ final class PlanetBatchGenerator
      * Convert a generated planet to a Planet value object.
      */
     private function convertToPlanet(
-        \Helm\Generation\Generated\Planet $generated,
+        GeneratedPlanet $generated,
         string $starId,
     ): Planet {
         return new Planet(
@@ -233,7 +241,7 @@ final class PlanetBatchGenerator
                     }
 
                     $progress['stars_processed']++;
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     $this->logger->error('Operation {event} failed', [
                         'event' => 'generation.planets_failed',
                         'star_id' => $starPost->catalogId(),
@@ -277,7 +285,7 @@ final class PlanetBatchGenerator
         $starPost = $this->starRepository->get($starId);
 
         if ($starPost === null) {
-            throw new \InvalidArgumentException("Star not found: {$starId}");
+            throw new InvalidArgumentException("Star not found: {$starId}");
         }
 
         $star = $starPost->toStar();

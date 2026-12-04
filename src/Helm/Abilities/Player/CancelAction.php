@@ -28,7 +28,7 @@ final class CancelAction
 
         wp_register_ability('helm/cancel-action', [
             'label' => __('Cancel my action', 'helm'),
-            'description' => __('Stop an active route scan immediately, preserving discoveries and spent power. No additional cycle runs. Finished actions are returned unchanged. If a worker owns the action, retry after its update. Jump cancellation is not supported yet.', 'helm'),
+            'description' => __('Stop an active route scan, system scan, mining or salvage operation immediately, preserving discoveries, recovered cargo and spent power. Mining and salvage do not refund the prepaid unfinished cycle. System scans also retain committed study work. No additional cycle runs. Finished actions are returned unchanged. If a worker owns the action, retry after its update. Jump cancellation is not supported yet.', 'helm'),
             'category' => 'helm',
             'input_schema' => [
                 'type' => 'object',

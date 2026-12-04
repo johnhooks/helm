@@ -3,6 +3,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { HelmError } from '@helm/errors';
 import {
 	createAction,
+	cancelAction,
 	loadMore,
 	receiveAction,
 	receiveActions,
@@ -144,6 +145,38 @@ describe('createAction', () => {
 		expect((error.cause as HelmError).detail).toBe(
 			'HTTP 500 Internal Server Error'
 		);
+	});
+});
+
+describe('cancelAction', () => {
+	it('merges the server result and refreshes ship availability immediately', async () => {
+		const action = createShipAction({
+			id: 10,
+			ship_post_id: 5,
+			status: 'partial',
+		});
+		mockedApiFetch.mockResolvedValue(action);
+		const merge = vi.fn();
+		const invalidateResolution = vi.fn();
+		await cancelAction(10)({
+			dispatch: { receiveActions: merge },
+			registry: { dispatch: () => ({ invalidateResolution }) },
+		} as never);
+		expect(mockedApiFetch).toHaveBeenLastCalledWith({
+			path: '/helm/v1/actions/10/cancel',
+			method: 'POST',
+		});
+		expect(merge).toHaveBeenCalledWith([action]);
+		expect(invalidateResolution).toHaveBeenCalledWith('getShip', [5]);
+	});
+
+	it('leaves the action unchanged when cancellation fails', async () => {
+		mockedApiFetch.mockRejectedValue(new Error('Busy'));
+		const merge = vi.fn();
+		await expect(
+			cancelAction(10)({ dispatch: { receiveActions: merge } } as never)
+		).rejects.toThrow('Busy');
+		expect(merge).not.toHaveBeenCalled();
 	});
 });
 

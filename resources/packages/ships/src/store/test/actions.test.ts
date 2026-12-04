@@ -72,7 +72,7 @@ describe('receiveShipEmbeds', () => {
 	it('dispatches receiveSystems when helm:systems is present', () => {
 		const systems = [createSystemComponent()];
 
-		receiveShipEmbeds({ [LinkRel.Systems]: systems })({
+		receiveShipEmbeds({ [LinkRel.Systems]: [systems] })({
 			dispatch,
 			registry,
 		} as never);
@@ -92,7 +92,7 @@ describe('receiveShipEmbeds', () => {
 			},
 		];
 
-		receiveShipEmbeds({ [LinkRel.Systems]: systems })({
+		receiveShipEmbeds({ [LinkRel.Systems]: [systems] })({
 			dispatch,
 			registry,
 		} as never);
@@ -106,7 +106,7 @@ describe('receiveShipEmbeds', () => {
 	it('skips products dispatch when no product embeds', () => {
 		const systems = [createSystemComponent()];
 
-		receiveShipEmbeds({ [LinkRel.Systems]: systems })({
+		receiveShipEmbeds({ [LinkRel.Systems]: [systems] })({
 			dispatch,
 			registry,
 		} as never);

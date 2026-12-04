@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Origin;
 
+use RuntimeException;
+
 /**
  * Origin - The central game server.
  *
@@ -28,7 +30,7 @@ final class Origin
     /**
      * Get the current Origin configuration.
      *
-     * @throws \RuntimeException If Origin has not been initialized.
+     * @throws RuntimeException If Origin has not been initialized.
      */
     public function config(): OriginConfig
     {
@@ -36,7 +38,7 @@ final class Origin
             $this->config = $this->load();
 
             if ($this->config === null) {
-                throw new \RuntimeException(
+                throw new RuntimeException(
                     'Origin has not been initialized. Run: wp helm origin init'
                 );
             }
@@ -56,12 +58,12 @@ final class Origin
     /**
      * Initialize a new Origin.
      *
-     * @throws \RuntimeException If Origin already exists.
+     * @throws RuntimeException If Origin already exists.
      */
     public function initialize(string $id, ?string $masterSeed = null): OriginConfig
     {
         if ($this->isInitialized()) {
-            throw new \RuntimeException('Origin already initialized.');
+            throw new RuntimeException('Origin already initialized.');
         }
 
         $config = new OriginConfig(

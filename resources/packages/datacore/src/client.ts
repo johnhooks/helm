@@ -165,14 +165,18 @@ export async function createDatacore(
 		}
 	}
 
-	// Boot the worker — wait for 'ready'.
-	await send({ id: nextId(), type: 'init' });
-
-	// Create schema (nodes first — stars has FK).
-	await sendExec(NODES_SCHEMA);
-	await sendExec(USER_EDGES_SCHEMA);
-	await sendExec(STARS_SCHEMA);
-	await sendExec(META_SCHEMA);
+	try {
+		// Boot the worker, then initialize the cache schema.
+		await send({ id: nextId(), type: 'init' });
+		await sendExec(NODES_SCHEMA);
+		await sendExec(USER_EDGES_SCHEMA);
+		await sendExec(STARS_SCHEMA);
+		await sendExec(META_SCHEMA);
+	} catch (error) {
+		// Failed startup must not leave a worker holding storage locks.
+		worker.terminate();
+		throw error;
+	}
 
 	const conn: Connection = {
 		query: sendQuery,
@@ -189,8 +193,11 @@ export async function createDatacore(
 		transaction: sendTransaction,
 
 		async close(): Promise<void> {
-			await send({ id: nextId(), type: 'close' });
-			worker.terminate();
+			try {
+				await send({ id: nextId(), type: 'close' });
+			} finally {
+				worker.terminate();
+			}
 		},
 	};
 }

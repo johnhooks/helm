@@ -24,6 +24,8 @@ use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
+use Helm\ShipLink\Resources\ActionResource;
 
 /**
  * @covers \Helm\ShipLink\Actions\ScanRoute\Resolver
@@ -92,7 +94,7 @@ class UserEdgeUpsertTest extends WPTestCase
             'created_at' => Date::now(),
             'updated_at' => Date::now(),
             'result' => ['path' => [$fromNodeId]],
-            'runtime_state' => (new \Helm\ShipLink\Actions\ScanRoute\RuntimeState(sweepStartedAt: Date::now()->getTimestamp() - 300))->toArray(),
+            'runtime_state' => (new RuntimeState(sweepStartedAt: Date::now()->getTimestamp() - 300))->toArray(),
         ]);
     }
 
@@ -118,7 +120,7 @@ class UserEdgeUpsertTest extends WPTestCase
             static fn ($ue) => $ue->edgeId,
             $this->userEdgeRepository->paginate($userId, 1, 100)['edges'],
         );
-        $this->assertContains((new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result']['discovered_edge_ids'][0], $knownEdgeIds);
+        $this->assertContains((new ActionResource($action))->toArray()['result']['discovered_edge_ids'][0], $knownEdgeIds);
     }
 
     public function test_resolver_upserts_only_for_the_ships_owner(): void

@@ -54,7 +54,7 @@ describe('getShip resolver', () => {
 		const _links = { self: [{ href: 'http://example.com' }] };
 		mockedApiFetch.mockResolvedValue({
 			...ship,
-			_embedded: { [LinkRel.Systems]: systems },
+			_embedded: { [LinkRel.Systems]: [systems] },
 			_links,
 		});
 
@@ -67,7 +67,7 @@ describe('getShip resolver', () => {
 	});
 
 	it('dispatches receiveShipEmbeds when _embedded is present', async () => {
-		const embedded = { [LinkRel.Systems]: [createSystemComponent()] };
+		const embedded = { [LinkRel.Systems]: [[createSystemComponent()]] };
 		mockedApiFetch.mockResolvedValue({
 			...createShipState({ id: 42 }),
 			_embedded: embedded,

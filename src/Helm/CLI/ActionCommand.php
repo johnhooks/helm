@@ -15,6 +15,8 @@ use InvalidArgumentException;
 use WP_CLI;
 use WP_CLI\Formatter;
 
+use function WP_CLI\Utils\format_items;
+
 /**
  * Action queue management commands.
  */
@@ -340,6 +342,6 @@ class ActionCommand
             return;
         }
 
-        WP_CLI\Utils\format_items('table', $rows, ['ID', 'Ship', 'Type', 'Status', 'Ready', 'Deferred Until']);
+        format_items('table', $rows, ['ID', 'Ship', 'Type', 'Status', 'Ready', 'Deferred Until']);
     }
 }

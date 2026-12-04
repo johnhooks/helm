@@ -1,0 +1,56 @@
+{
+    "masterSeed": "system-discovery-review",
+    "ships": {
+        "pilot": {
+            "node": 1,
+            "ownerId": 1,
+            "sensor": "vrs_mk1"
+        }
+    },
+    "name": "Chart, prospect, mine and salvage",
+    "description": "A normal VRS starter ship completes the structure, finds a deposit, mines it, finds a wreck and strips it.",
+    "actions": [
+        {
+            "ship": "pilot",
+            "type": "survey",
+            "params": {
+                "node_id": 1,
+                "focus": "survey"
+            }
+        },
+        {
+            "ship": "pilot",
+            "type": "survey",
+            "params": {
+                "node_id": 1,
+                "focus": "resources"
+            },
+            "run_for_seconds": 7200
+        },
+        {
+            "ship": "pilot",
+            "type": "mine",
+            "params": {
+                "node_id": 1,
+                "discovery_key": "v1:deposit:1"
+            }
+        },
+        {
+            "ship": "pilot",
+            "type": "survey",
+            "params": {
+                "node_id": 1,
+                "focus": "salvage"
+            },
+            "run_for_seconds": 10800
+        },
+        {
+            "ship": "pilot",
+            "type": "salvage",
+            "params": {
+                "node_id": 1,
+                "discovery_key": "v1:wreck:1"
+            }
+        }
+    ]
+}

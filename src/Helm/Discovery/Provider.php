@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace Helm\Discovery;
 
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository as SystemDiscoveryRepository;
+use Helm\Discovery\Systems\Contracts\SystemCatalog;
+use Helm\Discovery\Systems\DiscoveryService as SystemDiscoveryService;
+use Helm\Discovery\Systems\Generation\CandidateGenerator;
+use Helm\Discovery\Systems\WpdbDiscoveryRepository;
+use Helm\Discovery\Systems\WpdbSystemCatalog;
 use Helm\lucatume\DI52\ServiceProvider;
 
 /**
- * Service provider for Discovery components.
+ * Registers star-visit records and private system discoveries.
  *
  * Table creation is handled by Database\Provider.
  */
@@ -17,6 +23,11 @@ final class Provider extends ServiceProvider
     {
         $this->container->singleton(DiscoveryRepository::class);
         $this->container->singleton(DiscoveryService::class);
+
+        $this->container->singleton(SystemDiscoveryRepository::class, WpdbDiscoveryRepository::class);
+        $this->container->singleton(SystemCatalog::class, WpdbSystemCatalog::class);
+        $this->container->singleton(CandidateGenerator::class);
+        $this->container->singleton(SystemDiscoveryService::class);
     }
 
     public function boot(): void

@@ -42,6 +42,22 @@ export const createAction =
 		}
 	};
 
+/**
+ * Apply the authoritative cancellation and refresh ship availability without waiting for a broadcast.
+ */
+export const cancelAction =
+	(actionId: number): Thunk<Action, typeof store> =>
+	async ({ dispatch, registry }) => {
+		const action = await apiFetch<ShipAction>({
+			path: `/helm/v1/actions/${actionId}/cancel`,
+			method: 'POST',
+		});
+		dispatch.receiveActions([action]);
+		registry
+			.dispatch(shipsStore)
+			.invalidateResolution('getShip', [action.ship_post_id]);
+	};
+
 export function receiveAction(action: ShipAction): Action {
 	return { type: 'RECEIVE_ACTION', action };
 }

@@ -1,0 +1,32 @@
+.helm-star-arc {
+	display: block;
+	position: relative;
+}
+.helm-star-arc__clip {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+.helm-star-arc__disc {
+	display: block;
+	position: absolute;
+	right: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	border-radius: 50%;
+	background: var(--helm-star-arc-color);
+}
+.helm-star-arc::after {
+	content: "";
+	position: absolute;
+	right: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 20px;
+	height: 48px;
+	border-radius: 50%;
+	background: var(--helm-star-arc-color);
+	opacity: 0.4;
+	filter: blur(8px);
+	pointer-events: none;
+}

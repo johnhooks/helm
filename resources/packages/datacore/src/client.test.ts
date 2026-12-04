@@ -840,6 +840,21 @@ describe('createDatacore', () => {
 		expect(terminateSpy).toHaveBeenCalled();
 	});
 
+	it('terminates a worker when initialization fails', async () => {
+		const promise = createDatacore({ userId: 42 });
+		const terminate = vi.spyOn(MockWorker.instance, 'terminate');
+		MockWorker.instance.onPosted((msg: unknown) => {
+			const message = msg as { id: string; type: string };
+			MockWorker.instance.receive({
+				id: message.id,
+				type: 'error',
+				payload: { message: 'Storage failed' },
+			});
+		});
+		await expect(promise).rejects.toThrow(ErrorCode.DatacoreWorkerError);
+		expect(terminate).toHaveBeenCalledOnce();
+	});
+
 	it('rejects pending requests on worker error', async () => {
 		const dc = await createTestDatacore();
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\Lib\Date;
+use Helm\Database\LockUnavailableException;
+use RuntimeException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -44,6 +46,14 @@ final class ActionProcessor
             try {
                 $this->processClaimedAction($action->id);
                 $processed++;
+            } catch (LockUnavailableException $exception) {
+                $current = $this->actionRepository->find($action->id);
+                if ($current !== null && !$current->status->isFinalState() && !$this->actionRepository->release($current)) {
+                    throw new RuntimeException('Unable to release a contended action claim.', 0, $exception);
+                }
+                $this->logger->debug('Action {action_id} will retry after ship lock contention', [
+                    'event' => 'action.lock_contended', 'action_id' => $action->id,
+                ]);
             } catch (Throwable $exception) {
                 $context = [
                     'event' => 'action.processing_failed',

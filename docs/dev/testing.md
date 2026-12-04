@@ -285,3 +285,12 @@ too. It works before or after `haveSimulation()`.
 The detached `ScanRunner` keeps its own isolated recording/null logger setup.
 Logger-provider tests use separate containers and temporary files to verify real
 formatting and buffering; ordinary tests never write application log files.
+
+## PHP class imports
+
+`composer lint` enforces explicit class imports and rejects unused imports using
+Slevomat's `ReferenceUsedNamesOnly` and `UnusedUses` sniffs. Both inspect PHPDoc,
+so a class referenced only by a type annotation still counts as used. Import
+exceptions too, and use aliases when class names collide. The rules do not require
+imports for ordinary global PHP or WordPress functions. `composer lint:fix` handles
+automatic fixes; naming collisions may need an explicit alias.

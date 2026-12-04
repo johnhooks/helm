@@ -246,3 +246,18 @@ Resolve the following before implementing the corresponding mechanics:
 
 Keep these choices visible so tentative ideas do not become accidental requirements
 through schema or interface work.
+
+## Current direction: focused continuous scanning
+
+Use one ship action with survey, resources and salvage focuses. VRS leads broad
+surveying, DSC supports routes and resource searching, and ACU leads salvage and
+later active PvP search. DSC may support passive PvP listening; a future passive
+specialist can sacrifice exploration versatility for stronger listening.
+
+All modules can use all focuses. A structural survey is not a prerequisite for
+focused searches. Work builds over hours, survives stopping, and increases draw;
+findings and work remain when the scan stops. Mining and salvage recovery are
+separate operations. Active detection, passive sensitivity and emitted signature
+remain independent future capabilities, rather than being inferred from ore or
+salvage performance. Current equations and limits are in
+[system scanning](../system-scanning.md).

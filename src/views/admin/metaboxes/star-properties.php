@@ -1,8 +1,11 @@
 <?php
+
+use Helm\Stars\Star;
+
 /**
  * Star properties meta box view.
  *
- * @var \Helm\Stars\Star $star
+ * @var Star $star
  */
 
 $constellation = $star->properties['constellation'] ?? null;

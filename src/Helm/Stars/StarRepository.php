@@ -7,6 +7,7 @@ namespace Helm\Stars;
 use Helm\PostTypes\PostTypeRegistry;
 use WP_Post;
 use WP_Query;
+use RuntimeException;
 
 /**
  * Repository for Star CPT operations.
@@ -107,7 +108,7 @@ final class StarRepository
         ], true);
 
         if (is_wp_error($postId)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 sprintf('Failed to create star post: %s', $postId->get_error_message())
             );
         }

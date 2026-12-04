@@ -6,6 +6,7 @@ namespace Tests\Wpunit\Origin;
 
 use Helm\Origin\SeededRandom;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use InvalidArgumentException;
 
 /**
  * @covers \Helm\Origin\SeededRandom
@@ -112,7 +113,7 @@ class SeededRandomTest extends WPTestCase
     {
         $rng = new SeededRandom('empty-pick');
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $rng->pick([]);
     }
 

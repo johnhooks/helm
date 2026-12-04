@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Contracts;
 
+use Helm\Discovery\Systems\ScanFocus;
+
 /**
  * Sensor system contract.
  *
@@ -12,6 +14,12 @@ namespace Helm\ShipLink\Contracts;
  */
 interface Sensors
 {
+    /** Reference study hours accumulated per operating hour, before core output. */
+    public function getSystemScanWorkRate(ScanFocus $focus): float;
+
+    /** Base in-system scanning draw in MJ/hour. */
+    public function getSystemScanPowerPerHour(): float;
+
     /**
      * Get effective sensor range in light-years.
      *
@@ -38,19 +46,13 @@ interface Sensors
     public function getRouteScanCost(float $distanceLy): float;
 
     /**
-     * Get power cost for a system survey (per hour).
-     */
-    public function getSurveyCostPerHour(): float;
-
-    /**
      * Get duration for a route scan in seconds.
      */
     public function getRouteScanDuration(float $distanceLy): int;
 
     /**
-     * Get duration multiplier for system surveys.
-     *
-     * SR-H (High-res): 0.5x, SR-S (Standard): 1.0x, SR-L (Long-range): 2.0x
+     * Legacy duration multiplier used by direct route diagnostics.
+     * Continuous system scans use getSystemScanWorkRate instead.
      */
     public function getSurveyDurationMultiplier(): float;
 

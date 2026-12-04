@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use Helm\Navigation\Contracts\RandomSource;
+use Helm\Navigation\Contracts\EdgeRepository;
+use Helm\Navigation\Contracts\NodeRepository;
+
 /**
  * Navigation computer - handles scan logic.
  *
@@ -38,9 +42,9 @@ final class NavComputer
 
     public function __construct(
         private readonly NodeGenerator $generator,
-        private readonly Contracts\NodeRepository $nodeRepository,
-        private readonly Contracts\EdgeRepository $edgeRepository,
-        private readonly Contracts\RandomSource $randomSource,
+        private readonly NodeRepository $nodeRepository,
+        private readonly EdgeRepository $edgeRepository,
+        private readonly RandomSource $randomSource,
     ) {
     }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use InvalidArgumentException;
+
 /**
  * A saved path between two stars.
  *
@@ -150,7 +152,7 @@ final class Route
         int $algorithmVersion = 1,
     ): self {
         if (count($path) < 2) {
-            throw new \InvalidArgumentException('Route path must have at least 2 nodes');
+            throw new InvalidArgumentException('Route path must have at least 2 nodes');
         }
 
         return new self(

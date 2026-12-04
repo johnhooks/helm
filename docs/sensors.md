@@ -11,101 +11,60 @@ Sensors serve two primary exploration functions:
 
 These roles want different things from sensors, creating a meaningful equipment choice.
 
-## The Tradeoff: Range vs Resolution
+## Specialization
 
-A sensor array can be optimized for distance or detail, but not both.
+Route reach, broad coverage and detailed contact analysis are different strengths.
+All modules can perform all system scan focuses; specialization changes speed and
+energy investment rather than creating an equipment gate.
 
-**Long-range sensors** see further:
+| Module | Route reference range | Survey study/hour | Resource study/hour | Salvage study/hour | Route accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DSC Mk I | 7 ly | 1.0 | **1.4** | 0.7 | 60% |
+| VRS Mk I | 5 ly | **1.3** | 1.0 | 1.0 | 70% |
+| ACU Mk I | 3 ly | 0.9 | 0.7 | **1.5** | 85% |
 
--   More effective when searching toward distant stars
--   More useful discovery opportunity at long distances
--   But: System surveys are slow and less detailed
+Study rates are before core output. Route accuracy belongs to the route acquisition
+model, not a flat system discovery chance. These are initial balance values.
 
-**High-resolution sensors** see deeper:
-
--   Fast, thorough system surveys
--   Detect hidden resources and anomalies
--   But: Limited range for route scanning
-
-This creates two distinct exploration roles.
-
-## Exploration Roles
-
-### Scout
-
-Scouts push into unknown space, discovering routes for others to follow.
-
-**Priorities:**
-
--   Reach distant stars
--   Reveal waypoints quickly
--   Map the frontier
-
-**Ideal sensors:** Long-range
-**Ideal core:** Epoch-R (fast regen for frequent scanning)
-**Ideal drive:** DR-705 Boost (cover ground quickly)
-
-_"First to arrive, first to file the route, first to move on."_
-
-### Surveyor
-
-Surveyors thoroughly document what's in each system - planets, resources, opportunities.
-
-**Priorities:**
-
--   Complete system surveys
--   Find hidden resources
--   Generate detailed data
-
-**Ideal sensors:** High-resolution
-**Ideal core:** Epoch-E (patient, long-lasting)
-**Ideal drive:** DR-305 Economy (in no hurry)
-
-_"The scout found the system. I found the platinum deposits."_
-
-## Sensor Types
-
-First-generation sensors come from three competing manufacturers — **Deep Scan Dynamics**, **Versa Instruments**, and **Acuity Systems** — each optimizing for different use cases. See `manufacturers.md` for their full stories. All are Mk I (first generation) — future upgrades will be Mk II, III, etc.
-
-| Model    | Base Range | Survey Speed | Accuracy | Character               |
-| -------- | ---------- | ------------ | -------- | ----------------------- |
-| DSC Mk I | 7 ly       | 2x time      | 60%      | _"What's out there?"_   |
-| VRS Mk I | 5 ly       | 1x           | 70%      | _"Jack of all trades."_ |
-| ACU Mk I | 3 ly       | 0.5x time    | 85%      | _"What's down there?"_  |
-
-_Starting values subject to balancing._
-
-The catalog range is a performance scale, not a route-scan targeting cutoff. It scales with core output: efficiency mode (70% output) gives a VRS Mk I a 3.5 ly reference scale instead of 5 ly. Searching farther remains possible, but difficulty, time, and power determine practical reach.
+Reference range scales with core output and contributes to route difficulty; it
+is not a targeting cutoff. Distance, time, power and supporting equipment determine
+practical reach. The legacy duration multiplier is not the system survey rate.
 
 ### DSC Mk I (DeepScan)
 
-Optimized for distance and sustained exploration. Can afford long searches that
-are impractical for other sensor configurations.
+For the miner/explorer: strong route discovery and efficient resource searching.
+Its long observation style also supports future passive listening and tracking
+faint or infrequent ship emissions. It takes longer to resolve salvage contacts.
 
--   Route scanning: Strong distant-search capability; 7 ly reference scale
--   System surveys: Slow and basic
--   Good for: Scouts, frontier exploration, route discovery
--   Route scan base draw: 6 MJ/hour for efficient sustained exploration
-
-### ACU Mk I (Acuity)
-
-Optimized for detail. Produces thorough surveys quickly.
-
--   Route scanning: Best suited to nearby searches; 3 ly reference scale
--   System surveys: Fast and comprehensive
--   Good for: Surveyors, resource hunting, thorough exploration
--   Planned specialization: In-system surveys and eventually in-system PvP scanning
--   Route scan base draw: 24 MJ/hour; short route searches spend reserves,
-    while long searches usually exhaust power before completing
+- Route reference range: 7 ly; base route draw: 6 MJ/hour.
+- Base system scan draw: 10 MJ/hour.
+- Future passive specialization is a separate capability, not inferred from ore scanning.
 
 ### VRS Mk I (Versa)
 
-The baseline. Adequate at both roles.
+For broad system surveying and versatile exploration. VRS catalogs major bodies
+fastest while remaining competent at resource and salvage searching. It should
+provide balanced future contact awareness rather than winning every PvP role.
 
--   Route scanning: Moderate distance capability; 5 ly reference scale
--   System surveys: Normal speed
--   Good for: General purpose, new players, balanced builds
--   Route scan base draw: 12 MJ/hour, between ACU and DSC
+- Route reference range: 5 ly; base route draw: 12 MJ/hour.
+- Base system scan draw: 10 MJ/hour.
+- Its general survey strength must be useful without making it mandatory before focused searches.
+
+### ACU Mk I (Acuity)
+
+For salvage and detailed examination of contacts. ACU resolves wrecks quickly,
+with higher draw limiting endurance. Future active PvP search and targeting detail
+share this identity: find active ships quickly, but expose yourself through emissions.
+It is not the best broad survey or resource scanner.
+
+- Route reference range: 3 ly; base route draw: 24 MJ/hour.
+- Base system scan draw: 16 MJ/hour.
+- Nearby routes remain possible at substantial cost; long searches may exhaust reserves.
+
+See [system scanning](system-scanning.md) for focus progression, retained work,
+energy equations and future active/passive distinctions. Active detection, passive
+sensitivity and emitted signature remain separate future stats. A dedicated passive
+unit may eventually outperform DSC at listening while sacrificing exploration.
 
 ## Power Consumption
 
@@ -161,8 +120,8 @@ all affect this outcome. A stronger supporting configuration may sustain ACU
 longer. The catalog rates are initial balance values and can be tuned further.
 
 ACU does not need a nearby route-speed advantage over DSC to justify its role.
-Its intended strengths are system surveys and later in-system PvP scanning,
-whose production mechanics are separate future work. The current route timing
+Its intended strengths are detailed salvage searching and later active in-system
+PvP scanning. VRS leads broad surveys; DSC leads resource searching. The current route timing
 spread is consistent with those roles. See the [scanning idea](ideas/route-scanning.md)
 for evaluation goals. Reusable comparisons are deferred to the
 [ship simulator comparison task](../.plans/tasks/ship-02-add-ship-configuration-comparison.md).
@@ -182,21 +141,18 @@ Scheduled operating values remain committed until their checkpoint; following
 checkpoints use current ship equipment and mode. See [route scan sweeps](dev/route-scan-work.md)
 for equations, action fields, power accounting, and current tuning.
 
-## How Sensors Affect System Surveys
+## How Sensors Affect System Scans
 
-When surveying a star system (planets, resources, anomalies):
+VRS leads broad system surveys, DSC leads resource searches, and ACU leads
+salvage searches. All can perform all focuses. Their independent focus work rates
+and base system draw are defined in the sensor catalog, separate from route range,
+route draw and route acquisition accuracy. See [system scanning](system-scanning.md)
+for current rates, continuous progression and future active/passive PvP roles.
 
-**Survey speed** - How quickly you complete scan milestones
-
--   SR-H completes surveys in half the time
--   SR-L takes twice as long
-
-**Survey depth** - What you can detect
-
--   High-res sensors might reveal hidden resources or anomalies
--   Long-range sensors get basic data only
-
-Survey results are private and tradeable, with permanent discovery credit (see system-scanning.md).
+The legacy duration multiplier is not used by continuous system scans. Sensor
+slots `mult_b`, `mult_c`, `mult_e` store survey, resource and salvage work rates;
+`mult_f` stores base system draw in MJ/hour. `mult_d` retains its reserved DSP
+meaning. Route fields remain unchanged.
 
 ## Detection
 
@@ -211,7 +167,10 @@ Detection range scales with sensor range. A long-range sensor sees ships further
 
 ## Passive vs Active
 
-Sensors have two modes:
+These detection modes are future design goals; system discovery actions do not
+implement live ship detection yet.
+
+Sensors are planned to have two modes:
 
 **Passive** (always on, free):
 

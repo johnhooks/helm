@@ -13,6 +13,7 @@ use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use InvalidArgumentException;
 
 /**
  * @covers \Helm\ShipLink\ShipFactory
@@ -49,7 +50,7 @@ class ShipFactoryTest extends WPTestCase
 
     public function test_build_throws_for_invalid_post_id(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Ship not found');
 
         $this->factory->build(99999);

@@ -6,11 +6,14 @@ namespace Tests\Wpunit\Exceptions;
 
 use Helm\Core\ErrorCode;
 use Helm\Exceptions\HelmException;
+use Codeception\TestCase\WPTestCase;
+use WP_Error;
+use RuntimeException;
 
 /**
  * @covers \Helm\Exceptions\HelmException
  */
-class HelmExceptionTest extends \Codeception\TestCase\WPTestCase
+class HelmExceptionTest extends WPTestCase
 {
     public function test_to_wp_error_returns_wp_error(): void
     {
@@ -21,7 +24,7 @@ class HelmExceptionTest extends \Codeception\TestCase\WPTestCase
 
         $error = $exception->toWpError();
 
-        $this->assertInstanceOf(\WP_Error::class, $error);
+        $this->assertInstanceOf(WP_Error::class, $error);
     }
 
     public function test_to_wp_error_has_correct_code(): void
@@ -120,7 +123,7 @@ class HelmExceptionTest extends \Codeception\TestCase\WPTestCase
 
     public function test_to_wp_error_ignores_non_helm_exception_previous(): void
     {
-        $previous = new \RuntimeException('Some internal error');
+        $previous = new RuntimeException('Some internal error');
 
         $exception = new HelmException(
             ErrorCode::ActionFailed,
@@ -143,7 +146,7 @@ class HelmExceptionTest extends \Codeception\TestCase\WPTestCase
         );
 
         // Non-HelmException in the middle
-        $middle = new \RuntimeException('Internal error', 0, $root);
+        $middle = new RuntimeException('Internal error', 0, $root);
 
         $exception = new HelmException(
             ErrorCode::ActionFailed,

@@ -200,8 +200,8 @@ describe('ActiveScanCard', () => {
 			<ActiveScanCard action={action} targetName={TARGET_NAME} />
 		);
 		act(() => vi.advanceTimersByTime(2000));
-		expect(screen.getByRole('timer')).toHaveTextContent('00:00');
-		expect(screen.getByRole('timer')).toHaveClass('helm-countdown--active');
+		expect(screen.getByText('Awaiting update')).toBeInTheDocument();
+		expect(screen.getByText('In Progress')).toBeInTheDocument();
 		rerender(
 			<ActiveScanCard
 				action={{

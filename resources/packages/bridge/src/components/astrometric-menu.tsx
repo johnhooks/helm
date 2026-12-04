@@ -9,15 +9,19 @@
  * Dismisses on Escape key.
  */
 import { useEffect } from '@wordpress/element';
-import { ContextMenu } from '@helm/ui';
+import { __ } from '@wordpress/i18n';
+import { ContextMenu, ContextMenuActionItem } from '@helm/ui';
 import type { NavigationTarget } from '@helm/astrometric';
 import {
+	useSystemRecords,
 	JumpAstrometricAction,
 	ScanRouteAstrometricAction,
+	SystemScanAstrometricActions,
 	type AstrometricActionProps,
 } from '@helm/shell';
 
 interface AstrometricMenuProps {
+	shipId: number;
 	target: NavigationTarget;
 	currentNodeId: number;
 	selectedDistance: number | null;
@@ -26,12 +30,14 @@ interface AstrometricMenuProps {
 }
 
 export function AstrometricMenu({
+	shipId,
 	target,
 	currentNodeId,
 	selectedDistance,
 	hasActiveAction,
 	onClose,
 }: AstrometricMenuProps) {
+	const records = useSystemRecords();
 	// Dismiss on Escape.
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
@@ -60,6 +66,29 @@ export function AstrometricMenu({
 					: undefined
 			}
 		>
+			{target.kind === 'star' && target.nodeId === currentNodeId && (
+				<SystemScanAstrometricActions
+					shipId={shipId}
+					nodeId={target.nodeId}
+					busy={hasActiveAction}
+					onClose={onClose}
+				/>
+			)}
+			{target.kind === 'star' && records && (
+				<ContextMenuActionItem
+					label={__('View system', 'helm')}
+					detail={
+						target.nodeId === currentNodeId
+							? __('System records', 'helm')
+							: __('Recorded observations', 'helm')
+					}
+					tone="gold"
+					onClick={() => {
+						records.openSystem(target.nodeId, target.label);
+						onClose();
+					}}
+				/>
+			)}
 			<ScanRouteAstrometricAction {...actionProps} />
 			<JumpAstrometricAction {...actionProps} />
 		</ContextMenu>

@@ -7,6 +7,7 @@ export type ShipActionType =
 	| 'survey'
 	| 'scan_planet'
 	| 'mine'
+	| 'salvage'
 	| 'refine'
 	| 'buy'
 	| 'sell'

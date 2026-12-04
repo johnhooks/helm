@@ -6,6 +6,7 @@ namespace Helm\Anomalies;
 
 use Helm\PostTypes\PostTypeRegistry;
 use WP_Post;
+use InvalidArgumentException;
 
 /**
  * Adapter between WP_Post and Anomaly value object.
@@ -71,7 +72,7 @@ final class AnomalyPost
     public static function fromPost(WP_Post $post): self
     {
         if ($post->post_type !== PostTypeRegistry::POST_TYPE_ANOMALY) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Expected post type %s, got %s', PostTypeRegistry::POST_TYPE_ANOMALY, $post->post_type)
             );
         }

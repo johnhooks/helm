@@ -30,13 +30,14 @@ interface InventoryRepository
 
     /**
      * Find inventory items at a specific location.
+     * Use forUpdate inside a transaction for a current locking read before transfer.
      *
      * @param int $userId
      * @param LocationType $locationType
      * @param int|null $locationId
      * @return array<Item>
      */
-    public function findAtLocation(int $userId, LocationType $locationType, ?int $locationId = null): array;
+    public function findAtLocation(int $userId, LocationType $locationType, ?int $locationId = null, bool $forUpdate = false): array;
 
     /**
      * Find fitted component summary for an entity.
@@ -107,6 +108,14 @@ interface InventoryRepository
      * @return bool
      */
     public function update(Item $item): bool;
+
+    /**
+     * Transfer an existing instance only if its source ownership and location still match.
+     * Preserves product, quantity, life, usage and creation time. Run in the caller's transaction.
+     *
+     * @param array<string, mixed>|null $meta Replacement provenance, or retain existing metadata.
+     */
+    public function transfer(Item $item, int $userId, LocationType $locationType, int $locationId, ?string $slot = null, ?array $meta = null): bool;
 
     /**
      * Delete an inventory item.

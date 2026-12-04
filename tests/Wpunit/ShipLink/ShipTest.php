@@ -9,14 +9,13 @@ use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ActionType;
-use Helm\ShipLink\Contracts\ShipLink;
 use Helm\ShipLink\Loadout;
 use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\ShipFactory;
 use Helm\ShipLink\Contracts\ShipStateRepository;
-use Helm\Ships\ShipPost;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use WP_Error;
 
 /**
  * @covers \Helm\ShipLink\Ship
@@ -87,7 +86,7 @@ class ShipTest extends WPTestCase
 
         $this->assertTrue($result->hasErrors());
         $error = $result->get('ship');
-        $this->assertInstanceOf(\WP_Error::class, $error);
+        $this->assertInstanceOf(WP_Error::class, $error);
         $this->assertSame('ship_destroyed', $error->get_error_code());
     }
 
@@ -102,7 +101,7 @@ class ShipTest extends WPTestCase
 
         $this->assertTrue($result->hasErrors());
         $error = $result->get('power');
-        $this->assertInstanceOf(\WP_Error::class, $error);
+        $this->assertInstanceOf(WP_Error::class, $error);
         $this->assertSame('core_depleted', $error->get_error_code());
     }
 
@@ -186,7 +185,7 @@ class ShipTest extends WPTestCase
 
         $this->assertTrue($result->hasErrors());
         $error = $result->get('navigation');
-        $this->assertInstanceOf(\WP_Error::class, $error);
+        $this->assertInstanceOf(WP_Error::class, $error);
     }
 
     public function test_process_jump_fails_insufficient_core_life(): void
@@ -209,7 +208,7 @@ class ShipTest extends WPTestCase
 
         $this->assertTrue($result->hasErrors());
         $error = $result->get('power');
-        $this->assertInstanceOf(\WP_Error::class, $error);
+        $this->assertInstanceOf(WP_Error::class, $error);
         $this->assertSame('insufficient_core_life', $error->get_error_code());
     }
 
@@ -366,5 +365,17 @@ class ShipTest extends WPTestCase
         $ship = $this->factory->build($shipPost->postId());
 
         $this->assertSame($node->id, $ship->navigation()->getCurrentPosition());
+    }
+    public function test_system_operations_cannot_bypass_the_scheduled_action_lifecycle(): void
+    {
+        $identity = $this->tester->haveShip();
+        $ship = $this->factory->build($identity->postId());
+        $powerBefore = $ship->power()->getCurrentPower();
+        foreach ([ActionType::Survey, ActionType::Mine, ActionType::Salvage] as $type) {
+            $result = $ship->process(new Action(['ship_post_id' => $identity->postId(), 'type' => $type, 'params' => []]));
+            $this->assertTrue($result->hasErrors());
+            $this->assertSame('helm.action.no_handler', $result->getErrors()['exploration']->get_error_code());
+            $this->assertSame($powerBefore, $ship->power()->getCurrentPower());
+        }
     }
 }

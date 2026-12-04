@@ -12,46 +12,6 @@
 	row-gap: 6px;
 }
 
-/* Primary star — cropped arc of a massive circle */
-.helm-system-map__star {
-	width: 40px;
-	height: 100%;
-	position: relative;
-}
-
-/* Clip container — hides the bulk of the circle, showing only the arc edge */
-.helm-system-map__star-clip {
-	position: absolute;
-	inset: 0;
-	overflow: hidden;
-}
-
-.helm-system-map__star-circle {
-	display: block;
-	position: absolute;
-	right: 0;
-	top: 50%;
-	transform: translateY(-50%);
-	border-radius: 50%;
-	/* width, height, and background set inline */
-}
-
-/* Glow — pseudo on the outer container, outside the clip */
-.helm-system-map__star::after {
-	content: "";
-	position: absolute;
-	right: 0;
-	top: 50%;
-	transform: translateY(-50%);
-	width: 20px;
-	height: 48px;
-	border-radius: 50%;
-	background: var(--star-color, #fff4ea);
-	opacity: 0.4;
-	filter: blur(8px);
-	pointer-events: none;
-}
-
 /* Glyph cell — shared by planets, companion stars, and compact types */
 .helm-system-map__glyph {
 	display: flex;

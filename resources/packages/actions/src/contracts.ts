@@ -125,6 +125,91 @@ interface JumpContract {
 	failedResult: JumpFailedResult;
 }
 
+export type SystemScanFocus = 'survey' | 'resources' | 'salvage';
+
+export interface SystemScanQuote {
+	continuous: boolean;
+	cycle_seconds: number;
+	work_per_hour: number;
+	power_per_hour: number;
+}
+
+export interface SystemOperationQuote {
+	cycle_seconds: number;
+	power_cost: number;
+	max_quantity?: number;
+}
+
+export interface SystemDiscovery {
+	key: string;
+	kind: 'planet' | 'belt' | 'deposit' | 'wreck';
+	label: string;
+	details: Record<string, string | number>;
+	discovered_at?: string;
+}
+
+interface OperationAccounting extends ActionResultError {
+	continuous?: boolean;
+	cycle_seconds?: number;
+	spent_power?: number;
+	completed_cycles?: number;
+}
+
+interface SystemScanResult extends OperationAccounting {
+	work_per_hour?: number;
+	power_per_hour?: number;
+	survey_work?: number;
+	discoveries?: SystemDiscovery[];
+	survey_complete?: boolean;
+	survey_discovered?: number;
+	survey_total?: number;
+	stop_reason?: 'player_stopped' | 'power_depleted' | 'survey_complete';
+}
+
+interface RecoveryResult extends OperationAccounting {
+	power_cost?: number;
+	stop_reason?:
+		| 'player_stopped'
+		| 'power_depleted'
+		| 'cargo_full'
+		| 'target_exhausted'
+		| 'target_unavailable';
+}
+
+interface MineResult extends RecoveryResult {
+	resource?: string;
+	quantity?: number;
+	remaining_units?: number;
+	max_quantity?: number;
+}
+
+interface SalvageResult extends RecoveryResult {
+	wreck_ship_id?: number;
+	items?: { inventory_id: number; product_id: number; label: string }[];
+	message?: string;
+}
+
+interface SystemScanContract {
+	params: { node_id: number; focus?: SystemScanFocus };
+	activeResult: SystemScanResult;
+	fulfilledResult: SystemScanResult;
+	failedResult: FailedResult<SystemScanResult>;
+}
+
+interface MineContract {
+	params: { node_id: number; discovery_key: string; quantity?: number };
+	activeResult: MineResult;
+	fulfilledResult: MineResult;
+	failedResult: FailedResult<MineResult>;
+}
+
+interface SalvageContract {
+	params: { node_id: number; discovery_key: string };
+	activeResult: SalvageResult;
+	fulfilledResult: SalvageResult;
+	failedResult: FailedResult<SalvageResult>;
+}
+
 // -- Map & lookup -------------------------------------------------------------
 
 /**
@@ -133,6 +218,9 @@ interface JumpContract {
  * Extend this interface via declaration merging to register new action types.
  */
 export interface ActionTypeMap {
+	survey: SystemScanContract;
+	mine: MineContract;
+	salvage: SalvageContract;
 	scan_route: ScanRouteContract;
 	jump: JumpContract;
 }
@@ -151,3 +239,26 @@ export interface DefaultActionContract {
 export type ActionContract<T extends string> = T extends keyof ActionTypeMap
 	? ActionTypeMap[T]
 	: DefaultActionContract;
+
+/**
+ * Private system snapshot and authoritative quotes; reading never creates an action.
+ */
+export interface SystemExploration {
+	node_id: number;
+	current_node_id: number | null;
+	survey_complete: boolean;
+	discoveries: SystemDiscovery[];
+	scans: Record<SystemScanFocus, SystemScanQuote>;
+	operations: Record<'mine' | 'salvage', SystemOperationQuote>;
+	systems: { node_id: number; label: string }[];
+}
+
+export interface SystemScanPreview extends SystemScanQuote {
+	node_id: number;
+	focus: SystemScanFocus;
+	survey_complete: boolean;
+	retained_work: number;
+	initial_power: number;
+	maximum_power: number;
+	recharge_per_hour: number;
+}

@@ -66,6 +66,10 @@ function DraftJump({ draft }: { draft: DraftAction<'jump'> }) {
 		draft.params.route.every(
 			(edgeId, index) => routePath.edgeIds[index] === edgeId
 		);
+	const createError = useSelect(
+		(select) => select(actionsStore).getCreateError(),
+		[]
+	);
 	const { clearDraft, createAction } = useDispatch(actionsStore);
 	return (
 		<DraftJumpCard
@@ -83,6 +87,7 @@ function DraftJump({ draft }: { draft: DraftAction<'jump'> }) {
 			onCancel={clearDraft}
 			onSubmit={() => createAction(shipId, draft.type, draft.params)}
 			isSubmitting={isSubmitting}
+			createError={createError}
 		/>
 	);
 }

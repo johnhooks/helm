@@ -15,6 +15,11 @@ use Helm\ShipLink\Ship;
 use Helm\Simulation\Simulation;
 use Tests\Support\WpunitTester;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Helm\ShipLink\Models\Action;
+use Helm\ShipLink\Resources\ActionResource;
+use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\Navigation\Contracts\RandomSource;
+use Helm\Simulation\SimulationRandomSource;
 
 /**
  * End-to-end simulation tests.
@@ -29,9 +34,9 @@ use lucatume\WPBrowser\TestCase\WPTestCase;
  */
 class SimulationTest extends WPTestCase
 {
-    private function scanResult(\Helm\ShipLink\Models\Action $action): array
+    private function scanResult(Action $action): array
     {
-        return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
+        return (new ActionResource($action))->toArray()['result'];
     }
 
     private Simulation $sim;
@@ -235,20 +240,20 @@ class SimulationTest extends WPTestCase
         $ship = $this->tester->haveSimulationShip();
         $this->tester->dispatchSimulationAction($ship->getId(), ActionType::ScanRoute, ['target_node_id' => 2]);
         $this->tester->advanceSimulationUntilIdle();
-        $this->assertSame(1, helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->count(1));
+        $this->assertSame(1, helm(UserEdgeRepository::class)->count(1));
         $this->tester->haveSimulationRolls(1.0);
 
         $this->tester->haveSimulation(startedAt: '2301-01-01 00:00:00');
         $this->assertSame('2301-01-01 00:00:00', Date::nowString());
         $this->assertSame(0, helm(NodeRepository::class)->count());
-        $this->assertSame(0, helm(\Helm\Navigation\Contracts\UserEdgeRepository::class)->count(1));
+        $this->assertSame(0, helm(UserEdgeRepository::class)->count(1));
         $this->assertSame(0, $this->tester->advanceSimulationToNextCheckpoint()->processed);
         $node = $this->tester->haveSimulationNode(3.0);
         $this->assertSame(1, $node->id);
         $this->assertSame($node, $this->tester->grabSimulationNode($node->id));
         $this->assertSame(1, $this->tester->haveSimulationShip()->getId());
-        $source = helm(\Helm\Navigation\Contracts\RandomSource::class);
-        $expected = new \Helm\Simulation\SimulationRandomSource('simulation-test');
+        $source = helm(RandomSource::class);
+        $expected = new SimulationRandomSource('simulation-test');
         $this->assertSame($expected->next(), $source->next());
     }
 }

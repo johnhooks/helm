@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\PostTypes;
 
+use WP_Query;
+
 /**
  * Custom admin columns for Helm post types.
  *
@@ -252,7 +254,7 @@ final class AdminColumns
     /**
      * Handle sorting by custom columns.
      */
-    public function handleSorting(\WP_Query $query): void
+    public function handleSorting(WP_Query $query): void
     {
         if (! is_admin() || ! $query->is_main_query()) {
             return;

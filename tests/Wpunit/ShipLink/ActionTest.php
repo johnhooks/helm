@@ -9,13 +9,15 @@ use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Models\Action;
 use Tests\Support\WpunitTester;
+use Codeception\TestCase\WPTestCase;
+use WP_Error;
 
 /**
  * @covers \Helm\ShipLink\Models\Action
  *
  * @property WpunitTester $tester
  */
-class ActionTest extends \Codeception\TestCase\WPTestCase
+class ActionTest extends WPTestCase
 {
     public function test_creates_with_defaults(): void
     {
@@ -143,7 +145,7 @@ class ActionTest extends \Codeception\TestCase\WPTestCase
             'type' => ActionType::Jump,
         ]);
 
-        $error = new \WP_Error('helm.test.error', 'Something went wrong');
+        $error = new WP_Error('helm.test.error', 'Something went wrong');
         $action->fail($error);
 
         $this->assertSame(ActionStatus::Failed, $action->status);
@@ -160,7 +162,7 @@ class ActionTest extends \Codeception\TestCase\WPTestCase
             'result' => ['from_node_id' => 1, 'to_node_id' => 2],
         ]);
 
-        $error = new \WP_Error('helm.test.error', 'Failed during execution');
+        $error = new WP_Error('helm.test.error', 'Failed during execution');
         $action->fail($error);
 
         $this->assertSame(ActionStatus::Failed, $action->status);
@@ -357,7 +359,7 @@ class ActionTest extends \Codeception\TestCase\WPTestCase
             'type' => ActionType::Jump,
         ]);
 
-        $result3 = $action3->fail(new \WP_Error('test', 'error'));
+        $result3 = $action3->fail(new WP_Error('test', 'error'));
         $this->assertSame($action3, $result3);
     }
 }

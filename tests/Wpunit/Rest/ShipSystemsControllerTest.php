@@ -7,6 +7,8 @@ namespace Tests\Wpunit\Rest;
 use Helm\Ships\ShipPost;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
 use Tests\Support\WpunitTester;
+use WP_REST_Response;
+use WP_REST_Request;
 
 /**
  * @covers \Helm\Rest\ShipSystemsController
@@ -35,9 +37,9 @@ class ShipSystemsControllerTest extends WPRestApiTestCase
         ], $overrides));
     }
 
-    private function getSystems(int $shipId): \WP_REST_Response
+    private function getSystems(int $shipId): WP_REST_Response
     {
-        $request = new \WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/systems");
+        $request = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/systems");
         return rest_do_request($request);
     }
 

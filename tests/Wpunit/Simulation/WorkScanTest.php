@@ -16,13 +16,14 @@ use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Components\PowerMode;
-use Helm\ShipLink\Actions\ScanRoute\Rules;
 use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
-use Helm\ShipLink\Actions\ScanRoute\StopReason;
 use Helm\ShipLink\Resources\ActionResource;
 use Helm\Simulation\ScanRunner;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use Helm\ShipLink\Ship;
+use Helm\Inventory\Models\Item;
+use Helm\ShipLink\Models\Action;
 
 /**
  * @covers \Helm\ShipLink\Actions\ScanRoute\Resolver
@@ -31,11 +32,11 @@ use Tests\Support\WpunitTester;
  */
 class WorkScanTest extends WPTestCase
 {
-    private function equipSensor(\Helm\ShipLink\Ship $ship, string $slug): void
+    private function equipSensor(Ship $ship, string $slug): void
     {
         $product = helm(ProductRepository::class)->findBySlug($slug);
         $this->assertNotNull($product);
-        $item = new \Helm\Inventory\Models\Item([
+        $item = new Item([
             ...$ship->getLoadout()->sensor()->component()->toArray(),
             'product_id' => $product->id,
         ]);
@@ -104,9 +105,9 @@ class WorkScanTest extends WPTestCase
         $this->assertEqualsWithDelta((12 + $nextDraw) / 12, $action->runtime_state['spent'], 1e-10);
     }
 
-    private function scanResult(\Helm\ShipLink\Models\Action $action): array
+    private function scanResult(Action $action): array
     {
-        return (new \Helm\ShipLink\Resources\ActionResource($action))->toArray()['result'];
+        return (new ActionResource($action))->toArray()['result'];
     }
 
     private function scenario(float $distance = 0.5): array

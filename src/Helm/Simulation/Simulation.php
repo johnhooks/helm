@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 namespace Helm\Simulation;
 
+use Helm\Simulation\Memory\MemorySystemCatalog;
+use Helm\Simulation\Memory\MemoryShipRegistry;
+use Helm\Simulation\Memory\MemoryActionRepository;
+use Helm\Stars\Star;
+use Helm\Products\Contracts\ProductRepository;
+use Helm\Inventory\Models\Item;
+use Helm\Inventory\LocationType;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
@@ -19,6 +29,9 @@ use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\ProcessingResult;
 use Helm\ShipLink\Ship;
 use Helm\ShipLink\ShipFactory;
+use Helm\ShipLink\ActionCancellation;
+use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Scenario driver for simulation testing.
@@ -28,23 +41,24 @@ use Helm\ShipLink\ShipFactory;
  */
 final class Simulation
 {
-    private int $nextShipId = 1;
-
-    /** @var array<int, MemoryShipIdentity> */
-    private array $identities = [];
-
     public function __construct(
         private readonly ShipFactory $shipFactory,
+        private readonly MemoryShipRegistry $ships,
+        private readonly SystemCatalog $catalog,
+        private readonly DiscoveryRepository $discoveries,
+        private readonly InventoryRepository $inventory,
+        private readonly ProductRepository $products,
         private readonly LoadoutFactory $loadoutFactory,
         private readonly ShipStateRepository $stateRepository,
         private readonly ActionFactory $actionFactory,
+        private readonly ActionCancellation $cancellation,
         private readonly ActionProcessor $processor,
         private readonly NodeRepository $nodeRepository,
         private readonly EdgeRepository $edgeRepository,
         private readonly ActionRepository $actionRepository,
     ) {
         $this->shipFactory->setIdentityResolver(
-            fn (int $id) => $this->identities[$id] ?? null
+            fn (int $id) => $this->ships->find($id)
         );
     }
 
@@ -61,9 +75,8 @@ final class Simulation
      */
     public function createShipAtNode(string $name, int $ownerId, int $nodeId): Ship
     {
-        $postId = $this->nextShipId++;
-        $identity = new MemoryShipIdentity($postId, $name, $ownerId);
-        $this->identities[$postId] = $identity;
+        $identity = $this->ships->create($name, $ownerId);
+        $postId = $identity->postId();
 
         $state = ShipState::defaults($postId);
         $state->node_id = $nodeId;
@@ -71,6 +84,61 @@ final class Simulation
         $loadout = $this->loadoutFactory->buildDefaults($postId, $ownerId);
 
         return $this->shipFactory->buildFromParts($identity, $state, $loadout);
+    }
+
+    /** Fit an existing catalog product without touching production inventory. */
+    public function fit(int $shipId, string $slot, string $slug): void
+    {
+        $ship = $this->getShip($shipId);
+        $fitted = $ship->getLoadout()->slot($slot);
+        $product = $this->products->findBySlug($slug);
+        if ($fitted === null || $product === null || $product->type !== $slot) {
+            throw new InvalidArgumentException('Invalid simulation fitting: ' . $slot . '/' . $slug);
+        }
+        if (
+            !$this->inventory->update(new Item([
+            ...$fitted->component()->toArray(), 'product_id' => $product->id, 'life' => $product->hp,
+            ]))
+        ) {
+            throw new RuntimeException('Unable to fit simulated component.');
+        }
+    }
+
+    public function stop(int $actionId): Action
+    {
+        return $this->cancellation->cancel($actionId);
+    }
+
+    /** Advance to a fixed horizon and drain overdue checkpoints without advancing past it. */
+    public function runFor(int $seconds): void
+    {
+        Date::setTestNow(Date::addSeconds(Date::now(), $seconds));
+        assert($this->actionRepository instanceof MemoryActionRepository);
+        while (($next = $this->actionRepository->nextDeferredUntil()) !== null && $next <= Date::now()) {
+            if ($this->processor->processReady()->total() === 0) {
+                break;
+            }
+        }
+    }
+
+    public function setSystem(int $nodeId, Star $star): void
+    {
+        assert($this->catalog instanceof MemorySystemCatalog);
+        $this->catalog->setSystem($nodeId, $star);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function knownDiscoveries(int $shipId): array
+    {
+        $ship = $this->getShip($shipId);
+        return $this->discoveries->known($ship->getOwnerId(), (int) $ship->getState()->node_id);
+    }
+
+    /** @return array<Item> */
+    public function cargoItems(int $shipId): array
+    {
+        $ship = $this->getShip($shipId);
+        return $this->inventory->findAllCargoAtLocation($ship->getOwnerId(), LocationType::Ship, $shipId);
     }
 
     /**
@@ -176,7 +244,7 @@ final class Simulation
     {
         $json = file_get_contents($path);
         if ($json === false) {
-            throw new \RuntimeException("Cannot read graph file: {$path}");
+            throw new RuntimeException("Cannot read graph file: {$path}");
         }
 
         $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
@@ -184,12 +252,23 @@ final class Simulation
         // Seed nodes
         foreach ($data['nodes'] as $nodeData) {
             $type = $nodeData['type'] === 'system' ? NodeType::System : NodeType::Waypoint;
-            $this->nodeRepository->create(
+            $node = $this->nodeRepository->create(
                 x: (float) $nodeData['x'],
                 y: (float) $nodeData['y'],
                 z: (float) $nodeData['z'],
                 type: $type,
             );
+            if ($type === NodeType::System && isset($nodeData['star'])) {
+                $star = $nodeData['star'];
+                $this->setSystem($node->id, new Star(
+                    (string) $star['catalogId'],
+                    $star['name'] ?? null,
+                    (string) ($star['spectralType'] ?? 'G2V'),
+                    (float) ($star['distanceLy'] ?? 0.0),
+                    0.0,
+                    0.0,
+                ));
+            }
         }
 
         // Seed edges

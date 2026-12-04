@@ -1,0 +1,32 @@
+{
+    "masterSeed": "system-discovery-review",
+    "ships": {
+        "pilot": {
+            "node": 1,
+            "ownerId": 1,
+            "sensor": "vrs_mk1"
+        }
+    },
+    "name": "Unattended resource scan, idle recovery and another attempt",
+    "description": "Observe work and findings after 36 hours. The scan may have exhausted power earlier and the ship recharged before check-in. Restart preserves study depth.",
+    "actions": [
+        {
+            "ship": "pilot",
+            "type": "survey",
+            "params": {
+                "node_id": 1,
+                "focus": "resources"
+            },
+            "run_for_seconds": 129600
+        },
+        {
+            "ship": "pilot",
+            "type": "survey",
+            "params": {
+                "node_id": 1,
+                "focus": "resources"
+            },
+            "run_for_seconds": 86400
+        }
+    ]
+}

@@ -1,6 +1,8 @@
 import { Canvas } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { useContextBridge } from 'its-fine';
 import { useMemo, useCallback, useRef } from 'react';
+import type { ReactNode } from 'react';
 import type { StarNode } from '@helm/types';
 import type {
 	StarFieldProps,
@@ -31,6 +33,31 @@ import { NodeInstances } from '../node-instances';
 import { DistanceRings } from '../distance-rings';
 import { RouteLine } from '../route-line';
 import './star-field.css';
+
+function TargetOverlay({
+	position,
+	children,
+}: {
+	position: Position3D;
+	children: ReactNode;
+}) {
+	// Html renders into a separate React root. Preserve the surrounding providers.
+	const Bridge = useContextBridge();
+	return (
+		<Html
+			position={[position.x, position.y, position.z]}
+			center={false}
+			zIndexRange={ASTROMETRIC_MENU_Z_INDEX_RANGE}
+			style={{ pointerEvents: 'auto' }}
+		>
+			<Bridge>
+				<div style={{ marginLeft: '28px', marginTop: '16px' }}>
+					{children}
+				</div>
+			</Bridge>
+		</Html>
+	);
+}
 
 export function StarField({
 	stars,
@@ -392,16 +419,9 @@ export function StarField({
 
 				{/* Overlay content anchored to selected navigation target (e.g. context menu) */}
 				{focusTarget && selectedTargetOverlay && (
-					<Html
-						position={[focusTarget.x, focusTarget.y, focusTarget.z]}
-						center={false}
-						zIndexRange={ASTROMETRIC_MENU_Z_INDEX_RANGE}
-						style={{ pointerEvents: 'auto' }}
-					>
-						<div style={{ marginLeft: '28px', marginTop: '16px' }}>
-							{selectedTargetOverlay}
-						</div>
-					</Html>
+					<TargetOverlay position={focusTarget}>
+						{selectedTargetOverlay}
+					</TargetOverlay>
 				)}
 			</Canvas>
 		</div>

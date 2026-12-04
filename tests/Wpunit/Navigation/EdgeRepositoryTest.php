@@ -9,6 +9,8 @@ use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Helm\Navigation\Node;
+use InvalidArgumentException;
 
 /**
  * @covers \Helm\Navigation\EdgeRepository
@@ -27,7 +29,7 @@ class EdgeRepositoryTest extends WPTestCase
         $this->nodeRepository = helm(NodeRepository::class);
     }
 
-    private function createStarNode(float $x = 0.0, float $y = 0.0, float $z = 0.0): \Helm\Navigation\Node
+    private function createStarNode(float $x = 0.0, float $y = 0.0, float $z = 0.0): Node
     {
         return $this->nodeRepository->create($x, $y, $z, type: NodeType::System);
     }
@@ -279,7 +281,7 @@ class EdgeRepositoryTest extends WPTestCase
     {
         $edge = new Edge(id: 1, nodeAId: 5, nodeBId: 10, distance: 1.0);
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $edge->otherNode(99);
     }
 

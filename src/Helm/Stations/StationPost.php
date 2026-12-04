@@ -6,6 +6,7 @@ namespace Helm\Stations;
 
 use Helm\PostTypes\PostTypeRegistry;
 use WP_Post;
+use InvalidArgumentException;
 
 /**
  * Adapter between WP_Post and Station value object.
@@ -81,7 +82,7 @@ final class StationPost
     public static function fromPost(WP_Post $post): self
     {
         if ($post->post_type !== PostTypeRegistry::POST_TYPE_STATION) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('Expected post type %s, got %s', PostTypeRegistry::POST_TYPE_STATION, $post->post_type)
             );
         }

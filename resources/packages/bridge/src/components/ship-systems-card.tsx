@@ -15,6 +15,7 @@ import type { LcarsTone } from '@helm/ui';
 import { useErrorModal } from '@helm/shell';
 import { store, useShip } from '@helm/ships';
 import './ship-systems-card.css';
+import { ShipCargo } from './ship-cargo';
 
 /* ----------------------------------------------------------------
  *  Power mode multipliers (mirrors PowerMode.php)
@@ -115,6 +116,7 @@ export function ShipSystemsCard() {
 				isSubmitting={isSubmitting}
 				onPowerModeChange={handlePowerModeChange}
 			/>
+			<ShipCargo />
 			{ErrorModal}
 		</>
 	);

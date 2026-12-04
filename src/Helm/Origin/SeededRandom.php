@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Origin;
 
+use InvalidArgumentException;
+
 /**
  * Deterministic random number generator.
  *
@@ -27,7 +29,7 @@ final class SeededRandom
     public function between(int $min, int $max): int
     {
         if ($min > $max) {
-            throw new \InvalidArgumentException('Min must be less than or equal to max');
+            throw new InvalidArgumentException('Min must be less than or equal to max');
         }
 
         if ($min === $max) {
@@ -60,7 +62,7 @@ final class SeededRandom
     public function pick(array $items): mixed
     {
         if ($items === []) {
-            throw new \InvalidArgumentException('Cannot pick from empty array');
+            throw new InvalidArgumentException('Cannot pick from empty array');
         }
 
         $values = array_values($items);
@@ -79,7 +81,7 @@ final class SeededRandom
     public function pickWeighted(array $weightedItems): mixed
     {
         if ($weightedItems === []) {
-            throw new \InvalidArgumentException('Cannot pick from empty array');
+            throw new InvalidArgumentException('Cannot pick from empty array');
         }
 
         $totalWeight = array_sum($weightedItems);

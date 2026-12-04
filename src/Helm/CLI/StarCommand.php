@@ -13,6 +13,10 @@ use Helm\Stars\Star;
 use Helm\Stars\StarCatalog;
 use Helm\Stars\StarRepository;
 use WP_CLI;
+use Exception;
+use cli\progress\Bar;
+
+use function WP_CLI\Utils\make_progress_bar;
 
 /**
  * Star management commands.
@@ -84,8 +88,8 @@ class StarCommand
 
         WP_CLI::log(sprintf('Seeding %d stars from catalog...', $total));
 
-        /** @var \cli\progress\Bar $progress */
-        $progress = \WP_CLI\Utils\make_progress_bar('Seeding stars', $total);
+        /** @var Bar $progress */
+        $progress = make_progress_bar('Seeding stars', $total);
         $created = 0;
         $skipped = 0;
         $errors = 0;
@@ -98,7 +102,7 @@ class StarCommand
                     $this->repository->save($star);
                     $created++;
                 }
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $this->logger->error('Operation {event} failed', [
                     'event' => 'cli.star_failed',
                     'command' => __FUNCTION__,
@@ -210,8 +214,8 @@ class StarCommand
             return;
         }
 
-        /** @var \cli\progress\Bar $progress */
-        $progress = \WP_CLI\Utils\make_progress_bar('Deleting stars', $count);
+        /** @var Bar $progress */
+        $progress = make_progress_bar('Deleting stars', $count);
 
         foreach ($posts as $postId) {
             wp_delete_post($postId, true);

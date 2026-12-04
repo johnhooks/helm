@@ -63,7 +63,8 @@ export const patchShip =
 export const receiveShipEmbeds =
 	(embedded: ShipEmbeds): Thunk<Action, typeof store> =>
 	async ({ dispatch, registry }) => {
-		const systems = embedded[LinkRel.Systems];
+		// WordPress wraps each linked collection as one embedded resource.
+		const systems = embedded[LinkRel.Systems]?.flat();
 
 		if (systems) {
 			dispatch(receiveSystems(systems));

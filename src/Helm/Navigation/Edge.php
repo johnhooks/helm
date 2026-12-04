@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use InvalidArgumentException;
+
 /**
  * A bidirectional connection between two nodes.
  *
@@ -47,7 +49,7 @@ final class Edge
             return $this->nodeAId;
         }
 
-        throw new \InvalidArgumentException("Node {$nodeId} is not part of this edge");
+        throw new InvalidArgumentException("Node {$nodeId} is not part of this edge");
     }
 
     /**

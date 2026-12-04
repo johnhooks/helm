@@ -11,6 +11,7 @@ use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\StellarWP\Models\Model;
 use Helm\StellarWP\Models\ModelPropertyDefinition;
+use WP_Error;
 
 /**
  * Represents a ship action in the helm_ship_actions table.
@@ -172,7 +173,7 @@ final class Action extends Model
      *
      * Serializes the WP_Error using REST conventions and stores in result.error.
      */
-    public function fail(\WP_Error $error): self
+    public function fail(WP_Error $error): self
     {
         $this->status = ActionStatus::Failed;
         $this->result = array_merge($this->result ?? [], [
@@ -216,7 +217,7 @@ final class Action extends Model
     /**
      * Release the processing lock for retry.
      */
-    public function releaseForRetry(\DateTimeImmutable $retryAt): self
+    public function releaseForRetry(DateTimeImmutable $retryAt): self
     {
         $this->processing_at = null;
         $this->deferred_until = $retryAt;

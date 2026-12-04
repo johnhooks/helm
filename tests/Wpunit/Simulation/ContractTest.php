@@ -10,6 +10,11 @@ use Tests\Support\WpunitTester;
 use Tests\Support\Helper\FixtureLoader;
 use Tests\Support\Helper\SystemBuilder;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Helm\ShipLink\System\Power;
+use Helm\ShipLink\System\Shields;
+use Helm\ShipLink\System\Propulsion;
+use Helm\ShipLink\System\Sensors;
+use RuntimeException;
 
 /**
  * Contract tests driven by shared JSON fixtures.
@@ -121,10 +126,10 @@ class ContractTest extends WPTestCase
         $state = $this->builder->buildShipState($fixture);
         $loadout = $this->builder->buildLoadout($fixture);
 
-        $power = new \Helm\ShipLink\System\Power($state, $loadout);
-        $shields = new \Helm\ShipLink\System\Shields($state, $loadout);
-        $propulsion = new \Helm\ShipLink\System\Propulsion($loadout, $power);
-        $sensors = new \Helm\ShipLink\System\Sensors($loadout, $power);
+        $power = new Power($state, $loadout);
+        $shields = new Shields($state, $loadout);
+        $propulsion = new Propulsion($loadout, $power);
+        $sensors = new Sensors($loadout, $power);
 
         $now = self::fixtureNow($fixture);
         $distance = (float) ($fixture['distance'] ?? 0);
@@ -199,7 +204,7 @@ class ContractTest extends WPTestCase
         $dt = DateTimeImmutable::createFromFormat('U', (string) $timestamp);
 
         if ($dt === false) {
-            throw new \RuntimeException("Invalid now timestamp: {$timestamp}");
+            throw new RuntimeException("Invalid now timestamp: {$timestamp}");
         }
 
         return $dt;

@@ -28,8 +28,9 @@ import type {
 } from '@helm/astrometric';
 import { ViewportConfig } from '../components/viewport-config';
 import { AstrometricMenu } from '../components/astrometric-menu';
+import { SystemDiscoveries } from '../components/system-discoveries';
 import { ShipSystemsCard } from '../components/ship-systems-card';
-import { ShipLog } from '@helm/shell';
+import { ShipLog, SystemRecordsProvider } from '@helm/shell';
 import { useBridgeViewportPreferences } from '../hooks/use-bridge-viewport-preferences';
 
 const StarField = lazy(() =>
@@ -237,65 +238,78 @@ export function BridgePage() {
 	}, []);
 
 	return (
-		<SideDrawer
-			open={drawerOpen}
-			onToggle={handleDrawerToggle}
-			className="helm-bridge"
-			viewport={
-				<Panel
-					variant="inset"
-					padding="none"
-					className="helm-bridge__viewport"
-				>
-					<ViewportConfig
-						starSize={starSize}
-						onStarSizeChange={setStarSize}
-						jumpRangeOnly={jumpRangeOnly}
-						onJumpRangeOnlyChange={setJumpRangeOnly}
-						showRoutes={showRoutes}
-						onShowRoutesChange={setShowRoutes}
-						showLabels={showLabels}
-						onShowLabelsChange={setShowLabels}
-					/>
-					<Suspense fallback={null}>
-						<StarField
-							stars={stars}
-							waypoints={waypointNodes}
-							routes={routes}
-							routeOverlays={navigationRouteOverlays}
-							nodePositions={routeNodePositions}
-							currentNodeId={currentNodeId}
-							selectedStarId={selectedStar?.id ?? null}
-							selectedTargetNodeId={
-								selectedTarget?.kind === 'waypoint'
-									? selectedTarget.nodeId
-									: null
-							}
-							onTargetSelect={handleTargetSelect}
-							starScale={sizeMultiplier}
-							showLabels={showLabels}
-							style={viewportStyle}
-							selectedTargetOverlay={
-								targetSelectEvent && currentNodeId !== null ? (
-									<AstrometricMenu
-										target={targetSelectEvent.target}
-										currentNodeId={currentNodeId}
-										selectedDistance={
-											selectedDistance ??
-											targetSelectEvent.distance
-										}
-										hasActiveAction={hasActiveAction}
-										onClose={handleAstrometricMenuClose}
-									/>
-								) : undefined
-							}
-						/>
-					</Suspense>
-				</Panel>
-			}
+		<SystemRecordsProvider
+			renderRecords={(nodeId, onDraft, actionId) => (
+				<SystemDiscoveries
+					nodeId={nodeId}
+					actionId={actionId}
+					onDraft={onDraft}
+				/>
+			)}
+			onDraft={() => setDrawerOpen(true)}
 		>
-			<ShipSystemsCard />
-			<ShipLog shipId={shipId} />
-		</SideDrawer>
+			<SideDrawer
+				open={drawerOpen}
+				onToggle={handleDrawerToggle}
+				className="helm-bridge"
+				viewport={
+					<Panel
+						variant="inset"
+						padding="none"
+						className="helm-bridge__viewport"
+					>
+						<ViewportConfig
+							starSize={starSize}
+							onStarSizeChange={setStarSize}
+							jumpRangeOnly={jumpRangeOnly}
+							onJumpRangeOnlyChange={setJumpRangeOnly}
+							showRoutes={showRoutes}
+							onShowRoutesChange={setShowRoutes}
+							showLabels={showLabels}
+							onShowLabelsChange={setShowLabels}
+						/>
+						<Suspense fallback={null}>
+							<StarField
+								stars={stars}
+								waypoints={waypointNodes}
+								routes={routes}
+								routeOverlays={navigationRouteOverlays}
+								nodePositions={routeNodePositions}
+								currentNodeId={currentNodeId}
+								selectedStarId={selectedStar?.id ?? null}
+								selectedTargetNodeId={
+									selectedTarget?.kind === 'waypoint'
+										? selectedTarget.nodeId
+										: null
+								}
+								onTargetSelect={handleTargetSelect}
+								starScale={sizeMultiplier}
+								showLabels={showLabels}
+								style={viewportStyle}
+								selectedTargetOverlay={
+									targetSelectEvent &&
+									currentNodeId !== null ? (
+										<AstrometricMenu
+											shipId={shipId}
+											target={targetSelectEvent.target}
+											currentNodeId={currentNodeId}
+											selectedDistance={
+												selectedDistance ??
+												targetSelectEvent.distance
+											}
+											hasActiveAction={hasActiveAction}
+											onClose={handleAstrometricMenuClose}
+										/>
+									) : undefined
+								}
+							/>
+						</Suspense>
+					</Panel>
+				}
+			>
+				<ShipSystemsCard />
+				<ShipLog shipId={shipId} />
+			</SideDrawer>
+		</SystemRecordsProvider>
 	);
 }

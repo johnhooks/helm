@@ -193,7 +193,8 @@
                 },
                 "habitable": false,
                 "moons": 146,
-                "confirmed": true
+                "confirmed": true,
+                "ringed": true
             },
             {
                 "id": "SOL_URANUS",

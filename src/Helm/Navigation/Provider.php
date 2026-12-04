@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use Helm\Navigation\Contracts\RandomSource;
 use Helm\Celestials\CelestialRepository;
 use Helm\Celestials\CelestialType;
 use Helm\lucatume\DI52\ServiceProvider;
@@ -35,7 +36,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(UserEdgeRepository::class, WpdbUserEdgeRepository::class);
         $this->container->singleton(RouteRepository::class);
         $this->container->singleton(NodeGenerator::class);
-        $this->container->singleton(Contracts\RandomSource::class, NativeRandomSource::class);
+        $this->container->singleton(RandomSource::class, NativeRandomSource::class);
         $this->container->singleton(NavComputer::class);
         $this->container->singleton(NavigationService::class);
     }

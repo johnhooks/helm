@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Database;
 
+use Helm\Database\Contracts\Transactions;
 use Helm\lucatume\DI52\ServiceProvider;
 use Helm\PostTypes\TaxonomySeeder;
 use Helm\Products\ProductSeeder;
@@ -19,6 +20,7 @@ final class Provider extends ServiceProvider
     public function register(): void
     {
         $this->container->singleton(Schema::class);
+        $this->container->singleton(Transactions::class, WpdbTransactions::class);
 
         // Configure StellarWP Models library
         ModelsConfig::setHookPrefix('helm');

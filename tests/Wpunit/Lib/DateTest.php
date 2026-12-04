@@ -7,11 +7,14 @@ namespace Tests\Wpunit\Lib;
 use DateTimeImmutable;
 use DateTimeZone;
 use Helm\Lib\Date;
+use Codeception\TestCase\WPTestCase;
+use LogicException;
+use RuntimeException;
 
 /**
  * @covers \Helm\Lib\Date
  */
-final class DateTest extends \Codeception\TestCase\WPTestCase
+final class DateTest extends WPTestCase
 {
     public function test_now_returns_datetime_immutable(): void
     {
@@ -477,7 +480,7 @@ final class DateTest extends \Codeception\TestCase\WPTestCase
 
     public function test_advance_test_now_throws_without_test_time(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage('no test time is set');
 
         Date::advanceTestNow(60);
@@ -517,9 +520,9 @@ final class DateTest extends \Codeception\TestCase\WPTestCase
 
         try {
             Date::withTestNow('2025-06-01 12:00:00', function () {
-                throw new \RuntimeException('boom');
+                throw new RuntimeException('boom');
             });
-        } catch (\RuntimeException) {
+        } catch (RuntimeException) {
             // expected
         }
 

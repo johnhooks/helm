@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Helm\Database\Schema;
+use Helm\Products\ProductSeeder;
+use Helm\Products\WpdbProductRepository;
+
 // Wpunit suite bootstrap file.
 //
 // IMPORTANT: Avoid DDL (CREATE TABLE, TRUNCATE, ALTER) here.
@@ -13,22 +17,22 @@ declare(strict_types=1);
 
 // Ensure all tables exist (e.g. after environment restart or schema change).
 // Schema::createTables() uses dbDelta which is idempotent.
-if (\Helm\Database\Schema::needsUpgrade() || !\Helm\Database\Schema::tablesExist()) {
+if (Schema::needsUpgrade() || !Schema::tablesExist()) {
     // Drop and recreate tables for major schema changes (dbDelta can't remove columns)
-    \Helm\Database\Schema::dropTables();
-    \Helm\Database\Schema::createTables();
+    Schema::dropTables();
+    Schema::createTables();
 }
 
 // Clean stale data from custom tables left by prior test runs.
 // Uses DELETE (DML) instead of TRUNCATE (DDL) to avoid implicit commits.
 global $wpdb;
-foreach (\Helm\Database\Schema::TABLES as $table) {
+foreach (Schema::TABLES as $table) {
     $wpdb->query("DELETE FROM {$wpdb->prefix}{$table}");
 }
 
 // Re-seed products so they're available for all tests.
 // Must run after cleanup since DELETE removes seeded rows.
-$seeder = new \Helm\Products\ProductSeeder(
-    new \Helm\Products\WpdbProductRepository()
+$seeder = new ProductSeeder(
+    new WpdbProductRepository()
 );
 $seeder->seed();

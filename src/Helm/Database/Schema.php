@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Database;
 
+use WP_Error;
+
 /**
  * Centralized database schema management.
  *
@@ -26,6 +28,10 @@ final class Schema
     public const TABLE_SHIP_ACTIONS = 'helm_ship_actions';
     public const TABLE_BROADCAST_EVENTS = 'helm_broadcast_events';
     public const TABLE_USER_EDGE = 'helm_user_edge';
+    public const TABLE_SYSTEM_KNOWLEDGE = 'helm_system_knowledge';
+    public const TABLE_SYSTEM_SCAN_WORK = 'helm_system_scan_work';
+    public const TABLE_RESOURCE_DEPOSITS = 'helm_resource_deposits';
+    public const TABLE_DERELICTS = 'helm_derelicts';
 
     /**
      * All custom tables (without prefix).
@@ -42,13 +48,17 @@ final class Schema
         self::TABLE_SHIP_ACTIONS,
         self::TABLE_BROADCAST_EVENTS,
         self::TABLE_USER_EDGE,
+        self::TABLE_SYSTEM_KNOWLEDGE,
+        self::TABLE_SYSTEM_SCAN_WORK,
+        self::TABLE_RESOURCE_DEPOSITS,
+        self::TABLE_DERELICTS,
     ];
 
     /**
      * Current schema version.
-     * Increment when making schema changes.
+     * Keep at 1 while unreleased; rebuild development tables when the layout changes.
      */
-    public const VERSION = 6;
+    public const VERSION = 1;
 
     /**
      * Option key for stored schema version.
@@ -58,9 +68,9 @@ final class Schema
     /**
      * Create or update all database tables.
      *
-     * @return bool|\WP_Error True on success, \WP_Error on failure.
+     * @return bool|WP_Error True on success, \WP_Error on failure.
      */
-    public static function createTables(): bool|\WP_Error
+    public static function createTables(): bool|WP_Error
     {
         global $wpdb;
 
@@ -78,7 +88,8 @@ final class Schema
              . self::getShipStateTableSql($prefix, $charsetCollate)
              . self::getShipActionsTableSql($prefix, $charsetCollate)
              . self::getBroadcastEventsTableSql($prefix, $charsetCollate)
-             . self::getUserEdgeTableSql($prefix, $charsetCollate);
+             . self::getUserEdgeTableSql($prefix, $charsetCollate)
+             . self::getExplorationTablesSql($prefix, $charsetCollate);
 
         // Run dbDelta with error handling
         $wpError = self::dbDeltaWithErrorHandling($sql);
@@ -178,7 +189,7 @@ final class Schema
      *
      * Based on iThemes Security Pro's pattern.
      */
-    private static function dbDeltaWithErrorHandling(string $sql): \WP_Error
+    private static function dbDeltaWithErrorHandling(string $sql): WP_Error
     {
         global $wpdb, $EZSQL_ERROR;
 
@@ -193,7 +204,7 @@ final class Schema
             $wpdb->show_errors();
         }
 
-        $wpError = new \WP_Error();
+        $wpError = new WP_Error();
 
         if (is_array($EZSQL_ERROR)) {
             for ($i = $errorCount, $max = count($EZSQL_ERROR); $i < $max; $i++) {
@@ -532,6 +543,49 @@ CREATE TABLE {$prefix}helm_user_edge (
     PRIMARY KEY  (id),
     UNIQUE KEY user_edge (user_id,edge_id),
     KEY edge_id (edge_id)
+) {$charsetCollate};
+";
+    }
+    private static function getExplorationTablesSql(string $prefix, string $charsetCollate): string
+    {
+        return "
+CREATE TABLE {$prefix}helm_system_scan_work (
+    user_id bigint(20) unsigned NOT NULL,
+    node_id bigint(20) unsigned NOT NULL,
+    focus varchar(16) NOT NULL,
+    work double NOT NULL DEFAULT 0,
+    PRIMARY KEY  (user_id,node_id,focus)
+) {$charsetCollate};
+CREATE TABLE {$prefix}helm_system_knowledge (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    user_id bigint(20) unsigned NOT NULL,
+    node_id bigint(20) unsigned NOT NULL,
+    discovery_key varchar(96) NOT NULL,
+    observation JSON NOT NULL,
+    discovered_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY  (id),
+    UNIQUE KEY player_discovery (user_id,node_id,discovery_key),
+    KEY player_system (user_id,node_id)
+) {$charsetCollate};
+CREATE TABLE {$prefix}helm_resource_deposits (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    node_id bigint(20) unsigned NOT NULL,
+    discovery_key varchar(96) NOT NULL,
+    resource_slug varchar(64) NOT NULL,
+    initial_units int unsigned NOT NULL,
+    remaining_units int unsigned NOT NULL,
+    PRIMARY KEY  (id),
+    UNIQUE KEY system_deposit (node_id,discovery_key)
+) {$charsetCollate};
+CREATE TABLE {$prefix}helm_derelicts (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    node_id bigint(20) unsigned NOT NULL,
+    discovery_key varchar(96) NOT NULL,
+    ship_post_id bigint(20) unsigned NOT NULL,
+    status varchar(20) NOT NULL DEFAULT 'salvageable',
+    PRIMARY KEY  (id),
+    UNIQUE KEY system_derelict (node_id,discovery_key),
+    UNIQUE KEY ship_post_id (ship_post_id)
 ) {$charsetCollate};
 ";
     }

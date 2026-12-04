@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Navigation\NavigationService;
 use Helm\Products\Contracts\ProductRepository;
@@ -18,6 +19,7 @@ use Helm\ShipLink\System\Sensors;
 use Helm\ShipLink\System\Shields;
 use Helm\Ships\ShipIdentity;
 use Helm\Ships\ShipPost;
+use InvalidArgumentException;
 
 /**
  * Factory for building ShipLink instances.
@@ -34,7 +36,7 @@ final class ShipFactory
 
     public function __construct(
         private readonly ShipStateRepository $stateRepository,
-        private readonly Contracts\LoadoutFactory $loadoutFactory,
+        private readonly LoadoutFactory $loadoutFactory,
         private readonly NavigationService $navigationService,
         private readonly InventoryRepository $inventoryRepository,
         private readonly ProductRepository $productRepository,
@@ -57,7 +59,7 @@ final class ShipFactory
     /**
      * Build a Ship from a ship post ID.
      *
-     * @throws \InvalidArgumentException If ship post not found
+     * @throws InvalidArgumentException If ship post not found
      */
     public function build(int $shipPostId): Ship
     {
@@ -66,7 +68,7 @@ final class ShipFactory
             : ShipPost::fromId($shipPostId);
 
         if ($identity === null) {
-            throw new \InvalidArgumentException("Ship not found: {$shipPostId}");
+            throw new InvalidArgumentException("Ship not found: {$shipPostId}");
         }
 
         return $this->buildFromPost($identity);

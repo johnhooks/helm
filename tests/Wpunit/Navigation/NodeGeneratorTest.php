@@ -9,11 +9,12 @@ use Helm\Navigation\NodeGenerator;
 use Helm\Origin\Origin;
 use tad\Codeception\SnapshotAssertions\SnapshotAssertions;
 use Tests\Support\WpunitTester;
+use Codeception\Test\Unit;
 
 /**
  * @covers \Helm\Navigation\NodeGenerator
  */
-class NodeGeneratorTest extends \Codeception\Test\Unit
+class NodeGeneratorTest extends Unit
 {
     use SnapshotAssertions;
 

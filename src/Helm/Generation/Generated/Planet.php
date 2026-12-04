@@ -27,6 +27,7 @@ final class Planet
      * @param float|null $orbitalPeriodDays Orbital period in days
      * @param float|null $equilibriumTempK Equilibrium temperature in Kelvin
      * @param bool $confirmed Whether this is a confirmed exoplanet from real data
+     * @param bool $ringed Whether planetary rings are explicitly recorded
      */
     public function __construct(
         public readonly string $id,
@@ -42,6 +43,7 @@ final class Planet
         public readonly ?float $orbitalPeriodDays = null,
         public readonly ?float $equilibriumTempK = null,
         public readonly bool $confirmed = false,
+        public readonly bool $ringed = false,
     ) {
     }
 
@@ -66,6 +68,7 @@ final class Planet
             orbitalPeriodDays: $data['orbital_period_days'] ?? null,
             equilibriumTempK: $data['equilibrium_temp_k'] ?? null,
             confirmed: $data['confirmed'] ?? false,
+            ringed: $data['ringed'] ?? false,
         );
     }
 
@@ -97,6 +100,7 @@ final class Planet
             orbitalPeriodDays: isset($planetData['orbital_period_days']) ? (float) $planetData['orbital_period_days'] : null,
             equilibriumTempK: $equilibriumTempK !== null ? (float) $equilibriumTempK : null,
             confirmed: true,
+            ringed: $planetData['ringed'] ?? false,
         );
     }
 
@@ -240,6 +244,9 @@ final class Planet
         }
         if ($this->confirmed) {
             $data['confirmed'] = true;
+        }
+        if ($this->ringed) {
+            $data['ringed'] = true;
         }
 
         return $data;

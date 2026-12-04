@@ -9,6 +9,7 @@ use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\lucatume\DI52\ServiceProvider;
 use Helm\Rest\LinkRel;
 use Helm\Ships\ShipPost;
+use Helm\Broadcasting\ReverbSettings;
 
 /**
  * Registers admin pages and enqueues their React bundles.
@@ -166,7 +167,7 @@ final class Provider extends ServiceProvider
                     'userId'       => get_current_user_id(),
                     'shipId'       => $shipPostId,
                     'liveCursors'  => $liveCursors,
-                    'reverb'       => $this->container->get(\Helm\Broadcasting\ReverbSettings::class)->browser(),
+                    'reverb'       => $this->container->get(ReverbSettings::class)->browser(),
                 ]) . ';',
                 'before',
             );

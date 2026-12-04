@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Helm\Database;
 
+use RuntimeException;
+use Throwable;
+
 /**
  * Database transaction helper with automatic nesting detection.
  *
@@ -33,11 +36,11 @@ final class Transaction
         // Check if we're already in a transaction
         if ($depth > 0 || self::isInTransaction()) {
             // Use savepoint for nesting
-            $wpdb->query('SAVEPOINT helm_sp_' . $depth);
+            self::execute('SAVEPOINT helm_sp_' . $depth);
             self::$usedSavepoint[] = true;
         } else {
             // Start real transaction
-            $wpdb->query('START TRANSACTION');
+            self::execute('START TRANSACTION');
             self::$usedSavepoint[] = false;
         }
     }
@@ -53,14 +56,15 @@ final class Transaction
             return;
         }
 
-        $usedSavepoint = array_pop(self::$usedSavepoint);
-        $depth = count(self::$usedSavepoint);
+        $depth = count(self::$usedSavepoint) - 1;
+        $usedSavepoint = self::$usedSavepoint[$depth];
 
         if ($usedSavepoint) {
-            $wpdb->query('RELEASE SAVEPOINT helm_sp_' . $depth);
+            self::execute('RELEASE SAVEPOINT helm_sp_' . $depth);
         } else {
-            $wpdb->query('COMMIT');
+            self::execute('COMMIT');
         }
+        array_pop(self::$usedSavepoint);
     }
 
     /**
@@ -74,13 +78,22 @@ final class Transaction
             return;
         }
 
-        $usedSavepoint = array_pop(self::$usedSavepoint);
-        $depth = count(self::$usedSavepoint);
+        $depth = count(self::$usedSavepoint) - 1;
+        $usedSavepoint = self::$usedSavepoint[$depth];
 
         if ($usedSavepoint) {
-            $wpdb->query('ROLLBACK TO SAVEPOINT helm_sp_' . $depth);
+            self::execute('ROLLBACK TO SAVEPOINT helm_sp_' . $depth);
         } else {
-            $wpdb->query('ROLLBACK');
+            self::execute('ROLLBACK');
+        }
+        array_pop(self::$usedSavepoint);
+    }
+
+    private static function execute(string $sql): void
+    {
+        global $wpdb;
+        if ($wpdb->query($sql) === false) {
+            throw new RuntimeException('Unable to complete database transaction operation.');
         }
     }
 
@@ -107,7 +120,7 @@ final class Transaction
             // no-op and RELEASE fails; inside one both succeed without committing.
             $probe = 'helm_tx_probe_' . bin2hex(random_bytes(8));
             if ($wpdb->query($wpdb->prepare('SAVEPOINT %i', $probe)) === false) {
-                throw new \RuntimeException('Unable to determine database transaction state.');
+                throw new RuntimeException('Unable to determine database transaction state.');
             }
             return $wpdb->query($wpdb->prepare('RELEASE SAVEPOINT %i', $probe)) !== false;
         } finally {
@@ -121,7 +134,7 @@ final class Transaction
      * @template T
      * @param callable(): T $callback
      * @return T
-     * @throws \Throwable Re-throws any exception after rollback
+     * @throws Throwable Re-throws any exception after rollback
      */
     public static function run(callable $callback): mixed
     {
@@ -131,7 +144,7 @@ final class Transaction
             $result = $callback();
             self::commit();
             return $result;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             self::rollback();
             throw $e;
         }

@@ -8,13 +8,14 @@ use Helm\Stars\Star;
 use Helm\View\View;
 use tad\Codeception\SnapshotAssertions\SnapshotAssertions;
 use Tests\Support\WpunitTester;
+use Codeception\Test\Unit;
 
 /**
  * Snapshot tests for Star metabox views.
  *
  * @covers \Helm\PostTypes\StarMetaBoxes
  */
-class StarMetaboxViewsTest extends \Codeception\Test\Unit
+class StarMetaboxViewsTest extends Unit
 {
     use SnapshotAssertions;
 

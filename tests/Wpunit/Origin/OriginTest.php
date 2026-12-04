@@ -7,6 +7,7 @@ namespace Tests\Wpunit\Origin;
 use Helm\Origin\Origin;
 use Helm\Origin\OriginConfig;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use RuntimeException;
 
 /**
  * @covers \Helm\Origin\Origin
@@ -61,7 +62,7 @@ class OriginTest extends WPTestCase
     {
         $this->origin->initialize('first-origin');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->origin->initialize('second-origin');
     }
 
@@ -81,7 +82,7 @@ class OriginTest extends WPTestCase
         // Need a fresh Origin instance since singletons cache state
         $freshOrigin = new Origin();
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Origin has not been initialized');
 
         $freshOrigin->config();

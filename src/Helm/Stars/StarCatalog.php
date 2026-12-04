@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Stars;
 
+use RuntimeException;
+
 /**
  * Star catalog service.
  *
@@ -53,7 +55,7 @@ final class StarCatalog
         $sol = $this->get('SOL');
 
         if ($sol === null) {
-            throw new \RuntimeException('Sol not found in star catalog');
+            throw new RuntimeException('Sol not found in star catalog');
         }
 
         return $sol;
@@ -188,7 +190,7 @@ final class StarCatalog
         }
 
         if (! file_exists($this->catalogPath)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 "Star catalog not found at: {$this->catalogPath}"
             );
         }

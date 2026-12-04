@@ -6,7 +6,8 @@ namespace Helm\ShipLink;
 
 use Helm\Core\ErrorCode;
 use Psr\Log\LoggerInterface;
-use Helm\Database\Transaction;
+use Helm\Database\Contracts\Transactions;
+use Helm\Database\LockUnavailableException;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
@@ -18,6 +19,8 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Models\ShipState;
 use Helm\lucatume\DI52\Container;
+use RuntimeException;
+use Throwable;
 
 /**
  * Creates and schedules ship actions.
@@ -35,6 +38,7 @@ final class ActionFactory
         private readonly ShipFactory $shipFactory,
         private readonly EventDispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly Transactions $transactions,
     ) {
     }
 
@@ -64,26 +68,21 @@ final class ActionFactory
             'params' => $params,
         ]);
 
-        // Load ship
-        $ship = $this->shipFactory->build($shipPostId);
-
-        // Validate
+        // Resolve lifecycle services; validation and charging happen under the ship lock.
         /** @var ActionValidator $validator */
         $validator = $this->container->get($validatorClass);
-        $validator->validate($action, $ship);
 
         // Handle (sets status, deferred_until, result)
         /** @var ActionHandler $handler */
         $handler = $this->container->get($handlerClass);
-        $handler->handle($action, $ship);
 
-        Transaction::begin();
+        $this->transactions->begin();
 
         try {
             // Lock the ship state row first - fails fast if another transaction has it
             try {
                 $currentActionId = $this->stateRepository->lockForUpdate($shipPostId);
-            } catch (\RuntimeException $e) {
+            } catch (LockUnavailableException $e) {
                 $this->logger->debug('Operation {event} failed', [
                     'event' => 'action.lock_failed',
                     'ship_id' => $shipPostId,
@@ -102,6 +101,12 @@ final class ActionFactory
                 );
             }
 
+            // Build from the locked state so quotes and charges use the same snapshot.
+            // Busy submissions must not mutate a memory-backed ship before rejection.
+            $ship = $this->shipFactory->build($shipPostId);
+            $validator->validate($action, $ship);
+            $handler->handle($action, $ship);
+
             // Slot is free and locked - safe to insert
             if (!$this->actionRepository->insert($action)) {
                 throw new ActionException(
@@ -112,7 +117,9 @@ final class ActionFactory
 
             $state = $ship->getState();
             $state->current_action_id = $action->id;
-            $this->stateRepository->update($state);
+            if (!$this->stateRepository->update($state)) {
+                throw new RuntimeException('Unable to persist action lifecycle state.');
+            }
 
             // Deferred actions stay in DB - cron will pick them up when ready
             // Immediate actions are resolved inline
@@ -122,7 +129,7 @@ final class ActionFactory
 
             $this->dispatchUpdates($action, $ship->getState());
 
-            Transaction::commit();
+            $this->transactions->commit();
             $this->logger->info('Action {action_id} queued for ship {ship_id}', [
                 'event' => 'action.queued',
                 'action_id' => $action->id,
@@ -132,7 +139,7 @@ final class ActionFactory
             ]);
 
             return $action;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'action.creation_failed',
                 'ship_id' => $shipPostId,
@@ -141,7 +148,7 @@ final class ActionFactory
             ]);
             // Rollback undoes everything: insert, current_action_id update, etc.
             // Ship is left in clean state as if action was never attempted.
-            Transaction::rollback();
+            $this->transactions->rollback();
             throw $e;
         }
     }
@@ -167,14 +174,20 @@ final class ActionFactory
         $resolver->handle($action, $ship);
 
         $action->fulfill();
-        $this->actionRepository->update($action);
+        if (!$this->actionRepository->update($action)) {
+            throw new RuntimeException('Unable to persist action lifecycle state.');
+        }
 
         $state = $ship->getState();
         $state->current_action_id = null;
-        $this->stateRepository->update($state);
+        if (!$this->stateRepository->update($state)) {
+            throw new RuntimeException('Unable to persist action lifecycle state.');
+        }
 
         foreach ($ship->getLoadout()->dirtyComponents() as $component) {
-            $this->inventoryRepository->update($component);
+            if (!$this->inventoryRepository->update($component)) {
+                throw new RuntimeException('Unable to persist action lifecycle state.');
+            }
         }
 
         return $action;

@@ -21,8 +21,10 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\ShipFactory;
 use Helm\Ships\ShipPost;
-use Helm\Stars\StarPost;
 use WP_CLI;
+use InvalidArgumentException;
+
+use function WP_CLI\Utils\format_items;
 
 /**
  * Ship management commands.
@@ -165,7 +167,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
@@ -222,7 +224,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
@@ -426,7 +428,7 @@ class ShipCommand
             return;
         }
 
-        WP_CLI\Utils\format_items('table', $rows, ['ID', 'Name', 'Owner', 'Core', 'Drive', 'Core Life']);
+        format_items('table', $rows, ['ID', 'Name', 'Owner', 'Core', 'Drive', 'Core Life']);
     }
 
     /**
@@ -709,7 +711,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
@@ -859,7 +861,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
@@ -1079,7 +1081,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
