@@ -41,7 +41,7 @@ class RestTest extends WPRestApiTestCase
         $this->assertSame([], $response->get_data()['discoveries']);
         $this->assertSame('private, no-store', $response->get_headers()['Cache-Control']);
         $action = helm(ActionFactory::class)->create($ship->postId(), ActionType::Survey, ['node_id' => $nodeId]);
-        helm(DiscoveryRepository::class)->saveScanWork($owner, $nodeId, 'survey', 1.0);
+        helm(DiscoveryRepository::class)->addScanWork($owner, $nodeId, 'survey', 1.0);
         Date::withTestNow($action->deferred_until, fn () => helm(ActionResolver::class)->resolve($action->id));
         $data = rest_do_request($request)->get_data();
         $this->assertNotEmpty($data['discoveries']);
@@ -86,7 +86,7 @@ class RestTest extends WPRestApiTestCase
         wp_set_current_user($owner);
         $request = new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/exploration');
         $this->assertFalse(rest_do_request($request)->get_data()['survey_complete']);
-        helm(DiscoveryRepository::class)->saveScanWork($owner, $node, 'survey', 20.0);
+        helm(DiscoveryRepository::class)->addScanWork($owner, $node, 'survey', 20.0);
         $action = helm(ActionFactory::class)->create($ship->postId(), ActionType::Survey, ['node_id' => $node]);
         Date::withTestNow($action->deferred_until, fn () => helm(ActionResolver::class)->resolve($action->id));
         $data = rest_do_request($request)->get_data();
@@ -106,7 +106,7 @@ class RestTest extends WPRestApiTestCase
         $node = $this->tester->getNodeForStar($star)->id;
         $ship = $this->tester->haveShip(['node_id' => $node]);
         wp_set_current_user($ship->ownerId());
-        helm(DiscoveryRepository::class)->saveScanWork($ship->ownerId(), $node, 'resources', 4.0);
+        helm(DiscoveryRepository::class)->addScanWork($ship->ownerId(), $node, 'resources', 4.0);
         $states = helm(ShipStateRepository::class);
         $before = $states->find($ship->postId())->toArray();
         $actions = helm(ActionRepository::class);

@@ -31,6 +31,7 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 -   [actions-09-reject-unsaved-queue-claims](tasks/actions-09-reject-unsaved-queue-claims.md) - Reject unsaved queue claims. `dev` `p1`
 -   [actions-10-order-overdue-recovery-checkpoints](tasks/actions-10-order-overdue-recovery-checkpoints.md) - Order overdue recovery checkpoints by due time. `dev` `p1`
 -   [actions-08-guard-reclaimed-mining-checkpoints](tasks/actions-08-guard-reclaimed-mining-checkpoints.md) - Prevent duplicate mining awards after claim takeover. `dev` `p1`
+-   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
 -   [scan-11-fit-mining-batches-to-cargo-space](tasks/scan-11-fit-mining-batches-to-cargo-space.md) - Fit mining batches to available cargo space. `exploration` `p2`
 -   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Reveal scan drafts in the sidebar. `ui` `p2`
 -   [ui-07-open-records-from-focused-scans](tasks/ui-07-open-records-from-focused-scans.md) - Open system records from focused scans. `ui` `p3`
@@ -74,6 +75,7 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 
 ## Done
 
+-   [scan-08-retry-contended-system-scan-checkpoints](tasks/scan-08-retry-contended-system-scan-checkpoints.md) - Preserve system scan checkpoints during database contention. `exploration` `p2`
 -   [scan-07-playtest-system-discovery-prototype](tasks/scan-07-playtest-system-discovery-prototype.md) - Validate and play the complete discovery loop. `testing` `p2`
 -   [scan-01-define-initial-system-discoveries](tasks/scan-01-define-initial-system-discoveries.md) - Define the first useful system discoveries. `exploration` `p2`
 -   [scan-02-model-seeded-system-discovery-state](tasks/scan-02-model-seeded-system-discovery-state.md) - Separate seeded contents, private discoveries, and shared consumption. `exploration` `p2`

@@ -432,13 +432,30 @@ class ActionRepositoryTest extends WPTestCase
         $action->start();
         $this->repository->update($action);
 
+        $action->result = ['quantity' => 10];
         $result = $this->repository->release($action);
+
+        $this->assertTrue($action->isClean('processing_at'));
+        $this->assertTrue($action->isDirty('result'));
 
         $this->assertTrue($result);
 
         $found = $this->repository->find($action->id);
         $this->assertSame(ActionStatus::Running, $found->status);
         $this->assertNull($found->processing_at);
+    }
+
+    public function test_expired_worker_cannot_release_a_replacement_claim(): void
+    {
+        $ship = $this->tester->haveShip();
+        $action = new Action(['ship_post_id' => $ship->postId(), 'type' => ActionType::Jump]);
+        $action->start();
+        $action->processing_at = new DateTimeImmutable('-6 minutes');
+        $this->repository->insert($action);
+        [$replacement] = $this->repository->claimReady(1);
+        $this->assertSame($action->id, $replacement->id);
+        $this->assertTrue($this->repository->release($action));
+        $this->assertEquals($replacement->processing_at, $this->repository->find($action->id)->processing_at);
     }
 
     public function test_release_for_retry_clears_processing_lock_and_defers_action(): void

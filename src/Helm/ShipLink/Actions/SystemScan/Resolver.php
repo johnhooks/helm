@@ -90,8 +90,7 @@ final class Resolver implements ActionHandler
         $nodeId = (int) $ship->getState()->node_id;
         $userId = $ship->getOwnerId();
         $this->repository->lockSystem($nodeId);
-        $work = $this->repository->scanWork($userId, $nodeId, $focus->value, true) + $gain;
-        $this->repository->saveScanWork($userId, $nodeId, $focus->value, $work);
+        $work = $this->repository->addScanWork($userId, $nodeId, $focus->value, $gain);
         $keys = array_column($this->repository->known($userId, $nodeId, true), 'key');
         $new = [];
         foreach ($this->catalog->candidates($nodeId) as $candidate) {

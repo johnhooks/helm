@@ -1,6 +1,7 @@
 # Ship Action Locking
 
-How ships prevent conflicting operations through explicit locks.
+This design proposes stored locks for ship capabilities. For transaction scope,
+lock order, and shared-resource acquisition, see [Database locking for shared resources](database-locking.md).
 
 ## Problem
 

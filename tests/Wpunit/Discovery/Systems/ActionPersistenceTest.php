@@ -69,7 +69,7 @@ class ActionPersistenceTest extends WPTestCase
         $node = $this->tester->getNodeForStar($star);
         $post = $this->tester->haveShip(['node_id' => $node->id]);
         $repo = helm(DiscoveryRepository::class);
-        $repo->saveScanWork($post->ownerId(), $node->id, 'resources', 20);
+        $repo->addScanWork($post->ownerId(), $node->id, 'resources', 20);
         $factory = helm(ActionFactory::class);
         $resolver = helm(ActionResolver::class);
         $scan = $factory->create($post->postId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'resources']);

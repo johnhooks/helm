@@ -603,8 +603,23 @@ final class WpdbActionRepository implements ActionRepository
      */
     public function release(Action $action): bool
     {
-        $action->clearProcessingLock();
-        return $this->update($action);
+        global $wpdb;
+        if ($action->processing_at === null) {
+            return true;
+        }
+
+        // A worker may release only the lease it received from the queue.
+        $releasedAt = Date::now();
+        $updated = $wpdb->update(
+            Schema::table(Schema::TABLE_SHIP_ACTIONS),
+            ['processing_at' => null, 'updated_at' => Date::toString($releasedAt)],
+            ['id' => $action->id, 'processing_at' => Date::toString($action->processing_at)]
+        );
+        if ($updated === 1) {
+            $action->recordClaimRelease($releasedAt);
+            wp_cache_delete($action->id, self::CACHE_GROUP);
+        }
+        return $updated !== false;
     }
 
     /**

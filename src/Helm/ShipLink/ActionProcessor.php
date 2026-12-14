@@ -6,7 +6,6 @@ namespace Helm\ShipLink;
 
 use Helm\Lib\Date;
 use Helm\Database\LockUnavailableException;
-use RuntimeException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -44,15 +43,14 @@ final class ActionProcessor
 
         foreach ($actions as $action) {
             try {
-                $this->processClaimedAction($action->id);
+                $this->processClaimedAction($action);
                 $processed++;
             } catch (LockUnavailableException $exception) {
-                $current = $this->actionRepository->find($action->id);
-                if ($current !== null && !$current->status->isFinalState() && !$this->actionRepository->release($current)) {
-                    throw new RuntimeException('Unable to release a contended action claim.', 0, $exception);
+                if (!$this->actionRepository->release($action)) {
+                    $this->logger->error('Unable to release claim for action {action_id}', ['action_id' => $action->id]);
                 }
-                $this->logger->debug('Action {action_id} will retry after ship lock contention', [
-                    'event' => 'action.lock_contended', 'action_id' => $action->id,
+                $this->logger->debug('Action {action_id} will retry after database lock contention', [
+                    'event' => 'action.lock_contended', 'action_id' => $action->id, 'db_errno' => $exception->getCode(),
                 ]);
             } catch (Throwable $exception) {
                 $context = [
@@ -80,10 +78,10 @@ final class ActionProcessor
     /**
      * Drain due phases for a claimed action.
      */
-    private function processClaimedAction(int $actionId): void
+    private function processClaimedAction(Action $claim): void
     {
         for ($phaseCount = 0; $phaseCount < self::MAX_PHASES_PER_ACTION; $phaseCount++) {
-            $action = $this->actionResolver->resolve($actionId);
+            $action = $this->actionResolver->resolve($claim->id);
 
             if ($action->status->isFinalState()) {
                 $this->logger->info('Action {action_id} finished with status {status}', [
@@ -98,15 +96,12 @@ final class ActionProcessor
             }
 
             if (! $this->isDueForImmediateProcessing($action)) {
-                $this->actionRepository->release($action);
+                $this->actionRepository->release($claim);
                 return;
             }
         }
 
-        $action = $this->actionRepository->find($actionId);
-        if ($action !== null && ! $action->status->isFinalState()) {
-            $this->actionRepository->release($action);
-        }
+        $this->actionRepository->release($claim);
     }
 
     private function isDueForImmediateProcessing(Action $action): bool

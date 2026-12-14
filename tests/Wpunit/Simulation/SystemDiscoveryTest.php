@@ -72,7 +72,7 @@ class SystemDiscoveryTest extends WPTestCase
             $node = $nodes->create(0.0, 0.0, 0.0, NodeType::System);
             $sim = $container->get(Simulation::class);
             $ship = $sim->createShipAtNode('Detached', 1, $node->id);
-            $container->get(DiscoveryRepository::class)->saveScanWork(1, $node->id, 'salvage', 20.0);
+            $container->get(DiscoveryRepository::class)->addScanWork(1, $node->id, 'salvage', 20.0);
             $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'salvage']);
             $sim->runFor(300);
             $sim->stop($action->id);
@@ -126,7 +126,7 @@ class SystemDiscoveryTest extends WPTestCase
         $this->assertSame(count($structure), $action->result['survey_total']);
         $this->assertSame([], $action->result['discoveries']);
         $this->assertSame(0, helm(DiscoveryService::class)->surveyProgress(2, $this->nodeId)['survey_discovered']);
-        $repository->saveScanWork(1, $this->nodeId, 'survey', 20.0);
+        $repository->addScanWork(1, $this->nodeId, 'survey', 20.0);
         $this->sim->runFor(300);
         $this->assertSame($action->result['survey_total'], $action->result['survey_discovered']);
         $this->assertTrue($action->result['survey_complete']);
@@ -615,7 +615,7 @@ class SystemDiscoveryTest extends WPTestCase
         $ship = $this->sim->createShipAtNode('Chart system', 1, $this->nodeId);
         $repo = helm(DiscoveryRepository::class);
         $service = helm(DiscoveryService::class);
-        $repo->saveScanWork(1, $this->nodeId, 'survey', 20.0);
+        $repo->addScanWork(1, $this->nodeId, 'survey', 20.0);
         $this->assertFalse($service->surveyComplete(1, $this->nodeId));
         $action = $this->queue($ship, ActionType::Survey);
         $this->sim->runFor(300);
@@ -632,7 +632,7 @@ class SystemDiscoveryTest extends WPTestCase
         $this->assertNull($repo->wreck($this->nodeId, 'v1:wreck:1'));
         $this->assertNull($ship->getState()->current_action_id);
         $this->assertSame(0, $this->sim->advance(3600)->processed);
-        $repo->saveScanWork(1, $this->nodeId, 'resources', 2.0);
+        $repo->addScanWork(1, $this->nodeId, 'resources', 2.0);
         $focused = $this->queue($ship, ActionType::Survey, ['focus' => 'resources']);
         $this->sim->runFor(300);
         $this->assertSame(ActionStatus::Running, $focused->status);
@@ -683,7 +683,7 @@ class SystemDiscoveryTest extends WPTestCase
     {
         // Recovery tests arrange known-world fixtures; pacing has separate action-level tests.
         foreach (['survey', 'resources', 'salvage'] as $focus) {
-            helm(DiscoveryRepository::class)->saveScanWork($ship->getOwnerId(), $this->nodeId, $focus, 20.0);
+            helm(DiscoveryRepository::class)->addScanWork($ship->getOwnerId(), $this->nodeId, $focus, 20.0);
             $this->runAction($ship, ActionType::Survey, ['focus' => $focus]);
         }
         return 1;

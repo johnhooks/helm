@@ -39,7 +39,7 @@ class ActionAtomicityTest extends WPTestCase
         $sim->setSystem($node->id, new Star('SOL', 'Sol', 'G2V', 0, 0, 0));
         $ship = $sim->createShipAtNode('Miner', 1, $node->id);
         $repo = $container->get(DiscoveryRepository::class);
-        $repo->saveScanWork(1, $node->id, 'resources', 20);
+        $repo->addScanWork(1, $node->id, 'resources', 20);
         $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'resources']);
         $sim->runFor(300);
         $sim->stop($scan->id);
@@ -73,7 +73,7 @@ class ActionAtomicityTest extends WPTestCase
         $sim->setSystem($node->id, new Star('SOL', 'Sol', 'G2V', 0, 0, 0));
         $ship = $sim->createShipAtNode('Salvager', 1, $node->id);
         $repo = $container->get(DiscoveryRepository::class);
-        $repo->saveScanWork(1, $node->id, 'salvage', 20);
+        $repo->addScanWork(1, $node->id, 'salvage', 20);
         $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'salvage']);
         $sim->runFor(300);
         $sim->stop($scan->id);
@@ -104,7 +104,7 @@ class ActionAtomicityTest extends WPTestCase
         $params = ['node_id' => $node->id];
         if ($type !== ActionType::Survey) {
             $focus = $type === ActionType::Mine ? 'resources' : 'salvage';
-            $container->get(DiscoveryRepository::class)->saveScanWork(1, $node->id, $focus, 20);
+            $container->get(DiscoveryRepository::class)->addScanWork(1, $node->id, $focus, 20);
             $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => $focus]);
             $sim->runFor(300);
             $sim->stop($scan->id);
@@ -164,7 +164,7 @@ class ActionAtomicityTest extends WPTestCase
         $state->hull_integrity = 90.0;
         $transactions->begin();
         $state->hull_integrity = 80.0;
-        $discoveries->saveScanWork(1, $node->id, 'survey', 7);
+        $discoveries->addScanWork(1, $node->id, 'survey', 7);
         $inner = $sim->createShipAtNode('Rolled back', 1, $node->id);
         $transactions->rollback();
         $this->assertSame(90.0, $state->hull_integrity);

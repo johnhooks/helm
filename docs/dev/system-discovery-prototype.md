@@ -78,7 +78,9 @@ transaction. Mining takes at most the remaining units. Salvage rechecks the actu
 wreck and transfers an existing inventory item. A competing pilot can consume a
 target between checkpoints; the next checkpoint then stops without another award
 or reschedule. Prior acquisitions remain in cargo and accumulated results. Locks
-are released at commit, and no future resources are reserved.
+are released at commit, and no future resources are reserved. See
+[Database locking for shared resources](database-locking.md) for the lock order
+and checkpoint retry policy.
 
 Recovery results store the cycle duration (`cycle_seconds`), per-cycle
 `power_cost`, `continuous`, `completed_cycles`, total prepaid `spent_power`,

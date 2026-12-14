@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Database;
 
+use mysqli;
 use RuntimeException;
 use Throwable;
 
@@ -138,6 +139,7 @@ final class Transaction
      */
     public static function run(callable $callback): mixed
     {
+        global $wpdb;
         self::begin();
 
         try {
@@ -145,7 +147,17 @@ final class Transaction
             self::commit();
             return $result;
         } catch (Throwable $e) {
-            self::rollback();
+            // Rollback issues another query and clears the driver error number.
+            $errno = $wpdb->last_error !== '' && $wpdb->dbh instanceof mysqli ? $wpdb->dbh->errno : 0;
+            if (in_array($errno, [1205, 1213, 3572], true)) {
+                $e = new LockUnavailableException('Database lock contention during transaction.', $errno, $e);
+            }
+            if ($e instanceof LockUnavailableException && end(self::$usedSavepoint) && !self::isInTransaction()) {
+                // InnoDB rolled back the whole transaction, including its savepoints.
+                self::$usedSavepoint = [];
+            } else {
+                self::rollback();
+            }
             throw $e;
         }
     }

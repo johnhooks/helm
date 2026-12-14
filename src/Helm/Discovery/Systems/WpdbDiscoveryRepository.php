@@ -61,20 +61,21 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         return (float) $work;
     }
 
-    public function saveScanWork(int $userId, int $nodeId, string $focus, float $work): void
+    public function addScanWork(int $userId, int $nodeId, string $focus, float $gain): float
     {
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
         $saved = $wpdb->query($wpdb->prepare(
-            "INSERT INTO {$table} (user_id,node_id,focus,work) VALUES (%d,%d,%s,%s) ON DUPLICATE KEY UPDATE work = VALUES(work)",
+            "INSERT INTO {$table} (user_id,node_id,focus,work) VALUES (%d,%d,%s,%s) ON DUPLICATE KEY UPDATE work = work + VALUES(work)",
             $userId,
             $nodeId,
             $focus,
-            sprintf('%.12F', $work)
+            sprintf('%.12F', $gain)
         ));
         if ($saved === false) {
-            throw new RuntimeException('Could not save system scan work.');
+            throw new RuntimeException('Could not add system scan work.');
         }
+        return $this->scanWork($userId, $nodeId, $focus, true);
     }
 
     /** Serialize discovery/materialization within a system without advancing a shared cursor. */

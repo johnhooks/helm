@@ -253,8 +253,16 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
 
     public function release(Action $action): bool
     {
-        $action->clearProcessingLock();
-        return $this->update($action);
+        $current = $this->find($action->id);
+        if ($action->processing_at === null || $current === null || $current->processing_at != $action->processing_at) {
+            return true;
+        }
+        $releasedAt = Date::now();
+        $current->recordClaimRelease($releasedAt);
+        if ($current !== $action) {
+            $action->recordClaimRelease($releasedAt);
+        }
+        return true;
     }
 
     public function releaseForRetry(Action $action, DateTimeImmutable $retryAt): bool

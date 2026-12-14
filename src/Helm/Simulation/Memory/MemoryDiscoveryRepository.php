@@ -49,9 +49,11 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
         return $this->work[$userId][$nodeId][$focus] ?? 0.0;
     }
 
-    public function saveScanWork(int $userId, int $nodeId, string $focus, float $work): void
+    public function addScanWork(int $userId, int $nodeId, string $focus, float $gain): float
     {
-        $this->work[$userId][$nodeId][$focus] = $work;
+        $total = $this->scanWork($userId, $nodeId, $focus) + $gain;
+        $this->work[$userId][$nodeId][$focus] = $total;
+        return $total;
     }
 
     /** @var array<int, array<string, Deposit>> */

@@ -175,10 +175,10 @@ interface ActionRepository
     public function claim(int $actionId): bool;
 
     /**
-     * Release an action's processing lock.
+     * Release the supplied claim if it still belongs to this worker.
      *
      * @param Action $action
-     * @return bool True if the action was released
+     * @return bool True if released or the claim has already ended
      */
     public function release(Action $action): bool;
 

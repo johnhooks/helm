@@ -31,8 +31,8 @@ interface DiscoveryRepository
     /** Current read under lockSystem when mutating. Work is measured in reference study hours. */
     public function scanWork(int $userId, int $nodeId, string $focus, bool $forUpdate = false): float;
 
-    /** Caller holds the system lock within its action transaction. */
-    public function saveScanWork(int $userId, int $nodeId, string $focus, float $work): void;
+    /** Atomically accumulate work and return the new total within the caller's transaction. */
+    public function addScanWork(int $userId, int $nodeId, string $focus, float $gain): float;
 
     /** @param Observation $observation */
     public function remember(int $userId, int $nodeId, array $observation): void;

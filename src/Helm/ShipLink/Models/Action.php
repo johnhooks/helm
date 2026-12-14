@@ -234,6 +234,15 @@ final class Action extends Model
         return $this;
     }
 
+    /** Reflect a persisted claim release without marking unrelated edits as saved. */
+    public function recordClaimRelease(DateTimeImmutable $releasedAt): void
+    {
+        $this->clearProcessingLock();
+        $this->updated_at = $releasedAt;
+        $this->propertyCollection->getOrFail('processing_at')->commitChanges();
+        $this->propertyCollection->getOrFail('updated_at')->commitChanges();
+    }
+
     /**
      * Cast a value to DateTimeImmutable (UTC).
      */

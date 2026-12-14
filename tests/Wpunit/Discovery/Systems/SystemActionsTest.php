@@ -13,6 +13,7 @@ use Helm\Inventory\Models\Item;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionFactory;
+use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionResolver;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
@@ -30,6 +31,7 @@ use Helm\Navigation\NodeType;
 use Helm\Simulation\Simulation;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\ActionCancellation;
+use wpdb;
 
 /** @property WpunitTester $tester */
 class SystemActionsTest extends WPTestCase
@@ -79,7 +81,7 @@ class SystemActionsTest extends WPTestCase
         $action = $this->queue($this->ship, ActionType::Survey);
         $this->assertSame(0, $action->result['survey_discovered']);
         $this->assertGreaterThan(0, $action->result['survey_total']);
-        helm(DiscoveryRepository::class)->saveScanWork($this->ship->ownerId(), $this->nodeId, 'survey', 20.0);
+        helm(DiscoveryRepository::class)->addScanWork($this->ship->ownerId(), $this->nodeId, 'survey', 20.0);
         Date::setTestNow($action->deferred_until);
         $resolved = helm(ActionResolver::class)->resolve($action->id);
         $this->assertSame(ActionStatus::Fulfilled, $resolved->status);
@@ -274,6 +276,99 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame([], helm(DiscoveryRepository::class)->known($this->ship->ownerId(), $this->nodeId));
     }
 
+    public function test_overlapping_first_scan_work_in_different_systems(): void
+    {
+        global $wpdb;
+        $original = $wpdb;
+        $first = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $second = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $work = helm(DiscoveryRepository::class);
+        $pilot = random_int(1000000, 2000000);
+        $table = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
+        // Enter the other session just before the first session's INSERT reaches InnoDB.
+        $overlapped = false;
+        $overlap = static function (string $query) use ($second, $first, $table, $work, $pilot, &$overlapped): string {
+            global $wpdb;
+            if (!$overlapped && str_starts_with($query, "INSERT INTO {$table} ")) {
+                $overlapped = true;
+                $wpdb = $second;
+                try {
+                    $work->addScanWork($pilot + 1, 2, 'resources', 0.5);
+                } finally {
+                    $wpdb = $first;
+                }
+            }
+            return $query;
+        };
+        try {
+            foreach ([$first, $second] as $connection) {
+                $connection->set_prefix($original->prefix);
+                $this->assertNotFalse($connection->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ'));
+                $this->assertNotFalse($connection->query('SET SESSION innodb_lock_wait_timeout = 1'));
+                $this->assertNotFalse($connection->query('START TRANSACTION'));
+            }
+            $wpdb = $first;
+            add_filter('query', $overlap);
+            $this->assertSame(0.25, $work->addScanWork($pilot, 1, 'resources', 0.25));
+            $this->assertTrue($overlapped);
+            $this->assertSame(0.5, $work->addScanWork($pilot, 1, 'resources', 0.25));
+            $wpdb = $second;
+            $this->assertSame(0.5, $work->scanWork($pilot + 1, 2, 'resources'));
+        } finally {
+            remove_filter('query', $overlap);
+            $wpdb = $original;
+            foreach ([$first, $second] as $connection) {
+                $connection->query('ROLLBACK');
+                $connection->close();
+            }
+        }
+    }
+
+    /** @dataProvider transientLockErrors */
+    public function test_contended_scan_retries_the_same_checkpoint_once(int $errno): void
+    {
+        global $wpdb;
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'resources']);
+        Date::setTestNow($action->deferred_until);
+        $processor = helm(ActionProcessor::class);
+        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        // Fail the current read after retained work has already been incremented.
+        $interrupt = static fn (string $sql): string =>
+            str_contains($sql, "FROM {$table} ") && str_ends_with($sql, 'FOR UPDATE')
+                ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = {$errno}, MESSAGE_TEXT = 'Injected checkpoint conflict'"
+                : $sql;
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $interrupt);
+        try {
+            $this->assertSame(0, $processor->processReady()->total());
+        } finally {
+            remove_filter('query', $interrupt);
+            $wpdb->suppress_errors($previous);
+        }
+        $actions = helm(ActionRepository::class);
+        $pending = $actions->find($action->id);
+        $this->assertSame(ActionStatus::Running, $pending->status);
+        $this->assertNull($pending->processing_at);
+        $this->assertSame(Date::toString($action->deferred_until), Date::toString($pending->deferred_until));
+        $this->assertEquals($action->result, $pending->result);
+        $work = helm(DiscoveryRepository::class);
+        $this->assertSame(0.0, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'));
+
+        $this->assertSame(1, $processor->processReady()->processed);
+        $this->assertSame(0, $processor->processReady()->total());
+        $result = $actions->find($action->id)->result;
+        $hours = $action->result['cycle_seconds'] / 3600;
+        $this->assertSame(1, $result['completed_cycles']);
+        $this->assertEqualsWithDelta($action->result['power_per_hour'] * $hours, $result['spent_power'], 1e-9);
+        $this->assertEqualsWithDelta($action->result['work_per_hour'] * $hours, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'), 1e-9);
+    }
+
+    /** @return array<string, array{int}> */
+    public static function transientLockErrors(): array
+    {
+        return ['deadlock' => [1213], 'lock wait timeout' => [1205]];
+    }
+
     public function test_resource_discovery_threshold_does_not_drift_across_database_checkpoints(): void
     {
         $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'resources']);
@@ -318,7 +413,7 @@ class SystemActionsTest extends WPTestCase
     private function surveyAll(ShipPost $ship): void
     {
         foreach (['survey', 'resources', 'salvage'] as $focus) {
-            helm(DiscoveryRepository::class)->saveScanWork($ship->ownerId(), $this->nodeId, $focus, 20.0);
+            helm(DiscoveryRepository::class)->addScanWork($ship->ownerId(), $this->nodeId, $focus, 20.0);
             $this->runAction($ship, ActionType::Survey, ['focus' => $focus]);
         }
     }
