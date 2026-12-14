@@ -27,6 +27,14 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 
 ## Draft
 
+-   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
+-   [actions-09-reject-unsaved-queue-claims](tasks/actions-09-reject-unsaved-queue-claims.md) - Reject unsaved queue claims. `dev` `p1`
+-   [actions-10-order-overdue-recovery-checkpoints](tasks/actions-10-order-overdue-recovery-checkpoints.md) - Order overdue recovery checkpoints by due time. `dev` `p1`
+-   [actions-08-guard-reclaimed-mining-checkpoints](tasks/actions-08-guard-reclaimed-mining-checkpoints.md) - Prevent duplicate mining awards after claim takeover. `dev` `p1`
+-   [scan-11-fit-mining-batches-to-cargo-space](tasks/scan-11-fit-mining-batches-to-cargo-space.md) - Fit mining batches to available cargo space. `exploration` `p2`
+-   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Reveal scan drafts in the sidebar. `ui` `p2`
+-   [ui-07-open-records-from-focused-scans](tasks/ui-07-open-records-from-focused-scans.md) - Open system records from focused scans. `ui` `p3`
+-   [scan-12-reuse-survey-candidates-per-checkpoint](tasks/scan-12-reuse-survey-candidates-per-checkpoint.md) - Reuse survey candidates within each checkpoint. `exploration` `p3`
 -   [sim-01-save-and-resume-simulation-worlds](tasks/sim-01-save-and-resume-simulation-worlds.md) - Save and resume worlds for long-running simulation playtests. `simulation` `p2`
 -   [datacore-01-share-persistent-cache-across-tabs](tasks/datacore-01-share-persistent-cache-across-tabs.md) - Evaluate a shared persistent cache for multiple tabs. `navigation` `p2`
 -   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`

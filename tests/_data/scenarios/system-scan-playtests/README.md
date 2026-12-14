@@ -59,7 +59,8 @@ The biggest gameplay gaps are content depth and recovery pacing:
 - Each system currently has one cheap ore pocket and one wreck with the same ACU.
   The normal VRS resource scan finds its pocket after two hours, then runs for
   another 21h 25m without a second finding. Deeper scanning currently increases
-  cost without revealing a richer deposit tier.
+  cost without revealing a richer deposit tier. This is a
+  [focused scan progression bug](../../../../.plans/tasks/scan-10-fix-focused-scan-progression.md).
 - A resumed resource scan after consumption or discovery cannot generate another
   pool. In the repeat-focus run, the first resumed search found nothing for about
   21h 20m. After recharging, another found nothing for about 8h 20m. Retained work
@@ -67,15 +68,18 @@ The biggest gameplay gaps are content depth and recovery pacing:
 - Sol's 59 ore units take six minutes to mine. One component takes one minute to
   salvage. That is placeholder pacing, far shorter than the intended day-or-two
   recovery loop. Together they occupy only about a tenth of a starter hold.
-- Two miners racing for 15 units collect 10 and 5. The first pays for another
-  checkpoint before learning that the pool is empty. Two salvagers pay 3 MJ each,
+- Two miners racing for 15 units collect 10 and 5 when processed every minute.
+  A [delayed sweep](../../../../.plans/tasks/actions-10-order-overdue-recovery-checkpoints.md)
+  after two minutes instead awards 15 and 0. With on-time processing, the first
+  miner pays for another checkpoint before learning that the pool is empty. Two salvagers pay 3 MJ each,
   but only one receives the module. Nothing is duplicated.
 - A late pilot still spends time discovering the dry pocket and stripped wreck.
   Consider whether those should count as satisfying finds, require clearer
   feedback, or eventually lead to other content.
 - With seven units of room, a ten-unit batch stops without extracting anything.
   A one-unit batch fills the remaining space in seven minutes. The action accepts
-  a batch size, but the current draft does not expose a batch-size control.
+  a batch size, but the current draft does not expose a
+  [batch-size control](../../../../.plans/tasks/scan-11-fit-mining-batches-to-cargo-space.md).
 
 These are playtest observations and open design choices. The scenarios deliberately
 preserve the current behavior so subsequent changes can be compared against it.
