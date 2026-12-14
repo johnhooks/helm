@@ -38,6 +38,7 @@ Plugin activation creates the schema and seeds products + taxonomies; don't run 
 The repo ships a `.lando.yml` that provides Apache + PHP 8.1, MariaDB, Mailhog, and phpMyAdmin without installing PHP, Composer, or WP-CLI on the host. Optional but recommended.
 
 ```bash
+cp .env.example .env
 lando start
 ```
 
@@ -53,6 +54,20 @@ lando composer test:unit
 ```
 
 Bun runs on the host, so `bun install` / `bun run dev` stay unprefixed.
+
+### Local AI credentials
+
+Copy `.env.example` to `.env` before starting Lando and set `OPENAI_API_KEY` there.
+The ignored `.env` file is loaded through Lando's `env_file` configuration. Run
+`lando rebuild -y` after changing it to refresh container environments. The cron
+wrapper sources the same file because cron does not inherit container variables;
+keep its contents shell-compatible. The file must be readable by the appserver's
+`www-data` user. The official OpenAI connector reads the environment variable
+directly, without a key in `wp-config.php` or the database.
+
+Database resets and deleting `tmp/` preserve `.env`. The official OpenAI provider
+plugin must still be installed and activated after a complete site reset. See
+[Lando environment files](https://docs.lando.dev/config/env.html).
 
 ### Background processing
 

@@ -2,6 +2,12 @@
 set -euo pipefail
 
 # Cron starts with a minimal environment rather than Lando's service variables.
+# Load the same trusted local configuration used by Lando's env_file.
+if [ -f /app/wp-content/plugins/helm/.env ]; then
+  set -a
+  source /app/wp-content/plugins/helm/.env
+  set +a
+fi
 export PHP_MEMORY_LIMIT="${PHP_MEMORY_LIMIT:-1G}"
 export XDEBUG_MODE="${XDEBUG_MODE:-off}"
 export HELM_LOG_DIR=/var/log/helm

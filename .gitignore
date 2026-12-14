@@ -40,3 +40,4 @@ docs/plans/.wip/
 
 # Machine-specific Lando overrides
 /.lando.local.yml
+/.env
