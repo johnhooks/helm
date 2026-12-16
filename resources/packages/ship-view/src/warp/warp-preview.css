@@ -1,0 +1,56 @@
+.warp-preview .fit-simulator {
+	--helm-pioneer-height: clamp(360px, 60dvh, 650px);
+}
+.warp-preview__controls {
+	width: min(95%, 1080px);
+	margin: auto;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	flex-wrap: wrap;
+	padding: 16px 0 0;
+}
+.warp-preview:not(:has(canvas)) .warp-preview__controls {
+	display: none;
+}
+.warp-preview__controls h2 {
+	font: 500 var(--helm-ui-font-size-body-lg) / 1 var(--helm-ui-font-condensed);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--helm-ui-color-teal);
+	margin: 0;
+}
+@media (max-width: 650px) {
+	.warp-preview__controls {
+		gap: 6px;
+	}
+	.warp-preview__controls h2 {
+		display: none;
+	}
+	.warp-preview .retro-sublight h2 {
+		display: block;
+	}
+	.warp-preview .warp-preview__controls > button {
+		order: -1;
+	}
+	.warp-preview .retro-sublight {
+		order: -2;
+		gap: 6px;
+	}
+	.warp-preview .helm-pioneer-view__stage {
+		height: clamp(265px, 76cqw, 400px);
+	}
+}
+.retro-sublight {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-right: auto;
+}
+.retro-sublight h2 {
+	color: var(--helm-ui-color-gold);
+}
+.warp-preview .helm-pioneer-view__stage {
+	background: radial-gradient(ellipse at 58% 100%, #122033, transparent 78%),
+		#06070d;
+}

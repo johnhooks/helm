@@ -286,35 +286,41 @@ function ActionReadouts({
 }) {
 	const tone = scan ? 'lilac' : 'sky';
 	const jumpResults = {
-		fulfilled: { distance: 8, time: '24h', core: 12 },
-		partial: { distance: 4.2, time: '12h', core: 6 },
-		failed: { distance: 1.4, time: '4h', core: 2 },
+		fulfilled: { distance: 8, time: '24', core: 12 },
+		partial: { distance: 4.2, time: '12', core: 6 },
+		failed: { distance: 1.4, time: '4', core: 2 },
 	};
 	const result = outcome ? jumpResults[outcome] : undefined;
 	// Scan distance is the target distance; its intermediate path is unknown.
 	const distance = scan ? 8 : result?.distance ?? (long ? 11 : 8);
-	let time = result?.time ?? (long ? '22h' : '24h');
+	let time = result?.time ?? (long ? '22' : '24');
 	let timeLabel = outcome ? 'Time' : 'Est. time';
+	let timeUnit: string | undefined = 'HR';
+	let finalUnit: string | undefined = 'LY';
 	let finalLabel = outcome ? 'Core' : 'Est. core';
 	let finalValue: string | number = result?.core ?? (long ? 24 : 12);
 	if (scan) {
-		time = starting ? '0m' : '3h';
+		time = starting ? '0' : '3';
 		timeLabel = 'Elapsed';
 		finalLabel = 'Waypoints';
+		finalUnit = undefined;
 		finalValue = starting ? 0 : 2;
 		if (!draft && !outcome) {
 			time = starting ? '1' : '169';
 			timeLabel = 'Cycle';
+			timeUnit = undefined;
+			finalUnit = '%';
 			finalLabel = 'Chance';
-			finalValue = starting ? '0.1%' : '24.0%';
+			finalValue = starting ? '0.1' : '24.0';
 		}
 		if (draft) {
 			time = '—';
+			timeUnit = undefined;
 			timeLabel = 'Time';
 			finalValue = '—';
 		}
 		if (outcome) {
-			time = '4h';
+			time = '4';
 			timeLabel = 'Time';
 		}
 	}
@@ -323,15 +329,21 @@ function ActionReadouts({
 			<Readout
 				label="Distance"
 				value={distance}
-				unit="ly"
+				unit="LY"
 				size="sm"
 				tone={tone}
 			/>
-			<Readout label={timeLabel} value={time} size="sm" tone={tone} />
+			<Readout
+				label={timeLabel}
+				value={time}
+				unit={timeUnit}
+				size="sm"
+				tone={tone}
+			/>
 			<Readout
 				label={finalLabel}
 				value={finalValue}
-				unit={scan ? undefined : '%'}
+				unit={finalUnit}
 				size="sm"
 				tone={scan ? 'lilac' : 'gold'}
 			/>

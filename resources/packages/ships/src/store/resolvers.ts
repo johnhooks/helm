@@ -12,7 +12,7 @@ export const getShip =
 	async ({ dispatch }) => {
 		try {
 			const response = await apiFetch<ShipResponse>({
-				path: `/helm/v1/ships/${shipId}?_embed[]=${LinkRel.Systems}`,
+				path: `/helm/v1/ships/${shipId}`,
 			});
 
 			const { _embedded, ...ship } = response;
@@ -42,8 +42,6 @@ export const getSystems =
 				path: `/helm/v1/ships/${shipId}/systems?_embed[]=${LinkRel.Product}`,
 			});
 
-			dispatch({ type: 'FETCH_SYSTEMS_FINISHED', systems });
-
 			const products = systems
 				.map((system) => system._embedded?.[LinkRel.Product]?.[0])
 				.filter((p): p is NonNullable<typeof p> => p !== undefined);
@@ -51,6 +49,7 @@ export const getSystems =
 			if (products.length > 0) {
 				registry.dispatch(productsStore).receiveProducts(products);
 			}
+			dispatch({ type: 'FETCH_SYSTEMS_FINISHED', systems });
 		} catch (error) {
 			dispatch({
 				type: 'FETCH_SYSTEMS_FAILED',

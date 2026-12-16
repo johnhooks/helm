@@ -7,7 +7,6 @@ namespace Helm\Abilities\System;
 use Helm\Abilities\Support\Schemas;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\Products\Models\Product;
-use WP_Error;
 
 final class ListProducts
 {
@@ -60,9 +59,9 @@ final class ListProducts
 
     /**
      * @param array<string, mixed> $input
-     * @return array<string, mixed>|WP_Error
+     * @return array<string, mixed>
      */
-    public function execute(array $input): array|WP_Error
+    public function execute(array $input): array
     {
         $products = isset($input['type']) ? $this->products->findAllByType($input['type']) : $this->products->findAll();
         usort($products, static fn (Product $a, Product $b): int => $a->id <=> $b->id);

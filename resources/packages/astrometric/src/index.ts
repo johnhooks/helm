@@ -82,3 +82,4 @@ export {
 	DEFAULT_DISTANCE_RINGS,
 	STAR_BASE_SIZE,
 } from './constants';
+export { Sky, type SkyCamera } from './components/sky';

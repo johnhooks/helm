@@ -437,7 +437,7 @@ class SimCommand
             $action = $entry['action'];
 
             if ($action === null) {
-                WP_CLI::log(WP_CLI::colorize(sprintf('%Y▸ t=%ds (%.1fh) — INITIAL STATE%n', $t, $hours)));
+                WP_CLI::log(WP_CLI::colorize(sprintf('%%Y▸ t=%ds (%.1fh) — INITIAL STATE%%n', $t, $hours)));
             } else {
                 WP_CLI::log(WP_CLI::colorize(sprintf(
                     '%%Y▸ t=%ds (%.1fh) — %s → %s%%n',

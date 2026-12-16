@@ -26,6 +26,8 @@ vi.mock('@wordpress/data', async (importOriginal) => {
 		useSelect: vi.fn((mapSelect) =>
 			mapSelect(() => ({
 				getDraft: () => selectedState.draft,
+				getActions: (id: number) =>
+					selectedState.actions.filter((a) => a.ship_post_id === id),
 				getLatestAction: () => selectedState.latestAction,
 				getEdgeNodes: () => selectedState.edgeNodes,
 			}))
@@ -511,5 +513,38 @@ describe('useNavigationEdges', () => {
 			type: 'jump',
 			state: 'active',
 		});
+	});
+
+	it('reconstructs a partial path even before the graph cache resolves', () => {
+		const scan = createAction({
+			status: 'partial',
+			params: { source_node_id: 1, target_node_id: 9 },
+			result: {
+				path: [1, 2, 3],
+				discovered_edge_ids: [10, 11],
+				discoveries: [],
+				discovered_node_ids: [2, 3],
+			},
+		});
+		expect(
+			renderNavigationEdges({ actions: [scan] }).overlays
+		).toMatchObject([
+			{ from: 1, to: 2, state: 'complete' },
+			{ from: 2, to: 3, state: 'complete' },
+			{ from: 3, to: 9, state: 'failed' },
+		]);
+	});
+	it('never bridges a disconnected graph edge or displays work from another ship', () => {
+		const scan = createAction({ result: { discovered_edge_ids: [7] } });
+		renderNavigationEdges({
+			actions: [scan],
+			userEdges: [createUserEdge({ node_a_id: 55, node_b_id: 56 })],
+		});
+		expect(
+			renderHook(() => useNavigationEdges(1)).result.current.overlays
+		).toMatchObject([{ from: 1, to: 2, state: 'active' }]);
+		expect(
+			renderHook(() => useNavigationEdges(9)).result.current.overlays
+		).toEqual([]);
 	});
 });

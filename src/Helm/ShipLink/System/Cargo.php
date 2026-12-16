@@ -31,7 +31,7 @@ final class Cargo implements CargoContract
     public function quantity(string $resourceSlug): int
     {
         $item = $this->findBySlug($resourceSlug);
-        return $item?->quantity ?? 0;
+        return $item->quantity ?? 0;
     }
 
     public function all(): array

@@ -74,8 +74,12 @@ final class Shields implements ShieldsContract
         $now ??= Date::now();
 
         $current = $this->getCurrentStrength($now);
-        $newLevel = max(0.0, $current - $amount);
-        $deficit = $this->state->shields_max - $newLevel;
+        return $this->calculateFullAtForLevel($current - $amount, $now);
+    }
+
+    public function calculateFullAtForLevel(float $level, DateTimeImmutable $now): DateTimeImmutable
+    {
+        $deficit = $this->state->shields_max - max(0.0, $level);
 
         if ($deficit <= 0) {
             return $now;

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal } from '@wordpress/components';
+import { Button } from '../button';
 import { TitleBar } from '../title-bar';
 import type { LcarsTone } from '../../tones';
 
@@ -24,10 +25,15 @@ export interface LcarsModalProps {
 	 * Color tone
 	 */
 	tone?: LcarsTone;
+	variant?: 'default' | 'compact';
 	/**
 	 * Size variant
 	 */
-	size?: 'small' | 'medium' | 'large';
+	size?: 'small' | 'medium' | 'large' | 'screen';
+	/**
+	 * Return action for a full screen overlay.
+	 */
+	closeLabel?: string;
 	/**
 	 * Whether modal is open
 	 */
@@ -44,7 +50,9 @@ export function LcarsModal({
 	children,
 	footer,
 	tone = 'gold',
+	variant = 'default',
 	size = 'medium',
+	closeLabel = 'Close',
 	isOpen = true,
 	'data-testid': testId,
 }: LcarsModalProps) {
@@ -52,25 +60,43 @@ export function LcarsModal({
 		return null;
 	}
 
+	const compact = variant === 'compact' && size !== 'screen';
 	return (
 		<Modal
-			title={title}
+			contentLabel={title}
+			shouldCloseOnClickOutside
+			shouldCloseOnEsc
 			onRequestClose={onRequestClose}
-			className={`helm-page-root helm-lcars-modal helm-tone--${tone} helm-lcars-modal--${size}`}
-			overlayClassName="helm-lcars-modal__overlay"
+			className={`helm-page-root helm-lcars-modal helm-tone--${tone} helm-lcars-modal--${size}${
+				compact ? ' helm-lcars-modal--compact' : ''
+			}`}
+			overlayClassName={
+				compact
+					? 'helm-lcars-modal__overlay helm-lcars-modal__overlay--compact'
+					: 'helm-lcars-modal__overlay'
+			}
 			__experimentalHideHeader
 		>
 			<div className="helm-lcars-modal__inner" data-testid={testId}>
-				<TitleBar title={title} tone={tone}>
-					<button
-						type="button"
-						className="helm-lcars-modal__close"
-						onClick={onRequestClose}
-						aria-label="Close modal"
-					>
-						×
-					</button>
-				</TitleBar>
+				{size === 'screen' ? (
+					<header className="helm-lcars-modal__heading">
+						<h1>{title}</h1>
+						<Button variant="ghost" onClick={onRequestClose}>
+							{closeLabel}
+						</Button>
+					</header>
+				) : (
+					<TitleBar title={title} tone={tone}>
+						<button
+							type="button"
+							className="helm-lcars-modal__close"
+							onClick={onRequestClose}
+							aria-label="Close modal"
+						>
+							×
+						</button>
+					</TitleBar>
+				)}
 
 				<div className="helm-lcars-modal__content">{children}</div>
 

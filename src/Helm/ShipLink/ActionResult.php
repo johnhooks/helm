@@ -53,12 +53,7 @@ class ActionResult
      */
     public function hasErrors(): bool
     {
-        foreach ($this->outcomes as $outcome) {
-            if (is_wp_error($outcome)) {
-                return true;
-            }
-        }
-        return false;
+        return array_any($this->outcomes, is_wp_error(...));
     }
 
     /**
@@ -68,12 +63,10 @@ class ActionResult
      */
     public function hasCriticalErrors(): bool
     {
-        foreach ($this->outcomes as $outcome) {
-            if (is_wp_error($outcome) && (bool) $outcome->get_error_data('critical')) {
-                return true;
-            }
-        }
-        return false;
+        return array_any(
+            $this->outcomes,
+            static fn ($outcome): bool => is_wp_error($outcome) && (bool) $outcome->get_error_data('critical'),
+        );
     }
 
     /**

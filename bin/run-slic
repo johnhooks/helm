@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Run a plugin or site suite with stock Slic services and disposable storage.
+set -euo pipefail
+target=$1
+project=$2
+shift 2
+
+# Slic stores its stack file and active target beside the CLI. Give this run
+# a private copy so other projects and their running databases stay untouched.
+source_bin=${SLIC_BIN:-$(command -v slic || true)}
+registered=0
+work=$(mktemp -d)
+cleanup() {
+    if (( registered )); then
+        "$work/slic" down
+        if [[ -d "$suite/tests/_output" ]]; then
+            mkdir -p "$project/tests/_output"
+            cp -R "$suite/tests/_output/." "$project/tests/_output/"
+        fi
+    fi
+    cd /
+    find "$work" -depth -delete
+}
+trap cleanup EXIT
+if [[ -n "$source_bin" ]]; then
+    git clone --quiet --shared "$(dirname "$(realpath "$source_bin")")" "$work"
+else
+    git -c advice.detachedHead=false clone --quiet --depth 1 --branch 3.0.0 https://github.com/stellarwp/slic.git "$work"
+fi
+printf 'SLIC_PHP_VERSION=8.5\nSLIC_INTERACTIVE=0\n' > "$work/.env.slic.local"
+unset SLIC_PHP_VERSION SLIC_STACK
+mkdir -p "$work/_wordpress" "$work/_plugins"
+cd "$work/_wordpress"
+if [[ "$target" == site ]]; then
+    suite=$PWD
+else
+    # Slic 3 bundles WordPress 7.0. Install the tested release before Apache starts.
+    WP_CLI_PHP_ARGS='-d memory_limit=512M' "$project/vendor/bin/wp" core download --version=7.2
+    cd "$work/_plugins"
+    suite="$PWD/$target"
+fi
+
+# Isolate uploads, generated files and the stack ID from other checkouts.
+rsync -a --exclude=.git --exclude=.env --exclude=node_modules --exclude=tmp \
+    --exclude=uploads --exclude=tests/_output --exclude=release "$project/" "$suite/"
+
+"$work/slic" here
+registered=1
+"$work/slic" use "$target"
+"$work/slic" cc build
+"$work/slic" run Wpunit "$@"

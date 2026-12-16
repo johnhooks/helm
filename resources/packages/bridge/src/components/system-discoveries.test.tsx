@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 		status: string;
 		updated_at: string;
 		type?: string;
-		params?: { node_id: number };
+		params?: { node_id: number; discovery_key?: string };
 	},
 	ship: { node_id: 7, current_action_id: null as number | null },
 }));
@@ -25,6 +25,7 @@ vi.mock('@wordpress/data', async (importOriginal) => ({
 		selector(() => ({
 			getActions: () => (mocks.latest ? [mocks.latest] : []),
 			isCreating: () => false,
+			getDraft: () => null,
 			getNode: () => ({ title: 'Sol', spectral_class: 'G' }),
 		})),
 }));
@@ -60,9 +61,25 @@ describe('System records', () => {
 		expect(await screen.findByText('Iron pocket')).toBeInTheDocument();
 		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 		expect(
+			screen.queryByRole('button', { name: /refresh|retry/i })
+		).not.toBeInTheDocument();
+		expect(
 			screen.queryByRole('button', { name: 'Start scanning' })
 		).not.toBeInTheDocument();
 		expect(mocks.draft).not.toHaveBeenCalled();
+	});
+	it('offers a scan draft in the local map dialog and closes after selection', async () => {
+		mocks.fetch.mockResolvedValue({ ...snapshot, survey_complete: false });
+		const close = vi.fn();
+		render(<SystemDiscoveries nodeId={7} allowScans onDraft={close} />);
+		fireEvent.click(
+			await screen.findByRole('button', { name: 'System scan' })
+		);
+		expect(mocks.draft).toHaveBeenCalledWith({
+			type: 'survey',
+			params: { node_id: 7, focus: 'survey' },
+		});
+		expect(close).toHaveBeenCalledOnce();
 	});
 	it('drafts recovery and closes the system view without starting an action', async () => {
 		const close = vi.fn();
@@ -78,11 +95,16 @@ describe('System records', () => {
 	});
 	it('keeps remote records read only', async () => {
 		mocks.fetch.mockResolvedValue({ ...snapshot, node_id: 8 });
-		render(<SystemDiscoveries nodeId={8} />);
+		render(<SystemDiscoveries nodeId={8} allowScans />);
 		expect(
 			await screen.findByRole('button', { name: 'Mine ≤10 · 2 MJ/cycle' })
 		).toBeDisabled();
 		expect(screen.getByText(/Recorded knowledge/)).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {
+				name: /system scan|scan resources|scan salvage/i,
+			})
+		).toBeNull();
 	});
 	it('prevents recovery while the ship is busy', async () => {
 		mocks.ship.current_action_id = 22;
@@ -104,16 +126,13 @@ describe('System records', () => {
 		view.rerender(<SystemDiscoveries nodeId={7} />);
 		await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
 	});
-	it('shows a read error and allows retry without offering an action', async () => {
+	it('shows a read error without offering manual controls', async () => {
 		mocks.fetch.mockRejectedValueOnce(new Error('Unavailable'));
-		render(<SystemDiscoveries nodeId={7} />);
+		render(<SystemDiscoveries nodeId={7} allowScans />);
 		expect(await screen.findByRole('alert')).toHaveTextContent(
 			'Unable to load system records.'
 		);
-		fireEvent.click(
-			screen.getByRole('button', { name: 'Refresh records' })
-		);
-		expect(await screen.findByText('Iron pocket')).toBeInTheDocument();
+		expect(screen.queryByRole('button')).not.toBeInTheDocument();
 	});
 });
 
@@ -140,4 +159,31 @@ it('shows only recorded planet glyphs in a compact system overview and excludes 
 	expect(
 		screen.queryByRole('button', { name: /Cargo/i })
 	).not.toBeInTheDocument();
+});
+
+it('identifies the recovery target and shares its instrument with the system glyph', async () => {
+	mocks.latest = {
+		id: 5,
+		status: 'running',
+		type: 'mine',
+		params: { node_id: 7, discovery_key: 'deposit' },
+		updated_at: '2026-12-02T01:00:00Z',
+	};
+	const view = render(
+		<SystemDiscoveries
+			nodeId={7}
+			actionId={5}
+			allowScans
+			instrument="mine"
+		/>
+	);
+	const deposit = await screen.findByText('Iron pocket');
+	expect(deposit.closest('li')).toHaveTextContent('Mining');
+	expect(view.container.querySelector('.helm-action-ring')).toHaveAttribute(
+		'data-action',
+		'mine'
+	);
+	expect(screen.queryByRole('button', { name: /Mine ≤/ })).toBeNull();
+	view.rerender(<SystemDiscoveries nodeId={7} actionId={5} allowScans />);
+	expect(view.container.querySelector('.helm-action-ring')).toBeNull();
 });

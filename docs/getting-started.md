@@ -4,10 +4,19 @@ Installing and initializing Helm on a WordPress host. For local development, see
 
 ## Requirements
 
--   WordPress 6.9
--   PHP 8.1+, MySQL 5.7+ / MariaDB 10.4+
+-   WordPress 7.2
+-   PHP 8.5+, MySQL 5.7+ / MariaDB 10.4+
 -   [WP-CLI](https://wp-cli.org/) — initialization is CLI-only
 -   [Composer](https://getcomposer.org/) and [Bun](https://bun.sh/) if you're building from source (not needed if you deploy a pre-built artifact with `vendor/` and `build/` included)
+
+## Upgrade an existing installation
+
+Back up WordPress and its database. Upgrade WordPress to 7.2 before moving
+the web server, WP-CLI and background workers to PHP 8.5. Run
+`wp core update-db` and check `wp core version` and `wp --info` before
+deploying the new plugin. Helm's schema and saved actions are unchanged.
+Use the current patch releases and review these minimums when a new
+WordPress series ships.
 
 ## Install
 

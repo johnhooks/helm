@@ -22,7 +22,7 @@ final class BroadcastController
 
     public function register(): void
     {
-        register_rest_route('helm/v1', '/broadcast/auth', [
+        register_rest_route(Provider::REST_NAMESPACE, '/broadcast/auth', [
             'methods' => 'POST',
             'callback' => [$this, 'authorize'],
             'permission_callback' => [$this, 'permissions'],
@@ -31,7 +31,7 @@ final class BroadcastController
                 'channel_name' => ['type' => 'string', 'required' => true, 'maxLength' => 160],
             ],
         ]);
-        register_rest_route('helm/v1', '/broadcast/events', [
+        register_rest_route(Provider::REST_NAMESPACE, '/broadcast/events', [
             'methods' => 'POST',
             'callback' => [$this, 'events'],
             'permission_callback' => [$this, 'permissions'],

@@ -46,6 +46,7 @@ use Helm\Simulation\Memory\MemoryShipRegistry;
 use Helm\ShipLink\ActionCancellation;
 use RuntimeException;
 use LogicException;
+use Helm\ShipLink\Actions\Jump\Resolver;
 
 /**
  * Codeception fixtures and controls for the PHP simulation.
@@ -98,6 +99,7 @@ class Simulation extends Module
             ShipFactory::class,
             ActionCancellation::class,
             ActionFactory::class,
+            Resolver::class,
             ActionResolver::class,
             ActionProcessor::class,
             EventDispatcher::class,

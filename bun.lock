@@ -106,6 +106,7 @@
         "@helm/actions": "workspace:*",
         "@helm/nav": "workspace:*",
         "@helm/types": "workspace:*",
+        "@helm/ui": "workspace:*",
         "@react-three/drei": "^9.117.0",
         "@react-three/fiber": "^8.17.0",
         "its-fine": "^1.2.5",
@@ -140,6 +141,7 @@
         "@helm/nav": "workspace:*",
         "@helm/router": "workspace:*",
         "@helm/shell": "workspace:*",
+        "@helm/ship-view": "workspace:*",
         "@helm/ships": "workspace:*",
         "@helm/types": "workspace:*",
         "@helm/ui": "workspace:*",
@@ -280,6 +282,22 @@
         "@wordpress/i18n": "^5.0.0",
         "@wordpress/icons": "^10.0.0",
         "react": "^18.3.1",
+      },
+    },
+    "resources/packages/ship-view": {
+      "name": "@helm/ship-view",
+      "version": "0.1.0",
+      "dependencies": {
+        "@helm/ui": "workspace:*",
+        "three": "^0.170.0",
+      },
+      "devDependencies": {
+        "@types/three": "^0.170.0",
+      },
+      "peerDependencies": {
+        "@wordpress/i18n": "^5.0.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
       },
     },
     "resources/packages/ships": {
@@ -754,6 +772,8 @@
     "@helm/router": ["@helm/router@workspace:resources/packages/router"],
 
     "@helm/shell": ["@helm/shell@workspace:resources/packages/shell"],
+
+    "@helm/ship-view": ["@helm/ship-view@workspace:resources/packages/ship-view"],
 
     "@helm/ships": ["@helm/ships@workspace:resources/packages/ships"],
 

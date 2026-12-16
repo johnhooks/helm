@@ -12,10 +12,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  SLIC_PHP_VERSION: "8.1"
-  SLIC_DB_IMAGE: "mariadb:11.8.3"
-
 jobs:
   php-static:
     name: PHP static analysis
@@ -27,7 +23,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.1"
+          php-version: "8.5"
           tools: composer:v2
 
       - name: Install Composer dependencies
@@ -52,14 +48,17 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.1"
+          php-version: "8.5"
           tools: composer:v2
 
-      - name: Bootstrap slic
-        uses: ./.github/actions/bootstrap-slic
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v4
+
+      - name: Build Strauss prefixed vendor
+        run: composer strauss
 
       - name: Run Wpunit suite
-        run: ${SLIC_BIN} run Wpunit
+        run: bin/test-wpunit
 
       - name: Upload test output on failure
         if: failure()

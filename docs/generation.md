@@ -388,7 +388,7 @@ function calculateHazardRating(Star $star): int
         'brownDwarf' => -1,
     };
 
-    return clamp($base + $modifier, 1, 10);
+    return max(1, min(10, $base + $modifier));
 }
 ```
 

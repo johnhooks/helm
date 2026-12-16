@@ -300,3 +300,23 @@ export const ScanDepthPanel: Story = {
 		);
 	},
 };
+
+export const List: Story = {
+	args: {
+		'aria-label': 'Available drives',
+		variant: 'list',
+		tone: 'coral',
+		defaultValue: 'boost',
+		options: [
+			{ value: 'economy', label: 'DR-305 Economy', detail: '20 m³' },
+			{
+				value: 'standard',
+				label: 'DR-505 Standard',
+				status: 'Fitted',
+				detail: '30 m³',
+			},
+			{ value: 'boost', label: 'DR-705 Boost', detail: '45 m³' },
+		],
+		style: { width: 'min(85vw, 400px)' },
+	},
+};

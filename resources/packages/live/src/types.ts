@@ -20,7 +20,7 @@ export type ShipActionUpdatedEvent = BroadcastEventBase<
 
 export type ShipStateUpdatedEvent = BroadcastEventBase<
 	'ship.state.updated',
-	{ ship_state: ShipState }
+	{ ship_state: ShipState; loadout_changed?: boolean }
 >;
 
 export type BroadcastEvent = ShipActionUpdatedEvent | ShipStateUpdatedEvent;

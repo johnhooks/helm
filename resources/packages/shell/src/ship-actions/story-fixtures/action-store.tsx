@@ -1,3 +1,4 @@
+import { stoppedScan } from '../scan/scan-fixtures';
 import { ScanPreviewContext } from '../scan/use-scan-preview';
 import scanPreview from '../scan/scan-preview-fixture.json';
 import { useState } from 'react';
@@ -5,10 +6,13 @@ import { createRegistry, RegistryProvider, useSelect } from '@wordpress/data';
 import type { ContextType, ReactNode } from 'react';
 import { Button } from '@helm/ui';
 import { SystemExplorationApiContext } from '../../hooks/system-exploration-api';
+import { ShipLog } from '../../components/ship-log';
 import { ShipActionCard } from '../ship-action-card';
 import { SystemRecordsProvider } from '../../components/system-records-provider';
 import type { DraftAction, ShipAction, SystemExploration } from '@helm/actions';
 import {
+	isActive,
+	isScanRoute,
 	store as actionsStore,
 	STORE_NAME as actionsStoreName,
 } from '@helm/actions';
@@ -41,6 +45,8 @@ export interface ActionStoryScenario {
 	draft?: DraftAction;
 	action?: ShipAction;
 	snapshots?: ShipAction[];
+	requestStop?: (id: number) => Promise<void>;
+	history?: ShipAction[];
 	records?: SystemExploration;
 	systemApi?: Partial<ContextType<typeof SystemExplorationApiContext>>;
 }
@@ -72,7 +78,13 @@ const tau: StarNode = {
 	node_type: 'star',
 };
 
-function makeRegistry({ draft, action, snapshots }: ActionStoryScenario) {
+function makeRegistry({
+	draft,
+	action,
+	snapshots,
+	requestStop,
+	history = [],
+}: ActionStoryScenario) {
 	const navState = initialNavState();
 	navState.stars.byId = { 1: sol, 7: tau };
 	navState.graph.edgeNodes = {
@@ -104,15 +116,16 @@ function makeRegistry({ draft, action, snapshots }: ActionStoryScenario) {
 	};
 
 	const actionsState = initialActionsState();
-	actionsState.actions.queries[createIndexQueryId(42)] = action
-		? [action.id]
-		: [];
+	const entries = action ? [action, ...history] : history;
+	actionsState.actions.queries[createIndexQueryId(42)] = entries.map(
+		(entry) => entry.id
+	);
+	for (const entry of entries) {
+		actionsState.actions.byId[entry.id] = entry;
+	}
 	if (draft) {
 		actionsState.create.action = draft;
 		actionsState.create.isDraft = true;
-	}
-	if (action) {
-		actionsState.actions.byId[action.id] = action;
 	}
 
 	const shipsState = initialShipsState();
@@ -145,22 +158,28 @@ function makeRegistry({ draft, action, snapshots }: ActionStoryScenario) {
 					type: 'RECEIVE_ACTION',
 					action: snapshot,
 				}),
-				cancelAction: (id: number): ActionsAction => {
-					const current = registry
-						.select(actionsStore)
-						.getAction(id)!;
-					return {
-						type: 'RECEIVE_ACTION',
-						action: {
-							...current,
-							status: 'partial',
-							deferred_until: null,
-							result: {
-								...current.result,
-								stop_reason: 'player_stopped',
-							},
-						},
-					};
+				cancelAction: (id: number) => async () => {
+					if (requestStop) {
+						await requestStop(id);
+					}
+					const current = registry.select(actionsStore).getAction(id);
+					if (!current || !isActive(current)) {
+						return;
+					}
+					const stopped: ShipAction = isScanRoute(current)
+						? stoppedScan(current)
+						: {
+								...current,
+								status: 'partial',
+								deferred_until: null,
+								result: {
+									...current.result,
+									stop_reason: 'player_stopped',
+								},
+						  };
+					registry
+						.dispatch(actionsStoreName)
+						.receiveSnapshot(stopped);
 				},
 				clearDraft: (): ActionsAction => ({ type: 'CLEAR_DRAFT' }),
 				createAction: (
@@ -294,8 +313,17 @@ export function RealActionStory({
 						<SystemRecordsProvider
 							renderRecords={renderSystemRecords}
 						>
-							<div style={{ width: '100%', maxWidth: 380 }}>
-								<ActionFromStore kind={scenario.kind} />
+							<div
+								style={{
+									width: '100%',
+									maxWidth: scenario.history ? 960 : 380,
+								}}
+							>
+								{scenario.history ? (
+									<ShipLog shipId={42} />
+								) : (
+									<ActionFromStore kind={scenario.kind} />
+								)}
 								{scenario.snapshots &&
 									next < scenario.snapshots.length && (
 										<AdvanceSnapshot

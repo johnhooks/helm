@@ -99,6 +99,7 @@ final class Rules
     public static function retuneAfterMiss(RuntimeState $state, int $at): void
     {
         if (self::phase($state, $at) >= 1) {
+            $state->missedSweeps++;
             $state->work *= self::RETENTION;
             $state->sweepStartedAt = $at;
         }
@@ -142,6 +143,7 @@ final class Rules
             'sweep_started_at' => gmdate('c', $state->sweepStartedAt),
             'sweep_seconds' => self::SWEEP_SECONDS,
             'sweep_progress' => $phase,
+            'missed_sweeps' => $state->missedSweeps,
             'retune_retention' => self::RETENTION,
             'estimated_peak_seconds' => $final ? null : max(0, $state->sweepStartedAt + self::SWEEP_SECONDS - $now),
             'discovery_chance' => $final ? null : self::nextChance($state, $due),

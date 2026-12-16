@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
-use Helm\Core\ErrorCode;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Products\Contracts\ProductRepository;
-use Helm\Ships\ShipPost;
-use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -22,9 +19,8 @@ use WP_REST_Response;
  */
 final class ShipSystemsController
 {
-    private const NAMESPACE = 'helm/v1';
-
     public function __construct(
+        private readonly ShipPermissions $permissions,
         private readonly InventoryRepository $inventoryRepository,
         private readonly ProductRepository $productRepository,
     ) {
@@ -36,59 +32,22 @@ final class ShipSystemsController
     public function register(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/ships/(?P<id>\d+)/systems',
             [
                 'methods'             => 'GET',
                 'callback'            => [$this, 'index'],
-                'permission_callback' => [$this, 'permissions'],
+                'permission_callback' => [$this->permissions, 'ship'],
             ]
         );
-    }
-
-    /**
-     * Permission callback.
-     *
-     * @param WP_REST_Request<array<string, mixed>> $request
-     * @return true|WP_Error
-     */
-    public function permissions(WP_REST_Request $request)
-    {
-        if (! is_user_logged_in()) {
-            return new WP_Error(
-                'rest_not_logged_in',
-                __('You must be logged in.', 'helm'),
-                ['status' => 401]
-            );
-        }
-
-        $ship = ShipPost::fromId((int) $request->get_param('id'));
-
-        if ($ship === null) {
-            return ErrorCode::ShipNotFound->error(
-                __('Ship not found.', 'helm'),
-                ['status' => ErrorCode::ShipNotFound->httpStatus()]
-            );
-        }
-
-        if ($ship->ownerId() !== get_current_user_id()) {
-            return new WP_Error(
-                'rest_forbidden',
-                __('You do not own this ship.', 'helm'),
-                ['status' => 403]
-            );
-        }
-
-        return true;
     }
 
     /**
      * Get ship systems (fitted components).
      *
      * @param WP_REST_Request<array<string, mixed>> $request
-     * @return WP_REST_Response|WP_Error
      */
-    public function index(WP_REST_Request $request)
+    public function index(WP_REST_Request $request): WP_REST_Response
     {
         $shipPostId = (int) $request->get_param('id');
 
@@ -96,10 +55,10 @@ final class ShipSystemsController
         $systems = $this->inventoryRepository->findFittedByLocation(LocationType::Ship, $shipPostId);
 
         // Prime the product cache so embed resolution hits warm cache instead of N queries.
-        // Mirrors WP_REST_Server::embed_links() — non-array means "all", array means selective.
         $embed = $request->get_param('_embed');
+        $relations = is_string($embed) || is_array($embed) ? rest_parse_embed_param($embed) : $embed;
 
-        if ($embed !== null && (! is_array($embed) || in_array(LinkRel::Product->value, $embed, true))) {
+        if ($relations === true || (is_array($relations) && in_array(LinkRel::Product->value, $relations, true))) {
             $productIds = array_unique(array_column($systems, 'product_id'));
             $this->productRepository->findByIds($productIds);
         }
@@ -109,7 +68,7 @@ final class ShipSystemsController
             $component['_links'] = [
                 LinkRel::Product->value => [
                     [
-                        'href'       => rest_url(self::NAMESPACE . '/products/' . $component['product_id']),
+                        'href'       => rest_url(Provider::REST_NAMESPACE . '/products/' . $component['product_id']),
                         'embeddable' => true,
                     ],
                 ],

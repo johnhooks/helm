@@ -1,0 +1,39 @@
+.helm-cargo {
+	width: min(94%, 700px);
+	margin: 0 auto;
+	padding: 8px 0;
+	font: var(--helm-ui-font-size-base) / 1.35 var(--helm-ui-font-condensed);
+	font-variant-numeric: tabular-nums;
+	color: var(--helm-ui-color-text);
+}
+.helm-cargo table {
+	width: 100%;
+	border-collapse: collapse;
+}
+.helm-cargo th,
+.helm-cargo td {
+	padding: 10px 0 10px 14px;
+	text-align: end;
+	border-bottom: 1px solid var(--helm-ui-color-border);
+	font-weight: 500;
+}
+.helm-cargo th:first-child {
+	padding-inline-start: 0;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+.helm-cargo thead {
+	color: var(--helm-ui-color-muted);
+	font-size: var(--helm-ui-font-size-body-lg);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+.helm-cargo td:last-child {
+	color: var(--helm-ui-color-gold);
+}
+.helm-cargo [role="alert"] {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	color: var(--helm-ui-color-danger-accent);
+}

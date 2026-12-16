@@ -99,3 +99,108 @@
 .helm-lcars-modal .helm-title-bar__title {
   color: var(--helm-tone);
 }
+
+/* Screen overlays keep the underlying workspace mounted. */
+.helm-lcars-modal--screen.components-modal__frame {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--helm-ui-color-text);
+  font-family: var(--helm-ui-font-condensed);
+}
+
+.helm-lcars-modal--screen .helm-lcars-modal__inner {
+  width: min(95%, 1080px);
+  margin: auto;
+  padding: clamp(10px, 1.5vw, 22px) 0;
+}
+
+.helm-lcars-modal__heading {
+  --helm-ui-font-family: var(--helm-ui-font-condensed);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--helm-ui-stack-gap);
+  border-bottom: 1px solid var(--helm-ui-color-border);
+  padding-bottom: 10px;
+}
+
+.helm-lcars-modal__heading h1 {
+  font: 500 clamp(18px, 4vw, 28px)/1.2 var(--helm-ui-font-condensed);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--helm-ui-color-text);
+}
+
+/* Compact dialogs share the dark surface and fine edge of the system view. */
+.helm-lcars-modal__overlay--compact.components-modal__screen-overlay {
+  background: rgb(2 5 12 / 56%);
+}
+
+.helm-lcars-modal--compact.components-modal__frame {
+  margin: auto;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  background: #080d17;
+  border: 1px solid #303952;
+  border-radius: 14px;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 35%);
+  font: 13px/1.45 system-ui, sans-serif;
+  color: #e6efff;
+  --helm-ui-color-border: #303952;
+  --helm-ui-color-muted: #a3b4cf;
+  --helm-ui-color-text: #e6efff;
+}
+
+.helm-lcars-modal--compact .components-modal__content {
+  padding: 0;
+  width: 100%;
+}
+
+.helm-lcars-modal--compact .helm-lcars-modal__inner {
+  padding: 16px clamp(14px, 4vw, 22px) 20px;
+}
+
+.helm-lcars-modal--compact .helm-title-bar {
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.helm-lcars-modal--compact .helm-title-bar__title {
+  font: 500 17px/1.3 system-ui, sans-serif;
+  letter-spacing: normal;
+  color: var(--helm-ui-color-text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+
+.helm-lcars-modal--compact .helm-lcars-modal__close {
+  color: var(--helm-ui-color-ice);
+  background: #20293d;
+}
+
+.helm-lcars-modal--compact .helm-lcars-modal__content {
+  font: inherit;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.helm-lcars-modal--compact .helm-lcars-modal__content > p {
+  margin: 0;
+}
+
+.helm-lcars-modal--compact .helm-lcars-modal__footer {
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}

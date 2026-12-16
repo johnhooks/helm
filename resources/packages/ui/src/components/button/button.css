@@ -107,3 +107,8 @@
   cursor: not-allowed;
   transform: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .helm-button { transition: none; }
+  .helm-button:active:not(:disabled) { transform: none; }
+}

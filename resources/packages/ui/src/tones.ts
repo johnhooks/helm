@@ -13,6 +13,8 @@ export const LCARS_TONES = [
 	'ice',
 	'lilac',
 	'violet',
+	'coral',
+	'teal',
 ] as const;
 
 export type LcarsTone = (typeof LCARS_TONES)[number];

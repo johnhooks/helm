@@ -10,7 +10,7 @@ use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NavigationService;
-use Helm\Rest\ShipActionsController;
+use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
@@ -150,7 +150,7 @@ class PlanRouteTest extends WPTestCase
         $navigation = $this->createMock(NavigationService::class);
         $navigation->expects($this->once())->method('findKnownPath')->with($this->owner, $this->origin, $this->target)->willReturn($error);
         $navigation->expects($this->never())->method('getRouteEdges');
-        $ability = new PlanRoute(helm(ShipFactory::class), $navigation, helm(ShipActionsController::class));
+        $ability = new PlanRoute(helm(ShipFactory::class), $navigation, helm(PlayerPermissions::class));
         $this->assertSame($error, $ability->execute($this->input()));
     }
 }

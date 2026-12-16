@@ -3,6 +3,7 @@ import { useCallback, useState } from '@wordpress/element';
 const VIEWPORT_PREFERENCES_KEY = 'helm.bridge.viewport';
 
 export interface BridgeViewportPreferences {
+	display: string;
 	starSize: string;
 	jumpRangeOnly: boolean;
 	showRoutes: boolean;
@@ -11,6 +12,7 @@ export interface BridgeViewportPreferences {
 
 export interface BridgeViewportPreferencesState {
 	preferences: BridgeViewportPreferences;
+	setDisplay: (display: string) => void;
 	setStarSize: (size: string) => void;
 	setJumpRangeOnly: (enabled: boolean) => void;
 	setShowRoutes: (enabled: boolean) => void;
@@ -18,6 +20,7 @@ export interface BridgeViewportPreferencesState {
 }
 
 export const BRIDGE_VIEWPORT_DEFAULTS: BridgeViewportPreferences = {
+	display: 'classic',
 	starSize: 'md',
 	jumpRangeOnly: false,
 	showRoutes: false,
@@ -115,6 +118,7 @@ export function useBridgeViewportPreferences(): BridgeViewportPreferencesState {
 
 	return {
 		preferences,
+		setDisplay: (display: string) => updatePreferences({ display }),
 		setStarSize,
 		setJumpRangeOnly,
 		setShowRoutes,

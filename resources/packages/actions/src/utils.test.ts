@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ShipAction } from './store/types';
-import { getActionError } from './utils';
+import { actionTimestamp, getActionError } from './utils';
 
 const baseAction: ShipAction<'jump'> = {
 	id: 1,
@@ -63,4 +63,18 @@ describe('getActionError', () => {
 		expect(error?.message).toBe('helm.navigation.no_route');
 		expect(error?.detail).toBe('Route can no longer continue');
 	});
+});
+
+describe('actionTimestamp', () => {
+	it('treats WordPress times as UTC and respects ISO offsets', () => {
+		expect(actionTimestamp('2026-12-01 12:00:00')).toBe(
+			actionTimestamp('2026-12-01T04:00:00-08:00')
+		);
+	});
+	it.each([null, undefined, '', 'invalid'])(
+		'rejects missing or invalid times (%s)',
+		(value) => {
+			expect(actionTimestamp(value)).toBeNaN();
+		}
+	);
 });

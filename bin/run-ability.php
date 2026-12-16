@@ -18,10 +18,6 @@ if (count($args) < 1 || count($args) > 2 || ! str_starts_with($args[0], 'helm/')
     WP_CLI::error('Usage: wp --user=<player> eval-file bin/run-ability.php helm/<ability> [<json-object>]');
 }
 
-if (! function_exists('wp_get_ability')) {
-    WP_CLI::error('WordPress 6.9 or newer is required for the Abilities API.');
-}
-
 try {
     $json = $args[1] ?? '{}';
     $input = json_decode($json, true, 512, JSON_THROW_ON_ERROR);

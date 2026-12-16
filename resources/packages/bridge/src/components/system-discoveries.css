@@ -3,13 +3,11 @@
 }
 .helm-system-discoveries__toolbar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px;
 	color: var(--helm-ui-color-muted);
 	font-size: 11px;
-}
-.helm-system-discoveries__toolbar button {
-	margin-left: auto;
 }
 .helm-system-discoveries p {
 	margin: 8px 0;
@@ -159,4 +157,22 @@ button.helm-discovery-map__glyph {
 
 .helm-discovery-map .is-new .helm-discovery-map__label {
 	color: var(--helm-tone);
+}
+
+.helm-local-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.helm-discovery-map__glyph .helm-action-ring {
+	position: absolute;
+	width: 46px;
+	height: 46px;
+}
+
+.helm-local-working {
+	font-size: 11px;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 }

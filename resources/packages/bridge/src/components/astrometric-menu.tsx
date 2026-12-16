@@ -20,6 +20,8 @@ import {
 	type AstrometricActionProps,
 } from '@helm/shell';
 
+export const systemViewLabel = __('System · AU', 'helm');
+
 interface AstrometricMenuProps {
 	shipId: number;
 	target: NavigationTarget;
@@ -59,6 +61,7 @@ export function AstrometricMenu({
 
 	return (
 		<ContextMenu
+			width={258}
 			name={target.label}
 			subtitle={
 				target.kind === 'star'
@@ -76,7 +79,7 @@ export function AstrometricMenu({
 			)}
 			{target.kind === 'star' && records && (
 				<ContextMenuActionItem
-					label={__('View system', 'helm')}
+					label={systemViewLabel}
 					detail={
 						target.nodeId === currentNodeId
 							? __('System records', 'helm')

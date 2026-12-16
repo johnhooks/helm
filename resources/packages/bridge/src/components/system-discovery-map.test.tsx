@@ -94,3 +94,20 @@ it('exposes observation details on keyboard focus without requiring selection', 
 		screen.getByRole('button', { name: 'Asteroid belt 1' })
 	).toHaveAccessibleDescription(/rocky.*2–3 AU/);
 });
+
+it('keeps tapped findings open in the condensed chart until dismissed', async () => {
+	render(
+		<SystemDiscoveryMap
+			inline
+			discoveries={discoveries}
+			highlighted={new Set()}
+			starName="Sol"
+		/>
+	);
+	const planet = screen.getByRole('button', { name: 'Planet 2' });
+	fireEvent.click(planet);
+	fireEvent.mouseLeave(planet);
+	expect(planet).toHaveAccessibleDescription(/gas giant/);
+	fireEvent.keyDown(planet, { key: 'Escape' });
+	expect(planet).not.toHaveAttribute('aria-describedby');
+});

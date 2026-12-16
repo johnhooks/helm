@@ -5,32 +5,26 @@ description: Use when the user wants to run, choose, or interpret Helm test and 
 
 # Running Tests and Checks
 
-Helm has parallel PHP and JS toolchains. PHP runs under WordPress via slic (Docker). JS runs directly via Vitest and Playwright.
+Helm has parallel PHP and JS toolchains. PHP runs under WordPress via Slic 3 and Docker Compose. JS runs directly via Vitest and Playwright.
 
 ## PHP
 
-PHP tests use Codeception through wp-browser, executed with [slic](https://github.com/developer-toolbelt/slic). `slic run` is a thin wrapper around `codecept run`, so any `codecept run` syntax works.
+Run Codeception through wp-browser with `bin/test-wpunit`. This builds the
+actors and runs the plugin on WordPress 7.2 and PHP 8.5 with a disposable
+database. Run `composer install` and `composer strauss` first. The runner uses
+the published Slic PHP 8.5 images and rsync to isolate the test checkout.
 
-### Codeception run syntax
-
-```
-codecept run [options] [--] [<suite> [<test>]]
-```
-
-The `<test>` argument is a path relative to the suite directory (`tests/Wpunit/`), optionally followed by `:methodName`.
+Pass a path relative to `tests/Wpunit/`, optionally followed by a test method,
+or any Codeception run options.
 
 ```bash
-slic run Wpunit                                                 # all Wpunit tests
-slic run Wpunit ShipLink                                        # a directory
-slic run Wpunit ShipLink/HexCoordinateTest.php                  # a single file
-slic run Wpunit ShipLink/HexCoordinateTest.php:testDistanceCalculation # a single method
-slic run Wpunit --filter=testDistance                           # filter by name pattern
-slic run Wpunit --group=slow                                    # run a Codeception group
-slic run Wpunit --debug                                         # verbose scenario output
-slic cc build                                                   # rebuild Codeception actors after changing test helpers
+bin/test-wpunit
+bin/test-wpunit ShipLink
+bin/test-wpunit Navigation/ScanInputTest.php
+bin/test-wpunit --filter=test_scan_stats
+bin/test-wpunit --group=slow
+bin/test-wpunit --debug
 ```
-
-One-time slic setup from `~/Projects`: `slic here && slic use helm`. After that, `slic run` works from the project directory.
 
 ### PHP static analysis and linting
 
@@ -69,7 +63,7 @@ bun run test:e2e:report  # open last report
 Run PHP static checks, PHP unit tests, then JS checks and unit tests:
 
 ```bash
-composer analyse && composer lint && slic run Wpunit && bun run check-types && bun run lint:js && bun run test
+composer analyse && composer lint && bin/test-wpunit && bun run check-types && bun run lint:js && bun run test
 ```
 
 Run Playwright separately when UI behavior changed.

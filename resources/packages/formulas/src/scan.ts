@@ -6,7 +6,7 @@ export function scanComfortRange(
 	sensor: Product,
 	coreOutputValue: number
 ): number {
-	return (sensor.sustain ?? 0) * coreOutputValue;
+	return (sensor.range ?? sensor.sustain ?? 0) * coreOutputValue;
 }
 
 export function scanPowerCost(

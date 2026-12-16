@@ -1,11 +1,11 @@
-import { useState } from 'react';
 import { useSystemRecords } from '../components/system-records-provider';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useSelect } from '@wordpress/data';
 import { store as navStore } from '@helm/nav';
 import { __ } from '@wordpress/i18n';
-import { ErrorCode, HelmError, log } from '@helm/core';
-import { store as actionsStore, isActive } from '@helm/actions';
+import { useStopAction } from './use-stop-action';
+import { isActive } from '@helm/actions';
 import type { ShipAction } from '@helm/actions';
+import { useFlightPower } from './flight';
 import { useActionTiming } from './use-action-timing';
 import { SystemScanCard } from './exploration/system-scan-card';
 import { MiningCard } from './exploration/mining-card';
@@ -27,38 +27,18 @@ export function ExplorationActionCard({
 		[action.params.node_id]
 	);
 	const active = isActive(action);
-	const { cancelAction } = useDispatch(actionsStore);
-	const [stopping, setStopping] = useState(false);
-	const [stopError, setStopError] = useState<HelmError | null>(null);
-	async function stop() {
-		setStopping(true);
-		setStopError(null);
-		try {
-			await cancelAction(action.id);
-		} catch (error) {
-			const failure = HelmError.safe(
-				ErrorCode.ActionsInvalidResponse,
-				__(
-					'Unable to stop the operation. Retry after the next update.',
-					'helm'
-				),
-				await HelmError.asyncFrom(error)
-			);
-			log.error('actions.stop_failed', {
-				action_id: action.id,
-				error: failure,
-			});
-			setStopError(failure);
-		} finally {
-			setStopping(false);
-		}
-	}
+	const stop = useStopAction(action.id);
 	const { remaining } = useActionTiming(
 		action.deferred_until,
 		active,
 		action.result?.cycle_seconds
 	);
+	const powerAtCheck = useFlightPower(
+		action.ship_post_id,
+		active && action.type !== 'survey' ? action.deferred_until : null
+	);
 	const props = {
+		powerAtCheck,
 		systemName,
 		remaining,
 		onViewDiscoveries: records
@@ -69,9 +49,7 @@ export function ExplorationActionCard({
 						action.id
 					)
 			: undefined,
-		onStop: () => void stop(),
-		stopping,
-		stopError,
+		...stop,
 	};
 	if (action.type === 'survey') {
 		return (

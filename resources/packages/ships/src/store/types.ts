@@ -1,3 +1,5 @@
+import type { ShipCargoItem } from '../cargo';
+import type { LoadoutSnapshot } from '../loadout';
 import type { HelmError } from '@helm/errors';
 import { LinkRel } from '@helm/types';
 import type {
@@ -6,7 +8,24 @@ import type {
 	WithRestLinks,
 } from '@helm/types';
 
+export interface LoadoutState {
+	shipId: number;
+	snapshot?: LoadoutSnapshot;
+	error?: HelmError;
+	saving?: boolean;
+	stale?: boolean;
+}
+export interface CargoState {
+	shipId: number;
+	items?: ShipCargoItem[];
+	error?: HelmError;
+}
+
 export type Action =
+	| { type: 'SET_CARGO'; cargo: CargoState }
+	| { type: 'SET_LOADOUT'; loadout: LoadoutState }
+	| { type: 'INVALIDATE_INVENTORY'; loadout?: LoadoutState | null }
+	| { type: 'RECEIVE_LOADOUT'; snapshot: LoadoutSnapshot; swapped: boolean }
 	| { type: 'FETCH_SHIP_FINISHED'; ship: WithRestLinks<ShipState> }
 	| { type: 'FETCH_SHIP_FAILED'; error: HelmError }
 	| { type: 'FETCH_SYSTEMS_FINISHED'; systems: SystemComponentResponse[] }
@@ -31,6 +50,8 @@ export interface EditsState {
 }
 
 export interface State {
+	loadout: LoadoutState | null;
+	cargo: CargoState | null;
 	shipState: WithRestLinks<ShipState> | null;
 	shipError: HelmError | null;
 	systems: SystemsState;

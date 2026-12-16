@@ -115,3 +115,54 @@
 .helm-readout--lg .helm-readout__max {
   font-size: var(--helm-ui-font-size-display);
 }
+
+.helm-readout__previous {
+  margin-right: 0.3em;
+  font: 400 var(--helm-ui-font-size-body-lg)/1 var(--helm-ui-font-condensed);
+}
+
+.helm-readout__previous--up { color: var(--helm-ui-color-success); }
+.helm-readout__previous--down { color: var(--helm-ui-color-coral); }
+
+.helm-readout--ruled {
+  border-inline-start: 2px solid var(--helm-tone);
+  padding-inline-start: 12px;
+  font-family: var(--helm-ui-font-condensed);
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+}
+
+.helm-readout--ruled .helm-readout__label {
+  color: var(--helm-ui-color-muted);
+  font-weight: 400;
+  letter-spacing: 0.055em;
+  font-size: var(--helm-ui-font-size-body-lg);
+  line-height: 1.2;
+}
+
+.helm-readout--ruled .helm-readout__value {
+  color: var(--helm-ui-color-text);
+  font-weight: 400;
+}
+
+.helm-readout--ruled .helm-readout__value-row {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.helm-readout--ruled .helm-readout__unit {
+  margin-inline-start: 0.2em;
+  font-size: var(--helm-ui-font-size-body-lg);
+}
+
+@container (max-width: 460px) {
+  .helm-readout--ruled { padding-inline-start: 6px; }
+  .helm-readout--ruled .helm-readout__label,
+  .helm-readout--ruled .helm-readout__unit,
+  .helm-readout__previous {
+    font-size: var(--helm-ui-font-size-body-sm);
+  }
+  .helm-readout--ruled.helm-readout--md .helm-readout__value {
+    font-size: var(--helm-ui-font-size-display-sm);
+  }
+}

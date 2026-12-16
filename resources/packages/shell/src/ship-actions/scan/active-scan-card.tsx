@@ -1,231 +1,140 @@
+import { __, sprintf } from '@wordpress/i18n';
+import { FlightEntry } from '@helm/ui';
+import type { FlightReading, RouteItineraryProps } from '@helm/ui';
+import type { ShipAction } from '@helm/actions';
+import {
+	formatChance,
+	formatScanPower,
+	getScanSweep,
+	isActive,
+} from '@helm/actions';
 import { useActionTiming } from '../use-action-timing';
 import { ActionTiming } from '../action-timing';
-import { __, sprintf } from '@wordpress/i18n';
-import {
-	Button,
-	LogCard,
-	Readout,
-	ProgressBar,
-	SystemCell,
-	SystemGrid,
-	RouteItinerary,
-} from '@helm/ui';
-import type { LcarsTone, RouteItineraryProps } from '@helm/ui';
-import type { ShipAction } from '@helm/actions';
-import { isActive, formatScanPower } from '@helm/actions';
-import { ActionStatusBadge } from '../action-status';
-import { getProgressPercentage } from '../utils';
+import type { StopActionProps } from '../use-stop-action';
+import { FlightError, flightPower, flightTime } from '../flight';
+import { scanDetails } from './scan-details';
+import { StopScan } from './stop-scan';
 import { getScanTitle } from './utils';
 
 export function ActiveScanCard({
 	action,
 	targetName,
 	itinerary,
-}: {
+	powerAtCheck,
+	onStop,
+	stopping,
+	stopError,
+}: StopActionProps & {
 	action: ShipAction<'scan_route'>;
 	targetName: string;
 	itinerary?: RouteItineraryProps;
+	powerAtCheck?: number;
 }) {
-	const tone = 'lilac';
-
+	const scan = action.result?.progress;
+	const { remaining, progress } = useActionTiming(
+		action.deferred_until,
+		isActive(action),
+		scan?.cycle_seconds
+	);
 	if (!isActive(action)) {
 		return null;
 	}
 
-	const title = getScanTitle(action.type, targetName);
-	const status = <ActionStatusBadge status={action.status} />;
-	const progress = action.result?.progress;
-	const chance = progress?.discovery_chance;
-	const hasChance = typeof chance === 'number' && Number.isFinite(chance);
-	const chanceLabel = hasChance ? `${(chance * 100).toFixed(1)}%` : '--';
-
-	const peakSeconds = progress?.estimated_peak_seconds;
-	let peakLabel = '--';
-	if (typeof peakSeconds === 'number') {
-		peakLabel =
-			peakSeconds === 0
-				? __('At peak', 'helm')
-				: sprintf(
-						/* translators: %s: Estimated hours until peak scan effectiveness. */
-						__('~%s', 'helm'),
-						(peakSeconds / 3600).toFixed(1)
-				  );
+	const sweep = getScanSweep(action, Date.now());
+	const readings: FlightReading[] = [];
+	const chance = scan?.discovery_chance;
+	if (typeof chance === 'number' && Number.isFinite(chance)) {
+		readings.push({
+			label: __('Chance', 'helm'),
+			value: formatChance(chance),
+			unit: '%',
+			tone: 'lilac',
+		});
+	}
+	if (scan && Number.isFinite(scan.work_progress)) {
+		readings.push({
+			label: __('Work', 'helm'),
+			value: (scan.work_progress * 100).toFixed(1),
+			unit: '%',
+		});
+	}
+	const cost = remaining > 0 ? scan?.next_cycle_cost?.power : undefined;
+	const projected = remaining > 0 ? powerAtCheck : undefined;
+	const warning =
+		powerAtCheck !== undefined && cost !== undefined && powerAtCheck < cost;
+	if (cost !== undefined) {
+		readings.push({
+			label: __('Check cost', 'helm'),
+			value: formatScanPower(cost),
+			unit: 'MJ',
+			tone: 'gold',
+		});
+	}
+	if (projected !== undefined && Number.isFinite(projected)) {
+		readings.push({
+			label: __('At check', 'helm'),
+			value: formatScanPower(projected),
+			unit: 'MJ',
+			tone: warning ? 'danger' : 'gold',
+		});
 	}
 
-	return (
-		<LogCard
-			time={__('now', 'helm')}
-			title={title}
-			tone={tone}
-			variant="active"
-			status={status}
-		>
-			<div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-				<SystemGrid columns={3} gap="sm">
-					<SystemCell>
-						<Readout
-							label={__('DST', 'helm')}
-							value={action.result?.distance_ly}
-							unit="ly"
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-					<SystemCell>
-						<Readout
-							label={__('CYC', 'helm')}
-							value={progress?.cycle_number ?? '--'}
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-					<SystemCell>
-						<Readout
-							label={__('Chance', 'helm')}
-							value={chanceLabel}
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-				</SystemGrid>
-				{progress && (
-					<>
-						<SystemGrid columns={3} gap="sm">
-							<Readout
-								label={__('Work', 'helm')}
-								value={
-									(progress.work_progress * 100).toFixed(1) +
-									'%'
-								}
-								tone={tone}
-								size="sm"
-							/>
-							<Readout
-								label={__('Sweep crest in', 'helm')}
-								value={peakLabel}
-								unit={
-									typeof peakSeconds === 'number' &&
-									peakSeconds > 0
-										? __('HR', 'helm')
-										: undefined
-								}
-								tone={tone}
-								size="sm"
-							/>
-							<Readout
-								label={__('PWR/CYC', 'helm')}
-								value={formatScanPower(
-									progress.next_cycle_cost.power
-								)}
-								unit="MJ"
-								tone="gold"
-								size="sm"
-							/>
-						</SystemGrid>
-					</>
-				)}
-				<ActiveScanProgress action={action} tone={tone} />
-				{itinerary && (
-					<RouteItinerary {...itinerary} className="helm-mt-2" />
-				)}
-			</div>
-		</LogCard>
-	);
-}
+	const state =
+		action.status === 'pending'
+			? __('Pending', 'helm')
+			: __('Scanning', 'helm');
+	const outcome = scan
+		? sprintf(
+				/* translators: %d: Number of the upcoming scan cycle. */
+				__('Cycle %d', 'helm'),
+				scan.cycle_number
+		  )
+		: state;
 
-function ActiveScanProgress({
-	action,
-	tone,
-}: {
-	action: ShipAction<'scan_route'> & { status: 'pending' | 'running' };
-	tone: LcarsTone;
-}) {
-	const { remaining } = useActionTiming(action.deferred_until, true);
-
-	const progress = action.result?.progress;
-	const cycle = action.deferred_until
-		? getProgressPercentage(progress?.cycle_seconds, remaining)
-		: undefined;
 	return (
-		<>
-			{progress && (
-				<div style={{ display: 'grid', gap: 12 }}>
-					<div>
-						<div
-							style={{
-								marginBottom: 6,
-								fontSize: 11,
-								color: 'var(--helm-ui-color-lilac)',
-							}}
-						>
-							{__('Work progress', 'helm')}
-						</div>
-						<ProgressBar
-							value={progress.work_progress * 100}
-							label={__(
-								'Work toward peak scan effectiveness',
-								'helm'
-							)}
-							tone={tone}
-							size="sm"
-						/>
-					</div>
-					{cycle !== undefined && (
-						<div>
-							<div
-								style={{
-									marginBottom: 6,
-									fontSize: 11,
-									color: 'var(--helm-ui-color-lilac)',
-								}}
-							>
-								{__('Sweep progress', 'helm')}
-							</div>
-							<ProgressBar
-								value={
-									progress.sweep_started_at &&
-									progress.sweep_seconds &&
-									action.deferred_until
-										? Math.max(
-												0,
-												Math.min(
-													100,
-													((new Date(
-														action.deferred_until
-													).getTime() /
-														1000 -
-														remaining -
-														new Date(
-															progress.sweep_started_at
-														).getTime() /
-															1000) /
-														progress.sweep_seconds) *
-														100
-												)
-										  )
-										: cycle
-								}
-								label={__('Current scan sweep', 'helm')}
-								tone={tone}
-								size="sm"
-							/>
-						</div>
-					)}
-				</div>
-			)}
-			{action.deferred_until && (
+		<FlightEntry
+			{...flightTime(action)}
+			active
+			paused={remaining <= 0}
+			kind="scan"
+			tone="lilac"
+			action={getScanTitle(action.type)}
+			target={targetName}
+			outcome={outcome}
+			progress={progress === undefined ? undefined : progress / 100}
+			sweep={sweep.fraction}
+			power={flightPower(scan?.spent?.power)}
+			readings={readings}
+			warning={warning}
+			alert={
+				stopError ? (
+					<FlightError action={action} stopError={stopError} />
+				) : (
+					warning &&
+					__('Insufficient power expected at the next check.', 'helm')
+				)
+			}
+			timing={
 				<ActionTiming
 					remaining={remaining}
-					tone={tone}
-					label={__('Next update', 'helm')}
+					tone="lilac"
+					label={
+						scan
+							? __('Next check', 'helm')
+							: __('Next update', 'helm')
+					}
 				>
-					<div className="helm-flex helm-items-center helm-justify-end helm-gap-x-2">
-						<Button size="sm" variant="tertiary">
-							{__('Cancel', 'helm')}
-						</Button>
-					</div>
+					<StopScan
+						key={action.id}
+						action={action}
+						targetName={targetName}
+						onStop={onStop}
+						stopping={stopping}
+					/>
 				</ActionTiming>
-			)}
-		</>
+			}
+		>
+			{scanDetails(action, itinerary, sweep.peak)}
+		</FlightEntry>
 	);
 }

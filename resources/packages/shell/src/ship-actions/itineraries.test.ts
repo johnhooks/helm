@@ -163,3 +163,29 @@ describe('action itineraries', () => {
 		expect(itinerary.target?.id).toBe(7);
 	});
 });
+
+it('reconstructs a scan itinerary from ordered discoveries when the path is missing', () => {
+	const action = {
+		...scanDraft,
+		status: 'fulfilled',
+		result: {
+			discoveries: [
+				{
+					discovered_node_id: 2,
+					from_node_id: 1,
+					target_node_id: 7,
+					discovered_edge_id: 101,
+				},
+				{
+					discovered_node_id: 7,
+					from_node_id: 2,
+					target_node_id: 7,
+					discovered_edge_id: 102,
+				},
+			],
+		},
+	} as ShipAction<'scan_route'>;
+	const itinerary = scanItinerary(action, 'Tau Ceti', details);
+	expect(itinerary.nodes.map(({ id }) => id)).toEqual([1, 2, 7]);
+	expect(itinerary.target).toBeUndefined();
+});

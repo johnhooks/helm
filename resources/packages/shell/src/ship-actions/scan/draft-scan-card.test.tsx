@@ -31,7 +31,9 @@ describe('DraftScanCard', () => {
 				name: /Estimated energy remaining, scan power draw, and cumulative discovery chance/,
 			})
 		).toBeVisible();
-		expect(screen.getByText('12')).toBeVisible();
+		expect(screen.getByText('12.0').closest('dl')).toHaveTextContent(
+			'MJ/HR'
+		);
 		expect(screen.queryByRole('slider')).not.toBeInTheDocument();
 		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();

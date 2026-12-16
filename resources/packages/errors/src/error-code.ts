@@ -24,6 +24,7 @@ export enum ErrorCode {
 	ShipsSystemsNotLoaded = 'helm.ships.systems_not_loaded',
 	ShipsMissingSystem = 'helm.ships.missing_system',
 	ShipsLoadoutFailed = 'helm.ships.loadout_failed',
+	ShipsRefitFailed = 'helm.ships.refit_failed',
 	ShipsUnavailable = 'helm.ships.unavailable',
 	ShipsSystemsUnavailable = 'helm.ships.systems_unavailable',
 	ShipsNoProvider = 'helm.ships.no_provider',

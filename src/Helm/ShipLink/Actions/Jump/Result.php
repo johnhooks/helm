@@ -7,7 +7,7 @@ namespace Helm\ShipLink\Actions\Jump;
 /**
  * Public jump progress, retained when the action finishes.
  *
- * @phpstan-type JumpPhase array{core_cost: float, core_before: int, remaining_core_life: int, completed_at: string}
+ * @phpstan-type JumpPhase array{core_cost: float, core_before: int, remaining_core_life: int, completed_at: string, due_at?: string}
  */
 final class Result
 {

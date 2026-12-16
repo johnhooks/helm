@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 	},
 }));
 vi.mock('@helm/ships', () => ({
-	useShip: () => ({ shipId: 42, ship: mocks.ship }),
+	useShip: () => ({ shipId: 42, ship: mocks.ship, systems: [] }),
 }));
 vi.mock('../hooks/use-system-exploration', () => ({
 	useSystemExploration: () => ({
@@ -134,8 +134,10 @@ describe('System action drafts', () => {
 				}}
 			/>
 		);
-		expect(screen.getByText('24')).toBeInTheDocument();
-		expect(screen.getByText('Resource scan · Sol')).toBeInTheDocument();
+		expect(screen.getByText('24.0').closest('dl')).toHaveTextContent(
+			'MJ/HR'
+		);
+		expect(screen.getByText('Resource search · Sol')).toBeInTheDocument();
 	});
 	it('disables submission until estimates load and allows retry after a read error', () => {
 		mocks.error = 'Unable to load system records.';

@@ -40,7 +40,7 @@ final class ShipActionUpdated implements Broadcastable
         ];
     }
 
-    public function resourceType(): ?string
+    public function resourceType(): string
     {
         return 'ship_action';
     }

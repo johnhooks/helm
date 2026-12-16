@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { exec, query, run } from './db';
+import { createMetaRepository, META_SCHEMA } from './meta';
 import { NODES_SCHEMA } from './nodes';
 import { openMemoryDb } from './test-helpers';
 import type { Database } from './db';
@@ -83,6 +84,33 @@ afterEach(async () => {
 });
 
 describe('createUserEdgesRepository', () => {
+	it('shares the catalog but isolates discovery freshness across account switches', async () => {
+		await exec(database, META_SCHEMA);
+		const alice = createMetaRepository(createConnection(), 7);
+		const bob = createMetaRepository(createConnection(), 8);
+		await alice.setMeta('cache.synced_at', 'catalog');
+		// Legacy unscoped counts must not be trusted for either player.
+		await exec(
+			database,
+			"INSERT INTO _meta (key, value) VALUES ('cache.edge_count', '9')"
+		);
+		expect(await alice.getMeta('cache.edge_count')).toBeNull();
+		await alice.setMeta('cache.edge_count', '2');
+		await alice.setMeta('cache.edge_last_discovered', 'yesterday');
+
+		expect(await bob.getMeta('cache.synced_at')).toBe('catalog');
+		expect(await bob.getMeta('cache.edge_count')).toBeNull();
+		expect(await bob.getMeta('cache.edge_last_discovered')).toBeNull();
+		await bob.setMeta('cache.edge_count', '1');
+		await bob.setMeta('cache.edge_last_discovered', 'today');
+
+		const returning = createMetaRepository(createConnection(), 7);
+		expect(await returning.getMeta('cache.edge_count')).toBe('2');
+		expect(await returning.getMeta('cache.edge_last_discovered')).toBe(
+			'yesterday'
+		);
+	});
+
 	it('creates the schema with nodes present', async () => {
 		const result = await query<{ name: string }>(
 			database,

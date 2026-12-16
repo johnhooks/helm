@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Helm\CLI;
 
 use Psr\Log\LoggerInterface;
-use DateTimeImmutable;
 use Helm\Lib\Date;
 use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
@@ -240,12 +239,10 @@ class ActionCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         $olderThan = Date::now()->modify(sprintf('-%d days', $days));
-        if (! $olderThan instanceof DateTimeImmutable) {
-            WP_CLI::error('Failed to calculate prune cutoff.');
-        }
 
         // This delete-based cleanup is acceptable while the actions table is
         // small, but it is not the production-scale retention strategy. See

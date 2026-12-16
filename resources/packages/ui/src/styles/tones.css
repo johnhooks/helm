@@ -89,3 +89,15 @@
   --helm-tone-fg: var(--helm-ui-fg-on-purple);
   --helm-tone-fg-muted: var(--helm-ui-fg-on-purple-muted);
 }
+
+.helm-tone--coral {
+  --helm-tone: var(--helm-ui-color-coral);
+  --helm-tone-fg: var(--helm-ui-fg-on-warm);
+  --helm-tone-fg-muted: var(--helm-ui-fg-on-warm-muted);
+}
+
+.helm-tone--teal {
+  --helm-tone: var(--helm-ui-color-teal);
+  --helm-tone-fg: var(--helm-ui-fg-on-cool);
+  --helm-tone-fg-muted: var(--helm-ui-fg-on-cool-muted);
+}

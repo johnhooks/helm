@@ -9,6 +9,7 @@ import type { WorkerResponse } from './types';
 class MockWorker {
 	onmessage: ((event: MessageEvent) => void) | null = null;
 	onerror: ((event: ErrorEvent) => void) | null = null;
+	onmessageerror: (() => void) | null = null;
 
 	private handler: ((msg: unknown) => void) | null = null;
 	private queued: unknown[] = [];
@@ -861,12 +862,55 @@ describe('createDatacore', () => {
 		// Start a getMeta call but don't respond — instead fire an error.
 		const promise = dc.getMeta('key');
 
+		const second = dc.clearNodes();
+		const error = new TypeError('Worker crashed');
 		MockWorker.instance.onerror?.({
-			message: 'Worker crashed',
+			message: error.message,
+			error,
+			filename: 'https://example.test/build/worker.js?ver=test',
+			lineno: 42,
+			colno: 7,
 		} as ErrorEvent);
 
-		await expect(promise).rejects.toThrow(HelmError);
-		await expect(promise).rejects.toThrow(ErrorCode.DatacoreWorkerError);
+		await expect(promise).rejects.toMatchObject({
+			message: ErrorCode.DatacoreWorkerError,
+			detail: 'Worker crashed',
+			isSafe: false,
+			cause: error,
+			data: {
+				operation: 'query',
+				file: 'https://example.test/build/worker.js',
+				line: 42,
+				column: 7,
+			},
+		});
+		await expect(second).rejects.toMatchObject({
+			data: { operation: 'run' },
+		});
+	});
+
+	it('identifies a failed worker download even for a bare browser event', async () => {
+		const boot = createDatacore({
+			userId: 42,
+			workerUrl: '/worker.js?ver=abc',
+		});
+		MockWorker.instance.onerror?.(new Event('error') as ErrorEvent);
+		await expect(boot).rejects.toMatchObject({
+			message: ErrorCode.DatacoreWorkerError,
+			detail: expect.stringContaining('without a browser error message'),
+			data: { operation: 'init', file: '/worker.js' },
+		});
+	});
+
+	it('rejects a response that cannot be deserialized', async () => {
+		const dc = await createTestDatacore();
+		const request = dc.getMeta('key');
+		MockWorker.instance.onmessageerror?.();
+		await expect(request).rejects.toMatchObject({
+			message: ErrorCode.DatacoreWorkerError,
+			detail: expect.stringContaining('deserialize'),
+			data: { operation: 'query' },
+		});
 	});
 
 	it('rejects on error response from worker', async () => {
@@ -878,14 +922,21 @@ describe('createDatacore', () => {
 				MockWorker.instance.receive({
 					id: m.id,
 					type: 'error',
-					payload: { message: 'SQL syntax error' },
+					payload: {
+						name: 'Error',
+						message: 'SQL syntax error',
+						stack: 'at query (worker.js:12:3)',
+					},
 				});
 			}
 		});
 
-		await expect(dc.getMeta('key')).rejects.toThrow(
-			ErrorCode.DatacoreWorkerError
-		);
+		await expect(dc.getMeta('key')).rejects.toMatchObject({
+			message: ErrorCode.DatacoreWorkerError,
+			detail: 'SQL syntax error',
+			cause: { name: 'Error', stack: 'at query (worker.js:12:3)' },
+			data: { operation: 'query' },
+		});
 	});
 });
 

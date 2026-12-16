@@ -19,6 +19,7 @@ use Helm\Abilities\System\GetProduct;
 use Helm\Abilities\Simulation\SimulateScan;
 use Helm\Abilities\System\InspectSystem;
 use Helm\Abilities\System\ListProducts;
+use Helm\Abilities\Support\PlayerPermissions;
 use Helm\lucatume\DI52\ServiceProvider;
 
 /**
@@ -46,6 +47,7 @@ final class Provider extends ServiceProvider
 
     public function register(): void
     {
+        $this->container->singleton(PlayerPermissions::class);
         foreach (self::ABILITIES as $ability) {
             $this->container->singleton($ability);
         }

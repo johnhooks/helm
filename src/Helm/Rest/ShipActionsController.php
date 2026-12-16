@@ -13,10 +13,9 @@ use Helm\ShipLink\ActionFactory;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Actions\ScanRoute\Preview;
 use Helm\ShipLink\ShipFactory;
-use Helm\ShipLink\Contracts\ActionRepository;
+use Helm\ShipLink\ActionHistory;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Contracts\LoadoutFactory;
-use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Resources\ActionResource;
 use Helm\Ships\ShipPost;
 use WP_Error;
@@ -33,13 +32,13 @@ use WP_REST_Response;
  */
 final class ShipActionsController
 {
-    private const NAMESPACE = 'helm/v1';
-    private const ROUTE     = '/ships/(?P<id>\d+)/actions';
+    private const string ROUTE = '/ships/(?P<id>\d+)/actions';
 
     public function __construct(
+        private readonly ShipPermissions $permissions,
         private readonly ActionFactory $actionFactory,
         private readonly ActionCancellation $cancellation,
-        private readonly ActionRepository $actionRepository,
+        private readonly ActionHistory $history,
         private readonly LoggerInterface $logger,
         private readonly ShipFactory $ships,
         private readonly Preview $scanPreview,
@@ -54,38 +53,38 @@ final class ShipActionsController
      */
     public function register(): void
     {
-        register_rest_route(self::NAMESPACE, self::ROUTE . '/scan-preview', [
+        register_rest_route(Provider::REST_NAMESPACE, self::ROUTE . '/scan-preview', [
             'methods' => 'GET',
             'callback' => [$this, 'previewScan'],
-            'permission_callback' => [$this, 'permissions'],
+            'permission_callback' => [$this->permissions, 'ship'],
             'args' => [
                 'source_node_id' => ['type' => 'integer', 'minimum' => 1],
                 'target_node_id' => ['type' => 'integer', 'minimum' => 1, 'required' => true],
                 'intensity' => ['type' => 'string', 'enum' => ['economy', 'normal', 'fast'], 'default' => 'normal'],
             ],
         ]);
-        register_rest_route(self::NAMESPACE, self::ROUTE . '/system-scan-preview', [
+        register_rest_route(Provider::REST_NAMESPACE, self::ROUTE . '/system-scan-preview', [
             'methods' => 'GET',
             'callback' => [$this, 'previewSystemScan'],
-            'permission_callback' => [$this, 'permissions'],
+            'permission_callback' => [$this->permissions, 'ship'],
             'args' => [
                 'node_id' => ['type' => 'integer', 'minimum' => 1, 'required' => true],
                 'focus' => ['type' => 'string', 'enum' => ['survey', 'resources', 'salvage'], 'default' => 'survey'],
             ],
         ]);
-        register_rest_route(self::NAMESPACE, '/actions/(?P<actionId>\d+)/cancel', [
+        register_rest_route(Provider::REST_NAMESPACE, '/actions/(?P<actionId>\d+)/cancel', [
             'methods' => 'POST',
             'callback' => [$this, 'cancel'],
-            'permission_callback' => [$this, 'actionPermissions'],
+            'permission_callback' => [$this->permissions, 'action'],
         ]);
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             self::ROUTE,
             [
                 [
                     'methods'             => 'GET',
                     'callback'            => [$this, 'index'],
-                    'permission_callback' => [$this, 'permissions'],
+                    'permission_callback' => [$this->permissions, 'ship'],
                     'args'                => [
                         'per_page' => [
                             'required'          => false,
@@ -106,7 +105,7 @@ final class ShipActionsController
                 [
                     'methods'             => 'POST',
                     'callback'            => [$this, 'create'],
-                    'permission_callback' => [$this, 'permissions'],
+                    'permission_callback' => [$this->permissions, 'ship'],
                     'args'                => [
                         'type'   => [
                             'required'          => true,
@@ -126,22 +125,22 @@ final class ShipActionsController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             self::ROUTE . '/(?P<actionId>\d+)',
             [
                 'methods'             => 'GET',
                 'callback'            => [$this, 'show'],
-                'permission_callback' => [$this, 'permissions'],
+                'permission_callback' => [$this->permissions, 'ship'],
             ]
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/actions/(?P<actionId>\d+)',
             [
                 'methods'             => 'GET',
-                'callback'            => [$this, 'showById'],
-                'permission_callback' => [$this, 'actionPermissions'],
+                'callback'            => [$this, 'show'],
+                'permission_callback' => [$this->permissions, 'action'],
             ]
         );
     }
@@ -212,83 +211,6 @@ final class ShipActionsController
     }
 
     /**
-     * Permission callback.
-     *
-     * @param WP_REST_Request<array<string, mixed>> $request
-     * @return true|WP_Error
-     */
-    public function permissions(WP_REST_Request $request)
-    {
-        if (! is_user_logged_in()) {
-            return new WP_Error(
-                'rest_not_logged_in',
-                __('You must be logged in.', 'helm'),
-                ['status' => 401]
-            );
-        }
-
-        $ship = ShipPost::fromId((int) $request->get_param('id'));
-
-        if ($ship === null) {
-            return ErrorCode::ShipNotFound->error(
-                __('Ship not found.', 'helm'),
-                ['status' => ErrorCode::ShipNotFound->httpStatus()]
-            );
-        }
-
-        if ($ship->ownerId() !== get_current_user_id()) {
-            return new WP_Error(
-                'rest_forbidden',
-                __('You do not own this ship.', 'helm'),
-                ['status' => 403]
-            );
-        }
-
-        return true;
-    }
-
-    /**
-     * Permission callback for action-by-ID routes.
-     *
-     * Looks up the action, then checks ownership via its ship.
-     *
-     * @param WP_REST_Request<array<string, mixed>> $request
-     * @return true|WP_Error
-     */
-    public function actionPermissions(WP_REST_Request $request)
-    {
-        if (! is_user_logged_in()) {
-            return new WP_Error(
-                'rest_not_logged_in',
-                __('You must be logged in.', 'helm'),
-                ['status' => 401]
-            );
-        }
-
-        $action = $this->actionRepository->find((int) $request->get_param('actionId'));
-
-        if ($action === null) {
-            return new WP_Error(
-                'helm.action.not_found',
-                __('Action not found.', 'helm'),
-                ['status' => 404]
-            );
-        }
-
-        $ship = ShipPost::fromId($action->ship_post_id);
-
-        if ($ship === null || $ship->ownerId() !== get_current_user_id()) {
-            return new WP_Error(
-                'rest_forbidden',
-                __('You do not own this ship.', 'helm'),
-                ['status' => 403]
-            );
-        }
-
-        return true;
-    }
-
-    /**
      * List ship actions (newest first) with cursor-based pagination.
      *
      * @param WP_REST_Request<array<string, mixed>> $request
@@ -300,25 +222,14 @@ final class ShipActionsController
         $perPage    = (int) $request->get_param('per_page');
         $before     = $request->get_param('before');
 
-        $result = $this->actionRepository->findForShipPaginated(
-            $shipPostId,
-            $perPage,
-            $before !== null ? (int) $before : null
-        );
+        $page = $this->history->page($shipPostId, $perPage, $before === null ? null : (int) $before);
+        $response = new WP_REST_Response($page['actions']);
 
-        $data = array_map(
-            fn(Action $action) => (new ActionResource($action))->resolve(),
-            $result['actions']
-        );
-
-        $response = new WP_REST_Response($data);
-
-        if ($result['has_more'] && count($result['actions']) > 0) {
-            $lastAction = end($result['actions']);
-            $nextUrl    = rest_url(sprintf('helm/v1/ships/%d/actions', $shipPostId));
+        if ($page['next_before'] !== null) {
+            $nextUrl = rest_url(sprintf(Provider::REST_NAMESPACE . '/ships/%d/actions', $shipPostId));
             $nextUrl    = add_query_arg([
                 'per_page' => $perPage,
-                'before'   => $lastAction->id,
+                'before'   => $page['next_before'],
             ], $nextUrl);
             $response->link_header('next', $nextUrl);
         }
@@ -362,34 +273,13 @@ final class ShipActionsController
      * @param WP_REST_Request<array<string, mixed>> $request
      * @return WP_REST_Response|WP_Error
      */
-    public function show(WP_REST_Request $request)
+    public function show(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
-        $shipPostId = (int) $request->get_param('id');
-        $actionId   = (int) $request->get_param('actionId');
-
-        $action = $this->actionRepository->find($actionId);
-
-        if ($action === null || $action->ship_post_id !== $shipPostId) {
-            return new WP_Error(
-                'helm.action.not_found',
-                __('Action not found.', 'helm'),
-                ['status' => 404]
-            );
-        }
-
-        return new WP_REST_Response((new ActionResource($action))->resolve());
-    }
-
-    /**
-     * Get an action by ID (without ship context).
-     *
-     * @param WP_REST_Request<array<string, mixed>> $request
-     * @return WP_REST_Response
-     */
-    public function showById(WP_REST_Request $request): WP_REST_Response
-    {
-        $action = $this->actionRepository->find((int) $request->get_param('actionId'));
-
-        return new WP_REST_Response((new ActionResource($action))->resolve());
+        $params = $request->get_url_params();
+        $action = $this->history->get(
+            (int) $params['actionId'],
+            isset($params['id']) ? (int) $params['id'] : null
+        );
+        return is_wp_error($action) ? $action : new WP_REST_Response($action);
     }
 }

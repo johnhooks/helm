@@ -174,6 +174,7 @@ class ShipCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         if ($format === 'json') {
@@ -231,6 +232,7 @@ class ShipCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         $positionNodeId = $ship->navigation()->getCurrentPosition();
@@ -718,6 +720,7 @@ class ShipCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         $state = $ship->getState();
@@ -868,6 +871,7 @@ class ShipCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         $currentNodeId = $ship->navigation()->getCurrentPosition();
@@ -1021,6 +1025,7 @@ class ShipCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         $remainingSeconds = 0;
@@ -1088,6 +1093,7 @@ class ShipCommand
                 'reason' => $e->getMessage(),
             ]);
             WP_CLI::error($e->getMessage());
+            return;
         }
 
         $currentNodeId = $ship->navigation()->getCurrentPosition();

@@ -121,16 +121,13 @@ final class MemoryInventoryRepository implements InventoryRepository, Transactio
 
     public function findByProduct(int $userId, int $productId): ?Item
     {
-        foreach ($this->items as $item) {
-            if ($item->user_id === $userId && $item->product_id === $productId) {
-                return $item;
-            }
-        }
-
-        return null;
+        return array_find(
+            $this->items,
+            static fn (Item $item): bool => $item->user_id === $userId && $item->product_id === $productId,
+        );
     }
 
-    public function insert(Item $item): int|false
+    public function insert(Item $item): int
     {
         $id = $this->nextId++;
         $now = Date::now();

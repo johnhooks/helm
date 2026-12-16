@@ -115,4 +115,10 @@ export {
 	shieldAbsorption,
 } from './weapon';
 
-export { calculateSystemReadouts } from './system-readouts';
+export {
+	calculateSystemReadouts,
+	remainingAt,
+	POWER_MODES,
+	normalizePowerMode,
+	type PowerModeKey,
+} from './system-readouts';

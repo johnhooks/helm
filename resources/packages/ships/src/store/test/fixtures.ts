@@ -88,6 +88,7 @@ export function createState(
 ): State {
 	const defaults = initializeDefaultState();
 	return {
+		...defaults,
 		shipState: overrides.shipState ?? defaults.shipState,
 		shipError: overrides.shipError ?? defaults.shipError,
 		systems: { ...defaults.systems, ...overrides.systems },

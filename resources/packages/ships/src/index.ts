@@ -11,3 +11,7 @@ export type {
 
 export { fetchShipCargo } from './cargo';
 export type { ShipCargoItem } from './cargo';
+
+export { fetchLoadout, swapComponent } from './loadout';
+export type { LoadoutSnapshot, FittedItem, Spare } from './loadout';
+export { systemStats } from './system-stats';

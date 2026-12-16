@@ -1,0 +1,85 @@
+.helm-register-ring {
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.helm-register-ring[data-paused="false"] .register-receive {
+		animation: register-orbit 12s linear infinite;
+	}
+	.helm-register-ring[data-paused="false"] .register-send {
+		animation: register-send 2s ease-in-out infinite alternate;
+	}
+	.helm-register-ring[data-paused="false"] .register-tip {
+		animation: register-tip 2s ease-in-out infinite alternate;
+	}
+	.helm-register-ring[data-paused="false"] .register-lock {
+		animation: register-lock 2.5s ease-in-out infinite alternate;
+	}
+	.helm-register-ring[data-paused="false"] .register-orbit {
+		animation: register-orbit 10s linear infinite;
+	}
+	.helm-register-ring[data-paused="false"] .register-compare {
+		animation: register-compare 2.5s ease-in-out infinite alternate;
+	}
+	.helm-register-ring[data-paused="false"] .register-lift {
+		animation: register-lift 2.2s ease-in-out infinite alternate;
+	}
+	.helm-register-ring[data-paused="false"] .register-scan {
+		animation: register-scan 3.5s ease-in-out infinite alternate;
+	}
+	.helm-register-ring[data-paused="false"] .register-grip {
+		animation: register-grip 2.5s ease-in-out infinite alternate;
+	}
+}
+@keyframes register-send {
+	to {
+		transform: translateX(3px);
+	}
+}
+@keyframes register-tip {
+	to {
+		transform: translateY(-2px);
+	}
+}
+@keyframes register-lock {
+	from {
+		transform: rotate(-7deg);
+	}
+	to {
+		transform: rotate(7deg);
+	}
+}
+@keyframes register-orbit {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes register-compare {
+	from {
+		transform: rotate(-24deg);
+	}
+	to {
+		transform: rotate(24deg);
+	}
+}
+@keyframes register-lift {
+	to {
+		transform: translateY(-3px);
+	}
+}
+@keyframes register-scan {
+	from {
+		transform: rotate(-24deg);
+	}
+	to {
+		transform: rotate(24deg);
+	}
+}
+@keyframes register-grip {
+	to {
+		transform: scaleX(0.77);
+	}
+}

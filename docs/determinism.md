@@ -301,9 +301,9 @@ class IntMath
 
 ## Seeded Random Number Generation
 
-### PHP's mt_rand (8.1+)
+### PHP's mt_rand (8.5+)
 
-With PHP 8.1 minimum, we can use the built-in Mersenne Twister. The implementation was fixed in PHP 7.1 and has been stable since.
+With PHP 8.5 as the minimum, we can use the built-in Mersenne Twister. The implementation was fixed in PHP 7.1 and has been stable since.
 
 ```php
 // Use explicit MT19937 mode for guaranteed consistency
@@ -722,7 +722,7 @@ jobs:
         strategy:
             matrix:
                 os: [ubuntu-latest, macos-latest]
-                php: ['8.1', '8.2', '8.3']
+                php: ['8.5']
                 include:
                     - os: ubuntu-latest
                       arch: amd64

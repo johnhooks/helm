@@ -519,6 +519,28 @@ class ShipActionsControllerTest extends WPRestApiTestCase
     // GET /actions/{actionId} (by ID, no ship context)
     // ------------------------------------------------------------------
 
+    public function test_route_identifiers_cannot_be_replaced_by_query_or_body_parameters(): void
+    {
+        $shipId = $this->createShip()->postId();
+        wp_set_current_user($this->ownerId);
+        foreach (['actions', 'systems', 'exploration'] as $route) {
+            $request = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/{$route}");
+            $request->set_query_params(['id' => $shipId + 1]);
+            $this->assertErrorResponse('rest_invalid_param', rest_do_request($request), 400);
+        }
+
+        $request = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/actions/12");
+        $request->set_query_params(['actionId' => 13]);
+        $this->assertErrorResponse('rest_invalid_param', rest_do_request($request), 400);
+
+        $request = new WP_REST_Request('POST', '/helm/v1/actions/12/cancel');
+        $request->set_body_params(['actionId' => 13]);
+        $this->assertErrorResponse('rest_invalid_param', rest_do_request($request), 400);
+
+        wp_set_current_user(0);
+        $this->assertErrorResponse('rest_not_logged_in', rest_do_request($request), 401);
+    }
+
     public function test_get_action_by_id_returns_action(): void
     {
         $ship = $this->createShip();

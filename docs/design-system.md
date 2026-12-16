@@ -93,6 +93,8 @@ Extended palette for varied status displays and visual interest:
 --helm-ui-color-ice: #ccddff;
 --helm-ui-color-lilac: #cc99cc;
 --helm-ui-color-violet: #9999cc;
+--helm-ui-color-coral: #ee987b;
+--helm-ui-color-teal: #7bd1c7;
 ```
 
 ### Contrast Foregrounds
@@ -137,7 +139,7 @@ A tone class (`.helm-tone--{name}`) sets three CSS custom properties:
 
 ### Available Tones
 
-14 tones: `neutral`, `accent`, `muted`, `danger`, `success`, `warning`, `info`, `orange`, `gold`, `blue`, `sky`, `ice`, `lilac`, `violet`.
+The available tones are `neutral`, `accent`, `muted`, `danger`, `success`, `warning`, `info`, `orange`, `gold`, `blue`, `sky`, `ice`, `lilac`, `violet`, `coral`, and `teal`.
 
 ### Neutral by Default
 
@@ -178,6 +180,63 @@ background: var(--helm-tone); /* for fills like progress bars */
 This means adding a new tone requires only one block in `tones.css` + one entry in `tones.ts`. Every component gets it for free.
 
 ## Building New Components
+
+Start with the components and tokens in `@helm/ui`. When a screen needs a
+new interaction or visual treatment, add a variant to an existing component
+or build a shared component in the library first. Show the relevant states
+in Storybook and test the interaction before composing the screen. Keep
+game data, rules and persistence in the caller.
+
+### Game shell headings
+
+Use `TitleBar` with `variant="page"` for a shell view’s single h1. Place
+the current status or a compact control in its action area. The default
+panel variant keeps an h2. See **Layout / GameShell / Page Heading**.
+
+### Meridian loadout
+
+Use `PioneerView` from `@helm/ship-view` for the interactive Loadout.
+Pass the product slug, model, tone and accessible label for each of the
+five visible systems.
+Keep selection and previews in the parent so the model and readouts
+describe the same fit. Drawing and Lit share geometry and an orthographic
+camera. Both open and reset to a side elevation. Switching styles preserves
+the orbit, zoom and preview. Show all system colors in the overview. When
+a module is selected, keep its system color and mute the rest of the ship.
+A dashed underline marks a preview.
+
+The renderer loads on demand, redraws only when the view changes and
+releases its WebGL context on exit. Unknown products, unavailable WebGL 2
+or context loss leave the five model buttons usable on their own. Register new
+product geometry in `@helm/ship-view` and check every model against the product
+catalog. Use **Display / PioneerView** in Storybook to inspect the viewer in
+isolation. **Bridge / Ship Loadout / Explorer loadout** lets you try all
+products and reset each sample fit independently. The **Meridian** story
+adds jump playback and an experimental choice of sublight engines.
+
+Design each assembly as a replaceable section of the ship. Keep the mounting
+points fixed and vary the mass, outline and visible working surfaces between
+products. Compare fits at the same camera angle. The open frame should still
+explain how adjacent modules connect.
+
+Meridian uses the Keel layout. The small bridge hangs below two rails.
+The sensor package forms the middle of the bow and the navigation computer
+forms its roof. With both parts removed, the fixed structure should be open.
+
+The loadout uses coral for drive, gold for core, teal for shields, blue for
+navigation and lilac for sensors. Pass the same tone to the socket,
+`SegmentedControl` list, `Readout` and `CapacityBar` segment. The list keeps
+the fitted and preview states separate. A ruled readout compares the new
+value with `previousValue` at the displayed precision. The bar measures
+allocated space against total capacity.
+
+### Ship systems
+
+`SystemGauge` pairs a socket glyph and tone with a named percentage. Label
+the actual measurement beside the gauge, such as core life or sensor accuracy.
+Omit the level when the reading is unavailable. Zero means the measured
+value is empty. Use `StackIndicator` beside power-dependent readouts to
+compare the current value with the same equipment in Overdrive.
 
 ### Display Component (tone as accent)
 
@@ -382,8 +441,8 @@ separately from the known path, without becoming a step or implying a connection
 
 The component does not read ship/action stores, calculate time or percentages,
 infer progress, or manage expansion. Action-specific adapters own those decisions
-and pass presentation props down. Draft and active cards show the itinerary;
-terminal card compositions may collapse it while retaining the outcome summary.
+and pass presentation props down. Drafts show the itinerary. Active and completed flight entries keep it in the
+expandable details so the destination and outcome stay visible.
 
 `tone` provides action identity and `activityTone` provides its activity accent.
 The current examples use sky/gold for navigation and lilac/orange for scanning,
@@ -395,13 +454,60 @@ Current-step semantics are explicitly controlled by `current`, independently of
 animation. State text is available to assistive technology. Motion respects
 `prefers-reduced-motion` and can also be disabled with `animate={false}`.
 
-Ship action cards keep the same header geometry and three compact readout slots
-throughout their lifecycle. Jump readouts describe route distance, time, and core. Active scans use
-Distance, Cycle, and Chance; Chance is a plain readout with one decimal place.
-Completed scans show Distance, Duration, and Waypoints. Labels distinguish estimates and elapsed time
-where needed; unknown values display `—`. Phase descriptions and leg timing belong
-in the itinerary rather than the readouts. Drafts use Confirm and Cancel actions.
-Completed and active star glyphs remain fully opaque; pending glyphs are subdued.
+### Compact dialogs
+
+Use `LcarsModal` with `variant="compact"` for system records and route scan
+confirmation. The WordPress modal handles focus, Escape and outside clicks.
+Both the map toolbar and the star context menu use **System · AU** to open
+system records. Only the ship’s current system offers scan drafts.
+
+### Flight log
+
+Use **Ship Actions / Flight log** to try the live renderers with a local WordPress
+registry. **Layout / Flight Log** shows the shared components in isolation.
+`FlightEntry` owns the instrument, elapsed time, energy, outcome, alerts and
+disclosure. `FlightReadings` arranges standard `Readout` components with the
+label above the value, just as in drafts. Use medium for the active action
+and small for history and expanded details. Pass measurement units, including
+percent signs, through `unit` so the value stays numeric and the unit is muted.
+Keep duration and energy spent
+together on the compact icon line beside the outcome.
+`FlightSummary` is the compact version used inside the map link and completion
+notice. Keep router links, store subscriptions and decisions about which
+readings to show in Bridge and Shell.
+
+The current decision gets the most space. Drafts retain their forecast,
+Confirm and Cancel. Now shows the next event and keeps Stop available for
+route scans, exploration and recovery. **Stop scan** asks for confirmation
+with the destination and current leg work, then waits for the server response.
+**Keep scanning**, Escape and outside clicks dismiss without stopping.
+A stopped route keeps discoveries and spent power. Retrying starts with zero
+accumulated work. Jump cancellation remains deferred.
+A countdown reaching zero pauses the instrument until a server update arrives.
+One history entry represents one attempt. A checkpoint updates that entry.
+
+| Action          | What the pilot needs to know                                                                                                                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route scan      | Compare the next check’s chance and cost with projected power. The inner arc times the check and the outer arc tracks the longer sweep. On a power stop, show the leg’s work percentage separately from chance. Expand for raw work, missed sweeps and the known path. |
+| Jump            | Show the next stop, leg and arrival timing. Sum actual core life changes per recorded phase. Keep the route available after interruption.                                                                                                                              |
+| System survey   | Distinguish new bodies this run from total system coverage. Open system records with the action ID to highlight these discoveries.                                                                                                                                     |
+| Resource search | Count deposits and sum observed units only when every reserve reading is available. Expand to identify individual sites.                                                                                                                                               |
+| Wreck search    | Count wrecks and observed modules. Keep names and the observed condition in the findings.                                                                                                                                                                              |
+| Mining          | Show recovered units, resource and observed units left. Cargo capacity and power can both stop recovery.                                                                                                                                                               |
+| Salvage         | Keep acquired gear visible on a partial result or failure. Expand for module names.                                                                                                                                                                                    |
+
+Group history by local end date. Measure duration from creation to the
+recorded checkpoint when it falls within the action interval, otherwise to
+the final update. An update timestamp can include server delay. Keep zero
+distinct from a missing reading. A power forecast uses the confirmed mode
+and recharge rate. Recovery prepays each cycle, so a warning concerns
+funding another cycle. Show the hourly draw for continuous surveys.
+
+**Design Explorations / Timeline** compares illustrative layouts. The last
+paid chance, peak chance, per-check trace, energy spent jumping and exact work
+inherited at retry would help compare attempts. These require additional
+history. Keep those readings in simulated examples until the server supplies
+them. See [the route scan investigation](../.plans/tasks/nav-38-investigate-route-scan-work-carryover.md).
 
 ## Abbreviations and units
 

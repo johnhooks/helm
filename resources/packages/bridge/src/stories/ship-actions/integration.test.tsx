@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RealActionStory } from '../../../../shell/src/ship-actions/story-fixtures/action-store';
 import {
@@ -70,7 +70,10 @@ it('loads a system preview, retries failures, and opens accumulated records afte
 	await user.click(
 		screen.getByRole('button', { name: 'Receive action update' })
 	);
-	expect(screen.getByText('Found').closest('dl')).toHaveTextContent('6');
+	expect(screen.getByText('New bodies').closest('dl')).toHaveTextContent('2');
+	expect(screen.getByText('100.0').closest('dl')).toHaveTextContent(
+		'Charted%'
+	);
 	expect(screen.queryByText('Planet 1')).not.toBeInTheDocument();
 	await user.click(
 		screen.getByRole('button', { name: 'View system discoveries' })
@@ -90,13 +93,14 @@ it('loads a system preview, retries failures, and opens accumulated records afte
 });
 
 it('does not award future checkpoint data when the story stops before acquisition', async () => {
+	const user = userEvent.setup();
 	render(<Lifecycle kind="mine" />);
 	await waitFor(() =>
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
 	);
-	fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-	fireEvent.click(screen.getByRole('button', { name: 'Stop recovery' }));
+	await user.click(screen.getByRole('button', { name: 'Confirm' }));
+	await user.click(screen.getByRole('button', { name: 'Stop recovery' }));
 	expect(screen.getByText('Ore').closest('dl')).toHaveTextContent('0');
-	expect(screen.getByText('Paid').closest('dl')).toHaveTextContent('2');
+	expect(screen.getByText('2.0 MJ')).toBeVisible();
 	expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 });

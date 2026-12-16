@@ -1,18 +1,41 @@
 import { __ } from '@wordpress/i18n';
-import {
-	Disclosure,
-	LogCard,
-	Readout,
-	RouteItinerary,
-	SystemCell,
-	SystemGrid,
-} from '@helm/ui';
-import type { RouteItineraryProps } from '@helm/ui';
+import { FlightEntry } from '@helm/ui';
+import type { FlightReading, RouteItineraryProps } from '@helm/ui';
 import type { ShipAction } from '@helm/actions';
-import { getActionError, isFailed, isFulfilled } from '@helm/actions';
-import { ActionStatusBadge } from '../action-status';
-import { formatTime } from '../utils';
-import { getScanTitle, getScanWaypointCount } from './utils';
+import {
+	getActionError,
+	getScanRoute,
+	isActive,
+	isFailed,
+} from '@helm/actions';
+import { FlightError, flightPower, flightTime } from '../flight';
+import { scanDetails } from './scan-details';
+import { getScanTitle } from './utils';
+
+function scanOutcome(action: ShipAction<'scan_route'>) {
+	const result = action.result;
+	switch (result?.progress?.stop_reason) {
+		case 'resource_exhausted':
+			return __('Insufficient power', 'helm');
+		case 'player_stopped':
+			return __('Stopped by player', 'helm');
+		case 'revisited_node':
+			return __('Route doubled back', 'helm');
+		case 'cycle_limit_reached':
+			return __('Cycle limit reached', 'helm');
+		case 'low_discovery_chance':
+			return __('Low discovery chance', 'helm');
+	}
+	if (isFailed(action)) {
+		return __('Scan failed', 'helm');
+	}
+	if (action.status === 'partial') {
+		return __('Partial route', 'helm');
+	}
+	return getScanRoute(action).confirmed
+		? __('Route charted', 'helm')
+		: __('Scan ended', 'helm');
+}
 
 export function CompleteScanCard({
 	action,
@@ -23,118 +46,68 @@ export function CompleteScanCard({
 	targetName: string;
 	itinerary?: RouteItineraryProps;
 }) {
-	const tone = 'lilac';
-	const title = getScanTitle(action.type, targetName);
-	const status = <ActionStatusBadge status={action.status} />;
-	const time = formatTime(action.created_at);
-	const actionError = getActionError(action);
-	const error = {
-		code: actionError?.message || __('Unknown', 'helm'),
-		detail: actionError?.detail,
-		causes: actionError?.causes
-			.map((cause) => cause.detail)
-			.filter((detail): detail is string => detail !== ''),
-	};
-
-	if (isFailed(action)) {
-		return (
-			<LogCard
-				time={time}
-				title={title}
-				tone={tone}
-				variant="default"
-				status={status}
-				error={error}
-				style={{ borderColor: 'var(--helm-ui-color-danger)' }}
-			>
-				<SystemGrid columns={2} gap="sm">
-					<SystemCell>
-						<Readout
-							label={__('DUR', 'helm')}
-							value="--"
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-					<SystemCell>
-						<Readout
-							label={__('DST', 'helm')}
-							value={action.result?.distance_ly}
-							unit="ly"
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-				</SystemGrid>
-				{action.result?.progress?.stop_message && (
-					<p className="helm-mt-2">
-						{action.result.progress.stop_message}
-					</p>
-				)}
-				{itinerary && (
-					<Disclosure
-						className="helm-mt-4"
-						label={__('Discoveries', 'helm')}
-					>
-						<RouteItinerary {...itinerary} />
-					</Disclosure>
-				)}
-			</LogCard>
-		);
+	if (isActive(action)) {
+		return null;
 	}
-
-	if (isFulfilled(action)) {
-		return (
-			<LogCard
-				time={time}
-				title={title}
-				tone={tone}
-				variant="default"
-				status={status}
-			>
-				<SystemGrid columns={3} gap="sm">
-					<SystemCell>
-						<Readout
-							label={__('DST', 'helm')}
-							value={action.result?.distance_ly}
-							unit="ly"
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-					<SystemCell>
-						<Readout
-							label={__('DUR', 'helm')}
-							value="--"
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-					<SystemCell>
-						<Readout
-							label={__('Waypoints', 'helm')}
-							value={getScanWaypointCount(action) ?? 0}
-							tone={tone}
-							size="sm"
-						/>
-					</SystemCell>
-				</SystemGrid>
-				{action.result.progress?.stop_message && (
-					<p className="helm-mt-2">
-						{action.result.progress.stop_message}
-					</p>
-				)}
-				{itinerary && (
-					<Disclosure
-						className="helm-mt-4"
-						label={__('Discoveries', 'helm')}
-					>
-						<RouteItinerary {...itinerary} />
-					</Disclosure>
-				)}
-			</LogCard>
-		);
+	const progress = action.result?.progress;
+	const readings: FlightReading[] = [];
+	if (progress) {
+		readings.push({
+			label: __('Cycles', 'helm'),
+			value: progress.completed_cycles,
+		});
+		// The server clears next-check chance on completion. Work measures
+		// progress on this leg and is never a discovery probability.
+		if (
+			progress.stop_reason === 'resource_exhausted' &&
+			Number.isFinite(progress.work_progress)
+		) {
+			readings.push({
+				label: __('Leg work', 'helm'),
+				value: (progress.work_progress * 100).toFixed(1),
+				unit: '%',
+				tone: 'lilac',
+			});
+		}
 	}
-
-	return null;
+	const error = getActionError(action);
+	const stop = progress?.stop_message;
+	const details = scanDetails(action, itinerary);
+	const showFailure = isFailed(action) && !progress?.stop_reason;
+	const reason = stop || error?.detail || __('Unknown', 'helm');
+	return (
+		<FlightEntry
+			{...flightTime(action)}
+			kind="scan"
+			tone="lilac"
+			action={getScanTitle(action.type)}
+			target={targetName}
+			outcome={scanOutcome(action)}
+			power={flightPower(progress?.spent?.power)}
+			readings={readings}
+			warning={
+				isFailed(action) ||
+				action.status === 'partial' ||
+				progress?.stop_reason === 'resource_exhausted'
+			}
+			alert={showFailure && reason}
+		>
+			{stop || error ? (
+				<>
+					{error && (
+						<FlightError
+							action={action}
+							omitDetail={showFailure && reason === error.detail}
+						/>
+					)}
+					{stop && !showFailure && error?.detail !== stop && (
+						<p>{stop}</p>
+					)}
+					{details}
+				</>
+			) : (
+				details
+			)}
+		</FlightEntry>
+	);
 }

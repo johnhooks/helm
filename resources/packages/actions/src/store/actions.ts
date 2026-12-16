@@ -82,9 +82,9 @@ export const receiveActions =
 			}
 		}
 		for (const shipId of refreshedShipIds) {
-			registry
-				.dispatch(shipsStore)
-				.invalidateResolution('getShip', [shipId]);
+			const ships = registry.dispatch(shipsStore);
+			ships.invalidateResolution('getShip', [shipId]);
+			ships.invalidateResolution('getSystems', [shipId]);
 		}
 		if (discoveredEdgeIds.size > 0) {
 			await registry
@@ -117,6 +117,12 @@ export const submitDraft =
 		);
 
 		dispatch.createAction(shipId, draft.type, draft.params);
+	};
+
+export const refreshLog =
+	(shipId: number): Thunk<Action, typeof store> =>
+	async ({ dispatch }) => {
+		dispatch.invalidateResolution('getActions', [shipId]);
 	};
 
 export const loadMore =

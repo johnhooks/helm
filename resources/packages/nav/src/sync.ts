@@ -122,6 +122,8 @@ export async function syncUserEdgesIfStale(
 	};
 
 	if (
+		localCount !== null &&
+		localLastDiscovered !== null &&
 		local.count === server.count &&
 		local.lastDiscovered === server.lastDiscovered
 	) {

@@ -7,6 +7,7 @@ namespace Helm\Rest;
 use Helm\Core\ErrorCode;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\Products\Models\Product;
+use Helm\Products\ProductResource;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -19,8 +20,6 @@ use WP_REST_Response;
  */
 final class ProductsController
 {
-    private const NAMESPACE = 'helm/v1';
-
     public function __construct(
         private readonly ProductRepository $repository,
     ) {
@@ -32,7 +31,7 @@ final class ProductsController
     public function register(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/products',
             [
                 'methods'             => 'GET',
@@ -49,7 +48,7 @@ final class ProductsController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/products/(?P<id>\d+)',
             [
                 'methods'             => 'GET',
@@ -76,7 +75,7 @@ final class ProductsController
         }
 
         $data = array_map(
-            fn (Product $product) => $this->serializeProduct($product),
+            fn (Product $product) => (new ProductResource($product))->resolve(),
             $products
         );
 
@@ -101,38 +100,10 @@ final class ProductsController
             );
         }
 
-        $response = new WP_REST_Response($this->serializeProduct($product));
+        $response = new WP_REST_Response((new ProductResource($product))->resolve());
         $response->add_links($this->prepareLinks($product));
 
         return $response;
-    }
-
-    /**
-     * Serialize a product for JSON response.
-     *
-     * @return array<string, mixed>
-     */
-    private function serializeProduct(Product $product): array
-    {
-        return [
-            'id'        => $product->id,
-            'slug'      => $product->slug,
-            'type'      => $product->type,
-            'label'     => $product->label,
-            'version'   => $product->version,
-            'hp'        => $product->hp,
-            'footprint' => $product->footprint,
-            'rate'      => $product->rate,
-            'range'     => $product->range,
-            'capacity'  => $product->capacity,
-            'chance'    => $product->chance,
-            'mult_a'    => $product->mult_a,
-            'mult_b'    => $product->mult_b,
-            'mult_c'    => $product->mult_c,
-            'mult_d'    => $product->mult_d,
-            'mult_e'    => $product->mult_e,
-            'mult_f'    => $product->mult_f,
-        ];
     }
 
     /**
@@ -144,10 +115,10 @@ final class ProductsController
     {
         return [
             'self' => [
-                'href' => rest_url(self::NAMESPACE . '/products/' . $product->id),
+                'href' => rest_url(Provider::REST_NAMESPACE . '/products/' . $product->id),
             ],
             'collection' => [
-                'href' => rest_url(self::NAMESPACE . '/products'),
+                'href' => rest_url(Provider::REST_NAMESPACE . '/products'),
             ],
         ];
     }

@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import type { ShipAction } from '@helm/actions';
+import { getScanRoute, type ShipAction } from '@helm/actions';
 import type { NavNode, StarNode } from '@helm/types';
 import { getActionTitle } from '../utils';
 
@@ -24,7 +24,16 @@ export function getScanWaypointCount(
 ): number | undefined {
 	const result = action.result;
 	const origin = action.params.source_node_id;
-	return result?.discovered_node_ids?.filter(
-		(id) => id !== origin && id !== action.params.target_node_id
-	).length;
+	const nodes =
+		result?.discovered_node_ids ??
+		(result?.path || result?.discoveries
+			? getScanRoute(action).path
+			: undefined);
+	if (!nodes) {
+		return undefined;
+	}
+	const waypoints = new Set(nodes);
+	waypoints.delete(origin);
+	waypoints.delete(action.params.target_node_id);
+	return waypoints.size;
 }

@@ -6,6 +6,7 @@ namespace Helm\Simulation;
 
 use Helm\Database\Contracts\Transactions;
 use Helm\Simulation\Memory\MemoryTransactions;
+use Helm\Simulation\Memory\TransactionalStore;
 use Helm\Simulation\Memory\MemoryUserEdgeRepository;
 use Helm\Simulation\Memory\MemorySystemCatalog;
 use Helm\Simulation\Memory\MemoryShipStateRepository;
@@ -37,10 +38,12 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\ShipFactory;
 use Helm\lucatume\DI52\ServiceProvider;
 use Psr\Log\LoggerInterface;
+use LogicException;
 use Psr\Log\NullLogger;
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\ShipLink\ActionCancellation;
 use Helm\Products\ProductSeeder;
+use Helm\ShipLink\Actions\Jump\Resolver;
 
 /**
  * Re-binds the container for simulation mode.
@@ -73,17 +76,26 @@ final class Provider extends ServiceProvider
         $this->container->singleton(UserEdgeRepository::class, MemoryUserEdgeRepository::class);
 
         $this->container->singleton(Transactions::class, function (): MemoryTransactions {
-            return new MemoryTransactions([
-                $this->container->get(ActionRepository::class),
-                $this->container->get(ShipStateRepository::class),
-                $this->container->get(InventoryRepository::class),
-                $this->container->get(DiscoveryRepository::class),
-                $this->container->get(NodeRepository::class),
-                $this->container->get(EdgeRepository::class),
-                $this->container->get(UserEdgeRepository::class),
-                $this->container->get(ProductRepository::class),
-                $this->container->get(MemoryShipRegistry::class),
-            ]);
+            $stores = [];
+            $repositories = [
+                ActionRepository::class,
+                ShipStateRepository::class,
+                InventoryRepository::class,
+                DiscoveryRepository::class,
+                NodeRepository::class,
+                EdgeRepository::class,
+                UserEdgeRepository::class,
+                ProductRepository::class,
+                MemoryShipRegistry::class,
+            ];
+            foreach ($repositories as $repository) {
+                $store = $this->container->get($repository);
+                if (! $store instanceof TransactionalStore) {
+                    throw new LogicException($store::class . ' cannot participate in simulation transactions.');
+                }
+                $stores[] = $store;
+            }
+            return new MemoryTransactions($stores);
         });
 
         // LoadoutFactory
@@ -96,6 +108,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(ShipFactory::class);
         $this->container->singleton(ActionCancellation::class);
         $this->container->singleton(ActionFactory::class);
+        $this->container->singleton(Resolver::class, new Resolver());
         $this->container->singleton(ActionResolver::class);
         $this->container->singleton(ActionProcessor::class);
 

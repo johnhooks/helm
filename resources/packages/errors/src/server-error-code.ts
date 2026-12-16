@@ -34,7 +34,13 @@ export enum ServerErrorCode {
 	ShipInvalidState = 'helm.ship.invalid_state',
 	ShipInsufficientCore = 'helm.ship.insufficient_core',
 	ShipSystemsNotFound = 'helm.ship.systems_not_found',
+	ShipUpdateFailed = 'helm.ship.update_failed',
 	ShipInvalidPowerMode = 'helm.ship.invalid_power_mode',
+
+	// Loadout errors
+	LoadoutConflict = 'helm.loadout.conflict',
+	LoadoutBusy = 'helm.loadout.busy',
+	LoadoutUnavailable = 'helm.loadout.unavailable',
 
 	// Broadcast errors
 	BroadcastChannelForbidden = 'helm.broadcast.channel_forbidden',

@@ -25,9 +25,12 @@
 @import "../components/toggle/toggle.css";
 @import "../components/segmented-control/segmented-control.css";
 @import "../components/system-grid/system-grid.css";
+@import "../components/lcars-panel/lcars-panel.css";
 @import "../components/lcars-frame/lcars-frame.css";
 @import "../components/lcars-modal/lcars-modal.css";
 @import "../components/progress-bar/progress-bar.css";
+@import "../components/capacity-bar/capacity-bar.css";
+@import "../components/equipment-slot/equipment-slot.css";
 @import "../components/route/route.css";
 @import "../components/route-itinerary/route-itinerary.css";
 @import "../components/tooltip/tooltip.css";
@@ -36,6 +39,7 @@
 @import "../components/error-display/error-display.css";
 
 /* Indicators */
+@import "../components/action-ring/action-ring.css";
 @import "../components/arc-indicator/arc-indicator.css";
 @import "../components/bar-indicator/bar-indicator.css";
 @import "../components/matrix-indicator/matrix-indicator.css";
@@ -48,3 +52,6 @@
 @import "../components/glyphs/star-glyph/star-glyph.css";
 
 @import "../components/disclosure/disclosure.css";
+@import "../components/game-shell/game-shell.css";
+@import "../components/system-gauge/system-gauge.css";
+@import "../components/flight-log/flight-log.css";

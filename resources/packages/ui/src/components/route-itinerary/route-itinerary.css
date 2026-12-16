@@ -111,7 +111,9 @@
 .helm-route-itinerary__endpoint {
 	display: inline-flex;
 	flex: none;
+	margin-inline-start: 4px;
 	color: var(--helm-tone);
+	fill: currentColor;
 }
 .helm-route-itinerary__step[data-state="complete"] strong {
 	color: var(--helm-ui-color-muted);
@@ -120,7 +122,7 @@
 	color: var(--helm-tone);
 }
 .helm-route-itinerary__step[data-state="failed"] strong {
-	color: var(--helm-ui-color-danger);
+	color: var(--helm-ui-color-danger-accent);
 }
 .helm-route-itinerary__description,
 .helm-route-itinerary__leg-description,
@@ -137,7 +139,7 @@
 	color: var(--helm-tone);
 }
 .helm-route-itinerary__leg-description[data-state="failed"] {
-	color: var(--helm-ui-color-danger);
+	color: var(--helm-ui-color-danger-accent);
 }
 .helm-route-itinerary__target {
 	display: grid;

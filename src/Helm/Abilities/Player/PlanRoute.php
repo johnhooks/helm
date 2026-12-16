@@ -6,10 +6,9 @@ namespace Helm\Abilities\Player;
 
 use Helm\Core\ErrorCode;
 use Helm\Navigation\NavigationService;
-use Helm\Rest\ShipActionsController;
+use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ShipFactory;
 use WP_Error;
-use WP_REST_Request;
 
 /** Read-only planning over the authenticated player's discovered graph. */
 final class PlanRoute
@@ -17,7 +16,7 @@ final class PlanRoute
     public function __construct(
         private readonly ShipFactory $ships,
         private readonly NavigationService $navigation,
-        private readonly ShipActionsController $permissions,
+        private readonly PlayerPermissions $permissions,
     ) {
     }
 
@@ -60,24 +59,12 @@ final class PlanRoute
                 'required' => array_keys($properties), 'additionalProperties' => false,
             ],
             'execute_callback' => [$this, 'execute'],
-            'permission_callback' => [$this, 'canExecute'],
+            'permission_callback' => [$this->permissions, 'ship'],
             'meta' => [
                 'show_in_rest' => true, 'public' => true, 'mcp' => ['public' => true],
                 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
             ],
         ]);
-    }
-
-    /** @param array<string, mixed> $input */
-    public function canExecute(array $input): bool|WP_Error
-    {
-        if (! isset($input['ship_id'])) {
-            return ErrorCode::InputShipIdRequired->error(__('ship_id is required. Use helm/list-ships to find your ship ID.', 'helm'), ['status' => ErrorCode::InputShipIdRequired->httpStatus()]);
-        }
-        /** @var WP_REST_Request<array<string, mixed>> $request */
-        $request = new WP_REST_Request();
-        $request->set_param('id', $input['ship_id']);
-        return $this->permissions->permissions($request);
     }
 
     /**

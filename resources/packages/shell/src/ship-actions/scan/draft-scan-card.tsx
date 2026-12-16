@@ -15,7 +15,11 @@ import {
 	ForecastChart,
 } from '@helm/ui';
 import type { RouteItineraryProps } from '@helm/ui';
-import type { DraftAction, ScanRoutePreview } from '@helm/actions';
+import {
+	formatScanPower,
+	type DraftAction,
+	type ScanRoutePreview,
+} from '@helm/actions';
 import { getScanTitle } from './utils';
 import './draft-scan-card.css';
 
@@ -76,8 +80,12 @@ export function DraftScanCard({
 				<SystemCell>
 					<Readout
 						label={__('Recharge', 'helm')}
-						value={preview?.recharge_per_hour ?? '--'}
-						unit="MJ/h"
+						value={
+							preview
+								? formatScanPower(preview.recharge_per_hour)
+								: '--'
+						}
+						unit="MJ/HR"
 						tone={tone}
 						size="sm"
 					/>
@@ -86,7 +94,7 @@ export function DraftScanCard({
 					<Readout
 						label={__('DST', 'helm')}
 						value={preview?.distance_ly ?? distanceLy}
-						unit="ly"
+						unit="LY"
 						tone={tone}
 						size="sm"
 					/>
@@ -94,8 +102,12 @@ export function DraftScanCard({
 				<SystemCell>
 					<Readout
 						label={__('Initial draw', 'helm')}
-						value={preview?.initial_draw ?? '--'}
-						unit="MJ/h"
+						value={
+							preview
+								? formatScanPower(preview.initial_draw)
+								: '--'
+						}
+						unit="MJ/HR"
 						tone="gold"
 						size="sm"
 					/>
@@ -135,7 +147,7 @@ export function DraftScanCard({
 							{
 								key: 'draw',
 								label: __('Scan draw', 'helm'),
-								unit: 'MJ/h',
+								unit: 'MJ/HR',
 								tone: 'violet',
 								axis: 'left',
 							},

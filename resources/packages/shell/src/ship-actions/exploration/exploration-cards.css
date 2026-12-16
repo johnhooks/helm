@@ -3,15 +3,6 @@
 	flex-direction: column;
 	gap: 8px;
 }
-.helm-exploration-card__records {
-	align-self: flex-start;
-	width: 28px;
-	height: 28px;
-	padding: 0;
-}
-.helm-exploration-card__records svg {
-	fill: currentColor;
-}
 .helm-exploration-card p {
 	margin: 0;
 	line-height: 1.5;
@@ -22,10 +13,6 @@
 	font-size: 12px;
 }
 .helm-exploration-card__muted {
-	color: var(--helm-ui-color-muted);
-	font-size: 11px;
-}
-.helm-exploration-card__outcome {
 	color: var(--helm-ui-color-muted);
 	font-size: 11px;
 }

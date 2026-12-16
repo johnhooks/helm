@@ -6,12 +6,11 @@ namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\ActionSubmission;
 use Helm\Abilities\Support\Schemas;
-use Helm\Rest\ExplorationController;
-use Helm\Rest\ShipActionsController;
+use Helm\Discovery\Systems\SystemExploration;
+use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Actions\Mine\Rules;
 use WP_Error;
-use WP_REST_Request;
 use LogicException;
 
 /** Player operations using the same permissions and action submission as the UI. */
@@ -19,8 +18,8 @@ final class ExploreSystem
 {
     public function __construct(
         private readonly ActionSubmission $submission,
-        private readonly ShipActionsController $permissions,
-        private readonly ExplorationController $exploration,
+        private readonly PlayerPermissions $permissions,
+        private readonly SystemExploration $exploration,
     ) {
     }
 
@@ -53,21 +52,12 @@ final class ExploreSystem
                 'category' => 'helm',
                 'input_schema' => ['type' => 'object', 'properties' => $properties, 'required' => $required, 'additionalProperties' => false],
                 'output_schema' => $readonly ? Schemas::systemExploration() : Schemas::action(),
-                'permission_callback' => [$this, 'canExecute'],
+                'permission_callback' => [$this->permissions, 'ship'],
                 'execute_callback' => fn (array $input): array|WP_Error => $this->execute($name, $input),
                 'meta' => ['show_in_rest' => true, 'public' => true, 'mcp' => ['public' => true],
                     'annotations' => ['readonly' => $readonly, 'destructive' => !$readonly, 'idempotent' => $readonly]],
             ]);
         }
-    }
-
-    /** @param array<string, mixed> $input */
-    public function canExecute(array $input): bool|WP_Error
-    {
-        /** @var WP_REST_Request<array<string, mixed>> $request */
-        $request = new WP_REST_Request();
-        $request->set_param('id', (int) ($input['ship_id'] ?? 0));
-        return $this->permissions->permissions($request);
     }
 
     /** @param array<string, mixed> $input
@@ -76,14 +66,10 @@ final class ExploreSystem
     public function execute(string $name, array $input): array|WP_Error
     {
         if ($name === 'system-discoveries') {
-            /** @var WP_REST_Request<array<string, mixed>> $request */
-            $request = new WP_REST_Request();
-            $request->set_param('id', $input['ship_id']);
-            if (isset($input['node_id'])) {
-                $request->set_param('node_id', $input['node_id']);
-            }
-            $response = $this->exploration->show($request);
-            return is_wp_error($response) ? $response : $response->get_data();
+            return $this->exploration->forShip(
+                (int) $input['ship_id'],
+                isset($input['node_id']) ? (int) $input['node_id'] : null,
+            );
         }
         $type = match ($name) {
             'survey-system' => ActionType::Survey,

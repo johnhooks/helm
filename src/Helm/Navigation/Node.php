@@ -11,17 +11,17 @@ namespace Helm\Navigation;
  * - System nodes (type = System) - Created from star catalog data
  * - Waypoints (type = Waypoint) - Algorithmically generated navigation points
  */
-final class Node
+final readonly class Node
 {
     public function __construct(
-        public readonly int $id,
-        public readonly float $x,
-        public readonly float $y,
-        public readonly float $z,
-        public readonly NodeType $type = NodeType::Waypoint,
-        public readonly ?string $hash = null,
-        public readonly int $algorithmVersion = 1,
-        public readonly ?string $createdAt = null,
+        public int $id,
+        public float $x,
+        public float $y,
+        public float $z,
+        public NodeType $type = NodeType::Waypoint,
+        public ?string $hash = null,
+        public int $algorithmVersion = 1,
+        public ?string $createdAt = null,
     ) {
     }
 

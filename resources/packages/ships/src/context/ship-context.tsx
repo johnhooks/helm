@@ -1,5 +1,5 @@
 import { createContext, useContext } from '@wordpress/element';
-import { useSelect, useSuspenseSelect } from '@wordpress/data';
+import { useSuspenseSelect } from '@wordpress/data';
 import { assert, ErrorCode, HelmError } from '@helm/errors';
 import { __ } from '@wordpress/i18n';
 import type {
@@ -20,8 +20,8 @@ const ShipContext = createContext<ShipContextValue | null>(null);
 /**
  * Provides resolved ship data to the component tree.
  *
- * Suspends until the ship resolver completes. Systems arrive via the ship
- * fetch embed; the getSystems resolver also fires to populate products.
+ * Wait for both the ship and the fitted products. A deep link can read
+ * performance immediately, before the map has ever been mounted.
  *
  * Must be wrapped in `<Suspense>` + `<ErrorBoundary>`.
  */
@@ -37,15 +37,11 @@ export function ShipProvider({
 		ErrorCode.ShipsNoProvider,
 		'ShipProvider requires a shipId.'
 	);
-	const ship = useSuspenseSelect(
-		(select) => select(store).getShip(shipId),
-		[shipId]
-	);
-
-	// Systems arrive immediately via the ship embed; the resolver also
-	// fires in the background to fetch with _embed for products.
-	const systems = useSelect(
-		(select) => select(store).getSystems(shipId),
+	const { ship, systems } = useSuspenseSelect(
+		(select) => ({
+			ship: select(store).getShip(shipId),
+			systems: select(store).getSystems(shipId),
+		}),
 		[shipId]
 	);
 

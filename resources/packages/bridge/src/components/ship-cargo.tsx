@@ -1,96 +1,104 @@
-import { useEffect, useState } from 'react';
-import { useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
-import { ErrorCode, HelmError, log } from '@helm/core';
-import { store as actionsStore } from '@helm/actions';
-import { fetchShipCargo, useShip } from '@helm/ships';
-import type { ShipCargoItem } from '@helm/ships';
-import { Button, Disclosure, Panel } from '@helm/ui';
+import { useEffect } from 'react';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { log } from '@helm/core';
+import { formatError } from '@helm/errors';
+import { store, useShip, type ShipCargoItem } from '@helm/ships';
+import { Button, TitleBar } from '@helm/ui';
+import './ship-cargo.css';
 
 export function ShipCargo() {
 	const { shipId } = useShip();
-	const [open, setOpen] = useState(false);
-	const [revision, setRevision] = useState(0);
-	const [state, setState] = useState<{
-		shipId: number;
-		items?: ShipCargoItem[];
-		error?: HelmError;
-	}>();
-	const latest = useSelect(
-		(select) =>
-			select(actionsStore)
-				.getActions(shipId)
-				.find(
-					(action) =>
-						action.type === 'mine' || action.type === 'salvage'
-				) ?? null,
-		[shipId]
-	);
+	const { loadCargo } = useDispatch(store);
+	const cargo = useSelect((select) => select(store).getCargo(), []);
+	const current = cargo?.shipId === shipId ? cargo : null;
 	useEffect(() => {
-		if (!open) {
-			return;
+		if (!current) {
+			loadCargo(shipId);
 		}
-		const controller = new AbortController();
-		setState({ shipId });
-		fetchShipCargo(shipId, controller.signal)
-			.then((items) => {
-				if (!controller.signal.aborted) {
-					setState({ shipId, items });
-				}
-			})
-			.catch(async (error: unknown) => {
-				if (controller.signal.aborted) {
-					return;
-				}
-				const failure = HelmError.safe(
-					ErrorCode.ShipsInvalidResponse,
-					__('Unable to load cargo.', 'helm'),
-					await HelmError.asyncFrom(error)
-				);
-				if (!controller.signal.aborted) {
-					log.error('ships.cargo_failed', {
-						ship_id: shipId,
-						error: failure,
-					});
-					setState({ shipId, error: failure });
-				}
+	}, [current, shipId, loadCargo]);
+	useEffect(() => {
+		if (current?.error) {
+			log.error('ships.cargo_failed', {
+				ship_id: shipId,
+				error: current.error,
 			});
-		return () => controller.abort();
-	}, [open, shipId, latest, revision]);
-	const current = state?.shipId === shipId ? state : undefined;
+		}
+	}, [current, shipId]);
 	return (
-		<Panel padding="xs">
-			<Disclosure label={__('Cargo', 'helm')} onToggle={setOpen}>
-				{open && (
-					<>
-						{current?.error && (
-							<p role="alert">{current.error.detail}</p>
+		<CargoManifest
+			items={current?.items}
+			error={current?.error && formatError(current.error).detail}
+			retry={() => loadCargo(shipId, true)}
+		/>
+	);
+}
+
+export function CargoManifest({
+	items,
+	error,
+	retry,
+}: {
+	items?: ShipCargoItem[];
+	error?: string;
+	retry: () => void;
+}) {
+	const count = items?.reduce((total, item) => total + item.quantity, 0);
+	const showLife = items?.some((item) => item.life !== null);
+	return (
+		<section className="helm-cargo">
+			<TitleBar variant="page" title={__('Cargo', 'helm')}>
+				{count !== undefined && (
+					<span>
+						{sprintf(
+							/* translators: %d: total quantity of cargo in the hold. */
+							_n(
+								'%d unit aboard',
+								'%d units aboard',
+								count,
+								'helm'
+							),
+							count
 						)}
-						{!current?.items && !current?.error && (
-							<p role="status">{__('Loading cargo…', 'helm')}</p>
-						)}
-						{current?.items?.length === 0 && (
-							<p>{__('Hold empty.', 'helm')}</p>
-						)}
-						{current?.items && current.items.length > 0 && (
-							<ul>
-								{current.items.map((item) => (
-									<li key={item.inventory_id}>
-										{item.quantity} × {item.label}
-									</li>
-								))}
-							</ul>
-						)}
-						<Button
-							size="sm"
-							variant="ghost"
-							onClick={() => setRevision((value) => value + 1)}
-						>
-							{__('Refresh cargo', 'helm')}
-						</Button>
-					</>
+					</span>
 				)}
-			</Disclosure>
-		</Panel>
+			</TitleBar>
+			{error && (
+				<div role="alert">
+					{error}
+					<Button size="sm" variant="ghost" onClick={retry}>
+						{__('Retry', 'helm')}
+					</Button>
+				</div>
+			)}
+			{!error && !items && (
+				<p role="status">{__('Loading cargo…', 'helm')}</p>
+			)}
+			{items?.length === 0 && <p>{__('Hold empty.', 'helm')}</p>}
+			{items && items.length > 0 && (
+				<table aria-label={__('Cargo manifest', 'helm')}>
+					<thead>
+						<tr>
+							<th scope="col">{__('Item', 'helm')}</th>
+							{showLife && (
+								<th scope="col">
+									{__('Service life', 'helm')}
+								</th>
+							)}
+							<th scope="col">{__('Quantity', 'helm')}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{items.map((item) => (
+							<tr key={item.inventory_id}>
+								<th scope="row">{item.label}</th>
+								{showLife && <td>{item.life ?? '—'}</td>}
+								<td>{item.quantity}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</section>
 	);
 }

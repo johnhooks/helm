@@ -9,7 +9,9 @@ export interface Product {
 	hp: number | null;
 	footprint: number;
 	rate: number | null;
-	sustain: number | null;
+	range?: number | null;
+	// Older simulation catalogs use sustain for range.
+	sustain?: number | null;
 	capacity: number | null;
 	chance: number | null;
 	mult_a: number | null;

@@ -57,7 +57,13 @@ enum ErrorCode: string
     case ShipInsufficientPower = 'ship.insufficient_power';
     case ShipInsufficientCore = 'ship.insufficient_core';
     case ShipSystemsNotFound = 'ship.systems_not_found';
+    case ShipUpdateFailed = 'ship.update_failed';
     case ShipInvalidPowerMode = 'ship.invalid_power_mode';
+
+    // Loadout errors
+    case LoadoutConflict = 'loadout.conflict';
+    case LoadoutBusy = 'loadout.busy';
+    case LoadoutUnavailable = 'loadout.unavailable';
 
     // Broadcast errors
     case BroadcastChannelForbidden = 'broadcast.channel_forbidden';
@@ -123,12 +129,16 @@ enum ErrorCode: string
             self::BroadcastChannelForbidden => 403,
 
             // Conflict
-            self::ActionInProgress => 409,
+            self::ActionInProgress,
+            self::LoadoutConflict,
+            self::LoadoutBusy,
+            self::LoadoutUnavailable => 409,
 
             // Service unavailable
             self::BroadcastUnavailable => 503,
 
             // Server error
+            self::ShipUpdateFailed,
             self::ActionInsertFailed => 500,
 
             // Unprocessable (validation)

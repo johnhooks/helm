@@ -2,16 +2,11 @@
 
 ## Overview
 
-There are no ship classes. There's a hull and what you bolt onto it.
+**Meridian** is the first exploration craft. Its exposed spine carries the warp ring, core, shields, navigation computer and sensor assembly. Swapping hardware changes the ship's outline as well as its performance. The Keel layout suspends the bridge below the spine. The sensor package forms the forward hull between the rails, with the navigation computer above it. A survey fit extends a DeepScan telescope from that bay. A courier fit pairs a shorter sensor package with a twin-bank drive and a larger core.
 
-Every ship starts as the same first-generation hull — the **Pioneer frame**. What makes a ship a scout, a surveyor, or a hauler is the combination of core, drive, sensors, and equipment the pilot chooses to install. Roles are emergent, not prescribed.
+Meridian uses the existing Pioneer frame and its component catalog. Pilots can preview compatible spares from their hold at any time and refit while idle. The aft sublight engines are part of the frame.
 
-This means:
-
--   No wrong choice at creation
--   Refit at a station to change roles
--   Equipment combinations create personality
--   The same hull tells a different story depending on who flies it
+Dedicated mining and hauling hulls are future designs. Their equipment should form major sections of each ship, such as an extraction bay or cargo spine.
 
 ## The Pioneer Frame
 
@@ -522,7 +517,21 @@ You can mix — one phaser and one torpedo launcher — but the power budget rar
 
 ## Refitting
 
-Ships can be reconfigured at stations:
+### Current bridge
+
+On the star map, the ship display has two controls. **Systems** opens the live power, hull, shield and component readings and the power mode selector. **Loadout** shows Meridian, compatible spares and cargo capacity. The action card opens **Timeline**. On the other screens, **Star map** returns to the chart. Open the WordPress command palette with Ctrl+K or Command+K and choose **Helm · Cargo** to see the full manifest. The other four views are also available in the palette.
+
+Open **Loadout** to inspect Meridian. Drag to orbit, pinch or scroll to zoom, and use **Reset view** to return to the starting angle. With the ship focused, the arrow keys rotate, + and − zoom, and Home resets the view. **Drawing** and **Lit** share the same side view. Switching between them keeps the camera in place.
+
+Select the hardware on the ship or choose its model name. The active module keeps its system color while the rest of the ship dims. Select it again or click empty space to see the whole ship in color. Choose a compatible spare to preview its shape, performance and cargo impact at the current power setting. You can preview during any action. Choose **Discard** or press Escape to restore the fitted component. Press Escape again to clear the selection.
+
+Return to **Star map** to resume the same view and selection. Drafts and active work have a compact card on the map. Open **Timeline** to review a draft, confirm it or inspect the ship log.
+
+An idle ship can swap a fitted system for a loose component in its own hold. Both items keep their identities, service life and usage. Each takes the other’s place, so the cargo limit and occupied volume change together. Stored charge carries over up to the replacement’s maximum. Origin checks the fit again when you commit. The ship store updates the fit and invalidates the cargo manifest after a swap. If a save is unconfirmed, choose **Refresh** to check the fit before trying again.
+
+### Planned station refits
+
+The longer-term station design includes these operations.
 
 -   Swap any component (core, drive, sensors, shields)
 -   Swap equipment in/out
@@ -1092,40 +1101,6 @@ Future heavy combat hulls will push this further — dual shield slots, dedicate
 
 ## Ship Visualization
 
-The ship is not a 3D model flying through space. You are _inside_ the ship. Your understanding of it comes from the ShipLink UI — readouts, graphs, diagrams, status indicators.
+ShipLink shows the ship’s condition through readouts and system indicators. Loadout adds a rotatable model of the fitted ship. The hardware changes shape as you compare components. The line drawing uses the visible edges and surface details of the same model.
 
-The ship is represented as an **LCARS schematic** — an SVG diagram showing the hull layout with labeled bays for each module slot. Each bay shows what's installed, its status, power draw, and condition. Upgrading a component means swapping a module in the diagram. The ship isn't a thing you look at from outside; it's a system you read from within.
-
-```
-SHIP SCHEMATIC (conceptual)
-┌─────────────────────────────────────────────┐
-│                PIONEER FRAME                 │
-│                                              │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  │
-│  │ CORE     │  │ DRIVE    │  │ SENSORS  │  │
-│  │ Epoch-S  │  │ DR-505   │  │ VRS Mk I │  │
-│  │ 25 m³    │  │ 30 m³    │  │ 25 m³    │  │
-│  │ ■■■■■■□□ │  │ ■■■■■□□□ │  │ ■■■■■■■□ │  │
-│  └──────────┘  └──────────┘  └──────────┘  │
-│                                              │
-│  ┌──────────┐  ┌──────────┐                 │
-│  │ SHIELDS  │  │ NAV      │                 │
-│  │ Aegis δ  │  │ Tier 3   │                 │
-│  │ 20 m³    │  │ 0 m³     │                 │
-│  │ ■■■■■■□□ │  │ ■■■■■■□□ │                 │
-│  └──────────┘  └──────────┘                 │
-│                                              │
-│  EQUIPMENT                                   │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  │
-│  │ Mining   │  │ Platform │  │ Repair   │  │
-│  │ Laser    │  │ Deployer │  │ Module   │  │
-│  │ 10 m³    │  │ 25 m³    │  │ 15 m³    │  │
-│  └──────────┘  └──────────┘  └──────────┘  │
-│                                              │
-│  INTERNAL SPACE: 150/300 m³ used             │
-│  CARGO CAPACITY: 150 m³                      │
-│  POWER BUDGET:   0.85 output / 1.0 draw      │
-└─────────────────────────────────────────────┘
-```
-
-Different hull types have different schematic layouts. A combat hull shows weapon mounts and dual shield bays. A scout hull shows the cloak module. The diagram _is_ the ship's identity — players recognize hull types by their schematic shape, not by a model rotating in 3D space.
+The five model names below the ship provide keyboard access to each system. They remain available for previews and swaps if the browser cannot display the model.

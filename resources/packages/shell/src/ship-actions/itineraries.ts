@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { SPECTRAL_CLASSES } from '@helm/ui';
-import type { DraftAction, ShipAction } from '@helm/actions';
+import { getScanRoute, type DraftAction, type ShipAction } from '@helm/actions';
 import type { KnownPathResult } from '@helm/datacore';
 import type { NavNode, StarNode, UserEdge } from '@helm/types';
 import type { RouteItineraryNode, RouteItineraryProps } from '@helm/ui';
@@ -66,10 +66,9 @@ export function scanItinerary(
 ): RouteItineraryProps {
 	const origin = value.params.source_node_id;
 	const action = 'status' in value ? value : null;
-	const storedPath = action?.result?.path ?? [];
-	const path =
-		storedPath[0] === origin ? storedPath : [origin, ...storedPath];
-	const reached = path[path.length - 1] === value.params.target_node_id;
+	const route = action && getScanRoute(action);
+	const path = route?.path ?? [origin];
+	const reached = route?.confirmed;
 	const active = action?.status === 'pending' || action?.status === 'running';
 	const failed = action?.status === 'failed';
 	const nodes: RouteItineraryNode[] = path.map((id, index) => {

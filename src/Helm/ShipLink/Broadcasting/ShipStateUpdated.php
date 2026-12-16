@@ -17,6 +17,7 @@ final class ShipStateUpdated implements Broadcastable
 {
     public function __construct(
         private readonly ShipState $state,
+        private readonly bool $loadoutChanged = false,
     ) {
     }
 
@@ -31,21 +32,22 @@ final class ShipStateUpdated implements Broadcastable
     }
 
     /**
-     * @return array{ship_state: array<string, mixed>}
+     * @return array{ship_state: array<string, mixed>, loadout_changed?: bool}
      */
     public function payload(): array
     {
         return [
+            ...($this->loadoutChanged ? ['loadout_changed' => true] : []),
             'ship_state' => (new ShipStateResource($this->state))->resolve(),
         ];
     }
 
-    public function resourceType(): ?string
+    public function resourceType(): string
     {
         return 'ship';
     }
 
-    public function resourceId(): ?int
+    public function resourceId(): int
     {
         return $this->state->ship_post_id;
     }

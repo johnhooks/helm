@@ -44,6 +44,60 @@ describe('CompleteJumpCard', () => {
 		expect(screen.getByText('88')).toBeInTheDocument();
 	});
 
+	it('sums charged life per leg, including rounding and a spent core, without inventing MJ', () => {
+		const action: ShipAction<'jump'> = {
+			...baseAction,
+			status: 'fulfilled',
+			params: { ...baseAction.params, route: [101, 102] },
+			result: {
+				phases: [
+					{
+						core_cost: 4.1,
+						core_before: 8,
+						remaining_core_life: 3,
+						completed_at: '2026-02-16T13:00:00Z',
+					},
+					{
+						core_cost: 2.2,
+						core_before: 3,
+						remaining_core_life: 0,
+						completed_at: '2026-02-16T14:00:00Z',
+					},
+				],
+				remaining_core_life: 0,
+				core_before: 3,
+			},
+			updated_at: '2026-02-16T14:00:00Z',
+		};
+		render(<CompleteJumpCard action={action} targetName={TARGET_NAME} />);
+		expect(screen.getByText('Arrived · 2/2 legs')).toBeVisible();
+		expect(screen.getByText('2h')).toBeVisible();
+		expect(screen.getByText('8').closest('dl')).toHaveTextContent(
+			'Core usedLY'
+		);
+		expect(screen.getByText('0').closest('dl')).toHaveTextContent(
+			'Core leftLY'
+		);
+		expect(screen.queryByText(/MJ/)).not.toBeInTheDocument();
+	});
+
+	it('does not report arrival or total core use for a partial route without phase records', () => {
+		render(
+			<CompleteJumpCard
+				action={{
+					...baseAction,
+					params: { ...baseAction.params, route: [101, 102] },
+					status: 'partial',
+					result: { core_before: 8, remaining_core_life: 3 },
+				}}
+				targetName={TARGET_NAME}
+			/>
+		);
+		expect(screen.getByText('Jump interrupted')).toBeVisible();
+		expect(screen.getByText('3')).toBeVisible();
+		expect(screen.queryByText('Core used')).not.toBeInTheDocument();
+	});
+
 	it('renders failed state with server error message', () => {
 		const action: ShipAction<'jump'> = {
 			...baseAction,

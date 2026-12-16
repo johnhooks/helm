@@ -1,0 +1,122 @@
+.helm-pioneer-view {
+	position: relative;
+	container: hangar / inline-size;
+}
+.helm-pioneer-view__stage {
+	position: relative;
+	height: var(
+		--helm-pioneer-height,
+		clamp(180px, calc(43dvh - 115px), 322px)
+	);
+	background: radial-gradient(
+		ellipse at 50% 49%,
+		color-mix(in srgb, var(--helm-ui-color-ice) 5%, transparent),
+		transparent 68%
+	);
+}
+.helm-pioneer-view__stage canvas {
+	width: 100%;
+	height: 100%;
+	display: block;
+	cursor: grab;
+	touch-action: none;
+}
+.helm-pioneer-view__stage canvas:active {
+	cursor: grabbing;
+}
+.helm-pioneer-view__stage [role="status"] {
+	position: absolute;
+	inset: 44% 0;
+	text-align: center;
+}
+.helm-pioneer-view button {
+	border: none;
+	color: var(--helm-ui-color-muted);
+	font: 500 var(--helm-ui-font-size-body-lg) / 1 var(--helm-ui-font-condensed);
+	cursor: pointer;
+	background: none;
+	padding: 0;
+	min-height: 44px;
+}
+.helm-pioneer-view button:hover {
+	color: var(--helm-ui-color-text);
+}
+.helm-pioneer-view :focus-visible {
+	outline: 2px solid var(--helm-ui-color-gold);
+	outline-offset: -2px;
+}
+.helm-pioneer-view .helm-pioneer-view__switch {
+	position: absolute;
+	top: 4px;
+	left: 0;
+}
+.helm-pioneer-view__tools {
+	display: grid;
+	position: absolute;
+	right: 0;
+	top: 50%;
+	transform: translateY(-50%);
+}
+.helm-pioneer-view__tools button {
+	width: 44px;
+	text-shadow: 0 1px 4px #000;
+	font: 20px/1 var(--helm-ui-font-family);
+}
+.helm-pioneer-view__parts {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 6px;
+	max-width: 720px;
+	margin: auto;
+}
+.helm-pioneer-view__parts button {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	color: var(--helm-ui-color-text);
+	border-bottom: 2px solid transparent;
+}
+.helm-pioneer-view__parts b {
+	font-size: var(--helm-ui-font-size-base);
+	font-weight: 500;
+}
+.helm-pioneer-view__parts svg {
+	width: 20px;
+	color: var(--helm-tone);
+}
+.helm-pioneer-view__parts button[aria-pressed="true"] {
+	border-color: var(--helm-tone);
+	color: var(--helm-tone);
+	background: linear-gradient(
+		transparent,
+		color-mix(in srgb, var(--helm-tone) 10%, transparent)
+	);
+}
+.helm-pioneer-view__parts button[data-preview] {
+	border-bottom-style: dashed;
+}
+@container hangar (width < 660px) {
+	.helm-pioneer-view__stage {
+		height: clamp(180px, 44cqw, 250px);
+		padding-top: 38px;
+		box-sizing: border-box;
+	}
+	.helm-pioneer-view__tools {
+		right: 0;
+		top: 0;
+		transform: none;
+		display: flex;
+	}
+	.helm-pioneer-view__parts button {
+		flex-direction: column;
+		gap: 4px;
+		min-height: 52px;
+	}
+	.helm-pioneer-view__parts b {
+		font-size: var(--helm-ui-font-size-body-lg);
+	}
+}
+.helm-pioneer-view .helm-segmented--sm .helm-segmented__label {
+	padding-inline: 9px;
+}

@@ -255,6 +255,23 @@ describe('syncNodes', () => {
 });
 
 describe('syncUserEdgesIfStale', () => {
+	it('reconciles missing player metadata even when the server has no routes', async () => {
+		const dc = createDatacoreMock();
+		vi.mocked(dc.getMeta).mockResolvedValue(null);
+		vi.mocked(fetchEdgeFreshness).mockResolvedValue({
+			count: 0,
+			lastDiscovered: '',
+		});
+		vi.mocked(fetchAllEdges).mockResolvedValue([]);
+		vi.mocked(fetchNodesByIds).mockResolvedValue([]);
+
+		await syncUserEdgesIfStale(dc);
+
+		expect(dc.clearUserEdges).toHaveBeenCalledOnce();
+		expect(dc.setMeta).toHaveBeenCalledWith('cache.edge_count', '0');
+		expect(fetchAllNodes).not.toHaveBeenCalled();
+	});
+
 	it('does not reload edges when local and server freshness match', async () => {
 		const dc = createDatacoreMock();
 		vi.mocked(dc.getMeta)

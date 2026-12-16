@@ -5,3 +5,11 @@
 
 /* Allow dropdowns to shrink inside grid and flex cells. */
 .helm-select { min-width: 0; max-width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .helm-select .helm-select__control,
+  .helm-select .helm-select__indicator,
+  .helm-select .helm-select__indicator svg {
+    transition: none;
+  }
+}

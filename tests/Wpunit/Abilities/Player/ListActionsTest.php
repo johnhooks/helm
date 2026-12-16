@@ -59,6 +59,12 @@ class ListActionsTest extends WPTestCase
         $this->assertSame([$third->id, $second->id], array_column($page['actions'], 'id'));
         $this->assertTrue($page['has_more']);
         $this->assertSame($second->id, $page['next_before']);
+
+        $history = new WP_REST_Request('GET', "/helm/v1/ships/{$this->shipId}/actions");
+        $history->set_query_params(['per_page' => 2]);
+        $rest = rest_do_request($history);
+        $this->assertSame($page['actions'], $rest->get_data());
+        $this->assertStringContainsString('before=' . $page['next_before'], $rest->get_headers()['Link']);
         foreach ($page['actions'] as $action) {
             $this->assertArrayNotHasKey('runtime_state', $action);
             $this->assertSame('fulfilled', $action['status']);

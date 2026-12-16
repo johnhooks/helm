@@ -1,0 +1,193 @@
+.helm-sky {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	isolation: isolate;
+	color: #e8edf7;
+	background: #03050b;
+	font:
+		13px/1.35 system-ui,
+		sans-serif;
+	container-type: inline-size;
+}
+.helm-sky canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+	cursor: grab;
+}
+.helm-sky canvas:active {
+	cursor: grabbing;
+}
+.helm-sky :focus-visible {
+	outline: 2px solid #ffcb77;
+	outline-offset: -2px;
+}
+.helm-sky-tools,
+.helm-sky-list,
+.helm-sky-menu,
+.helm-sky-hover {
+	position: absolute;
+	z-index: 3;
+}
+.helm-sky-tools {
+	top: 18px;
+	right: 50px;
+	display: flex;
+	gap: 3px;
+}
+.helm-sky-tools button,
+.helm-sky-list button,
+.helm-sky-menu > button {
+	font:
+		600 11px/1.3 system-ui,
+		sans-serif;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	border: 0;
+	color: #cdd9ee;
+	background: #20293d;
+	cursor: pointer;
+	min-height: 34px;
+	padding: 6px 13px;
+}
+.helm-sky-tools button:first-child {
+	border-radius: 20px 2px 2px 20px;
+	background: #ffcc79;
+	color: #14100c;
+	padding-left: 17px;
+}
+.helm-sky-tools button:last-child {
+	border-radius: 2px 20px 20px 2px;
+}
+.helm-sky-tools input[type="search"] {
+	width: 116px;
+	min-height: 34px;
+	color: #ecf4ff;
+	border: 1px solid #35415a;
+	border-radius: 2px 18px 18px 2px;
+	font: 13px system-ui;
+	background: #0e1421;
+	padding: 4px 10px;
+}
+.helm-sky-tools input::placeholder {
+	color: #acbace;
+}
+.helm-sky button:hover:not(:disabled) {
+	filter: brightness(1.3);
+}
+.helm-sky button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+.helm-sky-list,
+.helm-sky-menu {
+	right: 32px;
+	top: 66px;
+	max-height: calc(100% - 95px);
+	max-width: 92%;
+	overflow: auto;
+	background: #080d18f5;
+	border: 1px solid #364058;
+	border-radius: 12px;
+}
+.helm-sky-list {
+	display: grid;
+	gap: 1px;
+	padding: 5px;
+	width: 260px;
+}
+.helm-sky-list button {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	text-align: left;
+	text-transform: none;
+	font-size: 13px;
+}
+.helm-sky-list small {
+	color: #f2ce94;
+}
+.helm-sky-menu > button {
+	width: 100%;
+}
+.helm-sky-hover {
+	pointer-events: none;
+	padding: 4px 10px;
+	border-radius: 3px;
+	background: #111a2a;
+}
+@container (width < 720px) {
+	.helm-sky-tools {
+		top: 8px;
+		left: 6px;
+		right: 38px;
+	}
+	.helm-sky-tools button {
+		padding: 4px 8px;
+		font-size: 10px;
+	}
+	.helm-sky-tools input[type="search"] {
+		min-width: 60px;
+		flex: 1;
+	}
+	.helm-sky-menu,
+	.helm-sky-list {
+		right: 12px;
+		top: 48px;
+		max-height: calc(100% - 54px);
+	}
+}
+
+.helm-sky-heading strong {
+	max-width: calc(100cqw - 440px);
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+@container (width < 720px) {
+	.helm-sky-heading strong {
+		max-width: calc(100cqw - 44px);
+	}
+	.helm-sky-list {
+		top: 48px;
+		max-height: calc(100% - 59px);
+		z-index: 4;
+	}
+}
+.helm-sky .helm-sky-menu {
+	left: 0;
+	top: 0;
+	right: auto;
+	background: transparent;
+	border: none;
+	border-radius: 8px;
+	z-index: 5;
+	max-height: calc(100% - 82px);
+}
+.helm-sky-menu .helm-context-menu {
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.helm-sky-instrument {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+	aspect-ratio: 1;
+}
+
+.helm-sky[data-suspended] .helm-action-ring__live {
+	animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.helm-sky:not([data-suspended])
+		.helm-action-ring[data-paused="false"]
+		.helm-action-ring__live {
+		will-change: transform, opacity;
+	}
+}

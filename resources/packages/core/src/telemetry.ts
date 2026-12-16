@@ -88,6 +88,37 @@ export function serializeDiagnostic(
 	return visit(value, 0);
 }
 
+async function sendReport(payload: Record<string, unknown>): Promise<void> {
+	// The logger already prints errors when debugging is enabled.
+	const alreadyLogged = window.helm?.settings?.debug;
+	let status: number | undefined;
+	try {
+		// A raw 403 prevents apiFetch from refreshing a nonce and replaying
+		// a diagnostic report after the session changes.
+		const response = await apiFetch({
+			path: ENDPOINT,
+			method: 'POST',
+			data: payload,
+			parse: false,
+		});
+		if (response.status === 202) {
+			return;
+		}
+		status = response.status;
+	} catch (error) {
+		if (error instanceof Response) {
+			status = error.status;
+		}
+	}
+
+	if (!alreadyLogged) {
+		// Bypass the logger so a failed delivery cannot generate another report.
+		const reason = status ? ` (HTTP ${status})` : '';
+		// eslint-disable-next-line no-console
+		console.error(`[helm] Unsent telemetry${reason}`, payload);
+	}
+}
+
 /**
  * Opt in from the production core entry, not Storybook or package imports.
  */
@@ -150,10 +181,7 @@ export function initializeTelemetry(): () => void {
 				value: serializeDiagnostic(entry.data, 2000),
 			};
 		}
-		// Reporting failures never become another diagnostic report or an unhandled rejection.
-		void apiFetch({ path: ENDPOINT, method: 'POST', data: payload }).catch(
-			() => {}
-		);
+		void sendReport(payload);
 	});
 	apiFetch.use(async (options, next) => {
 		try {

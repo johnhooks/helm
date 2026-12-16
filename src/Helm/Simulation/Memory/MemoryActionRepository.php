@@ -254,7 +254,11 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
     public function release(Action $action): bool
     {
         $current = $this->find($action->id);
-        if ($action->processing_at === null || $current === null || $current->processing_at != $action->processing_at) {
+        if (
+            $action->processing_at === null
+            || $current?->processing_at === null
+            || ($current->processing_at <=> $action->processing_at) !== 0
+        ) {
             return true;
         }
         $releasedAt = Date::now();

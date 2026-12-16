@@ -3,6 +3,8 @@ import { Icon, cog } from '@wordpress/icons';
 import { Dropdown, Panel, SegmentedControl, Toggle } from '@helm/ui';
 
 export interface ViewportConfigProps {
+	display: string;
+	onDisplayChange: (display: string) => void;
 	starSize: string;
 	onStarSizeChange: (size: string) => void;
 	jumpRangeOnly: boolean;
@@ -20,6 +22,8 @@ const STAR_SIZE_OPTIONS = [
 ];
 
 export function ViewportConfig({
+	display,
+	onDisplayChange,
 	starSize,
 	onStarSizeChange,
 	jumpRangeOnly,
@@ -46,6 +50,25 @@ export function ViewportConfig({
 				)}
 			>
 				<Panel tone="neutral" padding="sm">
+					<div className="helm-bridge__config-field">
+						<span className="helm-bridge__config-label">
+							{__('View', 'helm')}
+						</span>
+						<SegmentedControl
+							options={[
+								{
+									value: 'classic',
+									label: __('Classic', 'helm'),
+								},
+								{ value: 'sky', label: __('Sky', 'helm') },
+								{ value: 'lcars', label: __('LCARS', 'helm') },
+							]}
+							aria-label={__('View', 'helm')}
+							value={display}
+							onChange={onDisplayChange}
+							size="sm"
+						/>
+					</div>
 					<div
 						className="helm-bridge__config-field"
 						style={{ minWidth: 200 }}
@@ -81,7 +104,6 @@ export function ViewportConfig({
 							label={__('Labels', 'helm')}
 							checked={showLabels}
 							onChange={onShowLabelsChange}
-							disabled={!jumpRangeOnly}
 							size="sm"
 						/>
 					</div>

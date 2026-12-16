@@ -27,3 +27,22 @@ describe('LCARS modal', () => {
 		await waitFor(() => expect(close).toHaveBeenCalledOnce());
 	});
 });
+
+it('gives screen overlays an explicit return action', () => {
+	const close = vi.fn();
+	render(
+		<LcarsModal
+			title="Pioneer loadout"
+			size="screen"
+			closeLabel="Back to bridge"
+			onRequestClose={close}
+		>
+			Ship systems
+		</LcarsModal>
+	);
+	expect(
+		screen.getByRole('heading', { name: 'Pioneer loadout' })
+	).toBeInTheDocument();
+	fireEvent.click(screen.getByRole('button', { name: 'Back to bridge' }));
+	expect(close).toHaveBeenCalledOnce();
+});

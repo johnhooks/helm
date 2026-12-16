@@ -10,7 +10,7 @@ namespace Helm\Navigation;
  * The scan attempts to compute a path from one node to another.
  * Gameplay variables affect success probability and discovery depth.
  */
-final class ScanInput
+final readonly class ScanInput
 {
     /**
      * @param Node  $from       Starting node
@@ -20,11 +20,11 @@ final class ScanInput
      * @param float $efficiency Bonus hop discovery (0.0-1.0). Higher = reveal more hops.
      */
     public function __construct(
-        public readonly Node $from,
-        public readonly Node $to,
-        public readonly float $chance = 1.0,
-        public readonly float $skill = 0.5,
-        public readonly float $efficiency = 0.5,
+        public Node $from,
+        public Node $to,
+        public float $chance = 1.0,
+        public float $skill = 0.5,
+        public float $efficiency = 0.5,
     ) {
     }
 

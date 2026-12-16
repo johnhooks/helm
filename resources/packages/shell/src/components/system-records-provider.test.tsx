@@ -29,7 +29,9 @@ it('keeps records open after the launch control unmounts and closes normally', (
 	);
 	fireEvent.click(screen.getByRole('button', { name: 'View system' }));
 	expect(screen.queryByRole('button', { name: 'View system' })).toBeNull();
-	expect(screen.getByRole('dialog')).toHaveTextContent('Tau Ceti');
+	expect(
+		screen.getByRole('dialog', { name: 'Tau Ceti · System records' })
+	).toHaveClass('helm-lcars-modal--compact');
 	expect(screen.getByRole('dialog')).toHaveTextContent('System 7');
 	fireEvent.click(screen.getByRole('button', { name: 'Close modal' }));
 	expect(screen.queryByRole('dialog')).toBeNull();

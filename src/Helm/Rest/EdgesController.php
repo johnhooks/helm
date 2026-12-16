@@ -28,8 +28,6 @@ use WP_REST_Server;
  */
 final class EdgesController
 {
-    private const NAMESPACE = 'helm/v1';
-
     public function __construct(
         private readonly UserEdgeRepository $userEdgeRepository,
     ) {
@@ -38,7 +36,7 @@ final class EdgesController
     public function register(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/edges',
             [
                 'methods'             => WP_REST_Server::READABLE,

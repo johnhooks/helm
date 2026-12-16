@@ -9,6 +9,7 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 
 ## Active
 
+-   [nav-36-rebuild-the-3d-starmap](tasks/nav-36-rebuild-the-3d-starmap.md) - Rebuild the 3D starmap. `navigation` `p1`
 -   [nav-31-add-accumulated-route-scan-work](tasks/nav-31-add-accumulated-route-scan-work.md) - Add accumulated work to route scans. `navigation` `p2`
 -   [nav-32-add-star-glyph-route-progress](tasks/nav-32-add-star-glyph-route-progress.md) - Add horizontal route and vertical itinerary components. `navigation` `p2`
 
@@ -40,6 +41,7 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 -   [datacore-01-share-persistent-cache-across-tabs](tasks/datacore-01-share-persistent-cache-across-tabs.md) - Evaluate a shared persistent cache for multiple tabs. `navigation` `p2`
 -   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`
 -   [broadcast-10-order-rest-and-live-snapshots](tasks/broadcast-10-order-rest-and-live-snapshots.md) - Add record versions for REST and live snapshot ordering. `dev` `p2`
+-   [broadcast-13-version-and-publish-fitted-systems](tasks/broadcast-13-version-and-publish-fitted-systems.md) - Keep ship state and fitted systems in sync. `dev` `p2`
 -   [broadcast-11-define-server-enforced-access-revocation](tasks/broadcast-11-define-server-enforced-access-revocation.md) - Define server enforced live access revocation. `dev` `p2`
 -   [ship-02-add-ship-configuration-comparison](tasks/ship-02-add-ship-configuration-comparison.md) - Add ship configuration comparison to the simulator. `simulation` `p3`
 -   [actions-02-add-typed-action-contracts](tasks/actions-02-add-typed-action-contracts.md) - Add typed action contracts. `dev` `p2`
@@ -61,6 +63,9 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 -   [nav-30-show-layered-scan-progress](tasks/nav-30-show-layered-scan-progress.md) - Show layered scan progress. `ui` `p2`
 -   [nav-33-add-immediate-scan-stopping](tasks/nav-33-add-immediate-scan-stopping.md) - Add immediate route scan stopping through a shared cancellation API. `navigation` `p2`
 -   [nav-34-end-routes-at-next-stop](tasks/nav-34-end-routes-at-next-stop.md) - End jump routes at the next stop. `navigation` `p2`
+-   [nav-37-rebalance-navigation-computer-tiers](tasks/nav-37-rebalance-navigation-computer-tiers.md) - Rebalance navigation computer tiers. `navigation` `p2`
+-   [nav-38-investigate-route-scan-work-carryover](tasks/nav-38-investigate-route-scan-work-carryover.md) - Investigate route scan work carryover. `navigation` `p2`
+-   [nav-39-investigate-progressive-star-map-loading](tasks/nav-39-investigate-progressive-star-map-loading.md) - Investigate progressive star map loading. `navigation` `p2`
 -   [sec-01-address-security-audit-findings](tasks/sec-01-address-security-audit-findings.md) - Address security audit findings. `dev` `p1`
 -   [ship-01-add-ship-event-ledger](tasks/ship-01-add-ship-event-ledger.md) - Add a ship event ledger. `simulation` `p2`
 -   [ui-01-add-tests-for-interactive-components](tasks/ui-01-add-tests-for-interactive-components.md) - Add tests for interactive ui components. `ui` `p2`

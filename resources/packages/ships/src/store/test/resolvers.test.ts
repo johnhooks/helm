@@ -38,13 +38,13 @@ describe('getShip resolver', () => {
 		});
 	});
 
-	it('calls apiFetch with embed param', async () => {
+	it('requests ship state without duplicating the systems request', async () => {
 		mockedApiFetch.mockResolvedValue(createShipState());
 
 		await getShip(7)({ dispatch } as never);
 
 		expect(mockedApiFetch).toHaveBeenCalledWith({
-			path: '/helm/v1/ships/7?_embed[]=helm:systems',
+			path: '/helm/v1/ships/7',
 		});
 	});
 

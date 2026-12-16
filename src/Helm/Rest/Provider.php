@@ -11,29 +11,34 @@ use Helm\lucatume\DI52\ServiceProvider;
  */
 final class Provider extends ServiceProvider
 {
+    public const string REST_NAMESPACE = 'helm/v1';
+
+    private const array CONTROLLERS = [
+        ExplorationController::class,
+        ProductsController::class,
+        ShipActionsController::class,
+        ShipController::class,
+        ShipSystemsController::class,
+        NodesController::class,
+        EdgesController::class,
+        TelemetryController::class,
+        BroadcastController::class,
+    ];
+
     public function register(): void
     {
-        $this->container->singleton(ExplorationController::class);
-        $this->container->singleton(ProductsController::class);
-        $this->container->singleton(ShipActionsController::class);
-        $this->container->singleton(ShipController::class);
-        $this->container->singleton(ShipSystemsController::class);
-        $this->container->singleton(NodesController::class);
-        $this->container->singleton(EdgesController::class);
-        $this->container->singleton(TelemetryController::class);
-        $this->container->singleton(BroadcastController::class);
+        $this->container->singleton(ShipPermissions::class);
+        foreach (self::CONTROLLERS as $controller) {
+            $this->container->singleton($controller);
+        }
     }
 
     public function boot(): void
     {
-        add_action('rest_api_init', $this->container->callback(ExplorationController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(ProductsController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(ShipActionsController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(ShipController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(ShipSystemsController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(NodesController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(EdgesController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(TelemetryController::class, 'register'));
-        add_action('rest_api_init', $this->container->callback(BroadcastController::class, 'register'));
+        add_filter('rest_post_dispatch', $this->container->callback(TelemetryController::class, 'logDeniedRequest'), 10, 3);
+
+        foreach (self::CONTROLLERS as $controller) {
+            add_action('rest_api_init', $this->container->callback($controller, 'register'));
+        }
     }
 }

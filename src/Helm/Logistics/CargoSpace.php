@@ -27,7 +27,7 @@ final class CargoSpace
         if ($product === null) {
             throw new RuntimeException('Cargo product is missing.');
         }
-        return $this->volume($item, $product);
+        return self::volume($item, $product);
     }
 
     public function usedVolume(int $ownerId, LocationType $locationType, int $locationId): float
@@ -40,12 +40,12 @@ final class CargoSpace
             if ($product === null) {
                 throw new RuntimeException('Cargo product is missing.');
             }
-            $used += $this->volume($item, $product);
+            $used += self::volume($item, $product);
         }
         return $used;
     }
 
-    private function volume(Item $item, Product $product): float
+    public static function volume(Item $item, Product $product): float
     {
         return (ResourceType::tryFrom($product->slug)?->volume() ?? $product->footprint) * $item->quantity;
     }

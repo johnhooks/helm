@@ -153,7 +153,7 @@ const driveProduct = createProductEmbed({
 	type: 'drive',
 	slug: 'pulse_i',
 	label: 'Pulse-I Drive',
-	sustain: 80,
+	range: 80,
 	mult_a: 4.0,
 	mult_c: 4.0,
 	mult_b: 1.5,
@@ -164,7 +164,7 @@ const sensorProduct = createProductEmbed({
 	type: 'sensor',
 	slug: 'sweep_i',
 	label: 'Sweep-I Sensor',
-	sustain: 12,
+	range: 12,
 	mult_a: 1.0,
 	chance: 0.45,
 });

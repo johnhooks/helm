@@ -91,6 +91,9 @@ export type {
 	DropdownPlacement,
 } from './components/dropdown';
 
+export { LcarsPanel } from './components/lcars-panel';
+export type { LcarsPanelProps } from './components/lcars-panel';
+
 export { LcarsFrame, LcarsHeaderChip } from './components/lcars-frame';
 export type {
 	LcarsFrameProps,
@@ -103,6 +106,15 @@ export type { LcarsModalProps } from './components/lcars-modal';
 
 export { ProgressBar } from './components/progress-bar';
 export type { ProgressBarProps } from './components/progress-bar';
+
+export { CapacityBar } from './components/capacity-bar';
+export type {
+	CapacityBarProps,
+	CapacitySegment,
+} from './components/capacity-bar';
+
+export { EquipmentSlot } from './components/equipment-slot';
+export type { EquipmentSlotProps } from './components/equipment-slot';
 
 export { Route } from './components/route';
 export type {
@@ -184,3 +196,31 @@ export type {
 
 export { HoverPopover } from './components/hover-popover';
 export type { HoverPopoverProps } from './components/hover-popover';
+
+export {
+	Sparkline,
+	type SparklineProps,
+} from './components/sparkline/sparkline';
+export { ActionRing, ringColors } from './components/action-ring/action-ring';
+export type {
+	ActionRingProps,
+	RingAction,
+	ShipRing,
+} from './components/action-ring/action-ring';
+export {
+	GameShell,
+	ActivitySummary,
+	ShipInstrument,
+	ActivityNotice,
+} from './components/game-shell/game-shell';
+export { SystemGlyph } from './components/system-gauge/system-glyph';
+export { SystemGauge } from './components/system-gauge/system-gauge';
+export {
+	FlightEntry,
+	FlightReadings,
+	type FlightReadingsProps,
+	FlightSummary,
+	type FlightEntryProps,
+	type FlightSummaryProps,
+	type FlightReading,
+} from './components/flight-log/flight-log';

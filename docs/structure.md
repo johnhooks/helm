@@ -192,10 +192,10 @@ tests/
 └── _output/
 ```
 
-Run with slic:
+Run the PHP suite through Slic with the project configuration.
 
 ```bash
-slic run wpunit
+bin/test-wpunit
 ```
 
 ### JavaScript Tests (Vitest)
@@ -265,13 +265,13 @@ bun run test:e2e
 ```json
 {
 	"require": {
-		"php": "^8.1",
-		"lucatume/di52": "^3.0",
+		"php": ">=8.5",
+		"lucatume/di52": "^4.0",
 		"woocommerce/action-scheduler": "^3.0"
 	},
 	"require-dev": {
-		"lucatume/wp-browser": "^3.0",
-		"phpstan/phpstan": "^1.0"
+		"lucatume/wp-browser": "^4.7.3",
+		"phpstan/phpstan": "^2.1"
 	}
 }
 ```

@@ -9,6 +9,7 @@ import type {
 	WithRestLinks,
 } from '@helm/types';
 import type { State } from './types';
+import { systemStats } from '../system-stats';
 import { expectLoadout, getSystemSlots } from './utils';
 
 export const getShip = (
@@ -52,26 +53,18 @@ export const getSystemStats = createRegistrySelector((select) =>
 		(state: State, _shipId: number): SystemStats => {
 			const { slots, products } = expectLoadout(state, select);
 
-			return {
-				engineering: {
-					rechargeRate: products.core.rate ?? 0,
-					coreLife: slots.core.life ?? 0,
-					outputMult: products.core.mult_a ?? 1,
-					condition: slots.core.condition * 100,
+			return systemStats({
+				core: {
+					...products.core,
+					life: slots.core.life,
+					condition: slots.core.condition,
 				},
-				navigation: {
-					range: products.drive.sustain ?? 0,
-					speed: (products.drive.mult_c ?? 0) * 24,
-					draw: products.drive.mult_b ?? 0,
-					condition: slots.drive.condition * 100,
+				drive: { ...products.drive, condition: slots.drive.condition },
+				sensor: {
+					...products.sensor,
+					condition: slots.sensor.condition,
 				},
-				sensors: {
-					range: products.sensor.sustain ?? 0,
-					scanDuration: products.sensor.mult_a ?? 0,
-					discovery: (products.sensor.chance ?? 0) * 100,
-					condition: slots.sensor.condition * 100,
-				},
-			};
+			});
 		},
 		(state: State) => {
 			const ship = state.shipState;
@@ -88,11 +81,11 @@ export const getSystemStats = createRegistrySelector((select) =>
 				return [
 					ship,
 					systems,
-					products.getProduct(slots.core.product_id),
-					products.getProduct(slots.drive.product_id),
-					products.getProduct(slots.sensor.product_id),
-					products.getProduct(slots.shield.product_id),
-					products.getProduct(slots.nav.product_id),
+					products.getPreloadedProduct(slots.core.product_id),
+					products.getPreloadedProduct(slots.drive.product_id),
+					products.getPreloadedProduct(slots.sensor.product_id),
+					products.getPreloadedProduct(slots.shield.product_id),
+					products.getPreloadedProduct(slots.nav.product_id),
 				];
 			} catch {
 				return [ship, systems];
@@ -100,3 +93,7 @@ export const getSystemStats = createRegistrySelector((select) =>
 		}
 	)
 );
+
+export const getCargo = (state: State) => state.cargo;
+export const getLoadout = (state: State) => state.loadout;
+export const getCurrentShip = (state: State) => state.shipState;

@@ -52,17 +52,14 @@ final class SimulateScan
                 ],
                 'required' => ['configuration', 'runs', 'summary'], 'additionalProperties' => false,
             ],
-            'execute_callback' => [$this, 'execute'], 'permission_callback' => [$this, 'canExecute'],
+            'execute_callback' => [$this, 'execute'],
+            'required_capabilities' => ['manage_options'],
+            'permission_callback' => static fn (): bool => wp_get_environment_type() === 'local',
             'meta' => [
                 'show_in_rest' => true, 'mcp' => ['public' => true],
                 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
             ],
         ]);
-    }
-
-    public function canExecute(): bool
-    {
-        return wp_get_environment_type() === 'local' && current_user_can('manage_options');
     }
 
     /**

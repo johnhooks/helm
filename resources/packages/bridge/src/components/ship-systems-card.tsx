@@ -1,39 +1,30 @@
-import { calculateSystemReadouts } from '@helm/formulas';
-import type { ShipState, SystemStats } from '@helm/types';
-import { useCallback, useEffect, useState } from '@wordpress/element';
+import { useEffect, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import {
-	Panel,
-	MatrixIndicator,
+	normalizePowerMode,
+	remainingAt,
+	POWER_MODES,
+	calculateSystemReadouts,
+} from '@helm/formulas';
+import type { ShipState } from '@helm/types';
+import { store, useShip, systemStats } from '@helm/ships';
+import { useErrorModal } from '@helm/shell';
+import {
+	TitleBar,
+	ShipInstrument,
+	SystemGauge,
+	SystemCell,
+	StackIndicator,
 	Readout,
-	SegmentedControl,
-	Disclosure,
 	ProgressBar,
+	SegmentedControl,
+	SystemGrid,
 } from '@helm/ui';
 import type { LcarsTone } from '@helm/ui';
-import { useErrorModal } from '@helm/shell';
-import { store, useShip } from '@helm/ships';
+import type { Fit, Slot } from './ship-loadout/performance';
 import './ship-systems-card.css';
-import { ShipCargo } from './ship-cargo';
-
-/* ----------------------------------------------------------------
- *  Power mode multipliers (mirrors PowerMode.php)
- * --------------------------------------------------------------- */
-
-const POWER_MODES = {
-	efficiency: { output: 0.7, regen: 0.5, decay: 0.0 },
-	normal: { output: 1.0, regen: 1.0, decay: 1.0 },
-	overdrive: { output: 1.3, regen: 1.3, decay: 2.5 },
-} as const;
-
-type PowerModeKey = keyof typeof POWER_MODES;
-
-function normalizePowerMode(value: unknown): PowerModeKey {
-	return typeof value === 'string' && value in POWER_MODES
-		? (value as PowerModeKey)
-		: 'normal';
-}
 
 const MODE_OPTIONS = [
 	{ value: 'efficiency', label: __('Efficiency', 'helm') },
@@ -41,253 +32,371 @@ const MODE_OPTIONS = [
 	{ value: 'overdrive', label: __('Overdrive', 'helm') },
 ];
 
-/* ----------------------------------------------------------------
- *  SystemCell — MatrixIndicator + Readout pair
- * --------------------------------------------------------------- */
+type Vitals = Pick<
+	ShipState,
+	| 'power_mode'
+	| 'power_full_at'
+	| 'power_max'
+	| 'shields_full_at'
+	| 'shields_max'
+	| 'hull_integrity'
+	| 'hull_max'
+>;
 
-function SystemCell({
-	label,
-	value,
-	unit,
-	level,
-	tone = 'gold',
-}: {
-	label: string;
-	value: number | string;
-	unit: string;
-	level: number;
-	tone?: LcarsTone;
-}) {
+function usePower(ship: Vitals, rate: number) {
+	const [now, setNow] = useState(Date.now);
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), 5000);
+		return () => clearInterval(timer);
+	}, []);
+	const recharge =
+		rate * POWER_MODES[normalizePowerMode(ship.power_mode)].regen;
+	return {
+		now,
+		recharge,
+		power: remainingAt(ship.power_max, ship.power_full_at, recharge, now),
+	};
+}
+
+export function ShipLinks() {
+	const { shipId, ship } = useShip();
+	const rate = useSelect(
+		(select) =>
+			select(store).getSystemStats(shipId).engineering.rechargeRate,
+		[shipId]
+	);
+	const { power } = usePower(ship, rate);
 	return (
-		<div className="helm-ship-systems__cell">
-			<MatrixIndicator level={level} rows={4} cols={3} tone={tone} />
-			<Readout
-				label={label}
-				value={value}
-				unit={unit}
-				tone={tone}
-				size="sm"
-			/>
-		</div>
+		<ShipInstrument
+			power={power}
+			maximum={ship.power_max}
+			systems={(content) => (
+				<Link to="/systems" search={true}>
+					{content}
+				</Link>
+			)}
+			loadout={(content) => (
+				<Link to="/loadout" search={true}>
+					{content}
+				</Link>
+			)}
+		/>
 	);
 }
 
-/* ----------------------------------------------------------------
- *  ShipSystemsCard
- * --------------------------------------------------------------- */
-
 export function ShipSystemsCard() {
-	const { shipId, ship } = useShip();
+	const { shipId, ship, systems } = useShip();
 	const { patchShip } = useDispatch(store);
 	const [ErrorModal, openErrorModal] = useErrorModal();
-
-	const { edits, isSubmitting } = useSelect(
-		(select) => ({
-			edits: select(store).getEdits(),
-			isSubmitting: select(store).isSubmitting(),
-		}),
-		[]
-	);
-
-	const powerMode = normalizePowerMode(edits?.power_mode ?? ship.power_mode);
-
-	const handlePowerModeChange = useCallback(
-		(value: string) => {
-			patchShip(shipId, { power_mode: value }).then((error) => {
-				if (error) {
-					openErrorModal(error);
-				}
-			});
-		},
-		[shipId, patchShip, openErrorModal]
-	);
-
-	const stats = useSelect(
-		(select) => select(store).getSystemStats(shipId),
+	const products = useSelect(
+		(select) => select(store).getShipWithLoadout(shipId).products,
 		[shipId]
 	);
-
+	const isSubmitting = useSelect(
+		(select) =>
+			select(store).isSubmitting() ||
+			!!select(store).getLoadout()?.saving,
+		[]
+	);
+	const fitted = {} as Fit;
+	for (const item of systems) {
+		const slot = item.slot as Slot;
+		if (Object.hasOwn(products, slot)) {
+			fitted[slot] = {
+				...products[slot],
+				condition: item.condition,
+				life: item.life,
+			};
+		}
+	}
 	return (
 		<>
 			<ShipSystemsPanel
 				ship={ship}
-				stats={stats}
-				powerMode={powerMode}
+				fitted={fitted}
 				isSubmitting={isSubmitting}
-				onPowerModeChange={handlePowerModeChange}
+				onPowerModeChange={async (value) => {
+					const error = await patchShip(shipId, {
+						power_mode: value,
+					});
+					if (error) {
+						openErrorModal(error);
+					}
+				}}
 			/>
-			<ShipCargo />
 			{ErrorModal}
 		</>
 	);
 }
 
+function Level({
+	label,
+	value,
+	max,
+	tone,
+	unit,
+}: {
+	label: string;
+	value: number;
+	max: number;
+	tone: LcarsTone;
+	unit?: string;
+}) {
+	return (
+		<div className="helm-systems__level">
+			<Readout
+				label={label}
+				value={value.toFixed(1)}
+				max={max}
+				unit={unit}
+				tone={tone}
+			/>
+			<ProgressBar
+				size="sm"
+				tone={tone}
+				label={label}
+				value={value}
+				max={max || 1}
+			/>
+		</div>
+	);
+}
+
+function Reading({
+	label,
+	value,
+	unit,
+	peak,
+	tone,
+}: {
+	label: string;
+	value: string | number;
+	unit: string;
+	peak?: number;
+	tone: LcarsTone;
+}) {
+	const percent =
+		typeof value === 'number' && peak && peak > 0
+			? Math.round((value * 100) / peak)
+			: undefined;
+	return (
+		<div className="helm-systems__reading">
+			{percent !== undefined && (
+				<span
+					role="meter"
+					aria-label={label + ' relative to Overdrive'}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={percent}
+					title={percent + '% of Overdrive'}
+				>
+					<StackIndicator
+						size="sm"
+						tone={tone}
+						segments={8}
+						level={percent}
+					/>
+				</span>
+			)}
+			<Readout
+				label={label}
+				variant="ruled"
+				tone={tone}
+				value={value}
+				unit={unit}
+			/>
+		</div>
+	);
+}
+
 export function ShipSystemsPanel({
 	ship,
-	stats,
-	powerMode,
+	fitted,
 	isSubmitting = false,
 	onPowerModeChange,
 }: {
-	ship: Pick<ShipState, 'power_full_at' | 'power_max' | 'power_mode'>;
-	stats: SystemStats;
-	powerMode: PowerModeKey;
+	ship: Vitals;
+	fitted: Fit;
 	isSubmitting?: boolean;
 	onPowerModeChange: (value: string) => void;
 }) {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const timer = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(timer);
-	}, []);
-
-	const m = POWER_MODES[powerMode];
-
-	const recharge = (stats?.engineering.rechargeRate ?? 0) * m.regen;
-	const storedRecharge =
-		(stats?.engineering.rechargeRate ?? 0) *
-		POWER_MODES[normalizePowerMode(ship.power_mode)].regen;
-	const secondsToFull = ship.power_full_at
-		? Math.max(0, (Date.parse(ship.power_full_at) - now) / 1000)
-		: 0;
-	const power = Math.max(
-		0,
-		Math.min(
-			ship.power_max,
-			ship.power_max - (secondsToFull / 3600) * storedRecharge
-		)
+	const mode = normalizePowerMode(ship.power_mode);
+	const stats = systemStats(fitted);
+	const { now, power, recharge } = usePower(
+		ship,
+		stats.engineering.rechargeRate
 	);
-	const powerLevel = ship.power_max > 0 ? (power / ship.power_max) * 100 : 0;
-	const powerTone = powerLevel < 20 ? 'danger' : 'gold';
-	const coreLife = stats?.engineering.coreLife ?? 0;
-	const effective = calculateSystemReadouts(stats, powerMode);
-	const output = +effective.output.toFixed(2);
-	const coreCondition = stats?.engineering.condition ?? 0;
-
-	const driveRange = +effective.driveRange.toFixed(1);
-	const speed = +effective.speed.toFixed(1);
-	const draw = stats?.navigation.draw ?? 0;
-	const driveCondition = stats?.navigation.condition ?? 0;
-
-	const sensorRange = +effective.sensorRange.toFixed(1);
-	const scanDuration = stats?.sensors.scanDuration ?? 0;
-	const discovery = stats?.sensors.discovery ?? 0;
-	const sensorCondition = stats?.sensors.condition ?? 0;
-
+	const effective = calculateSystemReadouts(stats, mode);
+	const recovery = fitted.shield.rate ?? 0;
+	const shields = remainingAt(
+		ship.shields_max,
+		ship.shields_full_at,
+		recovery,
+		now
+	);
+	const peak = calculateSystemReadouts(stats, 'overdrive');
+	const peakRecharge =
+		stats.engineering.rechargeRate * POWER_MODES.overdrive.regen;
+	const rows: {
+		slot: Slot;
+		label: string;
+		tone: LcarsTone;
+		dial: string;
+		level?: number;
+		readings: [string, number | string, string, number?][];
+	}[] = [
+		{
+			slot: 'core',
+			label: 'Engineering',
+			tone: 'gold',
+			dial: 'Core life',
+			level:
+				typeof fitted.core.life === 'number' &&
+				typeof fitted.core.condition === 'number'
+					? fitted.core.condition * 100
+					: undefined,
+			readings: [
+				['Recharge', recharge, 'MJ/HR', peakRecharge],
+				['Output', effective.output, '×', peak.output],
+				['Core life', fitted.core.life ?? '—', 'LY'],
+			],
+		},
+		{
+			slot: 'drive',
+			label: 'Propulsion',
+			tone: 'coral',
+			dial: 'Drive output',
+			level: effective.drivePerformance * 100,
+			readings: [
+				['Jump range', effective.driveRange, 'LY', peak.driveRange],
+				['Speed', effective.speed, 'LY/D', peak.speed],
+				['Drive draw', stats.navigation.draw, '×'],
+			],
+		},
+		{
+			slot: 'sensor',
+			label: 'Sensors',
+			tone: 'lilac',
+			dial: 'Accuracy',
+			level:
+				typeof fitted.sensor.chance === 'number'
+					? stats.sensors.discovery
+					: undefined,
+			readings: [
+				['Scan range', effective.sensorRange, 'LY', peak.sensorRange],
+				['Survey time', stats.sensors.scanDuration, '×'],
+			],
+		},
+		{
+			slot: 'nav',
+			label: 'Navigation',
+			tone: 'blue',
+			dial: 'Efficiency',
+			level:
+				typeof fitted.nav.mult_b === 'number'
+					? fitted.nav.mult_b * 100
+					: undefined,
+			readings: [['Skill', (fitted.nav.mult_a ?? 0) * 100, '%']],
+		},
+		{
+			slot: 'shield',
+			label: 'Shields',
+			tone: 'teal',
+			dial: 'Charge',
+			level:
+				ship.shields_max > 0
+					? (shields * 100) / ship.shields_max
+					: undefined,
+			readings: [
+				['Recovery', recovery, '/HR'],
+				['Capacity', ship.shields_max, ''],
+			],
+		},
+	];
 	return (
-		<div className="helm-ship-systems">
-			<div className="helm-ship-systems__label">
-				{__('Ship Systems', 'helm')}
-			</div>
-			<Panel
-				variant="default"
-				padding="sm"
-				style={{ border: '1px solid #2a2a2a' }}
-			>
-				<div className="helm-ship-systems__body">
-					<Readout
-						label={__('PWR', 'helm')}
-						value={power.toFixed(1)}
-						max={ship.power_max}
-						unit="MJ"
-						tone={powerTone}
+		<section className="helm-systems">
+			<TitleBar variant="page" title={__('Ship systems', 'helm')}>
+				<div className="helm-systems__mode">
+					<span>Power mode</span>
+					<SegmentedControl
+						options={MODE_OPTIONS}
+						value={mode}
+						onChange={onPowerModeChange}
+						disabled={isSubmitting}
 						size="sm"
+						tone="neutral"
+						aria-label="Power mode"
 					/>
-					<ProgressBar
-						value={powerLevel}
-						label={__('Available power', 'helm')}
-						tone={powerTone}
-						size="sm"
-					/>
-					<Disclosure label={__('Engineering', 'helm')} defaultOpen>
-						<div className="helm-ship-systems__grid">
-							<SystemCell
-								label={__('Recharge', 'helm')}
-								value={+recharge.toFixed(1)}
-								unit="MJ/HR"
-								level={coreCondition * m.regen}
-								tone="gold"
-							/>
-							<SystemCell
-								label={__('Core Life', 'helm')}
-								value={coreLife}
-								unit="ly"
-								level={coreCondition}
-								tone="accent"
-							/>
-							<SystemCell
-								label={__('Output', 'helm')}
-								value={`${output}×`}
-								unit=""
-								level={coreCondition * m.output}
-								tone="gold"
-							/>
-						</div>
-					</Disclosure>
-					<Disclosure label={__('Navigation', 'helm')}>
-						<div className="helm-ship-systems__grid">
-							<SystemCell
-								label={__('Range', 'helm')}
-								value={driveRange}
-								unit="ly"
-								level={driveCondition * m.output}
-								tone="sky"
-							/>
-							<SystemCell
-								label={__('Speed', 'helm')}
-								value={speed}
-								unit="ly/d"
-								level={driveCondition * m.output}
-								tone="sky"
-							/>
-							<SystemCell
-								label={__('Drive draw', 'helm')}
-								value={`${draw}×`}
-								unit=""
-								level={driveCondition}
-								tone="gold"
-							/>
-						</div>
-					</Disclosure>
-					<Disclosure label={__('Sensors', 'helm')}>
-						<div className="helm-ship-systems__grid">
-							<SystemCell
-								label={__('Range', 'helm')}
-								value={sensorRange}
-								unit="ly"
-								level={sensorCondition * m.output}
-								tone="lilac"
-							/>
-							<SystemCell
-								label={__('Survey', 'helm')}
-								value={`${scanDuration}×`}
-								unit=""
-								level={sensorCondition}
-								tone="lilac"
-							/>
-							<SystemCell
-								label={__('Accuracy', 'helm')}
-								value={Math.round(discovery)}
-								unit="%"
-								level={discovery}
-								tone="lilac"
-							/>
-						</div>
-					</Disclosure>
-					<Disclosure label={__('Power Mode', 'helm')}>
-						<SegmentedControl
-							options={MODE_OPTIONS}
-							value={powerMode}
-							onChange={onPowerModeChange}
-							disabled={isSubmitting}
-							tone="neutral"
-							size="sm"
-							fullWidth
-							aria-label={__('Power mode', 'helm')}
-						/>
-					</Disclosure>
 				</div>
-			</Panel>
-		</div>
+			</TitleBar>
+			<SystemGrid columns={3} gap="lg" className="helm-systems__levels">
+				<Level
+					label="Power"
+					value={power}
+					max={ship.power_max}
+					tone={power < ship.power_max * 0.2 ? 'coral' : 'gold'}
+					unit="MJ"
+				/>
+				<Level
+					label="Hull"
+					value={ship.hull_integrity}
+					max={ship.hull_max}
+					tone="blue"
+				/>
+				<Level
+					label="Shields"
+					value={shields}
+					max={ship.shields_max}
+					tone="teal"
+				/>
+			</SystemGrid>
+			<div className="helm-systems__key">
+				<StackIndicator
+					size="sm"
+					segments={5}
+					level={60}
+					tone="neutral"
+				/>
+				<span>Bars show performance relative to Overdrive</span>
+			</div>
+			{rows.map(({ slot, label, tone, readings, dial, level }) => (
+				<section
+					key={slot}
+					className={`helm-systems__row helm-tone--${tone}`}
+				>
+					<SystemCell
+						className="helm-systems__identity"
+						indicator={
+							<SystemGauge
+								mount={slot}
+								label={dial}
+								tone={tone}
+								level={level}
+							/>
+						}
+					>
+						<h2>{label}</h2>
+						<span>{fitted[slot].label}</span>
+						<small>{dial}</small>
+					</SystemCell>
+					<SystemGrid
+						columns={3}
+						gap="sm"
+						className="helm-systems__readings"
+					>
+						{readings.map(([name, value, unit, max]) => (
+							<Reading
+								key={name}
+								label={name}
+								value={value}
+								unit={unit}
+								peak={max}
+								tone={tone}
+							/>
+						))}
+					</SystemGrid>
+				</section>
+			))}
+		</section>
 	);
 }

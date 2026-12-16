@@ -4,7 +4,7 @@ The glue between UI components, game data, and player interactions.
 
 ## Purpose
 
-Bridge is the choreographer. It takes stateless UI components from `@helm/ui` and stateless 3D visuals from `@helm/astrometric`, connects them to game state, and orchestrates the transitions between views.
+Bridge connects shared controls from `@helm/ui` and interactive views from `@helm/astrometric` and `@helm/ship-view` to game state. It orchestrates transitions between views.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -23,7 +23,14 @@ Bridge is the choreographer. It takes stateless UI components from `@helm/ui` an
 
 **UI** provides the visual building blocks (panels, glyphs, indicators).
 **Astrometric** provides the 3D star field and canvas.
+**Ship View** renders the fitted ship and reports module selections.
 **Bridge** decides what to show, when to animate, and how data flows.
+
+The Loadout route and its Storybook simulator share `LoadoutDetails` in Bridge.
+The route gets inventory and swap results from `@helm/ships`. The simulator
+keeps a local fit for each preset. Both pass the same slot data to
+`PioneerView` from `@helm/ship-view`. Only Storybook imports jump playback
+from `@helm/ship-view/preview`.
 
 ## Views & Screens
 
@@ -360,6 +367,7 @@ resources/packages/bridge/
 	"dependencies": {
 		"@helm/ui": "workspace:*",
 		"@helm/astrometric": "workspace:*",
+		"@helm/ship-view": "workspace:*",
 		"@wordpress/data": "^10.0.0",
 		"framer-motion": "^11.0.0",
 		"idb": "^8.0.0"

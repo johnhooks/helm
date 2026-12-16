@@ -16,6 +16,7 @@ final class RuntimeState
         public float $workPerHour = 30.0,
         public float $powerPerHour = 0.0,
         public float $requiredWork = 1.0,
+        public int $missedSweeps = 0,
     ) {
     }
 
@@ -31,6 +32,7 @@ final class RuntimeState
             workPerHour: (float) $data['workPerHour'],
             powerPerHour: (float) $data['powerPerHour'],
             requiredWork: (float) $data['requiredWork'],
+            missedSweeps: (int) ($data['missedSweeps'] ?? 0),
         );
     }
 

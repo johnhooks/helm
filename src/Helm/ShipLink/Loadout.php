@@ -14,6 +14,8 @@ use RuntimeException;
  */
 final class Loadout
 {
+    public const PIONEER_VOLUME = 300;
+
     /** @var array<string, FittedComponent> */
     private array $slots;
 
@@ -114,7 +116,7 @@ final class Loadout
      */
     public function cargoCapacity(): int
     {
-        return 300 - $this->totalFootprint();
+        return self::PIONEER_VOLUME - $this->totalFootprint();
     }
 
     /**

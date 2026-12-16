@@ -1,9 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import type { SystemDiscovery } from '@helm/actions';
-import { PlanetGlyph, StarArc, PLANET_TYPES, planetSizeMap } from '@helm/ui';
-import type { PlanetType, SpectralClass, LcarsTone, GlyphSize } from '@helm/ui';
-import { DiscoveryPopover } from './discovery-popover';
+import {
+	ActionRing,
+	type ActionRingProps,
+	StarGlyph,
+	PlanetGlyph,
+	StarArc,
+	PLANET_TYPES,
+	planetSizeMap,
+	PlanetType,
+	SpectralClass,
+	LcarsTone,
+	GlyphSize,
+} from '@helm/ui';
+import { DiscoveryDetails, DiscoveryPopover } from './discovery-popover';
 
 const compactGlyphPixels: Record<GlyphSize, number> = {
 	xxs: 5,
@@ -19,14 +30,18 @@ export function SystemDiscoveryMap({
 	discoveries,
 	highlighted,
 	starName,
+	inline = false,
 	spectralClass,
 	tone = 'lilac',
+	instrument,
 }: {
 	discoveries: SystemDiscovery[];
 	highlighted: ReadonlySet<string>;
 	starName: string;
+	inline?: boolean;
 	spectralClass?: unknown;
 	tone?: LcarsTone;
+	instrument?: ActionRingProps;
 }) {
 	const observationId = useId();
 	const [inspection, setInspection] = useState<{
@@ -69,16 +84,30 @@ export function SystemDiscoveryMap({
 			>
 				<li>
 					<span className="helm-discovery-map__glyph">
-						<StarArc
-							spectralClass={
-								knownSpectral
-									? (spectral as SpectralClass)
-									: undefined
-							}
-							diameter={180}
-							width={28}
-							height={44}
-						/>
+						{instrument ? (
+							<>
+								<StarGlyph
+									spectralClass={
+										knownSpectral
+											? (spectral as SpectralClass)
+											: undefined
+									}
+									size="md"
+								/>
+								<ActionRing {...instrument} />
+							</>
+						) : (
+							<StarArc
+								spectralClass={
+									knownSpectral
+										? (spectral as SpectralClass)
+										: undefined
+								}
+								diameter={180}
+								width={28}
+								height={44}
+							/>
+						)}
 					</span>
 					<span className="helm-discovery-map__label">
 						{starName}
@@ -106,10 +135,21 @@ export function SystemDiscoveryMap({
 										? observationId
 										: undefined
 								}
-								onMouseEnter={(event) =>
+								onClick={(event) =>
 									inspect(find.key, event.currentTarget)
 								}
-								onMouseLeave={scheduleClose}
+								onMouseEnter={
+									inline
+										? undefined
+										: (event) =>
+												inspect(
+													find.key,
+													event.currentTarget
+												)
+								}
+								onMouseLeave={
+									inline ? undefined : scheduleClose
+								}
 								onFocus={(event) => {
 									cancelClose();
 									setInspection({
@@ -117,7 +157,7 @@ export function SystemDiscoveryMap({
 										anchor: event.currentTarget,
 									});
 								}}
-								onBlur={scheduleClose}
+								onBlur={inline ? undefined : scheduleClose}
 								onKeyDown={(event) => {
 									if (event.key === 'Escape' && inspection) {
 										event.stopPropagation();
@@ -161,7 +201,12 @@ export function SystemDiscoveryMap({
 					);
 				})}
 			</ol>
-			{selected && inspection && (
+			{inline && selected && (
+				<div className="helm-discovery-popover" id={observationId}>
+					<DiscoveryDetails find={selected} />
+				</div>
+			)}
+			{!inline && selected && inspection && (
 				<DiscoveryPopover
 					id={observationId}
 					find={selected}

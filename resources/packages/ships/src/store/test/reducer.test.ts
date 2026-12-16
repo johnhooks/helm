@@ -19,6 +19,8 @@ describe('reducer', () => {
 	describe('initializeDefaultState', () => {
 		it('returns null ship, systems, and initial edits', () => {
 			expect(initializeDefaultState()).toEqual({
+				loadout: null,
+				cargo: null,
 				shipState: null,
 				shipError: null,
 				systems: { systems: null, error: null },

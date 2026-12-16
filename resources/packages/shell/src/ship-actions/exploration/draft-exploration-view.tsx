@@ -1,9 +1,11 @@
+import { explorationDisplay } from './display';
 import type { HelmError } from '@helm/errors';
 import {
 	DraftActionControls,
 	draftActionError,
 } from '../draft-action-controls';
 import { __ } from '@wordpress/i18n';
+import { formatScanPower } from '@helm/actions';
 import type {
 	DraftAction,
 	SystemScanPreview,
@@ -63,19 +65,7 @@ export function DraftExplorationView({
 			(draft.type === 'mine'
 				? target.details.remaining_units === 0
 				: target.details.status !== 'salvageable'));
-	const scanTitles = {
-		survey: __('System scan', 'helm'),
-		resources: __('Resource scan', 'helm'),
-		salvage: __('Salvage scan', 'helm'),
-	};
-	const tones = { survey: 'lilac', mine: 'gold', salvage: 'orange' } as const;
-	const tone =
-		draft.type === 'survey' && focus === 'resources'
-			? 'gold'
-			: tones[draft.type];
-	const recoveryTitle =
-		draft.type === 'mine' ? __('Mining', 'helm') : __('Salvage', 'helm');
-	const title = draft.type === 'survey' ? scanTitles[focus] : recoveryTitle;
+	const { tone, title } = explorationDisplay(draft.type, focus);
 
 	const disabled =
 		submitting ||
@@ -162,7 +152,7 @@ export function DraftExplorationView({
 							<Readout
 								label={__('Rate', 'helm')}
 								value={scan.work_per_hour}
-								unit="/h"
+								unit="/HR"
 								size="sm"
 								tone={tone}
 							/>
@@ -170,8 +160,8 @@ export function DraftExplorationView({
 						<SystemCell>
 							<Readout
 								label={__('Draw', 'helm')}
-								value={scan.power_per_hour}
-								unit="MJ/h"
+								value={formatScanPower(scan.power_per_hour)}
+								unit="MJ/HR"
 								size="sm"
 								tone="gold"
 							/>
@@ -179,7 +169,7 @@ export function DraftExplorationView({
 						<SystemCell>
 							<Readout
 								label={__('Energy', 'helm')}
-								value={scan.initial_power}
+								value={formatScanPower(scan.initial_power)}
 								unit="MJ"
 								size="sm"
 								tone="gold"
@@ -195,7 +185,7 @@ export function DraftExplorationView({
 						<SystemCell>
 							<Readout
 								label={__('Energy', 'helm')}
-								value={operation.power_cost}
+								value={formatScanPower(operation.power_cost)}
 								unit="MJ"
 								size="sm"
 								tone={tone}
@@ -206,7 +196,7 @@ export function DraftExplorationView({
 							<Readout
 								label={__('Cycle', 'helm')}
 								value={operation.cycle_seconds / 60}
-								unit="min"
+								unit="MIN"
 								size="sm"
 								tone={tone}
 							/>

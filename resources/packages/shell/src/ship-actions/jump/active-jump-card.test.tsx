@@ -53,9 +53,37 @@ describe('ActiveJumpCard', () => {
 			},
 		};
 		render(<ActiveJumpCard action={action} targetName={TARGET_NAME} />);
-		expect(screen.getByText('2')).toBeInTheDocument();
-		expect(screen.getByText('1')).toBeInTheDocument();
-		expect(screen.getByText('3')).toBeInTheDocument();
+		expect(screen.getByText('Leg 2 of 2')).toBeInTheDocument();
+		expect(screen.getByText('12')).toBeInTheDocument();
+		expect(screen.getByText('Node #3')).toBeInTheDocument();
+	});
+
+	it('uses the previous scheduled arrival for the current leg, even after delayed processing', () => {
+		const action: ShipAction<'jump'> = {
+			...baseAction,
+			params: { ...baseAction.params, route: [101, 102, 103] },
+			created_at: '2026-02-16T09:00:00Z',
+			deferred_until: '2026-02-16T12:30:00Z',
+			result: {
+				phases: [
+					{
+						core_cost: 12,
+						core_before: 100,
+						remaining_core_life: 88,
+						due_at: '2026-02-16T11:30:00Z',
+						completed_at: '2026-02-16T11:59:00Z',
+					},
+				],
+			},
+		};
+		const { container } = render(
+			<ActiveJumpCard action={action} targetName={TARGET_NAME} />
+		);
+		expect(screen.getByText('Next leg')).toBeVisible();
+		expect(screen.getByRole('timer')).toHaveTextContent('30m');
+		expect(
+			container.querySelector('[data-action="jump"] path[transform]')
+		).toHaveAttribute('transform', 'rotate(45)');
 	});
 
 	it('renders countdown when deferred_until is set', () => {
@@ -64,10 +92,10 @@ describe('ActiveJumpCard', () => {
 			deferred_until: new Date(Date.now() + 1000 * 60 * 60).toISOString(),
 		};
 		render(<ActiveJumpCard action={action} targetName={TARGET_NAME} />);
-		expect(screen.getByText(/Remaining/)).toBeInTheDocument();
+		expect(screen.getByText('Arrival')).toBeInTheDocument();
 	});
 
-	it('does not render a whole-route progress bar before route progress UI lands', () => {
+	it('does not imply whole-route progress from the next leg', () => {
 		const action: ShipAction<'jump'> = {
 			...baseAction,
 			deferred_until: '2026-02-16T12:30:00Z',

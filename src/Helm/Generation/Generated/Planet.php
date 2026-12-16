@@ -169,28 +169,9 @@ final class Planet
      */
     private static function inferHabitable(?float $radiusEarth, ?float $massEarth, ?float $tempK): bool
     {
-        // Temperature check - roughly 200K to 330K for liquid water
-        if ($tempK !== null) {
-            if ($tempK < 180 || $tempK > 350) {
-                return false;
-            }
-        }
-
-        // Size check - not too big (gas) or too small (no atmosphere)
-        if ($radiusEarth !== null) {
-            if ($radiusEarth < 0.5 || $radiusEarth > 2.5) {
-                return false;
-            }
-        }
-
-        if ($massEarth !== null) {
-            if ($massEarth < 0.1 || $massEarth > 10) {
-                return false;
-            }
-        }
-
-        // If we have temperature in range and reasonable size, consider habitable
-        return $tempK !== null && $tempK >= 180 && $tempK <= 350;
+        return $tempK !== null && $tempK >= 180 && $tempK <= 350
+            && ($radiusEarth === null || ($radiusEarth >= 0.5 && $radiusEarth <= 2.5))
+            && ($massEarth === null || ($massEarth >= 0.1 && $massEarth <= 10));
     }
 
     /**

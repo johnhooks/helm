@@ -276,7 +276,8 @@ describe('receiveActions', () => {
 
 		await receiveActions(actions)({ dispatch, registry } as never);
 
-		expect(invalidateResolution).toHaveBeenCalledTimes(1);
+		expect(invalidateResolution).toHaveBeenCalledTimes(2);
+		expect(invalidateResolution).toHaveBeenCalledWith('getSystems', [1]);
 		expect(invalidateResolution).toHaveBeenCalledWith('getShip', [1]);
 	});
 

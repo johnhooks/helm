@@ -1,0 +1,17 @@
+.helm-capacity-bar {
+  display: flex;
+  width: 100%;
+  height: var(--helm-ui-stack-gap);
+  border-radius: var(--helm-ui-radius-md);
+  background: var(--helm-ui-color-border);
+  overflow: hidden;
+}
+
+.helm-capacity-bar__segment {
+  background: var(--helm-tone);
+  box-shadow: inset -2px 0 var(--helm-ui-color-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .helm-capacity-bar__segment { transition: width 240ms ease-out; }
+}

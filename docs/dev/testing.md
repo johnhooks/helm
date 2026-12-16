@@ -4,16 +4,16 @@ Helm has three test layers, each targeting a different boundary.
 
 | Layer           | Tool                              | What it tests                                | Runs against                       |
 | --------------- | --------------------------------- | -------------------------------------------- | ---------------------------------- |
-| PHP integration | wp-browser (Codeception) via slic | Models, repos, REST endpoints, services      | Real WordPress + MariaDB in Docker |
+| PHP integration | wp-browser (Codeception) via Slic | Models, repos, REST endpoints, services      | Real WordPress + MariaDB in Docker |
 | JS unit         | Vitest                            | Pure logic, mocked workers, in-memory SQLite | Node / happy-dom                   |
 | E2E             | Playwright                        | Real worker + wa-sqlite + OPFS in a browser  | Vite dev server (no WordPress)     |
 
 ## Commands
 
 ```bash
-# PHP unit tests (require slic + Docker)
-slic run Wpunit            # Wpunit suite
-XDEBUG_MODE=coverage slic run Wpunit -- --coverage-html coverage/html
+# PHP integration tests (Slic 3 + Docker Compose)
+bin/test-wpunit
+bin/test-wpunit Rest/NodesControllerTest.php
 
 # JavaScript
 bun run test               # Vitest
@@ -33,13 +33,17 @@ bun run lint:style         # Stylelint
 bun run check-types        # tsc --noEmit
 ```
 
-## PHP tests (wp-browser + slic)
+## PHP tests (wp-browser + Slic)
 
-PHP tests run inside Docker via [slic](https://github.com/developer-toolbelt/slic). Before running, make sure you've selected the project:
+Run `composer install` and `composer strauss` first. The runner uses
+[Slic 3](https://github.com/stellarwp/slic) from a local Git checkout on
+your PATH or at `SLIC_BIN`. If neither is available it fetches the 3.0.0 tag.
 
-```bash
-slic use helm
-```
+`bin/test-wpunit` selects Helm, builds Codeception actors and runs the Wpunit
+suite with Slic’s published PHP 8.5 images. WP-CLI downloads WordPress 7.2
+into a temporary directory before Slic starts. The runner copies the project
+with `rsync`, keeps the database separate from other Slic stacks and copies
+test output back to `tests/_output`. CI runs the same command.
 
 ### Test isolation
 
@@ -139,8 +143,8 @@ Registered in `tests/Wpunit.suite.yml`, these provide test data factories throug
 ### Filtering tests
 
 ```bash
-slic run "Wpunit --filter NodeRepositoryTest"
-slic run "Wpunit --filter test_can_create_system_node"
+bin/test-wpunit --filter NodeRepositoryTest
+bin/test-wpunit --filter test_can_create_system_node
 ```
 
 ## Vitest (JavaScript unit tests)

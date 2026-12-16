@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DraftAction, ShipAction } from '@helm/actions';
+import { ActiveScanCard } from './active-scan-card';
+import { scanItinerary } from '../itineraries';
+import { firstCycleScan, runningScan, stoppedScan } from './scan-fixtures';
 import { RealActionStory } from '../story-fixtures/action-store';
 
 const draft: DraftAction<'scan_route'> = {
@@ -29,7 +32,7 @@ const baseAction: ShipAction<'scan_route'> = {
 	result: null,
 	deferred_until: new Date(Date.now() + 300_000).toISOString(),
 	created_at: '2026-10-03T12:00:00Z',
-	updated_at: '2026-10-03T12:00:00Z',
+	updated_at: '2026-10-03T13:10:00Z',
 };
 
 const meta = {
@@ -48,7 +51,12 @@ export const Pending: Story = {
 		<RealActionStory
 			scenario={{
 				kind: 'scan_route',
-				action: { ...baseAction, status: 'pending' },
+				action: {
+					...firstCycleScan(),
+					status: 'pending',
+					created_at: new Date().toISOString(),
+					updated_at: new Date().toISOString(),
+				},
 			}}
 		/>
 	),
@@ -58,31 +66,7 @@ export const Running: Story = {
 		<RealActionStory
 			scenario={{
 				kind: 'scan_route',
-				action: {
-					...baseAction,
-					result: {
-						path: [1, 2],
-						discoveries: [firstDiscovery],
-						discovered_edge_ids: [101],
-						discovered_node_ids: [2],
-						progress: {
-							cycle_seconds: 420,
-							completed_cycles: 168,
-							cycle_number: 169,
-							discovery_depth: 1,
-							accumulated_work: 65,
-							required_work: 72,
-							work_progress: 0.9027777777777778,
-							estimated_peak_seconds: 4200,
-							discovery_chance: 0.24,
-							maximum_discovery_chance: 0.38,
-							next_cycle_cost: { power: 1 },
-							spent: { power: 168 },
-							stop_reason: null,
-							stop_message: null,
-						},
-					},
-				},
+				action: runningScan(),
 			}}
 		/>
 	),
@@ -90,37 +74,66 @@ export const Running: Story = {
 export const FirstCycle: Story = {
 	render: () => (
 		<RealActionStory
+			scenario={{ kind: 'scan_route', action: firstCycleScan() }}
+		/>
+	),
+};
+
+export const Stopping: Story = {
+	render: () => (
+		<RealActionStory
 			scenario={{
 				kind: 'scan_route',
-				action: {
-					...baseAction,
-					result: {
-						path: [1],
-						discoveries: [],
-						discovered_edge_ids: [],
-						discovered_node_ids: [],
-						progress: {
-							cycle_seconds: 420,
-							completed_cycles: 0,
-							cycle_number: 1,
-							discovery_depth: 0,
-							accumulated_work: 0,
-							required_work: 72,
-							work_progress: 0,
-							estimated_peak_seconds: 37800,
-							discovery_chance: 0.001,
-							maximum_discovery_chance: 0.6,
-							next_cycle_cost: { power: 1 },
-							spent: { power: 0 },
-							stop_reason: null,
-							stop_message: null,
-						},
-					},
-				},
+				action: runningScan(),
+				requestStop: () =>
+					new Promise<void>((resolve) => setTimeout(resolve, 2000)),
 			}}
 		/>
 	),
 };
+
+export const StopFailed: Story = {
+	render: () => {
+		let busy = true;
+		return (
+			<RealActionStory
+				scenario={{
+					kind: 'scan_route',
+					action: runningScan(),
+					requestStop: async () => {
+						if (busy) {
+							busy = false;
+							throw new Error('Checkpoint in progress');
+						}
+					},
+				}}
+			/>
+		);
+	},
+};
+
+export const StoppedWithDiscoveries: Story = {
+	render: () => (
+		<RealActionStory
+			scenario={{
+				kind: 'scan_route',
+				action: stoppedScan(runningScan()),
+			}}
+		/>
+	),
+};
+
+export const StoppedWithoutDiscoveries: Story = {
+	render: () => (
+		<RealActionStory
+			scenario={{
+				kind: 'scan_route',
+				action: stoppedScan(firstCycleScan()),
+			}}
+		/>
+	),
+};
+
 export const Fulfilled: Story = {
 	render: () => (
 		<RealActionStory
@@ -182,7 +195,7 @@ export const Failed: Story = {
 	),
 };
 
-export const StoppedWithoutDiscoveries: Story = {
+export const CycleLimit: Story = {
 	render: () => (
 		<RealActionStory
 			scenario={{
@@ -218,4 +231,23 @@ export const StoppedWithoutDiscoveries: Story = {
 			}}
 		/>
 	),
+};
+
+export const PowerRisk: Story = {
+	parameters: { layout: 'padded' },
+	render: () => {
+		const action = runningScan();
+		return (
+			<ActiveScanCard
+				action={action}
+				targetName="Tau Ceti"
+				powerAtCheck={1.6}
+				itinerary={scanItinerary(action, 'Tau Ceti', {
+					1: { kind: 'star', label: 'Sol' },
+					2: { kind: 'waypoint', label: 'Waypoint #2' },
+					7: { kind: 'star', label: 'Tau Ceti' },
+				})}
+			/>
+		);
+	},
 };

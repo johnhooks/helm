@@ -10,7 +10,7 @@ import type {
 } from '@helm/actions';
 import { useSystemExploration } from '@helm/shell';
 import { useShip } from '@helm/ships';
-import { Button } from '@helm/ui';
+import { Button, ringColors, type ShipRing } from '@helm/ui';
 import { SystemDiscoveryMap } from './system-discovery-map';
 import { recordedTime, observationSummary } from './system-discovery-details';
 import './system-discoveries.css';
@@ -22,27 +22,40 @@ export function SystemDiscoveries({
 	nodeId,
 	actionId,
 	onDraft,
+	allowScans = false,
+	progress = 0,
+	instrument,
+	paused,
 }: {
 	nodeId: number;
 	actionId?: number;
+	allowScans?: boolean;
+	progress?: number;
+	instrument?: ShipRing;
+	paused?: boolean;
 	onDraft?: () => void;
 }) {
 	const { shipId, ship } = useShip();
-	const { data, loading, error, refresh } = useSystemExploration(
-		shipId,
-		nodeId
-	);
+	const { data, loading, error } = useSystemExploration(shipId, nodeId);
 	const { draftCreate } = useDispatch(actionsStore);
 	const { latest, submitting, star, source } = useSelect(
-		(select) => ({
-			latest: select(actionsStore).getActions(shipId)[0] ?? null,
-			submitting: select(actionsStore).isCreating(),
-			star: select(navStore).getNode(nodeId),
-			source:
-				actionId === undefined
-					? null
-					: select(actionsStore).getAction(actionId),
-		}),
+		(select) => {
+			const actions = select(actionsStore);
+			const recent = actions.getActions(shipId)[0] ?? null;
+			let record = null;
+			if (actionId !== undefined) {
+				record =
+					recent?.id === actionId
+						? recent
+						: actions.getAction(actionId);
+			}
+			return {
+				latest: recent,
+				source: record,
+				submitting: actions.isCreating() || !!actions.getDraft(),
+				star: select(navStore).getNode(nodeId),
+			};
+		},
 		[shipId, nodeId, actionId]
 	);
 	const busy =
@@ -59,6 +72,26 @@ export function SystemDiscoveries({
 			? scan.result?.discoveries?.map((find) => find.key) ?? []
 			: []
 	);
+	const recovering = instrument === 'mine' || instrument === 'salvage';
+	const status =
+		instrument &&
+		{
+			jump: __('Phase lock', 'helm'),
+			transmit: __('Route scan', 'helm'),
+			survey: __('Scanning', 'helm'),
+			resources: __('Resource search', 'helm'),
+			wrecks: __('Salvage search', 'helm'),
+			mine: __('Mining', 'helm'),
+			salvage: __('Salvaging', 'helm'),
+		}[instrument];
+	const workingKey =
+		recovering && (source?.type === 'mine' || source?.type === 'salvage')
+			? (source as ShipAction<'mine' | 'salvage'>).params.discovery_key
+			: undefined;
+	function offer(focus: 'survey' | 'resources' | 'salvage') {
+		draftCreate({ type: 'survey', params: { node_id: nodeId, focus } });
+		onDraft?.();
+	}
 	const points =
 		data?.discoveries.filter(
 			(find) => find.kind === 'deposit' || find.kind === 'wreck'
@@ -73,16 +106,13 @@ export function SystemDiscoveries({
 						: __('Ship in system', 'helm')}{' '}
 					· {data?.discoveries.length ?? '—'}
 				</span>
-				{busy && <span>{__('Busy', 'helm')}</span>}
-				<Button
-					size="sm"
-					variant="ghost"
-					aria-label={__('Refresh records', 'helm')}
-					disabled={loading}
-					onClick={refresh}
-				>
-					{__('Refresh', 'helm')}
-				</Button>
+				{instrument ? (
+					<span style={{ color: ringColors[instrument] }}>
+						{paused ? __('Awaiting update', 'helm') : status}
+					</span>
+				) : (
+					busy && <span>{__('Busy', 'helm')}</span>
+				)}
 			</div>
 			{error && <p role="alert">{error}</p>}
 			{loading && (
@@ -91,6 +121,11 @@ export function SystemDiscoveries({
 			{data?.node_id === nodeId && (
 				<>
 					<SystemDiscoveryMap
+						instrument={
+							instrument
+								? { kind: instrument, progress, paused }
+								: undefined
+						}
 						key={nodeId}
 						discoveries={data.discoveries}
 						highlighted={highlighted}
@@ -108,6 +143,36 @@ export function SystemDiscoveries({
 								: undefined
 						}
 					/>
+					{allowScans && !busy && !remote && !loading && (
+						<div className="helm-local-actions">
+							{data.survey_complete ? (
+								<>
+									<Button
+										size="sm"
+										variant="tertiary"
+										onClick={() => offer('resources')}
+									>
+										{__('Scan resources', 'helm')}
+									</Button>
+									<Button
+										size="sm"
+										variant="tertiary"
+										onClick={() => offer('salvage')}
+									>
+										{__('Scan salvage', 'helm')}
+									</Button>
+								</>
+							) : (
+								<Button
+									size="sm"
+									variant="tertiary"
+									onClick={() => offer('survey')}
+								>
+									{__('System scan', 'helm')}
+								</Button>
+							)}
+						</div>
+					)}
 					{points.length > 0 && (
 						<section
 							aria-label={__('Points of interest', 'helm')}
@@ -120,6 +185,7 @@ export function SystemDiscoveries({
 										key={find.key}
 										find={find}
 										highlighted={highlighted.has(find.key)}
+										working={workingKey === find.key}
 										operations={data.operations}
 										disabled={busy || remote || loading}
 										onRecover={(type, key) => {
@@ -148,6 +214,7 @@ export function SystemDiscoveries({
 
 interface DiscoveryPointProps {
 	highlighted: boolean;
+	working: boolean;
 	find: SystemDiscovery;
 	operations: SystemExploration['operations'];
 	disabled: boolean;
@@ -155,6 +222,7 @@ interface DiscoveryPointProps {
 }
 
 function DiscoveryPoint({
+	working,
 	highlighted,
 	find,
 	operations,
@@ -172,7 +240,14 @@ function DiscoveryPoint({
 			? find.details.remaining_units === 0
 			: find.details.status !== 'salvageable';
 	return (
-		<li className={highlighted ? 'is-new' : undefined}>
+		<li
+			className={highlighted ? 'is-new' : undefined}
+			style={
+				working && type
+					? { borderLeftColor: ringColors[type] }
+					: undefined
+			}
+		>
 			<div>
 				<strong title={recordedTime(find.discovered_at)}>
 					{find.label}
@@ -185,7 +260,15 @@ function DiscoveryPoint({
 				<small>{observationSummary(find)}</small>
 			</div>
 			<div>
-				{type && (
+				{working && type && (
+					<strong
+						className="helm-local-working"
+						style={{ color: ringColors[type] }}
+					>
+						{type === 'mine' ? 'Mining' : 'Salvaging'}
+					</strong>
+				)}
+				{type && !working && (
 					<Button
 						size="sm"
 						variant="tertiary"

@@ -73,7 +73,8 @@ class ResolverTest extends WPTestCase
         }
         $this->assertSame($before, $action->result);
         $this->assertSame(ActionStatus::Running, $action->status);
-        $this->assertCount(8, $action->runtime_state);
+        $this->assertCount(9, $action->runtime_state);
+        $this->assertSame(100, $action->runtime_state['missedSweeps']);
         $this->assertSame(1200, $action->runtime_state['completed']);
     }
 }

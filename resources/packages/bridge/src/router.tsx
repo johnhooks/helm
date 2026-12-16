@@ -10,13 +10,15 @@ import {
 	createRootRoute,
 	createRoute,
 	createRouter,
-	Outlet,
 	useSearch,
 } from '@tanstack/react-router';
 import { ReportableErrorBoundary, HelmErrorPageFallback } from '@helm/shell';
 import { ShipProvider } from '@helm/ships';
 import { createWpHistory } from '@helm/router';
 import { AppRoot } from '@helm/ui';
+import { Game, Timeline, Loadout } from './routes/game';
+import { ShipCargo } from './components/ship-cargo';
+import { ShipSystemsCard } from './components/ship-systems-card';
 import { BridgePage } from './routes/bridge';
 
 type RootSearch = {
@@ -54,7 +56,7 @@ const rootRoute = createRootRoute({
 				>
 					<Suspense fallback={null}>
 						<ShipProvider shipId={shipId}>
-							<Outlet />
+							<Game key={shipId} />
 						</ShipProvider>
 					</Suspense>
 				</ReportableErrorBoundary>
@@ -69,7 +71,33 @@ const bridgeRoute = createRoute({
 	component: BridgePage,
 });
 
-const routeTree = rootRoute.addChildren([bridgeRoute]);
+const systemsRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: '/systems',
+	component: ShipSystemsCard,
+});
+const loadoutRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: '/loadout',
+	component: Loadout,
+});
+const cargoRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: '/cargo',
+	component: ShipCargo,
+});
+const timelineRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: '/timeline',
+	component: Timeline,
+});
+const routeTree = rootRoute.addChildren([
+	bridgeRoute,
+	systemsRoute,
+	loadoutRoute,
+	cargoRoute,
+	timelineRoute,
+]);
 
 export const router = createRouter({
 	routeTree,

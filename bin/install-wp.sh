@@ -7,14 +7,28 @@ ADMIN_USER="admin"
 ADMIN_PASS="password"
 ADMIN_EMAIL="admin@lndo.site"
 WP_DIR="/app"
+WP_VERSION="7.2"
 PLUGIN_DIR="/app/wp-content/plugins/helm"
+
+# An existing installation may already load Helm during WP-CLI startup.
+# Refresh both autoloaders before booting WordPress after a dependency change.
+(
+  cd "$PLUGIN_DIR"
+  stamp=vendor/.helm-dependencies
+  if [[ ! -f vendor/autoload.php || ! -f vendor/vendor-prefixed/autoload.php ]] ||
+     ! sha256sum --check --status "$stamp" 2>/dev/null; then
+    composer install --no-interaction
+    composer strauss
+    sha256sum composer.json composer.lock > "$stamp"
+  fi
+)
 
 # ------------------------------------------------------------------
 # Download WordPress if not present
 # ------------------------------------------------------------------
 if [ ! -f "$WP_DIR/wp-includes/version.php" ]; then
-  echo "Downloading WordPress..."
-  wp core download --path="$WP_DIR" --skip-content
+  echo "Downloading WordPress $WP_VERSION..."
+  wp core download --path="$WP_DIR" --version="$WP_VERSION" --skip-content
 fi
 
 # ------------------------------------------------------------------
@@ -39,6 +53,8 @@ fi
 
 # Real cron in the appserver replaces page-load WP-Cron triggering.
 wp config set DISABLE_WP_CRON true --raw --path="$WP_DIR"
+# Keep the local bridge available when cron runs overdue WordPress jobs.
+wp config set AUTOMATIC_UPDATER_DISABLED true --raw --path="$WP_DIR"
 
 # ------------------------------------------------------------------
 # Install WordPress if not already installed
@@ -61,24 +77,6 @@ fi
 if ! wp theme is-installed twentytwentyfive --path="$WP_DIR" 2>/dev/null; then
   echo "Installing theme..."
   wp theme install twentytwentyfive --activate --path="$WP_DIR"
-fi
-
-# ------------------------------------------------------------------
-# Install Composer dependencies
-# ------------------------------------------------------------------
-if [ ! -d "$PLUGIN_DIR/vendor" ]; then
-  echo "Installing Composer dependencies..."
-  cd "$PLUGIN_DIR"
-  composer install --no-interaction
-fi
-
-# ------------------------------------------------------------------
-# Generate prefixed vendor dependencies
-# ------------------------------------------------------------------
-if [ ! -f "$PLUGIN_DIR/vendor/vendor-prefixed/autoload.php" ]; then
-  echo "Generating prefixed vendor dependencies..."
-  cd "$PLUGIN_DIR"
-  composer strauss
 fi
 
 # ------------------------------------------------------------------

@@ -198,6 +198,7 @@ module.exports = [
 		name: 'apps',
 		entry: {
 			bridge: path.resolve(packages, 'bridge/src/index.tsx'),
+			'public-map': path.resolve(packages, 'astrometric/src/public-map.ts'),
 			'admin-settings': path.resolve(
 				packages,
 				'admin-settings/src/index.tsx'

@@ -31,6 +31,14 @@ export function DiscoveryPopover({
 			onLeave={onLeave}
 			className="helm-discovery-popover"
 		>
+			<DiscoveryDetails find={find} />
+		</HoverPopover>
+	);
+}
+
+export function DiscoveryDetails({ find }: { find: SystemDiscovery }) {
+	return (
+		<>
 			<header>
 				<strong>{find.label}</strong>
 			</header>
@@ -64,6 +72,6 @@ export function DiscoveryPopover({
 					</>
 				)}
 			</dl>
-		</HoverPopover>
+		</>
 	);
 }

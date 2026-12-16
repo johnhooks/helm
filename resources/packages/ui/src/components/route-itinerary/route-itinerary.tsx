@@ -146,7 +146,7 @@ export function RouteItinerary({
 									</span>
 									{node.endpoint && (
 										<span
-											className="helm-route-itinerary__endpoint helm-ml-1"
+											className="helm-route-itinerary__endpoint"
 											role="img"
 											aria-label={
 												node.endpoint === 'departure'

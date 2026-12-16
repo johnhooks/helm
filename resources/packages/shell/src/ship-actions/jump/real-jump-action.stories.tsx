@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DraftAction, ShipAction } from '@helm/actions';
+import { runningJump } from './jump-fixtures';
 import { RealActionStory } from '../story-fixtures/action-store';
 
 const draft: DraftAction<'jump'> = {
@@ -26,7 +27,7 @@ const baseAction: ShipAction<'jump'> = {
 	params: draft.params,
 	result: null,
 	deferred_until: new Date(Date.now() + 3600_000).toISOString(),
-	created_at: '2026-10-03T12:00:00Z',
+	created_at: '2026-10-03T08:00:00Z',
 	updated_at: '2026-10-03T12:00:00Z',
 };
 
@@ -46,7 +47,16 @@ export const Pending: Story = {
 		<RealActionStory
 			scenario={{
 				kind: 'jump',
-				action: { ...baseAction, status: 'pending' },
+				action: {
+					...baseAction,
+					status: 'pending',
+					created_at: new Date(
+						Date.now() - 3 * 3600_000
+					).toISOString(),
+					updated_at: new Date(
+						Date.now() - 3 * 3600_000
+					).toISOString(),
+				},
 			}}
 		/>
 	),
@@ -56,15 +66,7 @@ export const Running: Story = {
 		<RealActionStory
 			scenario={{
 				kind: 'jump',
-				action: {
-					...baseAction,
-					result: {
-						phases: [firstLeg],
-						current_node_id: 2,
-						remaining_core_life: 96,
-						core_before: 100,
-					},
-				},
+				action: runningJump(),
 			}}
 		/>
 	),
@@ -77,6 +79,7 @@ export const Fulfilled: Story = {
 				action: {
 					...baseAction,
 					status: 'fulfilled',
+					updated_at: finalLeg.completed_at,
 					deferred_until: null,
 					result: {
 						phases: [firstLeg, finalLeg],

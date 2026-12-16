@@ -192,9 +192,11 @@ class WorkScanTest extends WPTestCase
         $result = $action->result;
         $rate = $action->runtime_state['workPerHour'];
         for ($i = 0; $i < 12; $i++) {
+            $this->assertSame(0, $this->scanResult($action)['progress']['missed_sweeps']);
             $simulation->advanceToNextCheckpoint();
         }
         $this->assertEqualsWithDelta($rate * 0.85, $action->runtime_state['work'], 1e-10);
+        $this->assertSame(1, $this->scanResult($action)['progress']['missed_sweeps']);
         $this->assertSame(Date::now()->getTimestamp(), $action->runtime_state['sweepStartedAt']);
         $this->assertSame($result, $action->result);
         $this->assertEquals($core, $ship->power()->getCoreLife());
@@ -213,6 +215,7 @@ class WorkScanTest extends WPTestCase
         $simulation->advanceToNextCheckpoint();
         $this->assertSame(ActionStatus::Fulfilled, $action->status);
         $this->assertContains($target->id, $this->scanResult($action)['discovered_node_ids']);
+        $this->assertSame(0, $this->scanResult($action)['progress']['missed_sweeps']);
         $this->assertSame(1, $action->runtime_state['completed']);
         $this->assertSame(0.0, $action->runtime_state['work']);
     }

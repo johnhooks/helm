@@ -3,6 +3,10 @@ import type { LcarsTone } from '../../tones';
 
 export interface TitleBarProps {
 	/**
+	 * A page title is the compact primary heading of a shell view.
+	 */
+	variant?: 'panel' | 'page';
+	/**
 	 * Panel title
 	 */
 	title: string;
@@ -33,6 +37,7 @@ export interface TitleBarProps {
 }
 
 export function TitleBar({
+	variant = 'panel',
 	title,
 	subtitle,
 	children,
@@ -41,14 +46,20 @@ export function TitleBar({
 	style,
 	'data-testid': testId,
 }: TitleBarProps) {
-	const classNames = ['helm-title-bar', `helm-tone--${tone}`, className]
+	const Heading = variant === 'page' ? 'h1' : 'h2';
+	const classNames = [
+		'helm-title-bar',
+		variant === 'page' && 'helm-title-bar--page',
+		`helm-tone--${tone}`,
+		className,
+	]
 		.filter(Boolean)
 		.join(' ');
 
 	return (
 		<header className={classNames} style={style} data-testid={testId}>
 			<div className="helm-title-bar__content">
-				<h2 className="helm-title-bar__title">
+				<Heading className="helm-title-bar__title">
 					{title}
 					{subtitle && (
 						<>
@@ -61,7 +72,7 @@ export function TitleBar({
 							</span>
 						</>
 					)}
-				</h2>
+				</Heading>
 			</div>
 			{children && (
 				<div className="helm-title-bar__actions">{children}</div>

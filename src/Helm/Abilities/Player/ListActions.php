@@ -5,20 +5,15 @@ declare(strict_types=1);
 namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\Schemas;
-use Helm\Core\ErrorCode;
-use Helm\Rest\ShipActionsController;
-use Helm\ShipLink\Contracts\ActionRepository;
-use Helm\ShipLink\Models\Action;
-use Helm\ShipLink\Resources\ActionResource;
-use WP_Error;
-use WP_REST_Request;
+use Helm\Abilities\Support\PlayerPermissions;
+use Helm\ShipLink\ActionHistory;
 
 /** Read retained ship activity using the existing action-history cursor. */
 final class ListActions
 {
     public function __construct(
-        private readonly ActionRepository $actions,
-        private readonly ShipActionsController $permissions,
+        private readonly ActionHistory $history,
+        private readonly PlayerPermissions $permissions,
     ) {
     }
 
@@ -50,24 +45,12 @@ final class ListActions
                 'additionalProperties' => false,
             ],
             'execute_callback' => [$this, 'execute'],
-            'permission_callback' => [$this, 'canExecute'],
+            'permission_callback' => [$this->permissions, 'ship'],
             'meta' => [
                 'show_in_rest' => true, 'public' => true, 'mcp' => ['public' => true],
                 'annotations' => ['readonly' => true, 'destructive' => false, 'idempotent' => true],
             ],
         ]);
-    }
-
-    /** @param array<string, mixed> $input */
-    public function canExecute(array $input): bool|WP_Error
-    {
-        if (!isset($input['ship_id'])) {
-            return ErrorCode::InputShipIdRequired->error(__('ship_id is required. Use helm/list-ships to find your ship ID.', 'helm'));
-        }
-        /** @var WP_REST_Request<array<string, mixed>> $request */
-        $request = new WP_REST_Request();
-        $request->set_param('id', $input['ship_id']);
-        return $this->permissions->permissions($request);
     }
 
     /**
@@ -76,16 +59,10 @@ final class ListActions
      */
     public function execute(array $input): array
     {
-        $page = $this->actions->findForShipPaginated(
+        return $this->history->page(
             (int) $input['ship_id'],
             (int) ($input['per_page'] ?? 20),
             isset($input['before']) ? (int) $input['before'] : null,
         );
-        $last = $page['actions'] === [] ? null : $page['actions'][count($page['actions']) - 1];
-        return [
-            'actions' => array_map(static fn (Action $action): array => (new ActionResource($action))->resolve(), $page['actions']),
-            'has_more' => $page['has_more'],
-            'next_before' => $page['has_more'] ? $last?->id : null,
-        ];
     }
 }

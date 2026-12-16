@@ -32,6 +32,14 @@ describe('getScanWaypointCount', () => {
 			})
 		).toBe(0);
 	});
+	it('counts unique intermediate nodes on a path-only scan', () => {
+		expect(
+			getScanWaypointCount({
+				...action,
+				result: { path: [1, 2, 3, 2, 9] },
+			})
+		).toBe(2);
+	});
 	it('distinguishes unknown from empty discoveries', () => {
 		expect(getScanWaypointCount(action)).toBeUndefined();
 		expect(

@@ -13,10 +13,12 @@ export function DraftExplorationCard({
 }: {
 	draft: DraftAction<'survey' | 'mine' | 'salvage'>;
 }) {
-	const { shipId, ship } = useShip();
+	const { shipId, ship, systems } = useShip();
 	const focus =
 		'focus' in draft.params ? draft.params.focus ?? 'survey' : 'survey';
-	const configuration = `${ship.updated_at}:${ship.power_mode}`;
+	const configuration = `${ship.updated_at}:${ship.power_mode}:${systems
+		.map((item) => item.id)
+		.join(',')}`;
 	const records = useSystemExploration(
 		shipId,
 		draft.params.node_id,

@@ -74,7 +74,7 @@ export function DraftJumpCard({
 					<Readout
 						label={__('Distance', 'helm')}
 						value={routeDistance}
-						unit={routePath ? 'ly' : undefined}
+						unit={routePath ? 'LY' : undefined}
 						tone={tone}
 						size="sm"
 					/>
@@ -90,6 +90,7 @@ export function DraftJumpCard({
 				<SystemCell>
 					<Readout
 						label={__('Power', 'helm')}
+						unit="MJ"
 						value="--"
 						tone="gold"
 						size="sm"

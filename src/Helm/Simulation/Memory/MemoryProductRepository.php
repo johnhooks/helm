@@ -7,7 +7,6 @@ namespace Helm\Simulation\Memory;
 use Helm\Lib\Date;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\Products\Models\Product;
-use RuntimeException;
 
 /**
  * In-memory product repository for simulation.
@@ -103,7 +102,7 @@ final class MemoryProductRepository implements ProductRepository, TransactionalS
         return $latest;
     }
 
-    public function insert(Product $product): int|false
+    public function insert(Product $product): int
     {
         $id = $this->nextId++;
         $now = Date::now();
@@ -133,10 +132,6 @@ final class MemoryProductRepository implements ProductRepository, TransactionalS
 
         $product = new Product($data);
         $id = $this->insert($product);
-
-        if ($id === false) {
-            throw new RuntimeException("Failed to insert product: {$slug}");
-        }
 
         return $this->products[$id];
     }

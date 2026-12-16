@@ -5,7 +5,7 @@ if [ "$(wp eval 'echo wp_get_environment_type();')" != local ]; then
   echo 'MCP setup requires WP_ENVIRONMENT_TYPE=local.' >&2
   exit 1
 fi
-wp eval 'if (! function_exists("wp_get_ability")) { WP_CLI::error("WordPress 6.9 or newer is required."); }'
+wp eval 'if (! is_wp_version_compatible("7.2")) { WP_CLI::error("Helm requires WordPress 7.2 or newer."); }'
 version=0.7.0
 installed=$(wp plugin get mcp-adapter --field=version 2>/dev/null || true)
 if [ "$installed" != "$version" ]; then

@@ -19,7 +19,7 @@ const meta = {
 		},
 		size: {
 			control: 'radio',
-			options: ['small', 'medium', 'large', 'fill'],
+			options: ['small', 'medium', 'large', 'screen'],
 		},
 	},
 } satisfies Meta<typeof LcarsModal>;
@@ -71,6 +71,17 @@ export const Default: Story = {
 				/>
 			</>
 		);
+	},
+};
+
+export const Compact: Story = {
+	...Default,
+	args: {
+		...Default.args,
+		variant: 'compact',
+		title: 'Confirm action',
+		size: 'small',
+		children: <p>Proceed with this action?</p>,
 	},
 };
 
@@ -359,5 +370,16 @@ export const NoFooter: Story = {
 				</LcarsModal>
 			</>
 		);
+	},
+};
+
+export const Screen: Story = {
+	...Default,
+	args: {
+		...Default.args,
+		title: 'Ship systems',
+		size: 'screen',
+		closeLabel: 'Back to bridge',
+		children: 'Screen content',
 	},
 };

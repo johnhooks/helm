@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
-use Helm\Core\ErrorCode;
 use Helm\Abilities\Support\Schemas;
-use Helm\Rest\ShipActionsController;
-use Helm\ShipLink\Contracts\ActionRepository;
-use Helm\ShipLink\Resources\ActionResource;
+use Helm\Abilities\Support\PlayerPermissions;
+use Helm\ShipLink\ActionHistory;
 use WP_Error;
-use WP_REST_Request;
 
 final class GetAction
 {
     public function __construct(
-        private readonly ActionRepository $actionRepository,
-        private readonly ShipActionsController $permissions,
+        private readonly ActionHistory $history,
+        private readonly PlayerPermissions $permissions,
     ) {
     }
 
@@ -37,7 +34,7 @@ final class GetAction
             ],
             'output_schema' => $action,
             'execute_callback' => [$this, 'execute'],
-            'permission_callback' => [$this, 'canExecute'],
+            'permission_callback' => [$this->permissions, 'action'],
             'meta' => [
                 'show_in_rest' => true,
                 'public' => true,
@@ -51,28 +48,12 @@ final class GetAction
         ]);
     }
 
-    /** @param array<string, mixed> $input */
-    public function canExecute(array $input): bool|WP_Error
-    {
-        if (! isset($input['action_id'])) {
-            return ErrorCode::InputActionIdRequired->error(__('action_id is required. Inspect your ship to find its current_action_id.', 'helm'), ['status' => ErrorCode::InputActionIdRequired->httpStatus()]);
-        }
-        /** @var WP_REST_Request<array<string, mixed>> $request */
-        $request = new WP_REST_Request();
-        $request->set_param('actionId', $input['action_id']);
-        return $this->permissions->actionPermissions($request);
-    }
-
     /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>|WP_Error
      */
     public function execute(array $input): array|WP_Error
     {
-        $action = $this->actionRepository->find((int) $input['action_id']);
-        if ($action === null) {
-            return ErrorCode::ActionNotFound->error(__('Action not found.', 'helm'), ['status' => ErrorCode::ActionNotFound->httpStatus()]);
-        }
-        return (new ActionResource($action))->resolve();
+        return $this->history->get((int) $input['action_id']);
     }
 }

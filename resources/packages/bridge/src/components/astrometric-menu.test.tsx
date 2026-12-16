@@ -108,7 +108,7 @@ describe('AstrometricMenu', () => {
 			);
 		}
 		render(<MenuFlow />);
-		fireEvent.click(screen.getByRole('menuitem', { name: /^View system/ }));
+		fireEvent.click(screen.getByRole('menuitem', { name: /^System · AU/ }));
 		expect(records).toHaveBeenCalledWith(
 			star.node_id,
 			expect.any(Function),
@@ -135,7 +135,7 @@ describe('AstrometricMenu', () => {
 			</SystemRecordsProvider>
 		);
 		expect(
-			screen.queryByRole('menuitem', { name: /^View system/ })
+			screen.queryByRole('menuitem', { name: /^System · AU/ })
 		).not.toBeInTheDocument();
 	});
 	it('drafts a finite system scan only when the ship is at the selected system', () => {

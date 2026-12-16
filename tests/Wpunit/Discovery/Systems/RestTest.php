@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Discovery\Systems;
 
-use Helm\Abilities\Player\ExploreSystem;
 use Helm\Abilities\Support\Schemas;
 use Helm\ShipLink\ActionFactory;
 use Helm\ShipLink\ActionResolver;
@@ -32,10 +31,14 @@ class RestTest extends WPRestApiTestCase
         $otherShip = $this->tester->haveShip(['ownerId' => $other, 'node_id' => $nodeId]);
         $this->tester->fakeEventDispatcher([ActionFactory::class, ActionResolver::class]);
         $request = new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/exploration');
+        $ability = wp_get_ability('helm/system-discoveries');
+        $input = ['ship_id' => $ship->postId(), 'node_id' => $nodeId];
         wp_set_current_user(0);
+        $this->assertSame('rest_not_logged_in', $ability->check_permissions($input)->get_error_code());
         $this->assertSame(401, rest_do_request($request)->get_status());
         wp_set_current_user($other);
         $this->assertSame(403, rest_do_request($request)->get_status());
+        $this->assertSame('rest_forbidden', $ability->check_permissions($input)->get_error_code());
         wp_set_current_user($owner);
         $response = rest_do_request($request);
         $this->assertSame([], $response->get_data()['discoveries']);
@@ -45,11 +48,12 @@ class RestTest extends WPRestApiTestCase
         Date::withTestNow($action->deferred_until, fn () => helm(ActionResolver::class)->resolve($action->id));
         $data = rest_do_request($request)->get_data();
         $this->assertNotEmpty($data['discoveries']);
+        $this->assertSame($data, $ability->execute($input));
         $this->assertTrue(rest_validate_value_from_schema($data, Schemas::systemExploration()));
         wp_set_current_user($other);
         $otherRequest = new WP_REST_Request('GET', '/helm/v1/ships/' . $otherShip->postId() . '/exploration');
         $this->assertSame([], rest_do_request($otherRequest)->get_data()['discoveries']);
-        $this->assertSame([], helm(ExploreSystem::class)->execute('system-discoveries', ['ship_id' => $otherShip->postId()])['discoveries']);
+        $this->assertSame([], $ability->execute(['ship_id' => $otherShip->postId()])['discoveries']);
     }
 
     public function test_read_only_quotes_match_action_launch_without_creating_state_or_actions(): void
@@ -154,14 +158,14 @@ class RestTest extends WPRestApiTestCase
         $nodeId = $this->tester->getNodeForStar($star)->id;
         $ship = $this->tester->haveShip(['node_id' => $nodeId]);
         wp_set_current_user($ship->ownerId());
-        $ability = helm(ExploreSystem::class);
+        $ability = wp_get_ability('helm/survey-system');
         $input = ['ship_id' => $ship->postId(), 'node_id' => $nodeId];
-        $this->assertTrue($ability->canExecute($input));
-        $action = $ability->execute('survey-system', $input);
+        $this->assertTrue($ability->check_permissions($input));
+        $action = $ability->execute($input);
         $this->assertIsArray($action);
         $this->assertSame('survey', $action['type']);
         $this->assertSame('pending', $action['status']);
         $this->assertArrayNotHasKey('runtime_state', $action);
-        $this->assertInstanceOf(WP_Error::class, $ability->execute('survey-system', $input));
+        $this->assertInstanceOf(WP_Error::class, $ability->execute($input));
     }
 }

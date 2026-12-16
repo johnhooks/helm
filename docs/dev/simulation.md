@@ -255,7 +255,7 @@ Navigation consumes the `RandomSource` interface. Production binds
 sequence is independent of PHP's global random state. `haveSimulationRolls()`
 replaces the next scripted rolls; seeded rolls resume when the script is consumed.
 
-Rebuild actor methods after changing the module: `slic cc build`.
+`bin/test-wpunit` rebuilds actor methods before each run.
 
 ### ExplorationTest
 
@@ -272,7 +272,7 @@ from REST resources and broadcasts.
 The long-distance fixture raises sensor range without changing the production catalog.
 
 ```bash
-slic run Wpunit Simulation
+bin/test-wpunit Simulation
 ```
 
 ### SimulationTest
@@ -280,7 +280,7 @@ slic run Wpunit Simulation
 End-to-end tests that prove the game loop works without database I/O. Located at `tests/Wpunit/Simulation/SimulationTest.php`.
 
 ```bash
-slic run "Wpunit --filter SimulationTest"
+bin/test-wpunit --filter SimulationTest
 ```
 
 Covers: ship creation, default loadout, starting position, power state, ship rebuild, scan route dispatch and resolution, time advancement, `advanceUntilIdle`, multi-step scan-then-jump, graph seeding.
@@ -292,7 +292,7 @@ Each test uses `haveSimulation()`, seeds a minimal two-node graph, and runs thro
 Data-driven tests that verify PHP ship systems produce correct values from shared JSON fixtures. Located at `tests/Wpunit/Simulation/ContractTest.php`.
 
 ```bash
-slic run "Wpunit --filter ContractTest"
+bin/test-wpunit --filter ContractTest
 ```
 
 Fixtures live in `tests/_data/fixtures/ship-state/`:
@@ -313,7 +313,7 @@ The same fixture files drive TypeScript tests in `resources/packages/holodeck/sr
 
 ```bash
 # PHP
-slic run "Wpunit --filter ContractTest"
+bin/test-wpunit --filter ContractTest
 
 # TypeScript
 bun run test -- --filter contract

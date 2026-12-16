@@ -6,15 +6,20 @@ use Helm\Database\Schema;
 use Helm\Products\ProductSeeder;
 use Helm\Products\WpdbProductRepository;
 
+if (! is_wp_version_compatible('7.2') || ! is_php_version_compatible('8.5')) {
+    throw new RuntimeException('Helm tests require WordPress 7.2 and PHP 8.5 or later.');
+}
+
+// The default Ipsum theme registers its design guide in the core site category.
+// WordPress test helpers normally remove the core categories before registration.
+remove_action('wp_abilities_api_categories_init', '_unhook_core_ability_categories_registration', 1);
+
 // Wpunit suite bootstrap file.
 //
 // IMPORTANT: Avoid DDL (CREATE TABLE, TRUNCATE, ALTER) here.
 // DDL causes implicit commits in MySQL, which can break WPLoader's
 // transaction-based test isolation.
 //
-// Tables are created by Schema::createTables() during plugin activation
-// or by slic's setup. If tables are missing, run: slic run setup
-
 // Ensure all tables exist (e.g. after environment restart or schema change).
 // Schema::createTables() uses dbDelta which is idempotent.
 if (Schema::needsUpgrade() || !Schema::tablesExist()) {

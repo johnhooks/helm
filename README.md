@@ -10,7 +10,7 @@ Helm is a slow, asynchronous space exploration game where WordPress is the game 
 
 Think: a quiet, patient space MMO for people who look at `wp_options` and see a ship's navigational state.
 
-If Eve Online and a WordPress plugin had a baby, and that baby was raised by the Bobiverse books with Murderbot's enthusiasm for social interaction — that's roughly the vibe. Except the baby runs on PHP 8.1 and uses Action Scheduler for warp field processing.
+If Eve Online and a WordPress plugin had a baby, and that baby was raised by the Bobiverse books with Murderbot's enthusiasm for social interaction — that's roughly the vibe. Except the baby runs on PHP 8.5 and uses Action Scheduler for warp field processing.
 
 We are aware this is ambitious. We are aware WordPress was designed for blog posts, not interstellar economies. We consider this a feature, not a bug.
 
@@ -40,11 +40,11 @@ This is a WordPress plugin. It currently has:
 
 ## The Tech
 
--   PHP 8.1+ / WordPress 6.9
+-   PHP 8.5+ / WordPress 7.2
 -   TypeScript / React
 -   Bun workspaces
 -   Action Scheduler for background jobs
--   WP-Browser + slic for testing
+-   wp-browser and Slic 3 with Docker Compose for testing
 -   Vitest + Playwright
 -   An unreasonable amount of design documentation for a project at this stage
 

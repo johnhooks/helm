@@ -1,0 +1,68 @@
+.helm-field-ring {
+	display: block;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.65;
+	stroke-linecap: round;
+	pointer-events: none;
+}
+.helm-field-ring circle:not(.field-track) {
+	fill: color-mix(in srgb, currentColor 50%, white);
+	stroke-width: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.helm-field-ring[data-paused="false"] .field-receive {
+		animation: field-turn 12s linear infinite;
+	}
+	.helm-field-ring[data-paused="false"] .field-aim {
+		animation: field-aim 2.8s ease-in-out infinite alternate;
+	}
+	.helm-field-ring[data-paused="false"] .field-tip {
+		animation: field-tip 2s ease-in-out infinite alternate;
+	}
+	.helm-field-ring[data-paused="false"] .field-align {
+		animation: field-align 2s ease-in-out infinite alternate;
+	}
+	.helm-field-ring[data-paused="false"] .field-turn {
+		animation: field-turn 9s linear infinite;
+	}
+	.helm-field-ring[data-paused="false"] .field-lift {
+		animation: field-lift 2s ease-in-out infinite alternate;
+	}
+	.helm-field-ring[data-paused="false"] .field-grip {
+		animation: field-grip 2s ease-in-out infinite alternate;
+	}
+}
+@keyframes field-aim {
+	from {
+		transform: rotate(-34deg);
+	}
+	to {
+		transform: rotate(34deg);
+	}
+}
+@keyframes field-tip {
+	to {
+		transform: translateY(-2px);
+	}
+}
+@keyframes field-align {
+	to {
+		transform: translateX(-3px);
+	}
+}
+@keyframes field-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes field-lift {
+	to {
+		transform: translateY(-7px);
+	}
+}
+@keyframes field-grip {
+	to {
+		transform: scaleX(0.73);
+	}
+}

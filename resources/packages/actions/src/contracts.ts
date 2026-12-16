@@ -50,6 +50,7 @@ interface ScanRouteProgress {
 	sweep_started_at?: string;
 	sweep_seconds?: number;
 	sweep_progress?: number;
+	missed_sweeps?: number;
 	retune_retention?: number;
 	estimated_peak_seconds: number | null;
 	discovery_chance: number | null;
@@ -102,6 +103,7 @@ interface JumpRoutePhase {
 	core_before: number;
 	remaining_core_life: number;
 	completed_at: string;
+	due_at?: string;
 }
 
 interface JumpActiveResult extends ActionResultError {

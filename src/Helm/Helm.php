@@ -45,8 +45,8 @@ use Helm\View\Provider as ViewProvider;
  * @method mixed get(string $id)
  * @method mixed make(string $id)
  * @method bool has(string $id)
- * @method void bind(string $id, mixed $implementation = null, array $afterBuildMethods = null)
- * @method mixed singleton(string $id, mixed $implementation = null, array $afterBuildMethods = null)
+ * @method void bind(string $id, mixed $implementation = null, array<string>|null $afterBuildMethods = null)
+ * @method mixed singleton(string $id, mixed $implementation = null, array<string>|null $afterBuildMethods = null)
  * @method mixed register(string $serviceProviderClass, string $alias = null)
  * @method bool isBound(string $id)
  */

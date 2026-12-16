@@ -211,3 +211,31 @@ describe('direct delivery and replay', () => {
 		expect(test.receive).not.toHaveBeenCalled();
 	});
 });
+
+it('refreshes fitted systems for a late refit without rewinding the newer ship state', async () => {
+	const ships = {
+		invalidateInventory: vi.fn(),
+		invalidateResolution: vi.fn(),
+		receiveShipState: vi.fn(),
+	};
+	const context = {
+		select: { getChannelCursor: () => 0 },
+		registry: { dispatch: () => ships },
+	};
+	const send = (id: number, changed = false) =>
+		receiveBroadcast({
+			type: 'ship.state.updated',
+			id,
+			channel: 'private-ship.45',
+			payload: {
+				ship_state: { id: 45 } as never,
+				loadout_changed: changed,
+			},
+		})(context as never);
+	await send(18);
+	await send(17, true);
+	await send(17, true);
+	expect(ships.receiveShipState).toHaveBeenCalledOnce();
+	expect(ships.invalidateInventory).toHaveBeenCalledOnce();
+	expect(ships.invalidateResolution).toHaveBeenCalledWith('getSystems', [45]);
+});

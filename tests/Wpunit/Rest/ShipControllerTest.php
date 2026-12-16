@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Rest;
 
 use Helm\Broadcasting\Channel;
+use Helm\Core\ErrorCode;
 use Helm\Database\Schema;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -18,6 +19,7 @@ use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ActionType;
 use Helm\Lib\Date;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
+use RuntimeException;
 use Tests\Support\WpunitTester;
 use WP_REST_Response;
 use WP_REST_Request;
@@ -309,6 +311,29 @@ class ShipControllerTest extends WPRestApiTestCase
         // Verify it persisted
         $state = helm(ShipStateRepository::class)->find($ship->postId());
         $this->assertSame('overdrive', $state->power_mode->slug());
+    }
+
+    public function test_failed_power_update_hides_internal_error_and_keeps_previous_mode(): void
+    {
+        $ship = $this->createShip();
+        wp_set_current_user($this->ownerId);
+        $fail = static function (string $sql): string {
+            if (str_starts_with($sql, 'UPDATE') && str_contains($sql, Schema::TABLE_SHIP_STATE)) {
+                throw new RuntimeException('Injected failure');
+            }
+            return $sql;
+        };
+        add_filter('query', $fail);
+        try {
+            $response = $this->patchShip($ship->postId(), ['power_mode' => 'overdrive']);
+        } finally {
+            remove_filter('query', $fail);
+        }
+
+        $this->assertSame(500, $response->get_status());
+        $this->assertSame(ErrorCode::ShipUpdateFailed->code(), $response->get_data()['code']);
+        $this->assertStringNotContainsString('Injected failure', $response->get_data()['message']);
+        $this->assertSame('normal', helm(ShipStateRepository::class)->find($ship->postId())->power_mode->slug());
     }
 
     public function test_power_mode_change_preserves_stored_charge(): void

@@ -15,11 +15,15 @@ import {
 } from '@wordpress/element';
 import { useSelect, useSuspenseSelect } from '@wordpress/data';
 import { store as navStore } from '@helm/nav';
-import { log } from '@helm/logger';
-import { Panel, SideDrawer } from '@helm/ui';
-import { useShip } from '@helm/ships';
-import { store as actionsStore } from '@helm/actions';
-import { useNavigationEdges } from '@helm/astrometric';
+
+import { Link } from '@tanstack/react-router';
+import { useMapSession, useShipActivity } from './game';
+import { FlightLink } from '../components/flight-link';
+import { Button, Panel } from '@helm/ui';
+import { calculateSystemReadouts, normalizePowerMode } from '@helm/formulas';
+import { useShip, store as shipsStore } from '@helm/ships';
+import { isJump } from '@helm/actions';
+import { useNavigationEdges } from '@helm/astrometric/navigation';
 import type {
 	NavigationTargetSelectEvent,
 	Position3D,
@@ -27,17 +31,21 @@ import type {
 	WaypointNode,
 } from '@helm/astrometric';
 import { ViewportConfig } from '../components/viewport-config';
-import { AstrometricMenu } from '../components/astrometric-menu';
-import { SystemDiscoveries } from '../components/system-discoveries';
-import { ShipSystemsCard } from '../components/ship-systems-card';
-import { ShipLog, SystemRecordsProvider } from '@helm/shell';
+import {
+	AstrometricMenu,
+	systemViewLabel,
+} from '../components/astrometric-menu';
+import { useSystemRecords } from '@helm/shell';
 import { useBridgeViewportPreferences } from '../hooks/use-bridge-viewport-preferences';
 
-const StarField = lazy(() =>
-	import('@helm/astrometric').then((m) => ({ default: m.StarField }))
-);
+import { activity } from '../components/activity';
+import { ShipLinks } from '../components/ship-systems-card';
+import { DriveHistory } from '../components/drive-history';
 import './bridge.css';
 
+const Sky = lazy(() =>
+	import('@helm/astrometric/sky').then((m) => ({ default: m.Sky }))
+);
 const STAR_SIZE_MULTIPLIER: Record<string, number> = {
 	sm: 0.5,
 	md: 1,
@@ -56,20 +64,38 @@ function distance3D(
 
 export function BridgePage() {
 	const { shipId, ship } = useShip();
-	const currentNodeId = ship.node_id;
-	const jumpRange = 7;
+	const { action, draft, active, now } = useShipActivity();
+	const currentNodeId =
+		action && isJump(action)
+			? action.result?.current_node_id ?? ship.node_id
+			: ship.node_id;
+	const session = useMapSession();
+	const samePosition = session.nodeId === currentNodeId;
+	const records = useSystemRecords();
+	const stats = useSelect(
+		(select) => select(shipsStore).getSystemStats(shipId),
+		[shipId]
+	);
+	const jumpRange = calculateSystemReadouts(
+		stats,
+		normalizePowerMode(ship.power_mode)
+	).driveRange;
 
 	const allStars = useSuspenseSelect(
 		(select) => select(navStore).getStarNodes(),
 		[]
 	);
 
-	const [stars, setStars] = useState(allStars);
 	const [targetSelectEvent, setTargetSelectEvent] =
-		useState<NavigationTargetSelectEvent | null>(null);
-	const [drawerOpen, setDrawerOpen] = useState(true);
+		useState<NavigationTargetSelectEvent | null>(
+			samePosition ? session.selection ?? null : null
+		);
+	useEffect(() => {
+		session.selection = targetSelectEvent;
+	}, [targetSelectEvent, session]);
 	const {
 		preferences: viewportPreferences,
+		setDisplay,
 		setStarSize,
 		setJumpRangeOnly,
 		setShowRoutes,
@@ -79,32 +105,23 @@ export function BridgePage() {
 		viewportPreferences;
 
 	const selectedTarget = targetSelectEvent?.target ?? null;
-	const selectedStar = selectedTarget?.star ?? null;
-
-	const edgeNodes = useSelect(
-		(select) => select(navStore).getEdgeNodes(),
-		[]
-	);
 
 	const {
 		routes: navigationRoutes,
 		overlays: navigationRouteOverlays,
 		nodes: navigationRouteNodes,
-	} = useNavigationEdges();
+	} = useNavigationEdges(shipId);
 
 	const routeNodePositions = useMemo(() => {
 		const positions = new Map<number, Position3D>();
 		for (const star of allStars) {
 			positions.set(star.node_id, { x: star.x, y: star.y, z: star.z });
 		}
-		for (const node of edgeNodes) {
-			positions.set(node.id, { x: node.x, y: node.y, z: node.z });
-		}
 		for (const node of navigationRouteNodes) {
 			positions.set(node.id, { x: node.x, y: node.y, z: node.z });
 		}
 		return positions;
-	}, [allStars, edgeNodes, navigationRouteNodes]);
+	}, [allStars, navigationRouteNodes]);
 
 	const handleTargetSelect = useCallback(
 		(event: NavigationTargetSelectEvent | null) => {
@@ -113,74 +130,75 @@ export function BridgePage() {
 		[]
 	);
 
-	// Keep local filtered state in sync with store data.
-	useEffect(() => {
-		if (!jumpRangeOnly) {
-			setStars(allStars);
+	const stars = useMemo(() => {
+		if (!jumpRangeOnly || currentNodeId === null) {
+			return allStars;
 		}
-	}, [allStars, jumpRangeOnly]);
-
-	// Turn off labels when jump range filter is disabled.
-	useEffect(() => {
-		if (!jumpRangeOnly) {
-			setShowLabels(false);
-		}
-	}, [jumpRangeOnly, setShowLabels]);
-
-	// Filter stars to jump range client-side — all stars are already in memory.
-	useEffect(() => {
-		if (allStars.length === 0) {
-			return;
-		}
-
-		if (!jumpRangeOnly) {
-			setStars(allStars);
-			return;
-		}
-
-		if (currentNodeId === null) {
-			setStars(allStars);
-			return;
-		}
-
 		const origin = routeNodePositions.get(currentNodeId);
 		if (!origin) {
-			setStars(allStars);
+			return allStars;
+		}
+		const endpoints = new Set(
+			navigationRouteOverlays.flatMap((edge) => [edge.from, edge.to])
+		);
+		return allStars.filter(
+			(star) =>
+				endpoints.has(star.node_id) ||
+				distance3D(star, origin) <= jumpRange
+		);
+	}, [
+		allStars,
+		currentNodeId,
+		jumpRangeOnly,
+		jumpRange,
+		routeNodePositions,
+		navigationRouteOverlays,
+	]);
+	const byNode = useMemo(
+		() => new Map(allStars.map((star) => [star.node_id, star])),
+		[allStars]
+	);
+	const here = currentNodeId !== null ? byNode.get(currentNodeId) : undefined;
+	const name = (id: number) => byNode.get(id)?.title ?? 'Waypoint #' + id;
+	const readout = activity(action, draft, navigationRouteOverlays, name, now);
+	const local = !!here && records?.systemNodeId === here.node_id;
+	const setSystem = useCallback(
+		(open: boolean) => {
+			if (open && here) {
+				records?.openSystem(here.node_id, here.title);
+			} else {
+				records?.closeSystem();
+			}
+		},
+		[records, here]
+	);
+	useEffect(() => {
+		if (
+			session.nodeId === currentNodeId &&
+			session.actionId === action?.id
+		) {
 			return;
 		}
-
-		const maxDistSq = jumpRange * jumpRange;
-		const filtered = allStars.filter((s) => {
-			if (s.node_id === currentNodeId) {
-				return true;
-			}
-			const dx = s.x - origin.x;
-			const dy = s.y - origin.y;
-			const dz = s.z - origin.z;
-			return dx * dx + dy * dy + dz * dz <= maxDistSq;
-		});
-
-		log.info('bridge.jumprange.filtered', { count: filtered.length });
-		setStars(filtered);
-	}, [jumpRangeOnly, currentNodeId, jumpRange, allStars, routeNodePositions]);
-
-	const action = useSelect(
-		(select) => select(actionsStore).getLatestAction(),
-		[]
-	);
-
+		session.nodeId = currentNodeId;
+		session.actionId = action?.id;
+		session.selection = null;
+		session.camera = undefined;
+		setTargetSelectEvent(null);
+	}, [action?.id, currentNodeId, session]);
+	const target = readout.target ? byNode.get(readout.target) : null;
 	const routes: Route[] = useMemo(
 		() => (showRoutes ? navigationRoutes : []),
 		[navigationRoutes, showRoutes]
 	);
 
 	const waypointNodes: WaypointNode[] = useMemo(() => {
-		if (!showRoutes) {
-			return [];
+		const knownNodeIds = new Set<number>(
+			navigationRouteOverlays.flatMap((edge) => [edge.from, edge.to])
+		);
+		if (currentNodeId !== null) {
+			knownNodeIds.add(currentNodeId);
 		}
-
-		const knownNodeIds = new Set<number>();
-		for (const route of navigationRoutes) {
+		for (const route of routes) {
 			knownNodeIds.add(route.from);
 			knownNodeIds.add(route.to);
 		}
@@ -196,7 +214,7 @@ export function BridgePage() {
 				y: node.y,
 				z: node.z,
 			}));
-	}, [navigationRouteNodes, navigationRoutes, showRoutes]);
+	}, [navigationRouteNodes, routes, currentNodeId, navigationRouteOverlays]);
 
 	const selectedDistance = useMemo(() => {
 		if (!selectedTarget) {
@@ -220,96 +238,137 @@ export function BridgePage() {
 	}, [allStars, currentNodeId, routeNodePositions, selectedTarget]);
 
 	const sizeMultiplier = STAR_SIZE_MULTIPLIER[starSize] ?? 1;
-	const viewportStyle = useMemo(
-		() => ({ width: '100%', height: '100%' }),
-		[]
-	);
-
-	const handleDrawerToggle = useCallback(() => {
-		setDrawerOpen((v) => !v);
-	}, []);
-
-	const hasActiveAction =
-		!!action &&
-		(action.status === 'pending' || action.status === 'running');
-
 	const handleAstrometricMenuClose = useCallback(() => {
 		setTargetSelectEvent(null);
 	}, []);
 
 	return (
-		<SystemRecordsProvider
-			renderRecords={(nodeId, onDraft, actionId) => (
-				<SystemDiscoveries
-					nodeId={nodeId}
-					actionId={actionId}
-					onDraft={onDraft}
-				/>
-			)}
-			onDraft={() => setDrawerOpen(true)}
-		>
-			<SideDrawer
-				open={drawerOpen}
-				onToggle={handleDrawerToggle}
-				className="helm-bridge"
-				viewport={
-					<Panel
-						variant="inset"
-						padding="none"
-						className="helm-bridge__viewport"
-					>
-						<ViewportConfig
-							starSize={starSize}
-							onStarSizeChange={setStarSize}
-							jumpRangeOnly={jumpRangeOnly}
-							onJumpRangeOnlyChange={setJumpRangeOnly}
-							showRoutes={showRoutes}
-							onShowRoutesChange={setShowRoutes}
-							showLabels={showLabels}
-							onShowLabelsChange={setShowLabels}
-						/>
-						<Suspense fallback={null}>
-							<StarField
-								stars={stars}
-								waypoints={waypointNodes}
-								routes={routes}
-								routeOverlays={navigationRouteOverlays}
-								nodePositions={routeNodePositions}
+		<Panel variant="inset" padding="none" className="helm-bridge__viewport">
+			<ViewportConfig
+				display={viewportPreferences.display}
+				onDisplayChange={setDisplay}
+				starSize={starSize}
+				onStarSizeChange={setStarSize}
+				jumpRangeOnly={jumpRangeOnly}
+				onJumpRangeOnlyChange={setJumpRangeOnly}
+				showRoutes={showRoutes}
+				onShowRoutesChange={setShowRoutes}
+				showLabels={showLabels}
+				onShowLabelsChange={setShowLabels}
+			/>
+			<Suspense fallback={null}>
+				<Sky
+					session={session}
+					display={viewportPreferences.display}
+					instrument={readout.instrument}
+					paused={readout.paused}
+					key={shipId}
+					local={local}
+					systemLabel={systemViewLabel}
+					onLocal={setSystem}
+					liveJump={action && isJump(action) ? action.id : undefined}
+					progress={readout.progress}
+					stars={stars}
+					waypoints={waypointNodes}
+					routes={routes}
+					routeOverlays={navigationRouteOverlays}
+					currentNodeId={currentNodeId}
+					selectedTargetNodeId={selectedTarget?.nodeId ?? null}
+					onTargetSelect={handleTargetSelect}
+					starScale={sizeMultiplier}
+					showLabels={showLabels}
+					selectedTargetOverlay={
+						targetSelectEvent && currentNodeId !== null ? (
+							<AstrometricMenu
+								shipId={shipId}
+								target={targetSelectEvent.target}
 								currentNodeId={currentNodeId}
-								selectedStarId={selectedStar?.id ?? null}
-								selectedTargetNodeId={
-									selectedTarget?.kind === 'waypoint'
-										? selectedTarget.nodeId
-										: null
+								selectedDistance={
+									selectedDistance ??
+									targetSelectEvent.distance
 								}
-								onTargetSelect={handleTargetSelect}
-								starScale={sizeMultiplier}
-								showLabels={showLabels}
-								style={viewportStyle}
-								selectedTargetOverlay={
-									targetSelectEvent &&
-									currentNodeId !== null ? (
-										<AstrometricMenu
-											shipId={shipId}
-											target={targetSelectEvent.target}
-											currentNodeId={currentNodeId}
-											selectedDistance={
-												selectedDistance ??
-												targetSelectEvent.distance
-											}
-											hasActiveAction={hasActiveAction}
-											onClose={handleAstrometricMenuClose}
-										/>
-									) : undefined
-								}
+								hasActiveAction={active || !!draft}
+								onClose={handleAstrometricMenuClose}
 							/>
-						</Suspense>
-					</Panel>
-				}
-			>
-				<ShipSystemsCard />
-				<ShipLog shipId={shipId} />
-			</SideDrawer>
-		</SystemRecordsProvider>
+						) : undefined
+					}
+				>
+					<div className="helm-sky-heading">
+						<small>
+							{local ? systemViewLabel : 'Astrometrics · LY'}
+						</small>
+						<strong>
+							{currentNodeId === null
+								? 'No fix'
+								: name(currentNodeId)}
+						</strong>
+						<span>
+							{active && action?.type === 'jump'
+								? 'Holding position'
+								: 'Ship location'}
+							{here?.spectral_class
+								? ' · ' + here.spectral_class
+								: ''}
+						</span>
+					</div>
+					<DriveHistory
+						session={session}
+						key={shipId}
+						shipId={shipId}
+						name={name}
+						now={now}
+					/>
+					<ShipLinks />
+					{action || draft || !local ? (
+						<div className="helm-sky-action">
+							<FlightLink
+								action={action}
+								draft={draft}
+								summary={readout}
+							/>
+							{!draft && target && !active && !local && (
+								<Button
+									size="sm"
+									onClick={() =>
+										handleTargetSelect({
+											target: {
+												...target,
+												label: target.title,
+												nodeId: target.node_id,
+												kind: 'star',
+												star: target,
+											},
+											distance: 0,
+											screenPosition: {
+												x: 0,
+												y: 0,
+											},
+										})
+									}
+								>
+									Target
+								</Button>
+							)}
+							{!draft && !target && here && !active && !local && (
+								<Button
+									size="sm"
+									onClick={() => setSystem(true)}
+								>
+									Inspect
+								</Button>
+							)}
+						</div>
+					) : (
+						<Link
+							className="helm-sky-action"
+							to="/timeline"
+							search={true}
+						>
+							Timeline ↗
+						</Link>
+					)}
+				</Sky>
+			</Suspense>
+		</Panel>
 	);
 }

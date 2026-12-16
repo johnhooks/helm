@@ -8,6 +8,7 @@ use Helm\Broadcasting\Channel;
 use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\lucatume\DI52\ServiceProvider;
 use Helm\Rest\LinkRel;
+use Helm\Rest\Provider as RestProvider;
 use Helm\Ships\ShipPost;
 use Helm\Broadcasting\ReverbSettings;
 
@@ -91,6 +92,9 @@ final class Provider extends ServiceProvider
      */
     public function enqueueBridge(): void
     {
+        // Keep the core update banner out of the full-screen game viewport.
+        remove_action('admin_notices', 'update_nag', 3);
+
         $this->enqueueShared();
         $this->enqueueBundle('helm-bridge', 'bridge', ['helm-ui']);
 
@@ -100,9 +104,11 @@ final class Provider extends ServiceProvider
         $this->enqueueHelmGlobals('helm-live', $shipPostId);
 
         if ($shipPostId !== null) {
+            $shipPath = '/' . RestProvider::REST_NAMESPACE . '/ships/' . $shipPostId;
             $this->preloadRestPaths([
                 '/wp/v2/ships/' . $shipPostId,
-                '/helm/v1/ships/' . $shipPostId . '?_embed[]=' . LinkRel::Systems->value,
+                $shipPath,
+                $shipPath . '/systems?_embed[]=' . LinkRel::Product->value,
             ]);
         }
     }
@@ -121,9 +127,10 @@ final class Provider extends ServiceProvider
         $this->enqueueHelmGlobals('helm-live', $shipPostId);
 
         if ($shipPostId !== null) {
+            $shipPath = '/' . RestProvider::REST_NAMESPACE . '/ships/' . $shipPostId;
             $this->preloadRestPaths([
-                '/helm/v1/ships/' . $shipPostId . '?_embed[]=' . LinkRel::Systems->value,
-                '/helm/v1/ships/' . $shipPostId . '/systems?_embed[]=' . LinkRel::Product->value,
+                $shipPath . '?_embed[]=' . LinkRel::Systems->value,
+                $shipPath . '/systems?_embed[]=' . LinkRel::Product->value,
             ]);
         }
     }
@@ -168,7 +175,7 @@ final class Provider extends ServiceProvider
                     'shipId'       => $shipPostId,
                     'liveCursors'  => $liveCursors,
                     'reverb'       => $this->container->get(ReverbSettings::class)->browser(),
-                ]) . ';',
+                ], JSON_HEX_TAG | JSON_HEX_AMP) . ';',
                 'before',
             );
         });
@@ -189,7 +196,7 @@ final class Provider extends ServiceProvider
                 'wp-api-fetch',
                 sprintf(
                     'wp.apiFetch.use(wp.apiFetch.createPreloadingMiddleware(%s));',
-                    wp_json_encode($preloaded)
+                    wp_json_encode($preloaded, JSON_HEX_TAG | JSON_HEX_AMP)
                 ),
                 'after',
             );
@@ -216,16 +223,21 @@ final class Provider extends ServiceProvider
         add_action('admin_enqueue_scripts', function () use ($handle, $entry, $asset, $cssDeps): void {
             $dependencies = $asset['dependencies'];
 
+            if ($handle === 'helm-bridge' && ! in_array('wp-commands', $dependencies, true)) {
+                $dependencies[] = 'wp-commands';
+            }
+
             if ($handle === 'helm-live' && ! in_array('heartbeat', $dependencies, true)) {
                 $dependencies[] = 'heartbeat';
             }
 
+            // Keep the bundles ordered with WordPress's inline store initialization.
             wp_enqueue_script(
                 $handle,
                 HELM_URL . "build/{$entry}.js",
                 $dependencies,
                 $asset['version'],
-                true,
+                ['in_footer' => true],
             );
 
             $cssFile = HELM_PATH . "build/{$entry}.css";

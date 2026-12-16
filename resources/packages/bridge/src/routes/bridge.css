@@ -12,27 +12,18 @@
 	min-height: 0;
 }
 
-.helm-bridge {
-	flex: 1;
-	min-height: 0;
+.helm-timeline {
+	width: min(94%, 960px);
+	margin: 0 auto;
+	padding: 8px 0;
 }
-
+.helm-timeline .helm-ship-log__list {
+	overflow: visible;
+}
 .helm-bridge__viewport {
 	position: absolute;
 	inset: 0;
 }
-
-.helm-bridge .helm-side-drawer__content {
-	box-sizing: border-box;
-	padding: 8px;
-	min-height: 0;
-}
-
-.helm-bridge__nav {
-	min-height: 0;
-	flex: 1;
-}
-
 .helm-bridge__config {
 	position: absolute;
 	top: 8px;
@@ -90,4 +81,181 @@
 
 .helm-bridge__message--error {
 	color: #c00;
+}
+.helm-sky-heading,
+.helm-sky-action {
+	position: absolute;
+	display: flex;
+}
+.helm-sky-heading {
+	flex-direction: column;
+	left: 22px;
+	top: 20px;
+	pointer-events: none;
+	text-shadow: 0 1px 4px #03050b;
+}
+.helm-sky-heading small {
+	font-size: 10px;
+	letter-spacing: 0.15em;
+	text-transform: uppercase;
+	font-weight: 700;
+	color: #ffca79;
+}
+.helm-sky-heading small:before {
+	content: "";
+	display: inline-block;
+	width: 27px;
+	height: 7px;
+	border-radius: 5px 0 0 5px;
+	background: linear-gradient(
+		90deg,
+		#ffca79 65%,
+		transparent 65% 72%,
+		#ffca79 72% 86%,
+		transparent 86% 92%,
+		#ffca79 92%
+	);
+	margin-right: 8px;
+}
+.helm-sky-heading strong {
+	font-size: 26px;
+	font-weight: 500;
+	letter-spacing: -0.025em;
+}
+.helm-sky-heading span {
+	color: #beccdf;
+	font-size: 12px;
+}
+.helm-sky-action {
+	bottom: 20px;
+	right: 22px;
+	max-width: min(480px, calc(100% - 166px));
+}
+.helm-drive-history {
+	position: absolute;
+	left: 20px;
+	top: 104px;
+	max-height: 45%;
+	overflow: auto;
+	max-width: 85%;
+	color: #b4c8ed;
+	z-index: 2;
+	font-size: 12px;
+	background: #080d17db;
+	border-radius: 5px;
+	padding: 6px 9px;
+}
+.helm-drive-history summary {
+	cursor: pointer;
+}
+.helm-drive-history[open] summary {
+	margin-bottom: 9px;
+}
+.helm-drive-history p {
+	font-size: 12px;
+}
+@container (width < 720px) {
+	.helm-sky-heading {
+		top: 53px;
+		left: 12px;
+	}
+	.helm-sky-heading strong {
+		font-size: 17px;
+	}
+	.helm-sky-heading span {
+		display: none;
+	}
+	.helm-drive-history {
+		top: 94px;
+		left: 10px;
+		font-size: 10px;
+	}
+	.helm-sky-action {
+		bottom: 6px;
+		right: 6px;
+		max-width: calc(100% - 104px);
+	}
+}
+/* Mark a new checkpoint briefly. The itinerary and count remain readable
+   for the hours between server updates without a continuous repaint. */
+.helm-timeline
+	.helm-route-itinerary__leg[data-state="active"][data-animate="true"],
+.helm-timeline .helm-countdown--active .helm-countdown__time,
+.helm-timeline .helm-status-badge__dot--pulse {
+	animation-iteration-count: 2;
+}
+
+.helm-sky .helm-ship-instrument {
+	position: absolute;
+	left: 14px;
+	bottom: 56px;
+	border-radius: 8px;
+	background: #060c16d9;
+}
+a.helm-sky-action {
+	color: var(--helm-ui-color-ice);
+	padding: 12px;
+	text-decoration: none;
+}
+@container (width < 760px) {
+	.helm-sky .helm-ship-instrument {
+		top: 53px;
+		right: 8px;
+		left: auto;
+		bottom: auto;
+	}
+	.helm-sky .helm-sky-heading strong {
+		max-width: calc(100cqw - 215px);
+	}
+	.helm-sky .helm-sky-heading small {
+		font-size: 9px;
+	}
+	.helm-sky .helm-sky-heading small:before {
+		display: none;
+	}
+}
+.helm-sky-action:has(.helm-flight-summary) {
+	align-items: center;
+	gap: 8px;
+	background: #080f1df2;
+	padding: 6px;
+	border-radius: 10px;
+}
+.helm-sky-action > a {
+	text-decoration: none;
+	min-width: 0;
+	padding: 5px;
+}
+.helm-sky-action > a:hover strong {
+	text-decoration: underline;
+}
+.helm-sky-action .helm-activity-notice {
+	position: static;
+	min-width: 0;
+	max-width: 100%;
+	background: transparent;
+	box-shadow: none;
+	border-radius: 0;
+	border-color: var(--helm-ui-color-gold);
+	padding: 4px 0 4px 8px;
+}
+@container (width < 560px) {
+	.helm-sky-action {
+		box-sizing: border-box;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+}
+
+@container (width < 480px) {
+	.helm-sky-action:has(.helm-activity-notice, button) {
+		max-width: calc(100% - 12px);
+		bottom: 48px;
+	}
+	.helm-sky-action .helm-flight-summary {
+		gap: 7px;
+	}
+	.helm-sky-action .helm-flight-summary strong {
+		font-size: 15px;
+	}
 }

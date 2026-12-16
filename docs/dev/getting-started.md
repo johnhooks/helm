@@ -4,10 +4,10 @@ For deploying to a server, see [docs/getting-started.md](../getting-started.md).
 
 ## Requirements
 
--   WordPress 6.9
--   PHP 8.1+, MySQL 5.7+ / MariaDB 10.4+
+-   WordPress 7.2
+-   PHP 8.5+, MySQL 5.7+ / MariaDB 10.4+
 -   [Composer](https://getcomposer.org/), [WP-CLI](https://wp-cli.org/), [Bun](https://bun.sh/)
--   [slic](https://github.com/developer-toolbelt/slic) — for the PHP test suite
+-   Docker with Compose, Git and rsync for the PHP test suite
 
 Use whatever local WordPress setup you prefer. The core contributors use Lando ([setup below](#local-development-with-lando)).
 
@@ -35,14 +35,23 @@ Plugin activation creates the schema and seeds products + taxonomies; don't run 
 
 ## Local Development with Lando
 
-The repo ships a `.lando.yml` that provides Apache + PHP 8.1, MariaDB, Mailhog, and phpMyAdmin without installing PHP, Composer, or WP-CLI on the host. Optional but recommended.
+The repo ships a `.lando.yml` that provides Apache + PHP 8.5, MariaDB, Mailhog, and phpMyAdmin without installing PHP, Composer, or WP-CLI on the host. Optional but recommended.
 
 ```bash
+lando plugin-add @lando/php@1.13.0 @lando/wordpress@1.11.1
 cp .env.example .env
 lando start
 ```
 
-First start runs `bin/install-wp.sh` (via `post-start`), which downloads WordPress into `./tmp/wordpress/`, creates `wp-config.php`, installs WP at `https://helm.lndo.site`, runs `composer install && composer strauss`, and activates the plugin.
+First start runs `bin/install-wp.sh` (via `post-start`), which downloads WordPress 7.2 into `./tmp/wordpress/`, creates `wp-config.php`, installs WP at `https://helm.lndo.site`, runs `composer install && composer strauss`, and activates the plugin.
+
+Every start disables automatic WordPress updates in the local `wp-config.php` with
+`AUTOMATIC_UPDATER_DISABLED`. This covers core, plugins, themes and translations.
+Helm's scheduled jobs continue to run. Existing sites keep their installed version.
+To move an older local site to 7.2, run `lando wp core update --version=7.2`
+and then `lando wp core update-db`. Run `lando rebuild -y` when the PHP
+version changes. At startup Helm reruns Composer and Strauss when either
+Composer file changes or an autoloader is missing.
 
 Admin login: `admin` / `password`. Mailhog at `mail.helm.lndo.site`, phpMyAdmin at `pma.helm.lndo.site`.
 
@@ -50,7 +59,7 @@ Prefix `wp` and `composer` commands with `lando ` — they run inside the appser
 
 ```bash
 lando wp helm origin init
-lando composer test:unit
+lando composer analyse
 ```
 
 Bun runs on the host, so `bun install` / `bun run dev` stay unprefixed.
@@ -104,23 +113,19 @@ can still add latency. A more frequent game worker is separate work.
 
 ## Testing
 
-### PHP (wp-browser via slic)
+### PHP
 
-One-time slic setup:
-
-```bash
-cd ~/Projects && slic here && slic use helm
-```
-
-Then, from the plugin directory:
+After `composer install` and `composer strauss`, run the same tests as CI.
 
 ```bash
-composer test                                   # PHPStan + PHPCS + Wpunit
-composer test:unit                              # Wpunit only
-slic run "Wpunit --filter ShipCommandTest"      # single test class
+bin/test-wpunit
+bin/test-wpunit Rest/NodesControllerTest.php
+bin/test-wpunit --filter ShipCommandTest
 ```
 
-Rebuild Codeception actor classes after changing test helpers: `slic cc build`.
+The [Slic runner](testing.md) builds Codeception actors and starts WordPress
+7.2 on PHP 8.5 with disposable uploads and MariaDB storage. The wrapper
+uses published Slic images and installs WordPress 7.2 before startup.
 
 ### JavaScript
 

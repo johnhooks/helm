@@ -16,7 +16,9 @@ export function jumpComfortRange(
 	coreOutputValue: number,
 	perfRatioValue: number
 ): number {
-	return (drive.sustain ?? 0) * coreOutputValue * perfRatioValue;
+	return (
+		(drive.range ?? drive.sustain ?? 0) * coreOutputValue * perfRatioValue
+	);
 }
 
 export function jumpDuration(

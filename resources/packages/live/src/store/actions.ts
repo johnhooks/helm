@@ -69,11 +69,26 @@ async function applyEvents(
 				? event.payload.action.id
 				: event.payload.ship_state.id;
 		const key = `${event.channel}:${event.type}:${resourceId}`;
+		// A newer power update can arrive before the refit it follows.
+		const refitKey = key + ':loadout';
+		if (
+			event.type === 'ship.state.updated' &&
+			event.payload.loadout_changed &&
+			event.id > (versions.get(refitKey) ?? 0)
+		) {
+			const ships = context.registry.dispatch(shipsStore);
+			ships.invalidateInventory();
+			ships.invalidateResolution('getSystems', [resourceId]);
+			versions.set(refitKey, event.id);
+		}
 		if (event.id <= (versions.get(key) ?? 0)) {
 			continue;
 		}
 		switch (event.type) {
 			case 'ship.action.updated':
+				if (['mine', 'salvage'].includes(event.payload.action.type)) {
+					context.registry.dispatch(shipsStore).invalidateInventory();
+				}
 				await context.registry
 					.dispatch(actionsStore)
 					.receiveActions([event.payload.action]);

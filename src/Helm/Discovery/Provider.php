@@ -10,6 +10,7 @@ use Helm\Discovery\Systems\DiscoveryService as SystemDiscoveryService;
 use Helm\Discovery\Systems\Generation\CandidateGenerator;
 use Helm\Discovery\Systems\WpdbDiscoveryRepository;
 use Helm\Discovery\Systems\WpdbSystemCatalog;
+use Helm\Discovery\Systems\SystemExploration;
 use Helm\lucatume\DI52\ServiceProvider;
 
 /**
@@ -21,6 +22,7 @@ final class Provider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->container->singleton(SystemExploration::class);
         $this->container->singleton(DiscoveryRepository::class);
         $this->container->singleton(DiscoveryService::class);
 

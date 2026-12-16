@@ -8,6 +8,7 @@ export {
 	SystemRecordsProvider,
 	useSystemRecords,
 } from './components/system-records-provider';
+export { explorationDisplay } from './ship-actions/exploration/display';
 export { ActionStatusBadge } from './ship-actions/action-status';
 export { ShipActionErrorFallback } from './ship-actions/ship-action-error-fallback';
 export { ShipActionCard } from './ship-actions/ship-action-card';

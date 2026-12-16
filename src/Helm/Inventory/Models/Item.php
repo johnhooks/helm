@@ -28,7 +28,7 @@ use Helm\StellarWP\Models\ModelPropertyDefinition;
  * @property int $quantity
  * @property int|null $life
  * @property int $usage_count
- * @property array|null $meta
+ * @property array<string, mixed>|null $meta
  * @property DateTimeImmutable $created_at
  * @property DateTimeImmutable $updated_at
  */

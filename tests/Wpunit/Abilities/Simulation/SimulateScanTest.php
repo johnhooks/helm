@@ -18,13 +18,13 @@ class SimulateScanTest extends WPTestCase
         $ability = wp_get_ability('helm/simulate-scan');
         $this->assertNotNull($ability);
         $this->assertTrue($ability->get_meta_item('annotations')['readonly']);
-        $service = new SimulateScan(new ScanRunner(), new NullLogger());
+        $this->assertSame(['manage_options'], $ability->get_required_capabilities());
         wp_set_current_user(0);
-        $this->assertFalse($service->canExecute());
+        $this->assertFalse($ability->check_permissions(['distance_ly' => 2]));
         wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
-        $this->assertFalse($service->canExecute());
+        $this->assertFalse($ability->check_permissions(['distance_ly' => 2]));
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
-        $this->assertSame(wp_get_environment_type() === 'local', $service->canExecute());
+        $this->assertSame(wp_get_environment_type() === 'local', $ability->check_permissions(['distance_ly' => 2]));
     }
 
     public function test_invalid_parameters_are_bounded_before_simulation(): void

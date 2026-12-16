@@ -66,9 +66,9 @@ describe('Exploration action cards', () => {
 		expect(
 			screen.getByRole('button', { name: 'Stop recovery' })
 		).toBeInTheDocument();
-		expect(screen.getByText('Paid').closest('dl')).toHaveTextContent('4');
+		expect(screen.getByText('4.0 MJ')).toBeVisible();
 		expect(screen.getByText('Ore').closest('dl')).toHaveTextContent('10');
-		expect(screen.getByText('iron ore')).toBeInTheDocument();
+		expect(screen.getByText(/iron ore/)).toBeInTheDocument();
 		expect(screen.queryByText(/study hours/)).not.toBeInTheDocument();
 	});
 	it('renders discovered objects and a recovered module from server results', () => {
@@ -82,6 +82,9 @@ describe('Exploration action cards', () => {
 			},
 		};
 		render(<ExplorationActionCard action={action} />);
+		fireEvent.click(
+			screen.getByRole('button', { name: /^Recovered modules/ })
+		);
 		expect(screen.getByText('ACU Mk I')).toBeInTheDocument();
 		expect(screen.queryByText('Awaiting update')).not.toBeInTheDocument();
 	});

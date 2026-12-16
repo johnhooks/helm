@@ -220,6 +220,16 @@ rsync -a --delete --exclude-from="${repo_root}/.distignore" "${repo_root}/" "${s
 verify_required_paths
 verify_no_dev_packages
 
+# Load both sides of the shared PSR logger contract after Strauss prunes vendor.
+php -r '
+    require $argv[1] . "/vendor/autoload.php";
+    require $argv[1] . "/vendor/vendor-prefixed/autoload.php";
+    if (!is_a(Monolog\Logger::class, Psr\Log\LoggerInterface::class, true)
+        || !is_a(Helm\Pusher\Pusher::class, Psr\Log\LoggerAwareInterface::class, true)) {
+        throw new RuntimeException("The release has incompatible logging dependencies.");
+    }
+' "${stage_dir}"
+
 echo "Creating ${archive_path}"
 (
     cd "${stage_root}"

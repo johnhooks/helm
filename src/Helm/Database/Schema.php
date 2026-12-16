@@ -31,6 +31,7 @@ final class Schema
     public const TABLE_SYSTEM_KNOWLEDGE = 'helm_system_knowledge';
     public const TABLE_SYSTEM_SCAN_WORK = 'helm_system_scan_work';
     public const TABLE_RESOURCE_DEPOSITS = 'helm_resource_deposits';
+    public const TABLE_DRIVE_OBSERVATIONS = 'helm_drive_observations';
     public const TABLE_DERELICTS = 'helm_derelicts';
 
     /**
@@ -52,6 +53,7 @@ final class Schema
         self::TABLE_SYSTEM_SCAN_WORK,
         self::TABLE_RESOURCE_DEPOSITS,
         self::TABLE_DERELICTS,
+        self::TABLE_DRIVE_OBSERVATIONS,
     ];
 
     /**
@@ -549,6 +551,16 @@ CREATE TABLE {$prefix}helm_user_edge (
     private static function getExplorationTablesSql(string $prefix, string $charsetCollate): string
     {
         return "
+CREATE TABLE {$prefix}helm_drive_observations (
+    action_id bigint(20) unsigned NOT NULL,
+    leg int unsigned NOT NULL,
+    observer_id bigint(20) unsigned NOT NULL,
+    user_id bigint(20) unsigned NOT NULL,
+    local_node bigint(20) unsigned NOT NULL,
+    observed_at datetime NOT NULL,
+    PRIMARY KEY  (action_id,leg,observer_id),
+    KEY history (user_id,observer_id,observed_at)
+) {$charsetCollate};
 CREATE TABLE {$prefix}helm_system_scan_work (
     user_id bigint(20) unsigned NOT NULL,
     node_id bigint(20) unsigned NOT NULL,

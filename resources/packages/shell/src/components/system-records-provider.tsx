@@ -10,6 +10,7 @@ import { sprintf, __ } from '@wordpress/i18n';
 import { LcarsModal } from '@helm/ui';
 
 interface SystemRecordsControls {
+	systemNodeId: number | null;
 	openSystem: (nodeId: number, label: string, actionId?: number) => void;
 	closeSystem: () => void;
 }
@@ -49,8 +50,15 @@ export function SystemRecordsProvider({
 		onDraft?.();
 	}, [closeSystem, onDraft]);
 	const controls = useMemo(
-		() => (renderRecords ? { openSystem, closeSystem } : null),
-		[renderRecords, openSystem, closeSystem]
+		() =>
+			renderRecords
+				? {
+						openSystem,
+						closeSystem,
+						systemNodeId: system?.nodeId ?? null,
+				  }
+				: null,
+		[renderRecords, openSystem, closeSystem, system?.nodeId]
 	);
 
 	return (
@@ -63,6 +71,7 @@ export function SystemRecordsProvider({
 						__('%s · System records', 'helm'),
 						system.label
 					)}
+					variant="compact"
 					size="medium"
 					onRequestClose={closeSystem}
 				>

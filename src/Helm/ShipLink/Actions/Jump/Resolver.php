@@ -20,8 +20,15 @@ use Helm\ShipLink\Ship;
  */
 final class Resolver implements ActionHandler
 {
+    public function __construct(private readonly ?DriveWatch $watch = null)
+    {
+    }
+
     public function handle(Action $action, Ship $ship): void
     {
+        if ($action->status->isFinalState() || ($action->deferred_until !== null && $action->deferred_until > Date::now())) {
+            return;
+        }
         $params = Params::fromArray($action->params);
         $fromNodeId = $params->fromNodeId ?? 0;
         $targetNodeId = $params->targetNodeId;
@@ -96,7 +103,13 @@ final class Resolver implements ActionHandler
             'core_before' => $currentCoreLife,
             'remaining_core_life' => $newCoreLife,
             'completed_at' => Date::nowString(),
+            'due_at' => $phaseDueAt->format(DATE_ATOM),
         ];
+
+        // Only successful legs emit, even if the following leg cannot start.
+        if ($action->id !== null) {
+            $this->watch?->record($action->id, $phaseIndex, $ship->getOwnerId(), $leg->fromNodeId, $leg->toNodeId);
+        }
 
         $result->phases = $phases;
         $result->currentNodeId = $leg->toNodeId;

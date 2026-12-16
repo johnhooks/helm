@@ -4,20 +4,17 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
-use Helm\Core\ErrorCode;
 use Helm\Abilities\Support\Schemas;
 use Helm\Navigation\Contracts\NodeRepository;
-use Helm\Rest\ShipActionsController;
+use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipFactory;
-use WP_Error;
-use WP_REST_Request;
 
 final class InspectShip
 {
     public function __construct(
         private readonly ShipFactory $ships,
-        private readonly ShipActionsController $permissions,
+        private readonly PlayerPermissions $permissions,
         private readonly NodeRepository $nodes,
     ) {
     }
@@ -50,7 +47,7 @@ final class InspectShip
                 'required' => ['ship_id', 'name', 'state', 'power', 'core_life', 'sensor_range_ly', 'jump_range_ly', 'position', 'equipment'],
             ],
             'execute_callback' => [$this, 'execute'],
-            'permission_callback' => [$this, 'canExecute'],
+            'permission_callback' => [$this->permissions, 'ship'],
             'meta' => [
                 'show_in_rest' => true,
                 'public' => true,
@@ -62,18 +59,6 @@ final class InspectShip
                 ],
             ],
         ]);
-    }
-
-    /** @param array<string, mixed> $input */
-    public function canExecute(array $input): bool|WP_Error
-    {
-        if (! isset($input['ship_id'])) {
-            return ErrorCode::InputShipIdRequired->error(__('ship_id is required. Use helm/list-ships to find your ship ID.', 'helm'), ['status' => ErrorCode::InputShipIdRequired->httpStatus()]);
-        }
-        /** @var WP_REST_Request<array<string, mixed>> $request */
-        $request = new WP_REST_Request();
-        $request->set_param('id', $input['ship_id']);
-        return $this->permissions->permissions($request);
     }
 
     /**

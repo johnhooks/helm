@@ -7,8 +7,10 @@ namespace Helm\Rest;
 use Helm\Ships\ShipPost;
 use Psr\Log\LoggerInterface;
 use WP_Error;
+use WP_HTTP_Response;
 use WP_REST_Request;
 use WP_REST_Response;
+use WP_REST_Server;
 
 /** Browser diagnostics go to application logs, never ship action state. */
 final class TelemetryController
@@ -22,7 +24,7 @@ final class TelemetryController
 
     public function register(): void
     {
-        register_rest_route('helm/v1', '/telemetry/errors', [
+        register_rest_route(Provider::REST_NAMESPACE, '/telemetry/errors', [
             'methods' => 'POST',
             'callback' => [$this, 'record'],
             'permission_callback' => [$this, 'permissions'],
@@ -37,6 +39,46 @@ final class TelemetryController
                 'details' => ['type' => 'object', 'default' => []],
             ],
         ]);
+    }
+
+    /**
+     * WordPress can reject an expired nonce before any controller runs.
+     * Record only the server decision, never the rejected client's report.
+     *
+     * @param WP_REST_Request<array<string, mixed>> $request
+     */
+    public function logDeniedRequest(
+        WP_HTTP_Response $response,
+        WP_REST_Server $server,
+        WP_REST_Request $request,
+    ): WP_HTTP_Response {
+        $status = $response->get_status();
+        if (
+            !in_array($status, [401, 403], true)
+            || !str_starts_with($request->get_route(), '/' . Provider::REST_NAMESPACE . '/')
+        ) {
+            return $response;
+        }
+
+        // Authentication may fail before WordPress sets the matched route.
+        // Use the registered pattern so IDs and arbitrary paths stay out of logs.
+        foreach (array_keys($server->get_routes(Provider::REST_NAMESPACE)) as $route) {
+            if (!preg_match('@^' . $route . '$@i', $request->get_route())) {
+                continue;
+            }
+
+            $data = $response->get_data();
+            $this->logger->warning('Helm REST request denied', [
+                'event' => 'rest.access_denied',
+                'route' => $route,
+                'method' => $request->get_method(),
+                'status' => $status,
+                'code' => is_array($data) && is_string($data['code'] ?? null) ? $data['code'] : null,
+            ]);
+            break;
+        }
+
+        return $response;
     }
 
     /** @param WP_REST_Request<array<string, mixed>> $request */

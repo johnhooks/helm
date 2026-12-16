@@ -13,11 +13,14 @@ export type {
 	ActionTypeMap,
 	DefaultActionContract,
 } from './contracts';
-export { getActionError } from './utils';
+export { getActionError, surveyCoverage, actionTimestamp } from './utils';
 export { isActive, isFailed, isFulfilled, isJump, isScanRoute } from './guards';
 export type { ActiveAction, FailedAction, FulfilledAction } from './guards';
 
 export { formatScanPower } from './scan/format-power';
+export { formatChance } from './scan/format-chance';
+export { getScanRoute } from './scan/route';
+export { getScanSweep } from './scan/sweep';
 export type { ScanRoutePreview } from './scan/preview';
 export { fetchScanPreview } from './scan/preview';
 

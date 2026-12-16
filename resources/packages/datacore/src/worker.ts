@@ -111,9 +111,14 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 		post({
 			id: message.id,
 			type: 'error',
-			payload: {
-				message: error instanceof Error ? error.message : String(error),
-			},
+			payload:
+				error instanceof Error
+					? {
+							name: error.name,
+							message: error.message,
+							stack: error.stack,
+					  }
+					: { message: String(error) },
 		});
 	}
 };

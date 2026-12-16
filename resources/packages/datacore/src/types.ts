@@ -86,6 +86,8 @@ export interface ErrorResponse {
 	type: 'error';
 	payload: {
 		message: string;
+		name?: string;
+		stack?: string;
 	};
 }
 

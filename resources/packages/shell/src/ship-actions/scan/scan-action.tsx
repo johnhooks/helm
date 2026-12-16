@@ -1,9 +1,15 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import type { DraftAction, ShipAction } from '@helm/actions';
-import { isScanRoute, store as actionsStore } from '@helm/actions';
+import {
+	getScanRoute,
+	isScanRoute,
+	store as actionsStore,
+} from '@helm/actions';
 import { store as navStore } from '@helm/nav';
 import { useShip, store as shipsStore } from '@helm/ships';
 import { useScanPreview } from './use-scan-preview';
+import { useStopAction } from '../use-stop-action';
+import { useFlightPower } from '../flight';
 import type { ShipActionRenderProps } from '../types';
 import { DraftScanCard } from './draft-scan-card';
 import { ActiveScanCard } from './active-scan-card';
@@ -77,8 +83,7 @@ function useScanDetails(action: ShipAction<'scan_route'>) {
 			const nav = select(navStore);
 			const ids = new Set([
 				action.params.target_node_id,
-				action.params.source_node_id,
-				...(action.result?.path ?? []),
+				...getScanRoute(action).path,
 			]);
 			const nodes: Record<number, ReturnType<typeof nav.getNode>> = {};
 			for (const id of ids) {
@@ -88,11 +93,7 @@ function useScanDetails(action: ShipAction<'scan_route'>) {
 				targetNode: nav.expectNode(action.params.target_node_id),
 			});
 		},
-		[
-			action.params.target_node_id,
-			action.params.source_node_id,
-			action.result?.path,
-		]
+		[action]
 	);
 	const details: NodeDetails = {};
 	for (const [id, node] of Object.entries(selectedNodes)) {
@@ -102,9 +103,16 @@ function useScanDetails(action: ShipAction<'scan_route'>) {
 }
 
 function ActiveScan({ action }: { action: ShipAction<'scan_route'> }) {
+	const stop = useStopAction(action.id);
+	const powerAtCheck = useFlightPower(
+		action.ship_post_id,
+		action.deferred_until
+	);
 	const { targetName, details } = useScanDetails(action);
 	return (
 		<ActiveScanCard
+			{...stop}
+			powerAtCheck={powerAtCheck}
 			action={action}
 			targetName={targetName}
 			itinerary={scanItinerary(action, targetName, details)}

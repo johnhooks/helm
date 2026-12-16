@@ -68,10 +68,13 @@ class DataTest extends WPTestCase
 
     public function test_runtime_round_trip_preserves_only_required_execution_values(): void
     {
-        $state = new RuntimeState(work: 25.5, sweepStartedAt: 1795482000, spent: 8.0, completed: 12, requiredWork: 100.0);
+        $state = new RuntimeState(work: 25.5, sweepStartedAt: 1795482000, spent: 8.0, completed: 12, requiredWork: 100.0, missedSweeps: 1);
         $stored = json_decode(wp_json_encode($state->toArray()), true);
         $this->assertSame($state->toArray(), RuntimeState::fromArray($stored)->toArray());
-        $this->assertCount(8, $stored);
+        $this->assertCount(9, $stored);
+        $this->assertSame(1, $stored['missedSweeps']);
+        unset($stored['missedSweeps']);
+        $this->assertSame(0, RuntimeState::fromArray($stored)->missedSweeps);
         $this->assertArrayNotHasKey('source', $stored);
         $this->assertArrayNotHasKey('depth', $stored);
         $this->assertArrayNotHasKey('history', $stored);

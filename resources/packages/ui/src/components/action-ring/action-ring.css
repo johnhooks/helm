@@ -1,0 +1,157 @@
+.helm-action-ring {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	--ring-move: helm-ring-turn;
+	--ring-period: 7s;
+	--ring-ease: linear;
+}
+.helm-action-ring svg {
+	display: block;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	stroke: currentColor;
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	overflow: visible;
+}
+.helm-action-ring svg path {
+	vector-effect: non-scaling-stroke;
+}
+.helm-action-ring[data-action="scan"] svg {
+	stroke-width: 2.8;
+}
+.helm-action-ring[data-action="jump"] .helm-action-ring__live {
+	transform: rotate(var(--helm-lock-angle));
+	--ring-move: helm-ring-align;
+	--ring-period: 3.4s;
+	--ring-ease: cubic-bezier(0.32, 0, 0.2, 1);
+}
+.helm-action-ring[data-action="jump-target"] {
+	--ring-period: 12s;
+}
+.helm-action-ring[data-action="transmit"] {
+	--ring-move: helm-ring-send;
+	--ring-period: 2.8s;
+	--ring-ease: ease-in-out;
+}
+.helm-action-ring[data-action="scan"] {
+	--ring-move: helm-ring-scan-tip;
+	--ring-period: 2.8s;
+	--ring-ease: ease-in-out;
+}
+.helm-action-ring[data-action="resources"],
+.helm-action-ring[data-action="mine"] {
+	--ring-move: helm-ring-rock;
+	--ring-period: 5s;
+	--ring-ease: ease-in-out;
+}
+.helm-action-ring[data-action="mine"] {
+	--ring-move: helm-ring-extract;
+	--ring-period: 2.2s;
+}
+.helm-action-ring[data-action="wrecks"],
+.helm-action-ring[data-action="salvage"] {
+	--ring-move: helm-ring-echo;
+	--ring-period: 3.2s;
+	--ring-ease: ease-in-out;
+}
+.helm-action-ring[data-action="salvage"] {
+	--ring-move: helm-ring-grip;
+}
+.helm-action-ring .helm-action-ring__live {
+	color: color-mix(in srgb, currentColor 42%, white);
+	animation: var(--ring-move) var(--ring-period) var(--ring-ease) infinite;
+}
+.helm-action-ring[data-paused="true"] .helm-action-ring__live {
+	animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.helm-action-ring .helm-action-ring__live {
+		animation: none;
+	}
+}
+@keyframes helm-ring-scan-tip {
+	50% {
+		opacity: 0.42;
+	}
+}
+@keyframes helm-ring-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+/* The bars travel from the start of lock to the current reading.
+   Keep the reading at rest for reduced motion and overdue checkpoints. */
+@keyframes helm-ring-align {
+	0%,
+	4% {
+		transform: rotate(90deg);
+		visibility: hidden;
+	}
+	5% {
+		transform: rotate(90deg);
+		visibility: visible;
+	}
+	55%,
+	96% {
+		transform: rotate(var(--helm-lock-angle));
+		visibility: visible;
+	}
+	97%,
+	100% {
+		transform: rotate(var(--helm-lock-angle));
+		visibility: hidden;
+	}
+}
+.helm-action-ring[data-action="jump-target"] .helm-action-ring__live {
+	color: inherit;
+}
+@keyframes helm-ring-send {
+	0% {
+		transform: translateX(-2px);
+		opacity: 0;
+	}
+	38% {
+		opacity: 1;
+	}
+	100% {
+		transform: translateX(4px);
+		opacity: 0;
+	}
+}
+@keyframes helm-ring-rock {
+	0%,
+	100% {
+		transform: rotate(-18deg);
+	}
+	50% {
+		transform: rotate(18deg);
+	}
+}
+@keyframes helm-ring-echo {
+	50% {
+		transform: scale(1.35);
+		opacity: 0.35;
+	}
+}
+@keyframes helm-ring-grip {
+	50% {
+		transform: scaleX(0.84);
+	}
+}
+@keyframes helm-ring-extract {
+	0%,
+	100% {
+		transform: translateY(-2px);
+	}
+	50% {
+		transform: translateY(2px);
+	}
+}

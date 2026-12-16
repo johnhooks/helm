@@ -69,6 +69,44 @@ class TelemetryControllerTest extends WPTestCase
         $this->assertCount(0, $logs->getRecords());
     }
 
+    public function test_expired_nonce_logs_only_the_server_denial_before_dispatch(): void
+    {
+        $logs = $this->tester->fakeLogging();
+        $server = rest_get_server();
+        $request = new WP_REST_Request('POST', '/helm/v1/telemetry/errors');
+        $request->set_header('X-WP-Nonce', 'expired-secret');
+        $request->set_body('{"event":"untrusted","details":{"password":"private"}}');
+        $response = new WP_REST_Response(['code' => 'rest_cookie_invalid_nonce'], 403);
+
+        $result = apply_filters('rest_post_dispatch', $response, $server, $request);
+
+        $this->assertSame($response, $result);
+        $this->assertSame(403, $result->get_status());
+        $this->assertCount(1, $logs->getRecords());
+        $this->assertSame([
+            'event' => 'rest.access_denied',
+            'route' => '/helm/v1/telemetry/errors',
+            'method' => 'POST',
+            'status' => 403,
+            'code' => 'rest_cookie_invalid_nonce',
+        ], $logs->getRecords()[0]->context);
+    }
+
+    public function test_denied_request_logging_is_limited_to_registered_helm_routes(): void
+    {
+        $logs = $this->tester->fakeLogging();
+        $server = rest_get_server();
+        $denied = new WP_REST_Response(['code' => 'rest_not_logged_in'], 401);
+        foreach (['/wp/v2/users', '/helm/v1/unknown', '/helm/v1/broadcast/events'] as $route) {
+            $request = new WP_REST_Request('POST', $route);
+            apply_filters('rest_post_dispatch', $denied, $server, $request);
+        }
+        apply_filters('rest_post_dispatch', new WP_REST_Response(null, 200), $server, $request);
+        $this->assertCount(1, $logs->getRecords());
+        $this->assertSame('/helm/v1/broadcast/events', $logs->getRecords()[0]->context['route']);
+        $this->assertSame(401, $logs->getRecords()[0]->context['status']);
+    }
+
     public function test_bounds_payload_size_and_rate_without_logging_rejections(): void
     {
         wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));

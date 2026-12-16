@@ -1,5 +1,6 @@
 .helm-page-root {
   --helm-ui-font-family: "Antonio", "Helvetica Neue", Arial, sans-serif;
+  --helm-ui-font-condensed: "Antonio", "Arial Narrow", "Noto Sans ExtraCondensed", "Roboto Condensed", var(--helm-ui-font-family);
   --helm-ui-color-bg: #0a0a0a;
   --helm-ui-color-surface: #141414;
   --helm-ui-color-surface-2: #1b1b1b;
@@ -22,6 +23,8 @@
   --helm-ui-color-ice: #ccddff;
   --helm-ui-color-lilac: #cc99cc;
   --helm-ui-color-violet: #9999cc;
+  --helm-ui-color-coral: #ee987b;
+  --helm-ui-color-teal: #7bd1c7;
 
   /* Default tone (neutral) */
   --helm-tone: var(--helm-ui-color-muted);

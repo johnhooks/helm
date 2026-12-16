@@ -15,6 +15,7 @@ import type {
 } from './types';
 
 type PendingRequest = {
+	operation: WorkerRequest['type'];
 	resolve: (value: WorkerResponse) => void;
 	reject: (reason: Error) => void;
 };
@@ -61,10 +62,24 @@ export async function createDatacore(
 		options.workerUrl ?? new URL('./worker.ts', import.meta.url);
 	const isModule =
 		String(workerUrl).endsWith('.ts') || String(workerUrl).endsWith('.mjs');
-	const worker = new Worker(
-		workerUrl,
-		isModule ? { type: 'module' } : undefined
-	);
+	// A script load failure can arrive as a bare Event with no filename.
+	const workerFile = String(workerUrl).split(/[?#]/, 1)[0];
+	let worker: Worker;
+	try {
+		worker = new Worker(
+			workerUrl,
+			isModule ? { type: 'module' } : undefined
+		);
+	} catch (cause) {
+		throw new HelmError(
+			ErrorCode.DatacoreWorkerError,
+			'Could not start the DataCore worker.',
+			{
+				cause,
+				data: { operation: 'start', file: workerFile },
+			}
+		);
+	}
 
 	worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
 		const msg = event.data;
@@ -79,7 +94,11 @@ export async function createDatacore(
 			req.reject(
 				new HelmError(
 					ErrorCode.DatacoreWorkerError,
-					msg.payload.message
+					msg.payload.message,
+					{
+						cause: msg.payload,
+						data: { operation: req.operation, file: workerFile },
+					}
 				)
 			);
 		} else {
@@ -87,17 +106,42 @@ export async function createDatacore(
 		}
 	};
 
-	worker.onerror = () => {
-		const err = new HelmError(ErrorCode.DatacoreWorkerError);
+	function rejectPending(detail: string, event?: ErrorEvent) {
 		for (const req of pending.values()) {
-			req.reject(err);
+			req.reject(
+				new HelmError(ErrorCode.DatacoreWorkerError, detail, {
+					cause: event?.error ?? null,
+					data: {
+						operation: req.operation,
+						file:
+							event?.filename?.split(/[?#]/, 1)[0] || workerFile,
+						line: event?.lineno ?? null,
+						column: event?.colno ?? null,
+					},
+				})
+			);
 		}
 		pending.clear();
+	}
+
+	worker.onerror = (event) => {
+		rejectPending(
+			event.message ||
+				'DataCore worker failed without a browser error message.',
+			event
+		);
+	};
+	worker.onmessageerror = () => {
+		rejectPending('Could not deserialize the DataCore worker response.');
 	};
 
 	function send(message: WorkerRequest): Promise<WorkerResponse> {
 		return new Promise<WorkerResponse>((resolve, reject) => {
-			pending.set(message.id, { resolve, reject });
+			pending.set(message.id, {
+				operation: message.type,
+				resolve,
+				reject,
+			});
 			worker.postMessage(message);
 		});
 	}
@@ -189,7 +233,7 @@ export async function createDatacore(
 		...createStarsRepository(conn),
 		...createNodesRepository(conn),
 		...createUserEdgesRepository(conn, options.userId),
-		...createMetaRepository(conn),
+		...createMetaRepository(conn, options.userId),
 		transaction: sendTransaction,
 
 		async close(): Promise<void> {

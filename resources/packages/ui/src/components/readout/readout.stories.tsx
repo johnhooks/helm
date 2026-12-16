@@ -332,3 +332,14 @@ export const WithAccentHighlight: Story = {
 		</div>
 	),
 };
+
+export const Comparison: Story = {
+	args: {
+		variant: 'ruled',
+		label: 'Jump range',
+		unit: 'LY',
+		previousValue: 7,
+		value: 3.333,
+		tone: 'coral',
+	},
+};

@@ -23,8 +23,6 @@ use WP_REST_Response;
  */
 final class NodesController
 {
-    private const NAMESPACE = 'helm/v1';
-
     public function __construct(
         private readonly NodeRepository $nodeRepository,
         private readonly CelestialService $celestialService,
@@ -37,7 +35,7 @@ final class NodesController
     public function register(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/nodes',
             [
                 'methods'             => 'GET',
@@ -51,7 +49,7 @@ final class NodesController
                     ],
                     'include' => [
                         'description' => __('Limit results to specific node IDs.', 'helm'),
-                        'type'        => ['array', 'string'],
+                        'type'        => ['array', 'string', 'integer'],
                         'items'       => [
                             'type' => 'integer',
                         ],
@@ -74,7 +72,7 @@ final class NodesController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/nodes/(?P<id>\d+)',
             [
                 'methods'             => 'GET',
@@ -91,7 +89,7 @@ final class NodesController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            Provider::REST_NAMESPACE,
             '/nodes/(?P<id>\d+)/stars',
             [
                 'methods'             => 'GET',
@@ -236,11 +234,11 @@ final class NodesController
             'created_at' => $node->createdAt,
             '_links'     => [
                 'self' => [
-                    ['href' => rest_url(self::NAMESPACE . '/nodes/' . $node->id)],
+                    ['href' => rest_url(Provider::REST_NAMESPACE . '/nodes/' . $node->id)],
                 ],
                 $embedKey => [
                     [
-                        'href'       => rest_url(self::NAMESPACE . '/nodes/' . $node->id . '/stars'),
+                        'href'       => rest_url(Provider::REST_NAMESPACE . '/nodes/' . $node->id . '/stars'),
                         'embeddable' => $embeddedStars === null,
                     ],
                 ],
@@ -262,22 +260,15 @@ final class NodesController
     private function shouldEmbedStars(WP_REST_Request $request): bool
     {
         $embed = $request->get_param('_embed');
-        if ($embed === null || $embed === '' || $embed === false) {
+        if ($embed === true) {
+            return true;
+        }
+        if ((! is_string($embed) && ! is_array($embed)) || in_array($embed, ['', '0', []], true)) {
             return false;
         }
 
-        // _embed=true or _embed (no value) means embed all
-        if ($embed === true || $embed === '1' || $embed === 'true') {
-            return true;
-        }
-
-        // _embed=helm:stars or _embed=helm:stars,wp:term
-        if (is_string($embed)) {
-            $targets = array_map('trim', explode(',', $embed));
-            return in_array(CelestialType::Star->embedKey(), $targets, true);
-        }
-
-        return false;
+        $relations = rest_parse_embed_param($embed);
+        return $relations === true || in_array(CelestialType::Star->embedKey(), $relations, true);
     }
 
     /**
@@ -300,20 +291,12 @@ final class NodesController
      */
     private function resolveInclude(mixed $include): array
     {
-        if ($include === null || $include === '') {
-            return [];
-        }
-
-        if (is_string($include)) {
-            $include = explode(',', $include);
-        }
-
-        if (! is_array($include)) {
+        if (! is_string($include) && ! is_array($include) && ! is_int($include)) {
             return [];
         }
 
         $ids = [];
-        foreach ($include as $id) {
+        foreach (wp_parse_list($include) as $id) {
             $id = (int) $id;
             if ($id > 0) {
                 $ids[$id] = $id;

@@ -180,6 +180,20 @@ class NodesControllerTest extends WPRestApiTestCase
         $this->assertSame('0', $response->get_headers()['X-WP-TotalPages']);
     }
 
+    public function test_include_accepts_one_integer_or_a_list_of_positive_ids(): void
+    {
+        $first = $this->nodeRepository->create(1.0, 0.0, 0.0, NodeType::System);
+        $second = $this->nodeRepository->create(2.0, 0.0, 0.0, NodeType::System);
+
+        $request = new WP_REST_Request('GET', '/helm/v1/nodes');
+        foreach ([$first->id, "{$first->id} {$first->id},-{$second->id}"] as $include) {
+            $request->set_param('include', $include);
+            $response = rest_do_request($request);
+            $this->assertSame(200, $response->get_status());
+            $this->assertSame([$first->id], array_column($response->get_data(), 'id'));
+        }
+    }
+
     public function test_filters_by_included_node_ids(): void
     {
         $first = $this->nodeRepository->create(1.0, 0.0, 0.0, NodeType::System);
@@ -269,6 +283,44 @@ class NodesControllerTest extends WPRestApiTestCase
         $this->assertArrayHasKey('helm:stars', $data['_links']);
         $starsLink = $data['_links']['helm:stars'][0];
         $this->assertStringContainsString('/nodes/' . $node->id . '/stars', $starsLink['href']);
+    }
+
+    public function test_show_respects_selective_embed_arrays(): void
+    {
+        ['node' => $node] = $this->createStarAtNode([
+            'id' => 'EMBED_ARRAY',
+            'name' => 'Embed Array',
+            'spectralType' => 'G2V',
+            'distanceLy' => 10.0,
+        ]);
+
+        $request = new WP_REST_Request('GET', "/helm/v1/nodes/{$node->id}");
+        $request->set_param('_embed', ['wp:term']);
+        $this->assertArrayNotHasKey('_embedded', rest_do_request($request)->get_data());
+
+        $request->set_param('_embed', ['wp:term', 'helm:stars']);
+        $stars = rest_do_request($request)->get_data()['_embedded']['helm:stars'];
+        $this->assertSame('EMBED_ARRAY', $stars[0]['catalog_id']);
+    }
+
+    public function test_selective_star_embeds_serialize_as_a_flat_list(): void
+    {
+        ['node' => $node] = $this->createStarAtNode([
+            'id' => 'EMBED_REST',
+            'name' => 'Embed REST',
+            'spectralType' => 'G2V',
+            'distanceLy' => 10.0,
+        ]);
+
+        // WordPress resolves embeddable links after the controller has returned.
+        foreach (['helm:stars', ['helm:stars']] as $embed) {
+            $request = new WP_REST_Request('GET', '/helm/v1/nodes');
+            $request->set_query_params(['include' => (string) $node->id, '_embed' => $embed]);
+            $response = rest_do_request($request);
+            $data = rest_get_server()->response_to_data($response, rest_parse_embed_param($embed));
+
+            $this->assertSame('EMBED_REST', $data[0]['_embedded']['helm:stars'][0]['catalog_id']);
+        }
     }
 
     public function test_show_embeds_stars(): void

@@ -1,9 +1,15 @@
+import { useId } from 'react';
 import type { CSSProperties } from 'react';
 import type { LcarsTone } from '../../tones';
 
 export interface SegmentedOption {
 	value: string;
 	label: string;
+	/**
+	 * Optional state and trailing measurement for the list variant.
+	 */
+	status?: string;
+	detail?: string;
 	disabled?: boolean;
 }
 
@@ -12,6 +18,10 @@ export interface SegmentedControlProps {
 	 * Available options
 	 */
 	options: SegmentedOption[];
+	/**
+	 * List uses a vertical stack of detailed choices.
+	 */
+	variant?: 'segments' | 'list';
 	/**
 	 * Currently selected value
 	 */
@@ -66,10 +76,9 @@ export interface SegmentedControlProps {
 	'aria-label'?: string;
 }
 
-let idCounter = 0;
-
 export function SegmentedControl({
 	options,
+	variant = 'segments',
 	value,
 	defaultValue,
 	onChange,
@@ -84,7 +93,9 @@ export function SegmentedControl({
 	'data-testid': testId,
 	'aria-label': ariaLabel,
 }: SegmentedControlProps) {
-	const groupName = name || `segmented-${++idCounter}`;
+	const id = useId();
+	const groupName = name || `segmented-${id}`;
+	const list = variant === 'list';
 
 	const classNames = [
 		'helm-segmented',
@@ -93,7 +104,8 @@ export function SegmentedControl({
 		`helm-segmented--${size}`,
 		disabled && 'helm-segmented--disabled',
 		fullWidth && 'helm-segmented--full',
-		orientation === 'vertical' && 'helm-segmented--vertical',
+		list && 'helm-segmented--list',
+		!list && orientation === 'vertical' && 'helm-segmented--vertical',
 		className,
 	]
 		.filter(Boolean)
@@ -145,9 +157,19 @@ export function SegmentedControl({
 							onChange={() => handleChange(option.value)}
 							disabled={isDisabled}
 						/>
-						<span className="helm-segmented__label">
-							{option.label}
-						</span>
+						{list ? (
+							<span className="helm-segmented__row">
+								<strong>{option.label}</strong>
+								{option.status && (
+									<small>{option.status}</small>
+								)}
+								{option.detail && <span>{option.detail}</span>}
+							</span>
+						) : (
+							<span className="helm-segmented__label">
+								{option.label}
+							</span>
+						)}
 					</label>
 				);
 			})}

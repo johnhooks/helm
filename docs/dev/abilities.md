@@ -1,7 +1,6 @@
 # Game abilities
 
-Helm exposes player operations and shared catalog reads through the WordPress Abilities API (WordPress
-6.9+). Each ability declares its inputs, outputs, permissions, and whether it
+Helm exposes player operations and shared catalog reads through the WordPress Abilities API. Each ability declares its inputs, outputs, permissions, and whether it
 changes state. These operations use the same action factory and public action
 serializer as the REST API. They operate on the running game's database.
 
@@ -18,10 +17,21 @@ Abilities are grouped by data scope under `src/Helm/Abilities`:
 -   `Support/`: shared collection/action schemas and action submission diagnostics.
 -   `Provider.php` and `McpServer.php`: registration and optional MCP transport.
 
-Each ability defines `register()`, `canExecute()`, and `execute()`, and receives
-only the services it uses. Add new abilities to the Provider's registration list
-and the MCP server's explicit tool list when exposing them over MCP. Game rules
-remain in existing services. Classes are imported with `use` declarations.
+Each ability registers its schema and callbacks with WordPress. Call
+`wp_get_ability($name)->execute($input)` to run validation and permission
+checks. The local simulator declares `manage_options` through WordPress
+7.2's `required_capabilities` and checks its environment separately.
+
+`PlayerPermissions` reads ability inputs. `ShipPermissions` reads REST route
+parameters. Both delegate ownership to `ShipAccess` on each request, including
+for administrators. `ActionHistory` provides the same public records and cursor
+to both callers. REST publishes the cursor in its next link and the ability
+returns `next_before`. `SystemExploration` supplies private discoveries and
+quotes to both interfaces.
+
+Register new abilities in the provider. Add them to the MCP server's explicit
+tool list only when they should be exposed over MCP. Keep game rules in the
+existing services.
 
 ## Available operations
 
@@ -156,8 +166,9 @@ over unclaimed overdue work. Repeated cancellation returns finished actions
 unchanged and emits no duplicate updates.
 
 Jump cancellation returns `helm.action.cancellation_unsupported`; stopping at
-the next waypoint is a separate follow-up. The route scan card button is not wired
-yet. Refresh MCP tool discovery after deploying the ability.
+the next waypoint is a separate follow-up. The timeline's **Stop scan** button
+uses the shared cancellation endpoint and displays the returned action.
+Refresh MCP tool discovery after deploying the ability.
 
 ## Local harness
 
@@ -278,7 +289,7 @@ and [MCP Adapter](https://github.com/WordPress/mcp-adapter).
 ## Verification
 
 ```bash
-slic run Wpunit Abilities
+bin/test-wpunit Abilities
 composer analyse
 composer lint
 ```
