@@ -7,6 +7,7 @@ namespace Helm\Stars;
 use Helm\Database\Schema;
 use Helm\Origin\Origin;
 use Helm\PostTypes\PostTypeRegistry;
+use Helm\View\AssetManifest;
 
 /**
  * Opt-in map for themes. No route or public feed is registered by default.
@@ -20,12 +21,11 @@ final class PublicMap
 
     public static function registerScript(): void
     {
-        $file = HELM_PATH . 'build/public-map.asset.php';
-        if (! file_exists($file)) {
+        $asset = AssetManifest::load('public-map');
+        if ($asset === null) {
             return;
         }
 
-        $asset = include $file;
         wp_register_script(
             'helm-public-map',
             HELM_URL . 'build/public-map.js',

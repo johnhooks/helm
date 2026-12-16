@@ -1,6 +1,6 @@
 # Real-Time Communication
 
-How the game pushes events to connected players. Two approaches under exploration.
+This design note compares the two transports Helm now supports. For the current implementation and setup, see [Broadcasting](dev/broadcasting.md). WordPress Heartbeat is the default. Configuring Reverb switches delivery to WebSockets.
 
 ## The Problem
 

@@ -8,6 +8,8 @@ Yes, you read that correctly. No, we will not be taking questions at this time.
 
 Helm is a slow, asynchronous space exploration game where WordPress is the game server. Players are WordPress users. Ships are data. Actions take real time — scans take hours, travel takes days. You check in between meetings, before bed, over morning coffee. "What did my ship find?"
 
+![Peregrine at Sol, scanning toward Tau Ceti among previously charted routes](docs/images/star-map.png)
+
 Think: a quiet, patient space MMO for people who look at `wp_options` and see a ship's navigational state.
 
 If Eve Online and a WordPress plugin had a baby, and that baby was raised by the Bobiverse books with Murderbot's enthusiasm for social interaction — that's roughly the vibe. Except the baby runs on PHP 8.5 and uses Action Scheduler for warp field processing.
@@ -26,16 +28,28 @@ Warp-capable ships are called "jacks." You jack in via subspace FTL, and your sh
 
 For the full story (it involves an intern, three energy drinks, and a four-millimeter wormhole): see [docs/lore.md](docs/lore.md).
 
-## What It Actually Does (So Far)
+## Aboard Peregrine
 
-This is a WordPress plugin. It currently has:
+Mira Vale just got back to Sol via Proxima Centauri, Barnard's Star and Wolf 359. The blue lines on the map are routes she's charted. The purple rings mark the two ends of the route she's looking for next.
+
+One sweep down. Still no route to Tau Ceti. The timeline shows the odds on the next check, the energy spent so far and how much life that last jump took off the core.
+
+![Timeline showing the active Tau Ceti scan, the survey of Sol and the jump home](docs/images/timeline.png)
+
+Peregrine has a DR-705 Boost drive. The core can only run it at 73%. Mira can preview a different fit during the scan and swap parts from the hold once the ship is idle.
+
+![Meridian loadout showing Peregrine's ring drive, fitted modules and performance](docs/images/loadout.png)
+
+[Fly this demo locally](docs/dev/getting-started.md#fly-peregrine). The screenshots come from the Bridge with a seeded flight history.
+
+## What It Actually Does (So Far)
 
 -   **Ship systems** — self-contained domains (navigation, sensors, shields) accessed through a hardware abstraction layer called ShipLink
 -   **Timestamp-based state** — ship state computed on demand from "last known value + elapsed time," not ticked
 -   **Action processing** — async actions that validate, execute, and resolve over real time via cron
 -   **Procedural generation** — deterministic star systems from seeds, because the same seed should always produce the same universe
 -   **An LCARS-inspired UI** — because if you're going to do this, you should _commit_
--   **REST API** — PHP and JS communicate exclusively through REST, like civilized systems that don't share a runtime
+-   **Live updates** — the Bridge reads game state through REST and receives ship events through WordPress Heartbeat or an optional WebSocket relay
 -   **A test suite** — we are reckless, not irresponsible
 
 ## The Tech
@@ -50,9 +64,7 @@ This is a WordPress plugin. It currently has:
 
 ## Status
 
-**This is a work in progress.** Very early. The kind of early where "it works on my machine" is a generous assessment and "it" is loosely defined.
-
-What you're looking at is the first steps toward the WordPress-controlled spaceship future. The foundation is being laid. The architecture is being argued about. The lore document is longer than the actual codebase and we're not sorry about that.
+**This is a work in progress.** You can chart routes, jump between stars, survey systems and refit a ship. We're still tuning power consumption, scan times and the relative merits of bringing a better navigation computer.
 
 If this sounds interesting to you — if the phrase "space economy MMO on WordPress" makes you smile instead of wince — pull up a chair. The devoted are always accepting pull requests.
 

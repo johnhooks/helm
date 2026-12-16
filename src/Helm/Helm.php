@@ -29,6 +29,7 @@ use Helm\Origin\Provider as OriginProvider;
 use Helm\Planets\Provider as PlanetsProvider;
 use Helm\Products\Provider as ProductsProvider;
 use Helm\PostTypes\Provider as PostTypesProvider;
+use Helm\PostTypes\PostTypeRegistry;
 use Helm\Rest\Provider as RestProvider;
 use Helm\ShipLink\Provider as ShipLinkProvider;
 use Helm\Stars\Provider as StarsProvider;
@@ -112,6 +113,16 @@ final class Helm
     public function boot(string $pluginFile): void
     {
         $this->setupConstants($pluginFile);
+
+        // On first activation WordPress includes the plugin after plugins_loaded and init.
+        register_activation_hook($pluginFile, function (): void {
+            $this->loadServiceProviders();
+            $this->container->get(PostTypeRegistry::class)->registerTaxonomies();
+            $result = $this->container->get(DatabaseProvider::class)->install();
+            if (is_wp_error($result)) {
+                wp_die(esc_html($result->get_error_message()));
+            }
+        });
 
         add_action('plugins_loaded', [$this, 'init'], 0);
     }

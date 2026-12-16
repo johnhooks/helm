@@ -9,6 +9,7 @@ use Helm\lucatume\DI52\ServiceProvider;
 use Helm\PostTypes\TaxonomySeeder;
 use Helm\Products\ProductSeeder;
 use Helm\StellarWP\Models\Config as ModelsConfig;
+use WP_Error;
 
 /**
  * Database service provider.
@@ -28,14 +29,6 @@ final class Provider extends ServiceProvider
 
     public function boot(): void
     {
-        // Create tables and seed data on plugin activation
-        register_activation_hook(HELM_FILE, function (bool $network_wide): void {
-            Schema::createTables();
-            $this->container->get(ProductSeeder::class)->seed();
-            $this->container->get(TaxonomySeeder::class)->seed();
-        });
-
-        // Check for schema upgrades on admin init
         add_action('admin_init', [$this, 'maybeUpgradeSchema']);
     }
 
@@ -45,9 +38,20 @@ final class Provider extends ServiceProvider
     public function maybeUpgradeSchema(): void
     {
         if (Schema::needsUpgrade()) {
-            Schema::createTables();
-            $this->container->get(ProductSeeder::class)->seed();
-            $this->container->get(TaxonomySeeder::class)->seed();
+            $this->install();
         }
+    }
+
+    public function install(): bool|WP_Error
+    {
+        $result = Schema::createTables();
+        if (is_wp_error($result)) {
+            return $result;
+        }
+
+        $this->container->get(ProductSeeder::class)->seed();
+        $this->container->get(TaxonomySeeder::class)->seed();
+
+        return true;
     }
 }

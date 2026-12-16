@@ -7,7 +7,7 @@ Installing and initializing Helm on a WordPress host. For local development, see
 -   WordPress 7.2
 -   PHP 8.5+, MySQL 5.7+ / MariaDB 10.4+
 -   [WP-CLI](https://wp-cli.org/) — initialization is CLI-only
--   [Composer](https://getcomposer.org/) and [Bun](https://bun.sh/) if you're building from source (not needed if you deploy a pre-built artifact with `vendor/` and `build/` included)
+-   [Composer](https://getcomposer.org/) and [Bun](https://bun.sh/) for source builds. The release ZIP includes the PHP dependencies and frontend bundles.
 
 ## Upgrade an existing installation
 
@@ -20,38 +20,47 @@ WordPress series ships.
 
 ## Install
 
-Place the repo at `wp-content/plugins/helm/`, then from that directory:
+For a deployment ZIP, run `bun run release` in a clean checkout on a build machine with PHP, Composer, Bun, rsync and zip. This replaces the checkout's `vendor/` and `build/` directories. Install the ZIP from `release/` in WordPress and activate Helm.
+
+To build in place instead, put the repo in `wp-content/plugins/helm/` and run these commands there.
 
 ```bash
 composer install --no-dev --optimize-autoloader
-composer strauss      # prefixes vendored deps (DI52, StellarWP Models) — required
-bun install && bun run build
+composer strauss-release
+bun install --frozen-lockfile
+bun run build
 wp plugin activate helm
 ```
 
-Activation creates the custom tables and seeds the product + taxonomy catalogs from `data/*.json`.
+Activation creates the custom tables, loads the products from `data/products/` and registers the default taxonomy terms.
 
 ## Initialize the Game World
 
-Run in order:
+Initialize a fresh site once. Replace `pilot` with the login of an existing WordPress user. A subscriber can fly a ship.
 
 ```bash
-wp helm origin init                               # set master seed (one-time)
-wp helm star seed                                 # ~4k stars from the HYG catalog
-wp helm ship create --name="Aurora" --owner=1     # first ship (no UI yet)
-wp helm status                                    # sanity check
+wp helm origin init
+wp helm star seed
+wp helm ship create --name="Aurora" --owner="$(wp user get pilot --field=ID)"
+wp helm status
 ```
 
-For reproducible worlds, pass an explicit seed: `wp helm origin init production --seed=<secret>`.
+For a reproducible world, use `wp helm origin init production --seed=<secret>` in place of the first command. Check that the status shows 4,060 star posts and a ship. A fresh world can still report that planet generation hasn't started.
 
-`wp helm db migrate` and `wp helm product seed` are run by the activation hook, so they're not needed on first install — only after upgrades that change the schema or `data/products/*.json`.
+## Take the first flight
 
-## Upgrades
+Log in as the ship owner and open **Helm → Bridge** in WordPress admin. Find Proxima Centauri on the map, choose **Scan Route** and confirm the draft. A scan takes time and may need several sweeps. Open **Timeline** from the activity notice to see progress and power use.
+
+Turn on **Show routes** in **Viewport settings** to see discovered connections. Once the route is charted, select the destination to plan a jump. **Loadout** shows the fitted modules and any compatible spares in the hold.
+
+WordPress Heartbeat delivers ship events by default. For a WebSocket relay, see [Broadcasting](dev/broadcasting.md).
+
+## Updating a source build
 
 ```bash
 composer install --no-dev --optimize-autoloader
-composer strauss
-bun install && bun run build    # if the frontend changed
+composer strauss-release
+bun install --frozen-lockfile && bun run build
 wp helm db migrate              # if the schema changed
 wp helm product seed            # if data/products/ changed
 ```

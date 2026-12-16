@@ -11,6 +11,7 @@ use Helm\Rest\LinkRel;
 use Helm\Rest\Provider as RestProvider;
 use Helm\Ships\ShipPost;
 use Helm\Broadcasting\ReverbSettings;
+use Helm\View\AssetManifest;
 
 /**
  * Registers admin pages and enqueues their React bundles.
@@ -212,13 +213,10 @@ final class Provider extends ServiceProvider
      */
     private function enqueueBundle(string $handle, string $entry, array $cssDeps = []): void
     {
-        $assetFile = HELM_PATH . "build/{$entry}.asset.php";
-
-        if (! file_exists($assetFile)) {
+        $asset = AssetManifest::load($entry);
+        if ($asset === null) {
             return;
         }
-
-        $asset = include $assetFile;
 
         add_action('admin_enqueue_scripts', function () use ($handle, $entry, $asset, $cssDeps): void {
             $dependencies = $asset['dependencies'];

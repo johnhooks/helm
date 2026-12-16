@@ -58,7 +58,8 @@ jobs:
         run: composer strauss
 
       - name: Run Wpunit suite
-        run: bin/test-wpunit
+        # Slic mounts the agent socket even for suites without private dependencies.
+        run: ssh-agent bin/test-wpunit
 
       - name: Upload test output on failure
         if: failure()

@@ -39,6 +39,9 @@ Run `composer install` and `composer strauss` first. The runner uses
 [Slic 3](https://github.com/stellarwp/slic) from a local Git checkout on
 your PATH or at `SLIC_BIN`. If neither is available it fetches the 3.0.0 tag.
 
+Slic mounts an SSH agent socket. If your shell has no `SSH_AUTH_SOCK`, run
+`ssh-agent bin/test-wpunit` as CI does. The suite needs no SSH keys.
+
 `bin/test-wpunit` selects Helm, builds Codeception actors and runs the Wpunit
 suite with Slic’s published PHP 8.5 images. WP-CLI downloads WordPress 7.2
 into a temporary directory before Slic starts. The runner copies the project

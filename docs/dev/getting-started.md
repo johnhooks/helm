@@ -13,7 +13,7 @@ Use whatever local WordPress setup you prefer. The core contributors use Lando (
 
 ## Setup
 
-Clone, symlink into `wp-content/plugins/helm/`, then:
+For an existing WordPress site, clone or symlink the repo into `wp-content/plugins/helm/`. Run these commands in the checkout. If you're using Lando, skip to [Local development with Lando](#local-development-with-lando).
 
 ```bash
 composer install
@@ -22,7 +22,7 @@ bun install
 bun run dev           # watch-mode frontend build
 ```
 
-In another shell:
+In another shell, run these commands from the WordPress root. Replace `1` with the intended pilot's WordPress user ID.
 
 ```bash
 wp plugin activate helm
@@ -31,7 +31,7 @@ wp helm star seed
 wp helm ship create --name="Aurora" --owner=1
 ```
 
-Plugin activation creates the schema and seeds products + taxonomies; don't run `wp helm db migrate` or `wp helm product seed` unless you've changed the schema or `data/products/*.json`. See [docs/getting-started.md](../getting-started.md#initialize-the-game-world) for what each command does.
+Activation creates the tables and seeds the product and taxonomy catalogs. On a local site you can [fly Peregrine](#fly-peregrine) instead of creating Aurora.
 
 ## Local Development with Lando
 
@@ -55,14 +55,33 @@ Composer file changes or an autoloader is missing.
 
 Admin login: `admin` / `password`. Mailhog at `mail.helm.lndo.site`, phpMyAdmin at `pma.helm.lndo.site`.
 
-Prefix `wp` and `composer` commands with `lando ` — they run inside the appserver:
+Lando activates Helm. The world and the frontend still need to be set up. On a fresh site, run the following from the repository root.
 
 ```bash
 lando wp helm origin init
-lando composer analyse
+lando wp helm star seed
+lando wp helm ship create --name="Aurora" --owner=1
+lando wp helm status
+bun install --frozen-lockfile
+bun run dev
 ```
 
-Bun runs on the host, so `bun install` / `bun run dev` stay unprefixed.
+Leave the Bun watcher running on the host and open [the Bridge](https://helm.lndo.site/wp-admin/admin.php?page=helm) as the ship owner. See [Take the first flight](../getting-started.md#take-the-first-flight) for your first scan. Use `bun run build` for a one-time build.
+
+### Fly Peregrine
+
+To reproduce the [README flight](../../README.md#aboard-peregrine), run this after seeding the stars. You can skip creating Aurora or keep her on the admin account.
+
+```bash
+lando wp eval-file /app/wp-content/plugins/helm/bin/seed-demo.php && \
+    lando wp user reset-password mira --skip-email --show-password
+```
+
+Log in as `mira` with the generated password. Open **Helm → Bridge**. In **Viewport settings**, choose **Sky**, large stars, **Show routes** and **Labels**. The activity notice opens the timeline. In **Loadout**, choose **Lit** and drag the ship to rotate it.
+
+The [fixture](../../bin/fixtures/peregrine.php) equips Peregrine, charts routes and flies a loop from Sol through Proxima Centauri, Barnard's Star and Wolf 359. The command advances Helm's clock inside WP-CLI for the flight history. The last scan toward Tau Ceti continues in real time. Waypoints and survey results can vary with the Origin seed.
+
+The script requires `WP_ENVIRONMENT_TYPE` set to `local` and a source checkout. It refuses existing accounts. To replay on the same site, pass a fresh login after `seed-demo.php` and use that login in the password command. On a non-Lando installation, run `wp eval-file wp-content/plugins/helm/bin/seed-demo.php` from the WordPress root.
 
 ### Local AI credentials
 
@@ -109,7 +128,7 @@ can still add latency. A more frequent game worker is separate work.
 
 -   `wp: not found` inside the container — `lando rebuild -y`, then `lando install-wp`.
 -   Install incomplete — `lando install-wp` is idempotent.
--   Start over — `lando stop`, `rm -rf tmp/wordpress/`, `lando start`.
+-   Removing `tmp/wordpress/` only clears local files. The Lando database holds the players, ships and action history.
 
 ## Testing
 
@@ -138,7 +157,7 @@ bun run test:e2e        # Playwright
 
 ```bash
 composer analyse        # PHPStan
-composer lint           # PHPCS (WordPress coding standards)
+composer lint           # PHPCS (PSR-12 and WordPress security checks)
 bun run lint:js         # ESLint
 bun run check-types     # TypeScript
 ```
