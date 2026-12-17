@@ -34,7 +34,9 @@ LCARS-inspired UI kit for ship operations. Compact, glanceable, WordPress-native
 -   Antonio as the primary typeface (condensed, LCARS-inspired)
 -   Labels uppercase for scannability
 -   Mixed case for longer status text
--   Numeric values are the largest element in any readout group
+-   Use 12px or larger for explanatory text and ordinary controls.
+-   Compact labels, units and secondary instrument annotations may use 9–11px when they remain legible at the intended viewing distance.
+-   Make the value that drives the pilot's decision the largest element in a readout. For example, give the next check's power cost more weight than its `MJ` unit.
 
 ### Color Philosophy
 
@@ -397,7 +399,7 @@ Primary pattern for system controls:
 
 ## Accessibility
 
--   Minimum text size: 12px
+-   Check [type sizes and hierarchy](#typography) in context at the intended viewing distance, including on narrow screens.
 -   WCAG AA contrast for all text
 -   Focus rings visible and tone-aware (match component color)
 -   Respects `prefers-reduced-motion` — all animations disabled

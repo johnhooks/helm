@@ -29,6 +29,10 @@ are starting points. Let a better interaction earn a change to the pattern.
   text and muted labels do most of the work. Repeat a system's tone and
   glyph where the same system appears. Pair important color changes with
   words, shape or position. Reserve motion for activity or a change of state.
+- Follow the [typography guidance](../../../docs/design-system.md#typography).
+  Compact labels, units and secondary annotations may use 9–11px when
+  legible. Use 12px or larger for explanations and ordinary controls.
+  Check that the reading a pilot needs to act on stands out at a glance.
 - In a shell view use a compact page `TitleBar` with one heading. Give
   the primary name or reading more weight than the category. Use
   [Readout](../../../resources/packages/ui/src/components/readout/readout.tsx)
