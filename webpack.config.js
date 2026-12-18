@@ -16,6 +16,9 @@ function buildManual(compiler) {
 			path.resolve(__dirname, 'docs/user')
 		);
 		compilation.fileDependencies.add(
+			path.resolve(__dirname, 'resources/public.css')
+		);
+		compilation.fileDependencies.add(
 			path.resolve(__dirname, 'resources/manual.css')
 		);
 		compilation.fileDependencies.add(

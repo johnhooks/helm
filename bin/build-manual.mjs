@@ -32,6 +32,13 @@ for (const name of await readdir(source)) {
 		noHtmlSpans: true,
 	});
 	const body = new HTMLRewriter()
+		.on('h2', {
+			element(el) {
+				if (name === index) {
+					el.setAttribute('class', 'helm-label');
+				}
+			},
+		})
 		.on('[id]', {
 			element(el) {
 				ids.add(el.getAttribute('id'));
@@ -80,16 +87,32 @@ await mkdir(output, { recursive: true });
 const tokens = await Bun.file(
 	'resources/packages/ui/src/styles/tokens.css'
 ).text();
+const shared = await Bun.file('resources/public.css').text();
+await writeFile('build/public.css', shared);
 const styles = await Bun.file('resources/manual.css').text();
-await writeFile(join(output, 'manual.css'), tokens + styles);
+await writeFile(join(output, 'manual.css'), tokens + shared + styles);
 
+// A site build can link back to WordPress. The plugin ZIP works offline.
+function sitePath(key) {
+	const path = process.env[key];
+	if (!path) {
+		return null;
+	}
+	if (!/^\/(?![\\/])/.test(path)) {
+		throw new Error(`${key} must be a root-relative path`);
+	}
+	return Bun.escapeHTML(path);
+}
+
+const home = sitePath('HELM_MANUAL_HOME');
+const bridge = sitePath('HELM_MANUAL_BRIDGE');
 for (const [name, { title, body }] of pages) {
-	const contents = [index, ...chapters]
+	const contents = [...chapters]
 		.map((chapter) => {
-			const label =
-				chapter === index ? 'All guides' : pages.get(chapter).title;
 			const current = name === chapter ? ' aria-current="page"' : '';
-			return `<a href="${filename(chapter)}"${current}>${label}</a>`;
+			return `<a href="${filename(chapter)}"${current}>${
+				pages.get(chapter).title
+			}</a>`;
 		})
 		.join('\n');
 	const html = `<!doctype html>
@@ -100,19 +123,26 @@ for (const [name, { title, body }] of pages) {
 <title>${title} · Helm</title>
 <link rel="stylesheet" href="manual.css">
 </head>
-<body>
-<header>
-<a href="index.html">
-<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
-<circle cx="20" cy="20" r="14" stroke-dasharray="30 5 48 5"/>
-<ellipse cx="20" cy="20" rx="21" ry="5" transform="rotate(-36 20 20)"/>
-<circle cx="20" cy="20" r="3" fill="currentColor"/>
-</svg>
-Helm <span>Pilot’s manual</span></a>
-</header>
+<body class="helm-public">
+<nav class="helm-links" aria-label="Main">
+<a class="helm-label helm-signature" href="${home ?? 'index.html'}">Helm</a>
+${home && name !== index ? '<a href="index.html">Pilot’s manual</a>' : ''}
+${
+	bridge
+		? `<a class="helm-bridge" href="${bridge}">Bridge <span aria-hidden="true">→</span></a>`
+		: ''
+}
+</nav>
 <main>
 <article${name === index ? ' class="contents"' : ''}>${body}</article>
-<nav aria-label="Pilot’s manual">${contents}</nav>
+${
+	name === index
+		? ''
+		: `<nav class="guides" aria-label="Pilot’s manual">
+<a class="helm-label" href="index.html">All guides</a>
+${contents}
+</nav>`
+}
 </main>
 </body>
 </html>\n`;

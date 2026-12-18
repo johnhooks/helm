@@ -1,0 +1,86 @@
+/* Shared by the public map and the standalone pilot’s manual. */
+.helm-public {
+	--edge: clamp(1.3rem, 6vw, 9rem);
+	--amber: #ffbe73;
+	--mono: ui-monospace, "Liberation Mono", monospace;
+	--ink: #f1f4f9;
+	--copy: #becbdb;
+	--rule: #233041;
+	color: var(--ink);
+	font:
+		1rem/1.6 system-ui,
+		sans-serif;
+}
+
+.helm-public :focus-visible {
+	outline: 2px solid var(--amber);
+	outline-offset: 5px;
+}
+
+.helm-public h1 {
+	margin: 0 0 0 -0.065em;
+	font-size: clamp(2.7rem, 5.6vw, 6rem);
+	font-weight: 500;
+	letter-spacing: -0.055em;
+	line-height: 1.05;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
+.helm-label {
+	color: var(--amber);
+	text-transform: uppercase;
+	letter-spacing: 0.17em;
+	font: 500 0.76rem/1.4 var(--mono);
+}
+
+.helm-signature {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.7rem;
+}
+
+.helm-signature::before {
+	content: "";
+	width: var(--mark-size, 2.25rem);
+	aspect-ratio: 1;
+	background: center / contain no-repeat
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-24 -24 48 48' fill='none' stroke='%23ffbe73' stroke-width='1.6'%3E%3Ccircle r='16' stroke-dasharray='33 6 55 7' transform='rotate(-42)'/%3E%3Cellipse rx='24' ry='5' transform='rotate(-32)'/%3E%3Cpath d='M0 -12 2 -2 9 0 2 2 0 12 -2 2 -9 0 -2 -2Z' fill='%23ffbe73' stroke='none'/%3E%3C/svg%3E");
+}
+
+.helm-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 clamp(1rem, 3vw, 2rem);
+	color: var(--copy);
+	font-size: 0.88rem;
+}
+
+.helm-links a {
+	padding-block: 0.55rem;
+	text-decoration: none;
+	text-underline-offset: 0.3em;
+}
+
+.helm-links .helm-signature {
+	margin-right: auto;
+}
+
+.helm-links .helm-bridge {
+	color: var(--amber);
+}
+
+.helm-links a:hover {
+	text-decoration: underline;
+}
+
+@media (max-width: 50rem) {
+	.helm-links {
+		--mark-size: 1.85rem;
+		font-size: 0.82rem;
+	}
+	.helm-signature {
+		gap: 0.45rem;
+	}
+}

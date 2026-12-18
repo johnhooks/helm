@@ -29,9 +29,12 @@ async function mount(el: HTMLElement) {
 	}
 	const scene = publicScene(
 		await response.json(),
-		JSON.parse(el.dataset.occupied ?? '{}')
+		JSON.parse(el.dataset.shipRadii ?? '{}')
 	);
 	const { draw, pick } = publicRenderer(ctx, scene);
+	const presence = el.querySelector<HTMLInputElement>(
+		'[data-map-action="presence"]'
+	);
 	const minus = el.querySelector<HTMLButtonElement>(
 		'[data-map-action="zoom-out"]'
 	);
@@ -95,7 +98,14 @@ async function mount(el: HTMLElement) {
 				flight = undefined;
 			}
 		}
-		draw({ ...view, distance: view.distance / Math.min(1, w / h) }, center);
+		draw(
+			{ ...view, distance: view.distance / Math.min(1, w / h) },
+			center,
+			{
+				exploring: Boolean(el.dataset.system),
+				presence: !!presence?.checked,
+			}
+		);
 	}
 
 	function move(
@@ -160,6 +170,9 @@ async function mount(el: HTMLElement) {
 			} else if (target !== center) {
 				center = target;
 				move(change.oldValue ? zoom : Math.max(1.7, zoom), 'focus');
+			} else {
+				// Sol's page and the homepage can share the same camera.
+				request();
 			}
 		}).observe(el, {
 			attributeOldValue: true,
@@ -273,6 +286,7 @@ async function mount(el: HTMLElement) {
 		}
 		event.preventDefault();
 	};
+	presence?.addEventListener('change', request);
 	minus?.addEventListener('click', () => move(zoom / 1.3));
 	plus?.addEventListener('click', () => move(zoom * 1.3));
 	reset?.addEventListener('click', () => {

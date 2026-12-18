@@ -37,7 +37,10 @@ Activation creates the tables and seeds the product and taxonomy catalogs. On a 
 
 Edit the [Markdown guides](../user/README.md) and run `bun run manual`.
 Open `build/manual/index.html` directly or choose **Helm > Pilot’s manual**
-in WordPress. The manual works offline.
+in WordPress. The manual works offline. Sites building the manual with
+navigation can set `HELM_MANUAL_HOME` and `HELM_MANUAL_BRIDGE` to root-relative
+paths before the build. The shared typography, colors and orbit mark are
+available to themes in `build/public.css` under the `helm-public` class.
 
 Add each new guide to `docs/user/README.md` in reading order. Use a single
 top-level heading for its title and relative `.md` links between guides.
