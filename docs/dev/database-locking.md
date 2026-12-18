@@ -94,10 +94,17 @@ that checkpoint. If another pilot has since exhausted the deposit or stripped
 the wreck, record the normal exhausted-target outcome. Earlier awards stand.
 Retrying a prepaid cycle preserves its original due time and charge.
 
-The processor currently releases its claim on contention. The same checkpoint
-is eligible on the next queue sweep, normally scheduled once a minute. A retry
-keeps its original due time, and the database locks are released between
-attempts. We can revisit the delay if repeated contention warrants backoff.
+On contention, the processor releases its claim and sets a separate retry
+time. Consecutive technical failures delay the next attempt by 1, 2 and 5
+minutes. On the fourth failure the worker first commits the exhausted attempt
+count under the action lock, keeping its lease. A separate transaction locks
+the action and then the ship, records a generic error, retains completed
+progress and releases only the slot still owned by that action. If the ship
+is busy, the worker retries cleanup after one minute. If the worker exits,
+the next owner resumes cleanup after the lease expires. Neither path can
+run the gameplay checkpoint again.
+The underlying exception stays in the server log. A successful checkpoint
+clears the retry count. An unreadable row requires separate operator repair.
 
 A worker that has lost its claim must leave the replacement worker's claim and
 ship slot alone. Apply the same ownership check before releasing a claim or
@@ -112,9 +119,11 @@ connections under `REPEATABLE READ`. Separate queue tests inject errors 1213
 and 1205 after the work increment and verify rollback, followed by exactly one
 work credit and power charge. [System scan tests](../../tests/Wpunit/Discovery/Systems/SystemActionsTest.php)
 
-Claim release checks the worker's original claim timestamp. The resolver still
-loads the action before acquiring the ship lock. A worker resuming after a
-takeover can duplicate a mining award. [Open checkpoint ownership task](../../.plans/tasks/actions-08-guard-reclaimed-mining-checkpoints.md)
+Claim release checks the worker's original claim timestamp. Resolution and
+failure cleanup both lock the action before its ship. A worker whose claim
+has been replaced exits before requesting the ship lock. The regression
+tests check [lock order](../../tests/Wpunit/ShipLink/ActionResolverTest.php)
+and [a reclaimed mining checkpoint](../../tests/Wpunit/Discovery/Systems/SystemActionsTest.php).
 
 Verify concurrency with two independent database connections and deliberate
 overlap. Check simultaneous first discoveries, first scan-work inserts in

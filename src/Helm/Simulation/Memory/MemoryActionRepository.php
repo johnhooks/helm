@@ -6,6 +6,7 @@ namespace Helm\Simulation\Memory;
 
 use DateTimeImmutable;
 use Helm\Lib\Date;
+use Helm\ShipLink\ActionClaims;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -81,7 +82,7 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
     {
         return array_values(array_filter(
             $this->actions,
-            static fn (Action $a) => $a->status === ActionStatus::Pending,
+            static fn (Action $a) => $a->status === ActionStatus::Pending && $a->isReady(),
         ));
     }
 
@@ -181,27 +182,22 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
     /**
      * Claim ready actions — filter pending and phase-ready running work.
      */
-    public function claimReady(int $limit = 50): array
+    public function claimReady(int $limit): ActionClaims
     {
         $now = Date::now();
+        $ready = array_filter($this->actions, static fn (Action $action): bool => $action->isReady($now));
+        usort($ready, static fn (Action $a, Action $b): int =>
+            [$a->deferred_until, $a->id] <=> [$b->deferred_until, $b->id]);
         $claimed = [];
 
-        foreach ($this->actions as $action) {
-            if (count($claimed) >= $limit) {
-                break;
-            }
-
-            if (! $action->isReady($now)) {
-                continue;
-            }
-
+        foreach (array_slice($ready, 0, $limit) as $action) {
             $action->start();
             $action->updated_at = Date::now();
             $action->syncOriginal();
             $claimed[] = $action;
         }
 
-        return $claimed;
+        return new ActionClaims($claimed);
     }
 
     /**
@@ -214,20 +210,22 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
         $earliest = null;
 
         foreach ($this->actions as $action) {
-            if ($action->status !== ActionStatus::Pending && $action->status !== ActionStatus::Running) {
+            if ($action->status->isFinalState() || $action->isBlocked()) {
                 continue;
             }
 
-            if ($action->status === ActionStatus::Running && $action->processing_at !== null) {
+            $next = max($action->deferred_until, $action->retry_at);
+            if ($action->processing_at !== null) {
+                $expires = Date::addSeconds($action->processing_at, Action::LEASE_SECONDS + 1);
+                $next = max($next, $expires);
+            }
+
+            if ($next === null) {
                 continue;
             }
 
-            if ($action->deferred_until === null) {
-                continue;
-            }
-
-            if ($earliest === null || $action->deferred_until < $earliest) {
-                $earliest = $action->deferred_until;
+            if ($earliest === null || $next < $earliest) {
+                $earliest = $next;
             }
         }
 
@@ -271,7 +269,40 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
 
     public function releaseForRetry(Action $action, DateTimeImmutable $retryAt): bool
     {
-        $action->releaseForRetry($retryAt);
+        $current = $this->find($action->id);
+        if (
+            $current === null
+            || $action->processing_at === null
+            || ($current->processing_at <=> $action->processing_at) !== 0
+        ) {
+            return false;
+        }
+
+        $current->releaseForRetry($retryAt);
+        return $this->update($current);
+    }
+
+    public function blockedIds(): array
+    {
+        $ids = [];
+        foreach ($this->actions as $action) {
+            if ($action->isBlocked()) {
+                $ids[] = $action->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    public function resume(int $id): bool
+    {
+        $action = $this->find($id);
+        if ($action === null || $action->isProcessing() || !in_array($id, $this->blockedIds(), true)) {
+            return false;
+        }
+
+        $action->attempts = 0;
+        $action->retry_at = Date::now();
         return $this->update($action);
     }
 }

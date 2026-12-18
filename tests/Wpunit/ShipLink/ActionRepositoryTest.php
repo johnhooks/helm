@@ -452,7 +452,7 @@ class ActionRepositoryTest extends WPTestCase
         $action->start();
         $action->processing_at = new DateTimeImmutable('-6 minutes');
         $this->repository->insert($action);
-        [$replacement] = $this->repository->claimReady(1);
+        [$replacement] = $this->repository->claimReady(1)->actions;
         $this->assertSame($action->id, $replacement->id);
         $this->assertTrue($this->repository->release($action));
         $this->assertEquals($replacement->processing_at, $this->repository->find($action->id)->processing_at);
@@ -476,7 +476,8 @@ class ActionRepositoryTest extends WPTestCase
         $found = $this->repository->find($action->id);
         $this->assertSame(ActionStatus::Running, $found->status);
         $this->assertNull($found->processing_at);
-        $this->assertSame($retryAt->format('Y-m-d H:i:s'), $found->deferred_until->format('Y-m-d H:i:s'));
+        $this->assertSame($retryAt->format('Y-m-d H:i:s'), $found->retry_at->format('Y-m-d H:i:s'));
+        $this->assertNull($found->deferred_until);
         $this->assertSame(1, $found->attempts);
     }
 
@@ -487,7 +488,7 @@ class ActionRepositoryTest extends WPTestCase
         $action = new Action(['ship_post_id' => $ship->postId(), 'type' => ActionType::Jump]);
         $this->repository->insert($action);
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
 
         $this->assertGreaterThanOrEqual(1, count($claimed));
 
@@ -512,7 +513,7 @@ class ActionRepositoryTest extends WPTestCase
         ]);
         $this->repository->insert($action);
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
 
         // Our action should not be claimed
         $found = array_filter($claimed, fn($a) => $a->id === $action->id);
@@ -534,7 +535,7 @@ class ActionRepositoryTest extends WPTestCase
         ]);
         $this->repository->insert($action);
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
 
         // Our action should be claimed
         $found = array_filter($claimed, fn($a) => $a->id === $action->id);
@@ -550,7 +551,7 @@ class ActionRepositoryTest extends WPTestCase
             $this->repository->insert($action);
         }
 
-        $claimed = $this->repository->claimReady(2);
+        $claimed = $this->repository->claimReady(2)->actions;
 
         $this->assertCount(2, $claimed);
     }
@@ -566,7 +567,7 @@ class ActionRepositoryTest extends WPTestCase
         $action->start();
         $this->repository->update($action);
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
 
         // Our action should not be claimed again while processing_at is set.
         $found = array_filter($claimed, fn($a) => $a->id === $action->id);
@@ -586,7 +587,7 @@ class ActionRepositoryTest extends WPTestCase
         ]);
         $this->repository->insert($action);
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
         $found = array_filter($claimed, fn($a) => $a->id === $action->id);
 
         $this->assertCount(1, $found);
@@ -608,7 +609,7 @@ class ActionRepositoryTest extends WPTestCase
         ]);
         $this->repository->insert($action);
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
         $found = array_filter($claimed, fn($a) => $a->id === $action->id);
 
         $this->assertCount(0, $found);
@@ -655,7 +656,7 @@ class ActionRepositoryTest extends WPTestCase
         global $wpdb;
         $wpdb->query("DELETE FROM {$wpdb->prefix}helm_ship_actions WHERE status = 'pending'");
 
-        $claimed = $this->repository->claimReady(10);
+        $claimed = $this->repository->claimReady(10)->actions;
 
         $this->assertCount(0, $claimed);
     }

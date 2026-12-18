@@ -267,7 +267,7 @@ disabled. Expose `/app/`, `/apps/`, and `/up` through the relay's root-host prox
 URL subpath deployments are not configured by this integration. If a Content
 Security Policy is present, its `connect-src` must allow the public WSS address.
 
-Configure real WordPress/Action Scheduler cron separately as described in
+Configure the WP-CLI ship worker and general cron separately as described in
 [background jobs](../getting-started.md#background-jobs). Reverb does not run the
 game scheduler. Configure log ownership and rotation on the host: `HELM_LOG_DIR`
 selects Helm's log directory, `HELM_LOG_LEVEL` defaults to `warning`, and

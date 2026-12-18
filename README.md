@@ -12,7 +12,7 @@ Helm is a slow, asynchronous space exploration game where WordPress is the game 
 
 Think: a quiet, patient space MMO for people who look at `wp_options` and see a ship's navigational state.
 
-If Eve Online and a WordPress plugin had a baby, and that baby was raised by the Bobiverse books with Murderbot's enthusiasm for social interaction — that's roughly the vibe. Except the baby runs on PHP 8.5 and uses Action Scheduler for warp field processing.
+If Eve Online and a WordPress plugin had a baby, and that baby was raised by the Bobiverse books with Murderbot's enthusiasm for social interaction — that's roughly the vibe. Except the baby runs on PHP 8.5 and runs a ship queue through WP-CLI.
 
 We are aware this is ambitious. We are aware WordPress was designed for blog posts, not interstellar economies. We consider this a feature, not a bug.
 
@@ -46,7 +46,7 @@ Peregrine has a DR-705 Boost drive. The core can only run it at 73%. Mira can pr
 
 -   **Ship systems** — self-contained domains (navigation, sensors, shields) accessed through a hardware abstraction layer called ShipLink
 -   **Timestamp-based state** — ship state computed on demand from "last known value + elapsed time," not ticked
--   **Action processing** — async actions that validate, execute, and resolve over real time via cron
+-   **Action processing** — async actions that validate, execute, and resolve over real time through a [WP-CLI worker](docs/getting-started.md#background-jobs)
 -   **Procedural generation** — deterministic star systems from seeds, because the same seed should always produce the same universe
 -   **An LCARS-inspired UI** — because if you're going to do this, you should _commit_
 -   **Live updates** — the Bridge reads game state through REST and receives ship events through WordPress Heartbeat or an optional WebSocket relay
@@ -57,7 +57,7 @@ Peregrine has a DR-705 Boost drive. The core can only run it at 73%. Mira can pr
 -   PHP 8.5+ / WordPress 7.2
 -   TypeScript / React
 -   Bun workspaces
--   Action Scheduler for background jobs
+-   Action Scheduler for star and planet generation
 -   wp-browser and Slic 3 with Docker Compose for testing
 -   Vitest + Playwright
 -   An unreasonable amount of design documentation for a project at this stage

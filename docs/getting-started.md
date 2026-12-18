@@ -69,41 +69,85 @@ Both migrate and product seed are idempotent.
 
 ## Background Jobs
 
-Helm uses Action Scheduler for async ship work. Configure a real server cron so
-processing does not depend on page loads. Run it as the site's Unix user, with
-absolute paths appropriate for the host:
+Run `wp helm action run` as the site user, from the WordPress directory.
+Each invocation checks the game table directly, handles up to four sets of
+50 due actions and exits. Game time continues while the worker is offline.
+Late checkpoints catch up at their original times. Neither a browser nor a
+WebSocket server needs to be running.
 
-Use a short wrapper such as `/path/to/run-helm-cron`, owned by the site user:
+This unreleased version requires a fresh development database with
+`retry_at` on the ship action table. There is no upgrade path for old
+development tables. Keep any data you need before recreating a local site.
+
+### Minute cron
+
+Set the paths and environment for your host. Keep ordinary WordPress tasks
+and Action Scheduler available for general jobs, including star and planet
+generation. This wrapper reports failures and still runs each independent
+command.
 
 ```sh
 #!/bin/sh
 set -eu
-/path/to/php /path/to/wp --path=/path/to/wordpress cron event run --due-now
-/path/to/php /path/to/wp --path=/path/to/wordpress action-scheduler run --batches=1
+cd /path/to/wordpress
+status=0
+/usr/local/bin/wp helm action run || status=$?
+/usr/local/bin/wp cron event run --due-now || status=$?
+/usr/local/bin/wp action-scheduler run --batches=1 || status=$?
+exit "$status"
 ```
 
-Make it executable and schedule it once per minute:
+Make the wrapper executable and schedule it once a minute with an exclusive
+lock. Allow up to one polling interval for a new deadline on an idle host.
 
 ```cron
 * * * * * /usr/bin/flock -n /tmp/helm-cron.lock /path/to/run-helm-cron >> /path/to/cron.log 2>&1
 ```
 
-The shared lock covers both commands. The first runs normal WordPress scheduled
-jobs. The second checks Action Scheduler directly, independent of its WP-Cron
-trigger's due time. Use the host's actual PHP CLI and WP-CLI executable paths.
-Load relay credentials through the same `wp-config.php` as web requests; PHP-FPM
-environment settings are not automatically inherited by cron. Configure log
-ownership and rotation on the host.
+After verifying the replacement cron, set `define('DISABLE_WP_CRON', true);`
+in `wp-config.php`. Configure log ownership and rotation. Load relay credentials
+from the same configuration as web requests. Cron starts with a minimal
+environment. See [WordPress cron](https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/)
+and the [Action Scheduler CLI](https://actionscheduler.org/wp-cli/).
 
-Set `define('DISABLE_WP_CRON', true);` in `wp-config.php` after installing and
-verifying the replacement cron. Action Scheduler's claims protect queue work
-when its normal runner also executes.
+### Faster polling
 
-Helm's recurring ship-action sweep remains once per minute, so processing can
-still lag a deadline by the cron and sweep intervals. This setup provides
-traffic-independent scheduling rather than exact-time execution. See the
-[WordPress cron guide](https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/)
-and [Action Scheduler CLI reference](https://actionscheduler.org/wp-cli/).
+For lower latency, move only the ship command out of minute cron. Run this
+loop under a service supervisor configured to restart on failure. Give
+the site user a writable location for the last successful poll.
 
-The provided Lando configuration installs and starts this cron setup inside the
-appserver. See [local background processing](dev/getting-started.md#background-processing).
+```sh
+#!/bin/sh
+set -eu
+cd /path/to/wordpress
+while true
+do
+    /usr/local/bin/wp helm action run
+    touch /path/to/last-successful-poll
+    sleep 5
+done
+```
+
+Check both the service state and the timestamp. A successful idle run is
+healthy. A stopped service can leave a recent timestamp behind. Each poll
+boots a fresh WordPress process and flushes committed events on shutdown.
+
+### Diagnostics and recovery
+
+-   `wp helm action stats` shows queue counts.
+-   `wp helm action get <id>` includes the game deadline, claim time, attempt
+    count and next technical retry. `wp helm action process --limit=10`
+    processes one set of due actions for diagnostics and reports scheduled
+    retries separately from successes and failures.
+-   A worker that exits mid-claim leaves a five-minute lease. Another poll
+    can reclaim the work after expiry. A failed checkpoint retries after
+    1, 2 and 5 minutes. A fourth failure ends the action, preserves completed
+    work, records a player-facing error and frees its ship. If the ship is
+    locked, the worker retries cleanup every minute without repeating gameplay.
+-   `wp helm action blocked` lists unreadable records that could not be loaded
+    as actions. Inspect the server logs and repair the underlying data before
+    `wp helm action resume <id>`. This only restores eligibility. A finished or
+    failed action cannot be resumed.
+
+The provided Lando configuration uses minute cron. See
+[local background processing](dev/getting-started.md#background-processing).

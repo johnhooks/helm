@@ -196,6 +196,7 @@ final class Simulation
     {
         $totalProcessed = 0;
         $totalFailed = 0;
+        $totalRetried = 0;
 
         $memoryRepo = $this->actionRepository;
         assert($memoryRepo instanceof MemoryActionRepository);
@@ -209,6 +210,7 @@ final class Simulation
             $result = $this->advanceToNextCheckpoint();
             $totalProcessed += $result->processed;
             $totalFailed += $result->failed;
+            $totalRetried += $result->retried;
 
             // Safety: if nothing was processed, break to avoid infinite loop
             if ($result->total() === 0) {
@@ -216,7 +218,7 @@ final class Simulation
             }
         }
 
-        return new ProcessingResult($totalProcessed, $totalFailed);
+        return new ProcessingResult($totalProcessed, $totalFailed, $totalRetried);
     }
 
     /**

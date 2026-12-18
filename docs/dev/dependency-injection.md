@@ -77,8 +77,8 @@ Use `$this->container->callback()` to wire hooks. It returns a closure that defe
 ```php
 public function boot(): void
 {
-    add_action(ActionProcessor::HOOK, $this->container->callback(ActionProcessor::class, 'processReady'));
-    add_filter('heartbeat_received', $this->container->callback(ActionHeartbeat::class, 'handle'), 10, 2);
+    add_action(Dispatcher::HOOK, $this->container->callback(Broadcaster::class, 'handleEvent'));
+    add_filter('heartbeat_received', $this->container->callback(Heartbeat::class, 'handle'), 10, 2);
 }
 ```
 
@@ -168,5 +168,3 @@ $this->container->singleton(MyService::class, function () {
     return $service;
 });
 ```
-
-In practice, Helm has zero factory closures across all providers.

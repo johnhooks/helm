@@ -465,7 +465,8 @@ CREATE TABLE {$prefix}helm_ship_state (
      * Queue columns:
      * - deferred_until: when action becomes ready for processing
      * - processing_at: timestamp lock for concurrent workers (NULL = available)
-     * - attempts: retry counter for failed processing attempts
+     * - retry_at: earliest technical retry, independent of game time
+     * - attempts: consecutive technical failures at this checkpoint
      */
     private static function getShipActionsTableSql(string $prefix, string $charsetCollate): string
     {
@@ -478,6 +479,7 @@ CREATE TABLE {$prefix}helm_ship_actions (
     status varchar(16) NOT NULL DEFAULT 'pending',
     deferred_until datetime DEFAULT NULL,
     processing_at datetime DEFAULT NULL,
+    retry_at datetime DEFAULT NULL,
     attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
     result JSON DEFAULT NULL,
     runtime_state JSON DEFAULT NULL,

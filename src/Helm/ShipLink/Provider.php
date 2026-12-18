@@ -35,15 +35,4 @@ final class Provider extends ServiceProvider
         $this->container->singleton(ActionResolver::class);
         $this->container->singleton(ActionProcessor::class);
     }
-
-    public function boot(): void
-    {
-        add_action(ActionProcessor::HOOK, $this->container->callback(ActionProcessor::class, 'processReady'));
-
-        // Deferred to `init` because Action Scheduler registers its API
-        // functions (as_has_scheduled_action, etc.) on that hook.
-        if (is_admin() || (defined('WP_CLI') && WP_CLI)) {
-            add_action('init', $this->container->callback(ActionProcessor::class, 'ensureScheduled'));
-        }
-    }
 }

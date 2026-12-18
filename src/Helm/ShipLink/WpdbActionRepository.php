@@ -12,6 +12,10 @@ use Helm\Lib\HydratesModels;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\StellarWP\Models\Model;
+use InvalidArgumentException;
+use JsonException;
+use RuntimeException;
+use ValueError;
 
 /**
  * Repository for ship actions table operations.
@@ -70,6 +74,9 @@ final class WpdbActionRepository implements ActionRepository
             Schema::table(Schema::TABLE_SHIP_ACTIONS),
             $id,
         ), ARRAY_A);
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException('Unable to lock an action checkpoint.');
+        }
         return $row === null ? null : $this->hydrate($row);
     }
 
@@ -197,12 +204,11 @@ final class WpdbActionRepository implements ActionRepository
 
         $table = $wpdb->prefix . Schema::TABLE_SHIP_ACTIONS;
 
+        $eligible = $this->eligible(Date::now());
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT * FROM {$table}
-                 WHERE status = %s
-                   AND (deferred_until IS NULL OR deferred_until <= NOW())
-                 ORDER BY created_at ASC",
+                "SELECT * FROM %i WHERE status = %s AND {$eligible} ORDER BY created_at ASC",
+                $table,
                 ActionStatus::Pending->value
             ),
             ARRAY_A
@@ -464,132 +470,109 @@ final class WpdbActionRepository implements ActionRepository
     }
 
     /**
-     * Claim a batch of ready actions for processing.
-     *
-     * Uses SKIP LOCKED for non-blocking concurrent access.
-     * Actions are atomically marked as Running before being returned.
-     *
-     * @return array<Action> Claimed actions (already marked as Running)
+     * Keep single and batch claims in sync with Action::isReady().
      */
-    public function claimReady(int $limit = 50): array
+    private function eligible(DateTimeImmutable $now): string
     {
         global $wpdb;
 
-        $table = $wpdb->prefix . Schema::TABLE_SHIP_ACTIONS;
-        $now = Date::now();
-        $nowString = Date::toString($now);
-        $staleThreshold = Date::toString(Date::subMinutes($now, 5));
-
-        // Transaction for atomic claim (uses savepoints when nested)
-        Transaction::begin();
-
-        // Select ready actions with row-level locking, skipping locked rows.
-        // Ready = pending elapsed work, phase-waiting running work, or stale locks.
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT * FROM {$table}
-                 WHERE (
-                     status = %s
-                     AND (deferred_until IS NULL OR deferred_until <= %s)
-                     AND (processing_at IS NULL OR processing_at < %s)
-                 ) OR (
-                     status = %s
-                     AND processing_at IS NULL
-                     AND deferred_until IS NOT NULL
-                     AND deferred_until <= %s
-                 ) OR (
-                     status = %s
-                     AND processing_at < %s
-                 )
-                 ORDER BY deferred_until ASC, id ASC
-                 LIMIT %d
-                 FOR UPDATE SKIP LOCKED",
-                ActionStatus::Pending->value,
-                $nowString,
-                $staleThreshold,
-                ActionStatus::Running->value,
-                $nowString,
-                ActionStatus::Running->value,
-                $staleThreshold,
-                $limit
-            ),
-            ARRAY_A
+        return $wpdb->prepare(
+            "status IN (%s, %s)
+             AND (deferred_until IS NULL OR deferred_until <= %s)
+             AND (processing_at IS NULL OR processing_at < %s)
+             AND (retry_at IS NULL OR retry_at <= %s)
+             AND (attempts < %d OR retry_at IS NOT NULL)
+             AND (status = %s OR deferred_until IS NOT NULL OR processing_at IS NOT NULL OR retry_at IS NOT NULL)",
+            ActionStatus::Pending->value,
+            ActionStatus::Running->value,
+            Date::toString($now),
+            Date::toString(Date::subSeconds($now, Action::LEASE_SECONDS)),
+            Date::toString($now),
+            Action::MAX_ATTEMPTS,
+            ActionStatus::Pending->value
         );
-
-        if ($rows === null || $rows === []) {
-            Transaction::commit();
-            return [];
-        }
-
-        // Get the IDs we selected
-        $ids = array_map(fn(array $row) => (int) $row['id'], $rows);
-        $idPlaceholders = implode(',', array_fill(0, count($ids), '%d'));
-
-        // Update all claimed rows to Running status
-        $wpdb->query(
-            $wpdb->prepare(
-                "UPDATE {$table}
-                 SET status = %s, processing_at = %s, updated_at = %s
-                 WHERE id IN ({$idPlaceholders})",
-                ActionStatus::Running->value,
-                $nowString,
-                $nowString,
-                ...$ids
-            )
-        );
-
-        foreach ($ids as $id) {
-            wp_cache_delete($id, self::CACHE_GROUP);
-        }
-
-        Transaction::commit();
-
-        // Hydrate and return the actions with updated status
-        return array_map(function (array $row) use ($nowString): Action {
-            $row['status'] = ActionStatus::Running->value;
-            $row['processing_at'] = $nowString;
-            return $this->hydrate($row);
-        }, $rows);
     }
 
-    /**
-     * Atomically claim a single action for processing.
-     *
-     * Claims pending actions and phase-ready running actions.
-     */
+    public function claimReady(int $limit): ActionClaims
+    {
+        return Transaction::run(function () use ($limit): ActionClaims {
+            global $wpdb;
+
+            $table = Schema::table(Schema::TABLE_SHIP_ACTIONS);
+            $now = Date::now();
+            $stamp = Date::toString($now);
+            $eligible = $this->eligible($now);
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM %i WHERE {$eligible}
+                 ORDER BY deferred_until ASC, id ASC LIMIT %d FOR UPDATE SKIP LOCKED",
+                $table,
+                $limit
+            ), ARRAY_A);
+            if ($wpdb->last_error !== '' || $rows === null) {
+                throw new RuntimeException('Unable to read ready actions.');
+            }
+
+            if ($rows === []) {
+                return new ActionClaims([]);
+            }
+
+            $ids = array_column($rows, 'id');
+            $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+            $updated = $wpdb->query($wpdb->prepare(
+                "UPDATE %i SET status = %s, processing_at = %s, updated_at = %s WHERE id IN ({$placeholders})",
+                $table,
+                ActionStatus::Running->value,
+                $stamp,
+                $stamp,
+                ...$ids
+            ));
+
+            if ($updated !== count($rows)) {
+                throw new RuntimeException('Unable to persist all action claims.');
+            }
+
+            $claims = [];
+            $unreadable = [];
+            foreach ($rows as $row) {
+                wp_cache_delete((int) $row['id'], self::CACHE_GROUP);
+                $row['status'] = ActionStatus::Running->value;
+                $row['processing_at'] = $stamp;
+                $row['updated_at'] = $stamp;
+                try {
+                    $claims[] = $this->hydrate($row);
+                } catch (ValueError | JsonException | InvalidArgumentException $error) {
+                    $unreadable[(int) $row['id']] = $error;
+                    // A stored row that cannot be decoded needs repair. Keep its original data.
+                    $blocked = $wpdb->update(
+                        $table,
+                        ['processing_at' => null, 'retry_at' => null, 'attempts' => Action::MAX_ATTEMPTS],
+                        ['id' => $row['id'], 'processing_at' => $stamp]
+                    );
+                    if ($blocked !== 1) {
+                        throw new RuntimeException('Unable to block an unreadable ship action.', 0, $error);
+                    }
+                }
+            }
+
+            return new ActionClaims($claims, $unreadable);
+        });
+    }
+
     public function claim(int $actionId): bool
     {
         global $wpdb;
 
-        $table = $wpdb->prefix . Schema::TABLE_SHIP_ACTIONS;
-
-        $nowString = Date::nowString();
-        $updated = $wpdb->query(
-            $wpdb->prepare(
-                "UPDATE {$table}
-                 SET status = %s, processing_at = %s, updated_at = %s
-                 WHERE id = %d
-                   AND (
-                       (
-                           status = %s
-                           AND (deferred_until IS NULL OR deferred_until <= %s)
-                       ) OR (
-                           status = %s
-                           AND processing_at IS NULL
-                           AND deferred_until IS NOT NULL
-                           AND deferred_until <= %s
-                       )
-                   )",
-                ActionStatus::Running->value,
-                $nowString,
-                $nowString,
-                $actionId,
-                ActionStatus::Pending->value,
-                $nowString,
-                ActionStatus::Running->value,
-                $nowString
-            )
-        );
+        $now = Date::now();
+        $eligible = $this->eligible($now);
+        $updated = $wpdb->query($wpdb->prepare(
+            "UPDATE %i SET status = %s, processing_at = %s, updated_at = %s
+             WHERE id = %d AND {$eligible}",
+            Schema::table(Schema::TABLE_SHIP_ACTIONS),
+            ActionStatus::Running->value,
+            Date::toString($now),
+            Date::toString($now),
+            $actionId
+        ));
 
         if ($updated === 1) {
             wp_cache_delete($actionId, self::CACHE_GROUP);
@@ -604,6 +587,7 @@ final class WpdbActionRepository implements ActionRepository
     public function release(Action $action): bool
     {
         global $wpdb;
+
         if ($action->processing_at === null) {
             return true;
         }
@@ -619,6 +603,7 @@ final class WpdbActionRepository implements ActionRepository
             $action->recordClaimRelease($releasedAt);
             wp_cache_delete($action->id, self::CACHE_GROUP);
         }
+
         return $updated !== false;
     }
 
@@ -627,8 +612,82 @@ final class WpdbActionRepository implements ActionRepository
      */
     public function releaseForRetry(Action $action, DateTimeImmutable $retryAt): bool
     {
-        $action->releaseForRetry($retryAt);
-        return $this->update($action);
+        global $wpdb;
+
+        if ($action->processing_at === null) {
+            return false;
+        }
+
+        $updated = $wpdb->update(
+            Schema::table(Schema::TABLE_SHIP_ACTIONS),
+            [
+                'processing_at' => null,
+                'retry_at' => Date::toString($retryAt),
+                'attempts' => $action->nextAttempt(),
+                'updated_at' => Date::nowString(),
+            ],
+            ['id' => $action->id, 'processing_at' => Date::toString($action->processing_at)]
+        );
+        if ($updated === false) {
+            throw new RuntimeException('Unable to defer the failed checkpoint.');
+        }
+
+        if ($updated === 1) {
+            $action->releaseForRetry($retryAt);
+            wp_cache_delete($action->id, self::CACHE_GROUP);
+        }
+
+        return $updated === 1;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function blockedIds(): array
+    {
+        global $wpdb;
+
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT id FROM %i WHERE status IN (%s, %s) AND attempts >= %d AND retry_at IS NULL ORDER BY id",
+            Schema::table(Schema::TABLE_SHIP_ACTIONS),
+            ActionStatus::Pending->value,
+            ActionStatus::Running->value,
+            Action::MAX_ATTEMPTS
+        ));
+
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException('Unable to read blocked ship actions.');
+        }
+
+        return array_values(array_map('intval', $ids));
+    }
+
+    public function resume(int $id): bool
+    {
+        global $wpdb;
+
+        $now = Date::nowString();
+        $updated = $wpdb->query($wpdb->prepare(
+            "UPDATE %i SET attempts = 0, retry_at = %s, updated_at = %s
+             WHERE id = %d AND status IN (%s, %s) AND processing_at IS NULL AND attempts >= %d AND retry_at IS NULL",
+            Schema::table(Schema::TABLE_SHIP_ACTIONS),
+            $now,
+            $now,
+            $id,
+            ActionStatus::Pending->value,
+            ActionStatus::Running->value,
+            Action::MAX_ATTEMPTS
+        ));
+
+        if ($updated === false) {
+            throw new RuntimeException('Unable to resume the blocked ship action.');
+        }
+
+        if ($updated === 1) {
+            wp_cache_delete($id, self::CACHE_GROUP);
+        }
+
+        return $updated === 1;
     }
 
     /**

@@ -7,6 +7,8 @@ Implemented locally: [System discoveries and recovery](system-discoveries.md).
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
+Implemented locally: [Run ship actions directly from the game queue](ship-action-queue.md).
+
 ## Active
 
 -   [nav-36-rebuild-the-3d-starmap](tasks/nav-36-rebuild-the-3d-starmap.md) - Rebuild the 3D starmap. `navigation` `p1`
@@ -29,9 +31,6 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 ## Draft
 
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
--   [actions-09-reject-unsaved-queue-claims](tasks/actions-09-reject-unsaved-queue-claims.md) - Reject unsaved queue claims. `dev` `p1`
--   [actions-10-order-overdue-recovery-checkpoints](tasks/actions-10-order-overdue-recovery-checkpoints.md) - Order overdue recovery checkpoints by due time. `dev` `p1`
--   [actions-08-guard-reclaimed-mining-checkpoints](tasks/actions-08-guard-reclaimed-mining-checkpoints.md) - Prevent duplicate mining awards after claim takeover. `dev` `p1`
 -   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
 -   [scan-11-fit-mining-batches-to-cargo-space](tasks/scan-11-fit-mining-batches-to-cargo-space.md) - Fit mining batches to available cargo space. `exploration` `p2`
 -   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Reveal scan drafts in the sidebar. `ui` `p2`
@@ -47,6 +46,7 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 -   [actions-02-add-typed-action-contracts](tasks/actions-02-add-typed-action-contracts.md) - Add typed action contracts. `dev` `p2`
 -   [actions-07-add-shared-opentelemetry-action-traces](tasks/actions-07-add-shared-opentelemetry-action-traces.md) - Add shared OpenTelemetry traces for ship actions. `dev` `p2`
 -   [dev-02-convert-js-tooling-to-pnpm](tasks/dev-02-convert-js-tooling-to-pnpm.md) - Convert JavaScript tooling to pnpm. `dev` `p1`
+-   [dev-04-inject-wordpress-database-connection](tasks/dev-04-inject-wordpress-database-connection.md) - Inject the WordPress database connection. `dev` `p2`
 -   [errors-01-review-helm-error-api](tasks/errors-01-review-helm-error-api.md) - Review HelmError display API. `dev` `p3`
 -   [issue-01-investigate-ship-systems-loadout-assert](tasks/issue-01-investigate-ship-systems-loadout-assert.md) - Investigate ship systems loadout assert. `ui` `p2`
 -   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p2`
@@ -79,6 +79,15 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 -   [actions-04-research-processor-owned-resolution](tasks/actions-04-research-processor-owned-resolution.md) - Research processor-owned action resolution. `dev` `p2`
 
 ## Done
+
+-   [actions-09-reject-unsaved-queue-claims](tasks/actions-09-reject-unsaved-queue-claims.md) - Reject unsaved queue claims. `dev` `p1`
+-   [actions-08-guard-reclaimed-mining-checkpoints](tasks/actions-08-guard-reclaimed-mining-checkpoints.md) - Prevent duplicate mining awards after claim takeover. `dev` `p1`
+-   [actions-10-order-overdue-recovery-checkpoints](tasks/actions-10-order-overdue-recovery-checkpoints.md) - Order overdue recovery checkpoints by due time. `dev` `p1`
+-   [actions-16-separate-retries-from-game-time](tasks/actions-16-separate-retries-from-game-time.md) - Separate technical retries from game time. `dev` `p1`
+-   [actions-17-run-ship-actions-directly](tasks/actions-17-run-ship-actions-directly.md) - Run ship actions directly through WP-CLI. `dev` `p1`
+-   [actions-18-diagnose-and-resume-blocked-actions](tasks/actions-18-diagnose-and-resume-blocked-actions.md) - Diagnose and resume blocked actions. `dev` `p1`
+-   [actions-19-configure-direct-ship-worker](tasks/actions-19-configure-direct-ship-worker.md) - Configure the direct ship worker. `dev` `p1`
+-   [actions-20-verify-direct-ship-queue](tasks/actions-20-verify-direct-ship-queue.md) - Verify the direct ship queue. `testing` `p1`
 
 -   [scan-08-retry-contended-system-scan-checkpoints](tasks/scan-08-retry-contended-system-scan-checkpoints.md) - Preserve system scan checkpoints during database contention. `exploration` `p2`
 -   [scan-07-playtest-system-discovery-prototype](tasks/scan-07-playtest-system-discovery-prototype.md) - Validate and play the complete discovery loop. `testing` `p2`

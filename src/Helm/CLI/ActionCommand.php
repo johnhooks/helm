@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Helm\CLI;
 
-use Psr\Log\LoggerInterface;
 use Helm\Lib\Date;
 use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Resources\DiagnosticActionResource;
 use InvalidArgumentException;
+use JsonException;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use ValueError;
 use WP_CLI;
 use WP_CLI\Formatter;
 
@@ -72,7 +75,12 @@ class ActionCommand
             WP_CLI::error('Action ID must be a positive integer.');
         }
 
-        $action = $this->repository->find($id);
+        try {
+            $action = $this->repository->find($id);
+        } catch (ValueError | JsonException | InvalidArgumentException $error) {
+            WP_CLI::error("Cannot decode action {$id}. Check its stored action type and JSON before resuming.");
+            return;
+        }
         if ($action === null) {
             WP_CLI::error(sprintf('Action %d not found.', $id));
         }
@@ -80,6 +88,58 @@ class ActionCommand
         $data = (new DiagnosticActionResource($action))->resolve();
         $formatter = new Formatter($assoc_args, array_keys($data));
         $formatter->display_item($data);
+    }
+
+    /**
+     * Process due ship actions in one bounded poll.
+     */
+    public function run(): void
+    {
+        try {
+            $this->processor->run();
+        } catch (RuntimeException $error) {
+            WP_CLI::error($error->getMessage());
+        }
+    }
+
+    /**
+     * List ship action IDs awaiting operator intervention.
+     */
+    public function blocked(): void
+    {
+        try {
+            foreach ($this->repository->blockedIds() as $id) {
+                WP_CLI::log((string) $id);
+            }
+        } catch (RuntimeException $error) {
+            WP_CLI::error($error->getMessage());
+        }
+    }
+
+    /**
+     * Resume a blocked checkpoint after repairing the underlying problem.
+     *
+     * ## OPTIONS
+     *
+     * <id>
+     * : ID of the blocked action.
+     *
+     * @param array<string> $args
+     */
+    public function resume(array $args): void
+    {
+        $id = filter_var($args[0] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        try {
+            if ($id === false || !$this->repository->resume($id)) {
+                WP_CLI::error('Expected the ID of a blocked, unclaimed ship action.');
+                return;
+            }
+        } catch (RuntimeException $error) {
+            WP_CLI::error($error->getMessage());
+            return;
+        }
+
+        WP_CLI::success("Action {$id} is eligible for the next poll.");
     }
 
     /**
@@ -123,12 +183,12 @@ class ActionCommand
             return;
         }
 
-        if ($result->failed > 0) {
+        if ($result->failed > 0 || $result->retried > 0) {
             WP_CLI::warning(sprintf(
-                'Processed %d actions: %d succeeded, %d failed',
-                $result->total(),
+                '%d succeeded, %d failed, %d scheduled for retry.',
                 $result->succeeded(),
-                $result->failed
+                $result->failed,
+                $result->retried
             ));
         } else {
             WP_CLI::success(sprintf('Processed %d actions successfully.', $result->processed));

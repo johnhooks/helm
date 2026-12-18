@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink\Contracts;
 
 use DateTimeImmutable;
+use Helm\ShipLink\ActionClaims;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Models\Action;
 
@@ -159,10 +160,19 @@ interface ActionRepository
      * Ready actions include pending actions and phase-waiting running actions.
      * Actions are atomically marked as Running before being returned.
      *
-     * @param int $limit
-     * @return array<Action> Claimed actions (already marked as Running)
+     * Unreadable rows count toward the limit and remain blocked for repair.
      */
-    public function claimReady(int $limit = 50): array;
+    public function claimReady(int $limit): ActionClaims;
+
+    /**
+     * @return list<int> Open action IDs awaiting operator intervention.
+     */
+    public function blockedIds(): array;
+
+    /**
+     * Re-enable a blocked checkpoint without moving its game deadline.
+     */
+    public function resume(int $id): bool;
 
     /**
      * Atomically claim a single action for processing.

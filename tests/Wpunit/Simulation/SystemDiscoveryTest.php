@@ -561,7 +561,14 @@ class SystemDiscoveryTest extends WPTestCase
         $this->sim->stop($second->id);
     }
 
-    public function test_competing_salvagers_stop_after_last_item_without_losing_prior_items(): void
+    /** @return array<string,array{bool}> */
+    public static function recoveryModes(): array
+    {
+        return ['on time' => [false], 'late' => [true]];
+    }
+
+    /** @dataProvider recoveryModes */
+    public function test_competing_salvagers_stop_after_last_item_without_losing_prior_items(bool $late): void
     {
         $a = $this->sim->createShipAtNode('First salvager', 1, $this->nodeId);
         $b = $this->sim->createShipAtNode('Second salvager', 2, $this->nodeId);
@@ -577,10 +584,14 @@ class SystemDiscoveryTest extends WPTestCase
         $originalIds = array_map(static fn (Item $item): int => $item->id, $inventory->findAtLocation(0, LocationType::Ship, $wreckId));
         $first = $this->queue($a, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
         $second = $this->queue($b, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
-        $this->sim->runFor(60);
-        $this->assertCount(1, $first->result['items']);
-        $this->assertCount(1, $second->result['items']);
-        $this->sim->runFor(60);
+        if (!$late) {
+            $this->sim->runFor(60);
+            $this->assertCount(1, $first->result['items']);
+            $this->assertCount(1, $second->result['items']);
+        }
+        $this->sim->runFor($late ? 120 : 60);
+        $this->assertSame([$originalIds[0], $originalIds[2]], array_column($first->result['items'], 'inventory_id'));
+        $this->assertSame([$originalIds[1]], array_column($second->result['items'], 'inventory_id'));
         $awardedIds = array_column([...$first->result['items'], ...$second->result['items']], 'inventory_id');
         $this->assertEqualsCanonicalizing($originalIds, $awardedIds);
         foreach ([$first, $second] as $action) {

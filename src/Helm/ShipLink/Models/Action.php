@@ -11,6 +11,7 @@ use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\StellarWP\Models\Model;
 use Helm\StellarWP\Models\ModelPropertyDefinition;
+use InvalidArgumentException;
 use WP_Error;
 
 /**
@@ -27,7 +28,8 @@ use WP_Error;
  * @property ActionStatus $status Lifecycle state; determines whether execution is final
  * @property DateTimeImmutable|null $deferred_until Next processing checkpoint due time
  * @property DateTimeImmutable|null $processing_at Timestamp lock for concurrent workers
- * @property int $attempts Processing attempts (0 = never picked up, 1 = first attempt, etc.)
+ * @property DateTimeImmutable|null $retry_at Earliest technical retry
+ * @property int $attempts Consecutive technical failures at this checkpoint
  * @property array<string, mixed>|null $result Accumulated public state; available before and after completion
  * @property array<string, mixed>|null $runtime_state Private execution bookkeeping; excluded from public resources
  * @property DateTimeImmutable $created_at
@@ -35,6 +37,10 @@ use WP_Error;
  */
 final class Action extends Model
 {
+    public const RETRY_DELAYS = [60, 120, 300];
+    public const MAX_ATTEMPTS = 4;
+    public const LEASE_SECONDS = 300;
+
     /**
      * @inheritDoc
      */
@@ -70,6 +76,11 @@ final class Action extends Model
                 ->castWith(static fn ($v) => self::castDateTime($v)),
 
             'processing_at' => (new ModelPropertyDefinition())
+                ->type(DateTimeImmutable::class)
+                ->nullable()
+                ->castWith(static fn ($v) => self::castDateTime($v)),
+
+            'retry_at' => (new ModelPropertyDefinition())
                 ->type(DateTimeImmutable::class)
                 ->nullable()
                 ->castWith(static fn ($v) => self::castDateTime($v)),
@@ -111,20 +122,23 @@ final class Action extends Model
      */
     public function isReady(?DateTimeImmutable $now = null): bool
     {
-        if ($this->status === ActionStatus::Running && $this->processing_at !== null) {
-            return false;
-        }
-
-        if ($this->status !== ActionStatus::Pending && $this->status !== ActionStatus::Running) {
-            return false;
-        }
-
-        if ($this->deferred_until === null) {
-            return true;
-        }
-
         $now ??= Date::now();
-        return $this->deferred_until <= $now;
+        return !$this->status->isFinalState()
+            && !$this->isBlocked()
+            && ($this->processing_at === null || $this->processing_at < Date::subSeconds($now, self::LEASE_SECONDS))
+            && ($this->deferred_until === null || $this->deferred_until <= $now)
+            && ($this->retry_at === null || $this->retry_at <= $now)
+            && ($this->status === ActionStatus::Pending || $this->deferred_until !== null
+                || $this->retry_at !== null || $this->processing_at !== null);
+    }
+
+    /**
+     * Unreadable rows require repair. Exhausted actions with a retry time
+     * can still be claimed to finish failure cleanup.
+     */
+    public function isBlocked(): bool
+    {
+        return !$this->status->isFinalState() && $this->attempts >= self::MAX_ATTEMPTS && $this->retry_at === null;
     }
 
     /**
@@ -176,6 +190,7 @@ final class Action extends Model
     public function fail(WP_Error $error): self
     {
         $this->status = ActionStatus::Failed;
+        $this->retry_at = null;
         $this->result = array_merge($this->result ?? [], [
             'error' => rest_convert_error_to_response($error)->get_data(),
         ]);
@@ -204,7 +219,7 @@ final class Action extends Model
     /**
      * Check if processing lock has expired.
      */
-    public function isProcessingStale(int $timeoutSeconds = 300): bool
+    public function isProcessingStale(int $timeoutSeconds = self::LEASE_SECONDS): bool
     {
         if ($this->processing_at === null) {
             return false;
@@ -215,13 +230,21 @@ final class Action extends Model
     }
 
     /**
+     * Cleanup retries do not count as additional gameplay attempts.
+     */
+    public function nextAttempt(): int
+    {
+        return min(self::MAX_ATTEMPTS, $this->attempts + 1);
+    }
+
+    /**
      * Release the processing lock for retry.
      */
     public function releaseForRetry(DateTimeImmutable $retryAt): self
     {
         $this->processing_at = null;
-        $this->deferred_until = $retryAt;
-        $this->attempts += 1;
+        $this->retry_at = $retryAt;
+        $this->attempts = $this->nextAttempt();
         return $this;
     }
 
@@ -284,7 +307,12 @@ final class Action extends Model
             return [];
         }
 
-        /** @var array<string, mixed> */
-        return json_decode($json, true, 512, JSON_THROW_ON_ERROR) ?? [];
+        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR) ?? [];
+        if (!is_array($decoded)) {
+            throw new InvalidArgumentException('Expected an action JSON object or array.');
+        }
+
+        /** @var array<string, mixed> $decoded */
+        return $decoded;
     }
 }

@@ -1,5 +1,8 @@
 # Queue Architecture
 
+Historical design. The [direct ship worker](../getting-started.md#background-jobs)
+uses the existing ship action table and a separate WP-CLI poll.
+
 A scalable job queue system for WordPress, starting simple and designed to grow.
 
 ## Overview

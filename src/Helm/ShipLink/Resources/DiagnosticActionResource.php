@@ -31,6 +31,7 @@ final class DiagnosticActionResource extends Resource
             'runtime_state' => $action->runtime_state,
             'deferred_until' => $action->deferred_until?->format('c'),
             'processing_at' => $action->processing_at?->format('c'),
+            'retry_at' => $action->retry_at?->format('c'),
             'attempts' => $action->attempts,
             'created_at' => $action->created_at->format('c'),
             'updated_at' => $action->updated_at->format('c'),

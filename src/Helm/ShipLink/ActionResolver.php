@@ -4,27 +4,28 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
-use Psr\Log\LoggerInterface;
 use Helm\Core\ErrorCode;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
-use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\Lib\Date;
+use Helm\lucatume\DI52\Container;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
+use Helm\ShipLink\Contracts\ActionHandler;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Models\ShipState;
-use Helm\lucatume\DI52\Container;
-use Throwable;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Throwable;
 
 /**
  * Resolves scheduled ship actions.
  *
- * Called by Action Scheduler when deferred time has passed.
+ * Called by the processor when a checkpoint is due.
  * Delegates to type-specific resolver classes for execution.
  */
 final class ActionResolver
@@ -45,10 +46,12 @@ final class ActionResolver
      * Resolve a scheduled action.
      *
      * @throws ActionException If resolution fails
+     * @throws ClaimLostException If the claim has changed ownership
+     * @throws LockUnavailableException If another operation holds a required lock
      */
-    public function resolve(int $actionId): Action
+    public function resolve(int $actionId, ?Action $claim = null): Action
     {
-        $action = $this->actionRepository->find($actionId);
+        $action = $claim ?? $this->actionRepository->find($actionId);
         if ($action === null) {
             throw new ActionException(ErrorCode::ActionNotFound, __('Action no longer exists', 'helm'));
         }
@@ -59,6 +62,10 @@ final class ActionResolver
             throw new ActionException(ErrorCode::ActionNotReady, __('Action has already been processed', 'helm'));
         }
 
+        if ($action->attempts >= Action::MAX_ATTEMPTS) {
+            throw new ActionException(ErrorCode::ActionNotReady, __('Action cannot be retried', 'helm'));
+        }
+
         // Get resolver class
         $resolverClass = $action->type->getResolverClass();
         if ($resolverClass === null) {
@@ -66,7 +73,7 @@ final class ActionResolver
                 ErrorCode::ActionNoResolver,
                 __('This action type is not available', 'helm')
             );
-            $this->failAndDispatch($actionId, $action->ship_post_id, $error);
+            $this->failAndDispatch($action, $error);
             throw $error;
         }
 
@@ -75,8 +82,7 @@ final class ActionResolver
 
         try {
             return $this->resolveAndDispatch($action, $resolver);
-        } catch (LockUnavailableException $e) {
-            // The processor releases the claim without changing the logical checkpoint.
+        } catch (LockUnavailableException | ClaimLostException $e) {
             throw $e;
         } catch (ActionException $e) {
             $this->logger->warning('Operation {event} failed', [
@@ -85,9 +91,13 @@ final class ActionResolver
                 'ship_id' => $action->ship_post_id,
                 'reason' => $e->getMessage(),
             ]);
-            $this->failAndDispatch($actionId, $action->ship_post_id, $e);
+            $this->failAndDispatch($action, $e);
             throw $e;
         } catch (Throwable $e) {
+            if ($claim !== null) {
+                // Let the queue retry this checkpoint after the transaction rolled back.
+                throw $e;
+            }
             $this->logger->error('Operation {event} failed', [
                 'event' => 'action.resolution_failed',
                 'action_id' => $actionId,
@@ -95,7 +105,7 @@ final class ActionResolver
                 'exception' => $e,
             ]);
             $error = new ActionException(ErrorCode::ActionFailed, __('Action failed unexpectedly', 'helm'), $e);
-            $this->failAndDispatch($actionId, $action->ship_post_id, $error);
+            $this->failAndDispatch($action, $error);
             throw $error;
         }
     }
@@ -104,11 +114,13 @@ final class ActionResolver
     {
         return $this->transactions->run(function () use ($action, $resolver): Action {
             // Build only after locking, so calculations and writes share one snapshot.
-            $this->stateRepository->lockForUpdate($action->ship_post_id);
+            $action = $this->lockCheckpoint($action);
             $ship = $this->shipFactory->build($action->ship_post_id);
 
             // Resolver mutates action.result and ship state/systems
             $resolver->handle($action, $ship);
+            $action->attempts = 0;
+            $action->retry_at = null;
 
             if (! $action->type->isMultiphase() && ! $action->status->isFinalState()) {
                 $action->fulfill();
@@ -143,38 +155,92 @@ final class ActionResolver
         });
     }
 
-    private function failAndDispatch(int $actionId, int $shipPostId, ActionException $error): ?Action
-    {
-        return $this->transactions->run(function () use ($actionId, $shipPostId, $error): ?Action {
-            $failedAction = $this->fail($actionId, $error);
-            $state = $this->clearCurrentAction($shipPostId);
-            $this->dispatchUpdates($failedAction, $state);
-
-            return $failedAction;
-        });
-    }
-
     /**
-     * Mark an action as failed.
+     * Lock the existing action before its ship, including during failure cleanup.
+     * A superseded worker must not contend for the replacement's ship lock.
      */
-    private function fail(int $actionId, ActionException $error): ?Action
+    private function lockClaim(Action $expected): Action
     {
-        $action = $this->actionRepository->find($actionId);
-        if ($action !== null) {
-            $action->fail($error->toWpError());
-            if (!$this->actionRepository->update($action)) {
-                throw new RuntimeException('Unable to persist action lifecycle state.');
-            }
+        $action = $this->actionRepository->findForUpdate($expected->id);
+        if (
+            $action === null
+            || $action->status->isFinalState()
+            || $action->ship_post_id !== $expected->ship_post_id
+            || $action->type !== $expected->type
+            || $action->attempts !== $expected->attempts
+            || $action->processing_at?->getTimestamp() !== $expected->processing_at?->getTimestamp()
+            || $action->deferred_until?->getTimestamp() !== $expected->deferred_until?->getTimestamp()
+        ) {
+            throw new ClaimLostException('The ship checkpoint has changed ownership.');
         }
 
         return $action;
     }
 
-    private function clearCurrentAction(int $shipPostId): ?ShipState
+    private function lockCheckpoint(Action $expected): Action
+    {
+        $action = $this->lockClaim($expected);
+        $currentId = $this->stateRepository->lockForUpdate($action->ship_post_id);
+        if ($currentId !== $action->id && ($currentId !== null || $action->processing_at !== null)) {
+            // A matching lease with a missing ship slot needs backoff and operator visibility.
+            throw new RuntimeException('The ship no longer points to its claimed action.');
+        }
+        return $action;
+    }
+
+    /**
+     * Commit exhaustion before taking the ship lock. A replacement worker
+     * can then only finish cleanup, even if this worker loses its lease.
+     *
+     * @throws ActionException After the terminal result commits.
+     * @throws ClaimLostException If the claim has changed ownership.
+     * @throws LockUnavailableException If the failure cannot yet be committed.
+     */
+    public function failAfterRetries(Action $claim): never
+    {
+        if ($claim->attempts < Action::MAX_ATTEMPTS) {
+            $claim = $this->transactions->run(function () use ($claim): Action {
+                $action = $this->lockClaim($claim);
+                $action->attempts = Action::MAX_ATTEMPTS;
+                $action->retry_at = Date::now();
+                if (!$this->actionRepository->update($action)) {
+                    throw new RuntimeException('Unable to record exhausted ship action retries.');
+                }
+
+                return $action;
+            });
+        }
+
+        $error = new ActionException(
+            ErrorCode::ActionFailed,
+            __('Something went wrong. Your ship stopped this action.', 'helm')
+        );
+        $this->failAndDispatch($claim, $error);
+        throw $error;
+    }
+
+    private function failAndDispatch(Action $expected, ActionException $error): void
+    {
+        $this->transactions->run(function () use ($expected, $error): void {
+            $action = $this->lockClaim($expected);
+            $currentId = $this->stateRepository->lockForUpdate($action->ship_post_id);
+
+            $action->fail($error->toWpError());
+            if (!$this->actionRepository->update($action)) {
+                throw new RuntimeException('Unable to persist action lifecycle state.');
+            }
+
+            // A broken slot may already belong to a different action.
+            $state = $currentId === $action->id ? $this->clearCurrentAction($action->ship_post_id) : null;
+            $this->dispatchUpdates($action, $state);
+        });
+    }
+
+    private function clearCurrentAction(int $shipPostId): ShipState
     {
         $state = $this->stateRepository->find($shipPostId);
         if ($state === null) {
-            return null;
+            throw new RuntimeException('Unable to read the locked ship state.');
         }
 
         $state->current_action_id = null;

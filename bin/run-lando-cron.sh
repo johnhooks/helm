@@ -19,6 +19,8 @@ if [ ! -f /app/wp-config.php ]; then
 fi
 
 date -u '+[%Y-%m-%dT%H:%M:%SZ] Running scheduled WordPress and Helm work'
-wp cron event run --due-now --path=/app
-# Run the queue directly too, independent of its WP-Cron trigger's due time.
-wp action-scheduler run --batches=1 --path=/app
+status=0
+wp helm action run --path=/app || status=$?
+wp cron event run --due-now --path=/app || status=$?
+wp action-scheduler run --batches=1 --path=/app || status=$?
+exit "$status"

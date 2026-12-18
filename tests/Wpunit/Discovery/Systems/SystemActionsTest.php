@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Discovery\Systems;
 
+use Helm\CLI\ActionCommand;
 use Helm\Database\Schema;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
@@ -31,6 +32,9 @@ use Helm\Navigation\NodeType;
 use Helm\Simulation\Simulation;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\ActionCancellation;
+use Helm\ShipLink\ClaimLostException;
+use Helm\ShipLink\Broadcasting\ShipActionUpdated;
+use Helm\ShipLink\Broadcasting\ShipStateUpdated;
 use wpdb;
 
 /** @property WpunitTester $tester */
@@ -340,7 +344,10 @@ class SystemActionsTest extends WPTestCase
         $previous = $wpdb->suppress_errors(true);
         add_filter('query', $interrupt);
         try {
-            $this->assertSame(0, $processor->processReady()->total());
+            $result = $processor->processReady();
+            $this->assertSame(1, $result->total());
+            $this->assertSame(1, $result->retried);
+            $this->assertSame(0, $result->failed);
         } finally {
             remove_filter('query', $interrupt);
             $wpdb->suppress_errors($previous);
@@ -354,6 +361,8 @@ class SystemActionsTest extends WPTestCase
         $work = helm(DiscoveryRepository::class);
         $this->assertSame(0.0, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'));
 
+        $this->assertSame(0, $processor->processReady()->total());
+        Date::advanceTestNow(60);
         $this->assertSame(1, $processor->processReady()->processed);
         $this->assertSame(0, $processor->processReady()->total());
         $result = $actions->find($action->id)->result;
@@ -408,6 +417,218 @@ class SystemActionsTest extends WPTestCase
             $this->assertNull($action->deferred_until);
         }
         $this->assertSame(0, (int) $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+    }
+
+    public function test_late_batch_resolves_competing_miners_in_deadline_order(): void
+    {
+        $this->surveyAll($this->ship);
+        $other = $this->tester->haveShip(['ownerId' => 999, 'node_id' => $this->nodeId]);
+        $this->surveyAll($other);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->setRemainingUnits($this->nodeId, 'v1:deposit:1', 15);
+        $first = $this->queue($this->ship, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        Date::advanceTestNow(10);
+        $second = $this->queue($other, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        Date::advanceTestNow(120);
+        $this->assertSame(2, helm(ActionProcessor::class)->processReady()->processed);
+        $actions = helm(ActionRepository::class);
+        $this->assertSame(10, $actions->find($first->id)->result['quantity']);
+        $this->assertSame(5, $actions->find($second->id)->result['quantity']);
+        $this->assertSame(0, (int) $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+    }
+
+    public function test_reclaimed_miner_cannot_repeat_cargo_or_release_the_new_lease(): void
+    {
+        $this->surveyAll($this->ship);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->setRemainingUnits($this->nodeId, 'v1:deposit:1', 100);
+        $action = $this->queue($this->ship, ActionType::Mine, ['discovery_key' => 'v1:deposit:1']);
+        Date::setTestNow($action->deferred_until);
+        $actions = helm(ActionRepository::class);
+        $old = $actions->claimReady(ActionProcessor::BATCH_SIZE)->actions[0];
+        Date::advanceTestNow(301);
+        $new = $actions->claimReady(ActionProcessor::BATCH_SIZE)->actions[0];
+        $resolver = helm(ActionResolver::class);
+        $resolver->resolve($new->id, $new);
+
+        // Stale claims must fail before contending for the new owner's ship.
+        $shipLocked = false;
+        $observe = static function (string $sql) use (&$shipLocked): string {
+            if (str_contains($sql, Schema::table(Schema::TABLE_SHIP_STATE)) && str_contains($sql, 'FOR UPDATE')) {
+                $shipLocked = true;
+            }
+
+            return $sql;
+        };
+        add_filter('query', $observe);
+        try {
+            $resolver->resolve($old->id, $old);
+            $this->fail('A reclaimed checkpoint cannot be applied twice.');
+        } catch (ClaimLostException) {
+            $this->assertFalse($actions->releaseForRetry($old, Date::now()));
+            $actions->release($old);
+        } finally {
+            remove_filter('query', $observe);
+        }
+        $this->assertFalse($shipLocked);
+
+        $saved = $actions->find($action->id);
+        $this->assertEquals($new->processing_at, $saved->processing_at);
+        $this->assertSame(10, $saved->result['quantity']);
+        $this->assertSame(90, (int) $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $cargo = helm(InventoryRepository::class)->findAllCargoAtLocation(
+            $this->ship->ownerId(),
+            LocationType::Ship,
+            $this->ship->postId()
+        );
+        $this->assertSame(10, $cargo[0]->quantity);
+    }
+
+    public function test_direct_poll_reaches_a_survey_after_a_full_set_of_unreadable_claims(): void
+    {
+        global $wpdb;
+
+        $table = Schema::table(Schema::TABLE_SHIP_ACTIONS);
+        $blocked = [];
+        for ($i = 0; $i < ActionProcessor::BATCH_SIZE; $i++) {
+            $this->assertSame(1, $wpdb->insert($table, [
+                'ship_post_id' => 100000 + $i,
+                'action_type' => 'unreadable',
+            ]));
+            $blocked[] = (int) $wpdb->insert_id;
+        }
+
+        $survey = $this->queue($this->ship, ActionType::Survey);
+        Date::setTestNow($survey->deferred_until);
+        $actions = helm(ActionRepository::class);
+        $this->assertFalse(has_action('helm_process_ready_actions'));
+
+        helm(ActionCommand::class)->run();
+
+        $this->assertSame($blocked, $actions->blockedIds());
+        $saved = $actions->find($survey->id);
+        $this->assertSame(1, $saved->result['completed_cycles']);
+        $this->assertNull($saved->processing_at);
+    }
+
+    public function test_scalar_json_does_not_prevent_a_healthy_survey_in_the_same_batch(): void
+    {
+        global $wpdb;
+
+        $table = Schema::table(Schema::TABLE_SHIP_ACTIONS);
+        $blocked = [];
+        foreach (['params' => '"bad"', 'runtime_state' => 'false', 'result' => '123'] as $field => $json) {
+            $this->assertSame(1, $wpdb->insert($table, [
+                'ship_post_id' => 100000 + count($blocked),
+                'action_type' => ActionType::Survey->value,
+                $field => $json,
+            ]));
+            $blocked[] = (int) $wpdb->insert_id;
+        }
+
+        $survey = $this->queue($this->ship, ActionType::Survey);
+        Date::setTestNow($survey->deferred_until);
+        $processor = helm(ActionProcessor::class);
+        $result = $processor->processReady();
+        $actions = helm(ActionRepository::class);
+
+        $this->assertSame(3, $result->failed);
+        $this->assertSame(1, $result->processed);
+        $this->assertSame($blocked, $actions->blockedIds());
+        $this->assertSame(1, $actions->find($survey->id)->result['completed_cycles']);
+        $this->assertSame(0, $processor->processReady()->total());
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function failureLocations(): array
+    {
+        return ['survey checkpoint' => [false], 'ship lock and cleanup' => [true]];
+    }
+
+    /** @dataProvider failureLocations */
+    public function test_fourth_technical_failure_preserves_earned_work_and_releases_the_ship(bool $shipBusy): void
+    {
+        global $wpdb;
+        $events = $this->tester->fakeEventDispatcher([
+            ActionFactory::class,
+            ActionResolver::class,
+            ActionProcessor::class,
+        ]);
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'resources']);
+        Date::setTestNow($action->deferred_until);
+        $actions = helm(ActionRepository::class);
+        $processor = helm(ActionProcessor::class);
+        $this->assertSame(1, $processor->processReady()->processed);
+        $action = $actions->find($action->id);
+        $this->assertSame(1, $action->result['completed_cycles']);
+        $events->reset();
+        Date::setTestNow($action->deferred_until);
+        $table = Schema::table($shipBusy ? Schema::TABLE_SHIP_STATE : Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $interrupt = static fn (string $sql): string =>
+            str_contains($sql, "FROM {$table} ") && str_contains($sql, 'FOR UPDATE')
+                ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1205, MESSAGE_TEXT = 'Injected lock timeout'"
+                : $sql;
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $interrupt);
+        try {
+            foreach ([60, 120, 300] as $attempt => $seconds) {
+                $processor->processReady();
+                $pending = $actions->find($action->id);
+                $this->assertSame($attempt + 1, $pending->attempts);
+                $this->assertSame($action->deferred_until->getTimestamp(), $pending->deferred_until->getTimestamp());
+                $this->assertSame(Date::now()->getTimestamp() + $seconds, $pending->retry_at->getTimestamp());
+                $this->assertFalse($actions->claim($action->id));
+                $this->assertSame(0, $events->dispatchedCount());
+                $this->assertFalse($actions->resume($action->id));
+                Date::advanceTestNow($seconds);
+            }
+            $result = $processor->processReady();
+            if ($shipBusy) {
+                $this->assertSame(1, $result->retried);
+                $this->assertSame(0, $events->dispatchedCount());
+                $this->assertSame([], $actions->blockedIds());
+                $this->assertFalse($actions->resume($action->id));
+                $pending = $actions->find($action->id);
+                $this->assertSame(4, $pending->attempts);
+                $this->assertSame(1, $pending->result['completed_cycles']);
+                $this->assertFalse($pending->isReady());
+                Date::setTestNow($pending->retry_at);
+                $this->assertTrue($pending->isReady());
+                $this->assertSame(1, $processor->processReady()->retried);
+                $this->assertSame(4, $actions->find($action->id)->attempts);
+            }
+        } finally {
+            remove_filter('query', $interrupt);
+            $wpdb->suppress_errors($previous);
+        }
+        if ($shipBusy) {
+            // Lose the next cleanup worker and recover its expired lease.
+            Date::setTestNow($actions->find($action->id)->retry_at);
+            $this->assertTrue($actions->claim($action->id));
+            Date::advanceTestNow(Action::LEASE_SECONDS + 1);
+            $result = $processor->processReady();
+        }
+        $this->assertSame(1, $result->failed);
+        $saved = $actions->find($action->id);
+        $this->assertSame(ActionStatus::Failed, $saved->status);
+        $this->assertSame(4, $saved->attempts);
+        $this->assertSame(1, $events->dispatchedCount(ShipActionUpdated::class));
+        $this->assertSame(1, $events->dispatchedCount(ShipStateUpdated::class));
+        $this->assertSame(1, $saved->result['completed_cycles']);
+        $this->assertSame($action->result['spent_power'], $saved->result['spent_power']);
+        $this->assertSame('Something went wrong. Your ship stopped this action.', $saved->result['error']['message']);
+        $this->assertNull($saved->processing_at);
+        $this->assertNull($saved->retry_at);
+        $this->assertNull(helm(ShipStateRepository::class)->find($this->ship->postId())->current_action_id);
+        $this->assertSame([], $actions->blockedIds());
+        $this->assertFalse($actions->resume($action->id));
+        $this->assertFalse($actions->claim($action->id));
+        $this->assertSame(0, $processor->processReady()->total());
+
+        $next = $this->queue($this->ship, ActionType::Survey);
+        $this->assertNotSame($action->id, $next->id);
     }
 
     private function surveyAll(ShipPost $ship): void

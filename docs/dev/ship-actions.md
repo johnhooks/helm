@@ -14,15 +14,31 @@ scan. It persists the command, execution state, public results, and lifecycle in
 | `result`                     | Accumulated public state produced during execution, exposed through the API while running and after completion. |
 | `status`                     | Lifecycle state: `pending`, `running`, `fulfilled`, `partial`, or `failed`.                                     |
 | `deferred_until`             | Due time for the next processing checkpoint, not necessarily the whole action's completion time.                |
-| `processing_at`, `attempts`  | Worker locking and retry bookkeeping.                                                                           |
+| `processing_at`              | Timestamp of the active worker claim.                                                                           |
+| `retry_at`, `attempts`       | Earliest technical retry and consecutive failures at this checkpoint.                                           |
 | `created_at`, `updated_at`   | Record timestamps.                                                                                              |
 
 ## Usage
 
 Validation and initialization establish `params`, including server-captured
 context such as the origin. Do not modify params mid-flight. Changing execution
-cursors, timing anchors, attempts, and private calculations belong in
-`runtime_state`.
+cursors, timing anchors and private calculations belong in `runtime_state`.
+
+The [ship worker](../getting-started.md#background-jobs) claims up to 50
+actions at a time. One poll handles up to four sets. Unreadable rows count
+toward the claim limit. Ordering is local to a set of claims.
+Each claim set runs checkpoints in deadline order with action ID as the
+tie-breaker. Each checkpoint commits separately. The worker locks the action
+and verifies its claim before locking the ship and checking its action slot.
+A successful checkpoint clears its technical retries. The next checkpoint
+still follows the original game clock. If mining was due at noon and the
+worker retries at 12:01, the noon cycle still resolves at noon. The 12:01
+cycle can then run in the same pass. A technical retry never changes power
+charges, scan odds or travel timing by shifting the original checkpoint.
+
+At the retry limit, an open action with a `retry_at` time is eligible only for
+[failure cleanup](database-locking.md). An unreadable row has the same attempt
+limit and a null `retry_at`. Only these blocked rows can be resumed after repair.
 
 Resolvers perform work at scheduled checkpoints, update execution state, and
 collect public facts in `result`. Results are not restricted to terminal states:

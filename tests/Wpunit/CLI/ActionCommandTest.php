@@ -6,10 +6,8 @@ namespace Tests\Wpunit\CLI;
 
 use DateTimeImmutable;
 use Helm\CLI\ActionCommand;
-use Psr\Log\NullLogger;
 use Helm\Database\Schema;
 use Helm\Lib\Date;
-use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
@@ -17,6 +15,8 @@ use Helm\StellarWP\Models\Model;
 use InvalidArgumentException;
 use ReflectionMethod;
 use Tests\Support\TestCase;
+use WP_CLI;
+use WP_CLI\Loggers\Execution;
 
 class ActionCommandTest extends TestCase
 {
@@ -28,11 +28,7 @@ class ActionCommandTest extends TestCase
         parent::setUp();
 
         $this->repository = $this->container->get(ActionRepository::class);
-        $this->command = new ActionCommand(
-            $this->container->get(ActionProcessor::class),
-            $this->repository,
-            new NullLogger(),
-        );
+        $this->command = $this->container->get(ActionCommand::class);
 
         Date::setTestNow(new DateTimeImmutable('2026-05-30 12:00:00'));
     }
@@ -42,6 +38,30 @@ class ActionCommandTest extends TestCase
         Date::setTestNow(null);
 
         parent::tearDown();
+    }
+
+    public function test_process_reports_a_retry_instead_of_an_idle_queue_when_the_ship_is_locked(): void
+    {
+        $action = $this->insertAction(ActionStatus::Pending, Date::nowString());
+        $table = Schema::table(Schema::TABLE_SHIP_STATE);
+        $busy = static fn (string $sql): string =>
+            str_contains($sql, "FROM {$table} ") && str_contains($sql, 'FOR UPDATE NOWAIT')
+                ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1205, MESSAGE_TEXT = 'Injected lock timeout'"
+                : $sql;
+        $previous = WP_CLI::get_logger();
+        $output = new Execution();
+        WP_CLI::set_logger($output);
+        add_filter('query', $busy);
+        try {
+            $this->command->process([], []);
+        } finally {
+            remove_filter('query', $busy);
+            WP_CLI::set_logger($previous);
+        }
+
+        $this->assertStringNotContainsString('No actions ready', $output->stdout);
+        $this->assertStringContainsString('0 succeeded, 0 failed, 1 scheduled for retry', $output->stderr);
+        $this->assertEquals(Date::addSeconds(Date::now(), 60), $this->repository->find($action->id)->retry_at);
     }
 
     public function test_prune_uses_default_thirty_day_retention(): void

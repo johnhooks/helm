@@ -205,7 +205,8 @@ wp --user=admin eval-file bin/run-ability.php helm/jump \
 
 Submission returns immediately. `deferred_until` is the next checkpoint, not a
 promise that the entire route or scan will finish then. Reads do not process
-queued actions. Cron runs the normal processor; `wp helm action process` can
+queued actions. The worker runs `wp helm action run`. For diagnostics,
+`wp helm action process` can
 process actions that are already due. It does not advance time.
 
 Submissions are not idempotent. After an ambiguous transport failure, inspect the

@@ -6,6 +6,7 @@ namespace Tests\Wpunit\ShipLink;
 
 use DateTimeImmutable;
 use Helm\Core\ErrorCode;
+use Helm\Database\Schema;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
@@ -62,6 +63,33 @@ class ActionResolverTest extends WPTestCase
     private function claimForResolve(Action $action): void
     {
         $this->assertTrue($this->actionRepository->claim($action->id));
+    }
+
+    /**
+     * Observe the locking reads inside the resolver's checkpoint transaction.
+     */
+    private function resolveWithLockCheck(int $id): Action
+    {
+        $locks = [];
+        $observe = static function (string $sql) use (&$locks): string {
+            if (str_contains($sql, 'FOR UPDATE')) {
+                foreach ([Schema::TABLE_SHIP_ACTIONS, Schema::TABLE_SHIP_STATE] as $table) {
+                    if (str_contains($sql, Schema::table($table))) {
+                        $locks[] = $table;
+                    }
+                }
+            }
+
+            return $sql;
+        };
+
+        add_filter('query', $observe);
+        try {
+            return $this->resolver->resolve($id);
+        } finally {
+            remove_filter('query', $observe);
+            $this->assertSame([Schema::TABLE_SHIP_ACTIONS, Schema::TABLE_SHIP_STATE], $locks);
+        }
     }
 
     public function test_throws_when_action_not_found(): void
@@ -121,7 +149,7 @@ class ActionResolverTest extends WPTestCase
         $this->stateRepository->updateCurrentAction($ship->postId(), $action->id);
 
         // Running actions are resolved after ActionProcessor/repository claim.
-        $result = $this->resolver->resolve($action->id);
+        $result = $this->resolveWithLockCheck($action->id);
 
         $this->assertSame(ActionStatus::Fulfilled, $result->status);
     }
@@ -296,7 +324,7 @@ class ActionResolverTest extends WPTestCase
         $this->claimForResolve($action);
 
         try {
-            $this->resolver->resolve($action->id);
+            $this->resolveWithLockCheck($action->id);
         } catch (ActionException $e) {
             // Expected.
         }

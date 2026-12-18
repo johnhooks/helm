@@ -58,11 +58,17 @@ class ActionAtomicityTest extends WPTestCase
         $sim->runFor(60);
         $before = $repo->deposit($node->id, 'v1:deposit:1')['remaining_units'];
         $sim->runFor(60);
-        $this->assertSame(ActionStatus::Failed, $action->status);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertSame(1, $action->attempts);
+        $this->assertEquals(Date::addSeconds(Date::now(), 60), $action->retry_at);
         $this->assertSame(10, $sim->cargoItems($ship->getId())[0]->quantity);
         $this->assertSame(10, $action->result['quantity']);
         $this->assertSame($before, $repo->deposit($node->id, 'v1:deposit:1')['remaining_units']);
-        $this->assertNull($sim->getShip($ship->getId())->getState()->current_action_id);
+        $this->assertSame($action->id, $sim->getShip($ship->getId())->getState()->current_action_id);
+        $sim->runFor(60);
+        $this->assertSame(0, $action->attempts);
+        $this->assertNull($action->retry_at);
+        $this->assertSame($action->result['quantity'], $sim->cargoItems($ship->getId())[0]->quantity);
     }
 
     public function test_failed_salvage_checkpoint_restores_actual_equipment_ownership(): void
@@ -87,7 +93,9 @@ class ActionAtomicityTest extends WPTestCase
         $container->singleton(DiscoveryRepository::class, $broken);
         $action = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node->id, 'discovery_key' => 'v1:wreck:1']);
         $sim->runFor(60);
-        $this->assertSame(ActionStatus::Failed, $action->status);
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertSame(1, $action->attempts);
+        $this->assertEquals(Date::addSeconds(Date::now(), 60), $action->retry_at);
         $this->assertSame([], $sim->cargoItems($ship->getId()));
         $this->assertSame($before, $inventory->find($item->id)->toArray());
         $this->assertSame('salvageable', $repo->wreck($node->id, 'v1:wreck:1')['status']);
@@ -131,17 +139,23 @@ class ActionAtomicityTest extends WPTestCase
         $processor = $container->get(ActionProcessor::class);
         Date::setTestNow($due);
         $result = $processor->processReady();
-        $this->assertSame(0, $result->total());
+        $this->assertSame(1, $result->total());
+        $this->assertSame(1, $result->retried);
+        $this->assertSame(0, $result->failed);
         $this->assertFalse($action->status->isFinalState());
         $this->assertSame($due, $action->deferred_until);
         $this->assertNull($action->processing_at);
         $this->assertSame($action->id, $states->find($ship->getId())->current_action_id);
+        $this->assertSame(0, $processor->processReady()->total());
+        Date::advanceTestNow(60);
         $this->assertSame(1, $processor->processReady()->processed);
-        $this->assertSame(1, $action->result['completed_cycles']);
+        // A minute of backoff makes a second mining checkpoint due.
+        $cycles = $type === ActionType::Mine ? 2 : 1;
+        $this->assertSame($cycles, $action->result['completed_cycles']);
         if ($action->status->isFinalState()) {
             $this->assertNull($action->deferred_until);
         } else {
-            $this->assertEquals(Date::addSeconds($due, $cycle), $action->deferred_until);
+            $this->assertEquals(Date::addSeconds($due, $cycle * $cycles), $action->deferred_until);
         }
     }
 

@@ -4,25 +4,23 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
-use Helm\Lib\Date;
 use Helm\Database\LockUnavailableException;
-use Psr\Log\LoggerInterface;
-use Throwable;
+use Helm\Lib\Date;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use SplPriorityQueue;
+use Throwable;
 
 /**
  * Processes ready actions from the queue.
- *
- * Runs via cron to sweep the helm_ship_actions table and resolve
- * any actions that are ready for processing.
  */
 final class ActionProcessor
 {
-    public const HOOK = 'helm_process_ready_actions';
     public const BATCH_SIZE = 50;
-    public const INTERVAL_SECONDS = 60;
     public const MAX_PHASES_PER_ACTION = 250;
+    private const MAX_BATCHES_PER_RUN = 4;
 
     public function __construct(
         private readonly ActionRepository $actionRepository,
@@ -32,112 +30,167 @@ final class ActionProcessor
     }
 
     /**
-     * Process all ready actions.
+     * Poll the queue once, catching up a bounded number of full batches.
+     */
+    public function run(): void
+    {
+        for ($batch = 0; $batch < self::MAX_BATCHES_PER_RUN; $batch++) {
+            $claims = $this->actionRepository->claimReady(self::BATCH_SIZE);
+            $this->processClaims($claims);
+            if ($claims->count() < self::BATCH_SIZE) {
+                break;
+            }
+        }
+    }
+
+    /**
+     * Process one set of claims for diagnostics and simulation.
      */
     public function processReady(int $limit = self::BATCH_SIZE): ProcessingResult
     {
-        $actions = $this->actionRepository->claimReady($limit);
+        return $this->processClaims($this->actionRepository->claimReady($limit));
+    }
+
+    private function processClaims(ActionClaims $claims): ProcessingResult
+    {
+        foreach ($claims->unreadable as $id => $error) {
+            $this->logger->error('Cannot decode ship action {action_id}', [
+                'event' => 'action.blocked',
+                'action_id' => $id,
+                'exception' => $error,
+            ]);
+        }
+
+        // Interleave competing ships by logical checkpoint time, then by action ID.
+        $queue = new SplPriorityQueue();
+        foreach ($claims->actions as $action) {
+            $queue->insert($action, $this->priority($action));
+        }
 
         $processed = 0;
-        $failed = 0;
-
-        foreach ($actions as $action) {
+        $failed = count($claims->unreadable);
+        $retried = 0;
+        $writeFailure = null;
+        $phases = [];
+        while (!$queue->isEmpty()) {
+            $action = $queue->extract();
             try {
-                $this->processClaimedAction($action);
-                $processed++;
-            } catch (LockUnavailableException $exception) {
-                if (!$this->actionRepository->release($action)) {
-                    $this->logger->error('Unable to release claim for action {action_id}', ['action_id' => $action->id]);
+                $resolved = $this->processCheckpoint($action);
+                if ($resolved === null) {
+                    $retried++;
+                    continue;
                 }
-                $this->logger->debug('Action {action_id} will retry after database lock contention', [
-                    'event' => 'action.lock_contended', 'action_id' => $action->id, 'db_errno' => $exception->getCode(),
+
+                $action = $resolved;
+                $phases[$action->id] = ($phases[$action->id] ?? 0) + 1;
+                if ($action->status->isFinalState()) {
+                    $this->logger->info('Action {action_id} finished with status {status}', [
+                        'event' => 'action.finished',
+                        'action_id' => $action->id,
+                        'ship_id' => $action->ship_post_id,
+                        'status' => $action->status->value,
+                        'stop_reason' => $action->result['stop_reason'] ?? null,
+                        'error' => $action->result['error'] ?? null,
+                    ]);
+                } elseif (
+                    $phases[$action->id] < self::MAX_PHASES_PER_ACTION
+                    && ($action->deferred_until === null || $action->deferred_until <= Date::now())
+                ) {
+                    $queue->insert($action, $this->priority($action));
+                    continue;
+                } elseif (!$this->actionRepository->release($action)) {
+                    $writeFailure = new RuntimeException('Unable to release a ship action claim.');
+                    $this->logger->error('Unable to release claim for action {action_id}', [
+                        'action_id' => $action->id,
+                    ]);
+                }
+
+                $processed++;
+            } catch (ClaimLostException) {
+                $this->logger->debug('Skipped superseded action {action_id}', [
+                    'action_id' => $action->id,
                 ]);
-            } catch (Throwable $exception) {
-                $context = [
+            } catch (ActionException $exception) {
+                // The resolver committed a terminal gameplay outcome.
+                $this->logger->warning('Action {action_id} could not be processed', [
                     'event' => 'action.processing_failed',
                     'action_id' => $action->id,
                     'ship_id' => $action->ship_post_id,
-                ];
-                if ($exception instanceof ActionException && $exception->getPrevious() === null) {
-                    $this->logger->warning('Action {action_id} could not be processed', $context + [
-                        'reason' => $exception->errorCode->value,
-                    ]);
-                } else {
-                    $this->logger->error('Action {action_id} processing failed', $context + [
-                        'exception' => $exception,
-                    ]);
-                }
-                // Action already marked as failed by resolver
+                    'reason' => $exception->errorCode->value,
+                ]);
                 $failed++;
+            } catch (Throwable $failure) {
+                // Finish the other claims, then signal a failed poll to the supervisor.
+                $writeFailure = $failure;
+                $this->logger->error('Unable to save queue changes for action {action_id}', [
+                    'event' => 'action.retry_unsaved',
+                    'action_id' => $action->id,
+                    'exception' => $failure,
+                ]);
             }
         }
 
-        return new ProcessingResult($processed, $failed);
+        if ($writeFailure !== null) {
+            throw new RuntimeException('Unable to save ship queue changes.', 0, $writeFailure);
+        }
+
+        return new ProcessingResult($processed, $failed, $retried);
     }
 
     /**
-     * Drain due phases for a claimed action.
+     * Return the resolved checkpoint or null when a retry was scheduled.
      */
-    private function processClaimedAction(Action $claim): void
+    private function processCheckpoint(Action $action): ?Action
     {
-        for ($phaseCount = 0; $phaseCount < self::MAX_PHASES_PER_ACTION; $phaseCount++) {
-            $action = $this->actionResolver->resolve($claim->id);
-
-            if ($action->status->isFinalState()) {
-                $this->logger->info('Action {action_id} finished with status {status}', [
-                    'event' => 'action.finished',
+        if ($action->attempts < Action::MAX_ATTEMPTS) {
+            try {
+                return $this->actionResolver->resolve($action->id, $action);
+            } catch (ClaimLostException | ActionException $exception) {
+                throw $exception;
+            } catch (Throwable $exception) {
+                $delay = Action::RETRY_DELAYS[$action->attempts] ?? null;
+                $this->logger->error('Action {action_id} checkpoint failed', [
+                    'event' => $delay === null ? 'action.retries_exhausted' : 'action.retry',
                     'action_id' => $action->id,
                     'ship_id' => $action->ship_post_id,
-                    'status' => $action->status->value,
-                    'stop_reason' => $action->result['stop_reason'] ?? null,
-                    'error' => $action->result['error'] ?? null,
+                    'attempts' => $action->attempts + 1,
+                    'retry_seconds' => $delay,
+                    'exception' => $exception,
                 ]);
-                return;
-            }
 
-            if (! $this->isDueForImmediateProcessing($action)) {
-                $this->actionRepository->release($claim);
-                return;
+                if ($delay !== null) {
+                    $this->scheduleRetry($action, $delay);
+                    return null;
+                }
             }
         }
 
-        $this->actionRepository->release($claim);
+        try {
+            $this->actionResolver->failAfterRetries($action);
+        } catch (LockUnavailableException $exception) {
+            $this->logger->warning('Lock busy during cleanup for action {action_id}', [
+                'event' => 'action.cleanup_retry',
+                'action_id' => $action->id,
+                'exception' => $exception,
+            ]);
+            $this->scheduleRetry($action, Action::RETRY_DELAYS[0]);
+            return null;
+        }
     }
 
-    private function isDueForImmediateProcessing(Action $action): bool
+    private function scheduleRetry(Action $action, int $delay): void
     {
-        if ($action->status->isFinalState()) {
-            return false;
+        $retryAt = Date::addSeconds(Date::now(), $delay);
+        if (!$this->actionRepository->releaseForRetry($action, $retryAt)) {
+            throw new ClaimLostException('The ship checkpoint has changed ownership.');
         }
-
-        if ($action->deferred_until === null) {
-            return true;
-        }
-
-        return $action->deferred_until <= Date::now();
     }
 
     /**
-     * Ensure recurring cron is scheduled.
+     * @return array{int,int} Highest priority is the earliest deadline.
      */
-    public function ensureScheduled(): void
+    private function priority(Action $action): array
     {
-        if (! function_exists('as_has_scheduled_action') || ! function_exists('as_schedule_recurring_action')) {
-            return;
-        }
-
-        // Check if already scheduled
-        if (as_has_scheduled_action(self::HOOK, [], 'helm')) {
-            return;
-        }
-
-        // Schedule recurring action
-        as_schedule_recurring_action(
-            time(),
-            self::INTERVAL_SECONDS,
-            self::HOOK,
-            [],
-            'helm'
-        );
+        return [-($action->deferred_until?->getTimestamp() ?? 0), -$action->id];
     }
 }

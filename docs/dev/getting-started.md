@@ -99,8 +99,8 @@ plugin must still be installed and activated after a complete site reset. See
 
 ### Background processing
 
-The appserver runs a real cron daemon. Every minute, it runs due WordPress cron
-jobs and one batch of the Action Scheduler queue through WP-CLI as `www-data`.
+The appserver runs a real cron daemon. Every minute, it runs `wp helm action run`,
+due WordPress cron jobs and one general Action Scheduler batch as `www-data`.
 A file lock prevents overlapping cron invocations. `bin/install-wp.sh` sets
 `DISABLE_WP_CRON` in the local WordPress configuration, so scheduling does not
 rely on page loads. Action Scheduler may still process work on admin requests.
@@ -119,10 +119,9 @@ The cron log is local and is not automatically rotated. Helm's structured game
 logs remain in `tmp/logs/helm-*.log`. The cron process and log stop advancing
 while Lando is stopped or the host sleeps.
 
-Helm still checks due ship actions on its existing 60-second recurring schedule.
-An every-minute cron removes dependence on traffic; it does not guarantee that
-a checkpoint executes at its exact deadline. The minute boundary and Helm sweep
-can still add latency. A more frequent game worker is separate work.
+Each ship poll reads due checkpoints directly. A newly due action can wait
+until the next minute. For a supervised five-second loop and recovery commands,
+see [background jobs](../getting-started.md#background-jobs).
 
 ### If something breaks
 
