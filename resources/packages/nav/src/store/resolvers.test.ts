@@ -24,6 +24,7 @@ describe('getSyncResult resolver', () => {
 		const dc = {
 			storage: 'indexeddb',
 			getMeta: vi.fn().mockResolvedValue(null),
+			countUserEdges: vi.fn().mockResolvedValue(0),
 		};
 		const dispatch = Object.assign(vi.fn(), {
 			initialize: vi.fn().mockResolvedValue(dc),

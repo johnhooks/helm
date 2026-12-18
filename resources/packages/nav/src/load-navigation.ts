@@ -8,7 +8,6 @@ import { fetchAllEdges } from './fetch-edges';
 import {
 	META_CATALOG_DIGEST,
 	META_CATALOG_ORIGIN,
-	META_EDGE_COUNT,
 	META_NODE_COUNT,
 	META_STAR_COUNT,
 	META_SYNCED_AT,
@@ -41,10 +40,10 @@ async function downloadCatalog(manifest: Manifest) {
 }
 
 /**
- * Read browser metadata without fetching navigation data or changing the cache.
+ * Count this pilot's stored routes even if a previous sync saved a stale total.
  */
 export async function readNavigationCache(
-	dc: Pick<Datacore, 'getMeta'>
+	dc: Pick<Datacore, 'getMeta' | 'countUserEdges'>
 ): Promise<SyncResult | null> {
 	const [syncedAt, origin, digest, nodes, stars, waypoints, edges] =
 		await Promise.all([
@@ -54,7 +53,7 @@ export async function readNavigationCache(
 			dc.getMeta(META_NODE_COUNT),
 			dc.getMeta(META_STAR_COUNT),
 			dc.getMeta(META_WAYPOINT_COUNT),
-			dc.getMeta(META_EDGE_COUNT),
+			dc.countUserEdges(),
 		]);
 
 	if (!syncedAt) {
@@ -67,7 +66,7 @@ export async function readNavigationCache(
 		nodes: Number(nodes),
 		stars: Number(stars),
 		waypoints: Number(waypoints),
-		edges: Number(edges),
+		edges,
 	};
 }
 

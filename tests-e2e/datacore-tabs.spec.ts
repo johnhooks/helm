@@ -122,14 +122,19 @@ test('a tab that misses the broadcast catches up on focus', async ({
 	});
 	await open(settings, true);
 	await page.goto('/');
-	await page.evaluate(async () => {
+	await page.evaluate(async (edge) => {
+		const other = await window.helm.datacore.createDatacore({ userId: 2 });
+		await other.insertUserEdge(edge);
+		await other.close();
 		const dc = await window.helm.datacore.createDatacore({ userId: 1 });
 		await dc.transaction(async (tx) => {
+			await tx.insertUserEdge(edge);
+			// Older clients could save the server total instead of the local count.
 			await tx.setMeta('cache.edge_count', '3');
 			await tx.setMeta('cache.synced_at', '2026-01-01T00:00:00Z');
 		});
 		await dc.close();
-	});
+	}, discovery.json[0]);
 	expect(
 		await settings.evaluate(() =>
 			window.helm.navigation.select.getSyncResult()
@@ -142,7 +147,7 @@ test('a tab that misses the broadcast catches up on focus', async ({
 				() => window.helm.navigation.select.getSyncResult()?.edges
 			)
 		)
-		.toBe(3);
+		.toBe(1);
 });
 
 test('an old connection releases the database on version change', async ({
@@ -328,6 +333,87 @@ const discovery = {
 		},
 	],
 };
+
+test('a later discovery repairs a missed route across both Bridges and Settings', async ({
+	context,
+	page,
+}) => {
+	const other = await context.newPage();
+	const settings = await context.newPage();
+	await mockEmptyGraph(context);
+	await open(page);
+	await open(other);
+	expect(await open(settings, true)).toBe(0);
+
+	const missed = { ...discovery.json[0], node_b_id: 3 };
+	const latest = { ...discovery.json[0], id: 2, node_a_id: 3 };
+	let repairs = 0;
+	await page.route('**/helm/v1/nodes*include=3*', (route) =>
+		route.fulfill({ json: [{ ...makeApiNode(3), type: 'waypoint' }] })
+	);
+	await page.route('**/helm/v1/edges*', (route) => {
+		const targeted = route.request().url().includes('include=2');
+		if (!targeted && route.request().method() === 'GET') {
+			repairs++;
+		}
+		return route.fulfill({
+			headers: {
+				'X-WP-Total': '2',
+				'X-Helm-Edge-Last-Discovered': latest.discovered_at,
+			},
+			json: targeted ? [latest] : [missed, latest],
+		});
+	});
+	await page.evaluate(() =>
+		window.helm.navigation.actions.syncUserEdgesByIds([2])
+	);
+	expect(repairs).toBe(1);
+	for (const reader of [page, other]) {
+		await expect
+			.poll(() => graph(reader))
+			.toEqual({ edges: 2, path: 2, direct: false });
+	}
+	await expect
+		.poll(() =>
+			settings.evaluate(
+				() => window.helm.navigation.select.getSyncResult()?.edges
+			)
+		)
+		.toBe(2);
+});
+
+test('failed recovery keeps the new route and reports only stored routes', async ({
+	context,
+	page,
+}) => {
+	const settings = await context.newPage();
+	await mockEmptyGraph(context);
+	await open(page);
+	await open(settings, true);
+	await page.route('**/helm/v1/edges*', (route) =>
+		route.request().url().includes('include=1')
+			? route.fulfill({ ...discovery, headers: { 'X-WP-Total': '2' } })
+			: route.fulfill({ status: 500, json: { message: 'offline' } })
+	);
+	const result = await page.evaluate(async () => {
+		const { actions, select } = window.helm.navigation;
+		await actions.syncUserEdgesByIds([1]).catch(() => {});
+		const dc = await actions.initialize();
+		return {
+			status: select.getSyncStatus(),
+			count: await dc.getMeta('cache.edge_count'),
+		};
+	});
+	expect(result).toEqual({ status: 'error', count: '1' });
+	expect(await graph(page)).toEqual({ edges: 1, path: 1, direct: true });
+	await expect
+		.poll(() =>
+			settings.evaluate(
+				() => window.helm.navigation.select.getSyncResult()?.edges
+			)
+		)
+		.toBe(1);
+});
 
 test('Settings keeps a discovery committed while its own sync waits and then fails', async ({
 	context,

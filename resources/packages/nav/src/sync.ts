@@ -181,6 +181,10 @@ export async function readEdgeUpdate(datacore: Datacore) {
 			};
 		}
 	}
+	return fetchEdgeUpdate();
+}
+
+async function fetchEdgeUpdate() {
 	const update = await fetchAllEdges();
 	return {
 		update,
@@ -196,11 +200,22 @@ export async function syncUserEdgesIfStale(
 	datacore: Datacore,
 	assertCurrent?: () => void
 ): Promise<EdgeSyncResult> {
-	const { update, cached, edges, lastDiscovered } =
-		await readEdgeUpdate(datacore);
+	return applyEdgeUpdate(
+		datacore,
+		await readEdgeUpdate(datacore),
+		assertCurrent
+	);
+}
+
+async function applyEdgeUpdate(
+	datacore: Datacore,
+	snapshot: Awaited<ReturnType<typeof readEdgeUpdate>>,
+	assertCurrent?: () => void
+): Promise<EdgeSyncResult> {
+	const { update, edges, lastDiscovered } = snapshot;
 	const missingNodes = await fetchMissingEdgeNodes(
 		datacore,
-		update ?? cached
+		snapshot.update === null ? snapshot.cached : snapshot.update
 	);
 	if (!update && !missingNodes.length) {
 		return { refreshed: false, edges, lastDiscovered };
@@ -266,19 +281,22 @@ async function reconcileEdges(
 	const missingNodes = await fetchMissingEdgeNodes(datacore, userEdges);
 	assertCurrent?.();
 
+	let count: number;
 	try {
-		await datacore.transaction(async (tx) => {
+		count = await datacore.transaction(async (tx) => {
 			if (missingNodes.length) {
 				await tx.insertNodes(missingNodes);
 				await saveNodeCounts(tx);
 			}
 			await tx.insertUserEdges(userEdges);
-			await tx.setMeta(META_EDGE_COUNT, String(freshness.count));
+			const stored = await tx.countUserEdges();
+			await tx.setMeta(META_EDGE_COUNT, String(stored));
 			await tx.setMeta(
 				META_EDGE_LAST_DISCOVERED,
-				freshness.lastDiscovered
+				stored === freshness.count ? freshness.lastDiscovered : ''
 			);
 			assertCurrent?.();
+			return stored;
 		});
 	} catch (error) {
 		if (HelmError.is(error)) {
@@ -292,9 +310,20 @@ async function reconcileEdges(
 		);
 	}
 
+	// The server total includes discoveries this tab may have missed.
+	// Keep the committed routes usable even if recovery fails.
+	if (count !== freshness.count) {
+		assertCurrent?.();
+		return applyEdgeUpdate(
+			datacore,
+			await fetchEdgeUpdate(),
+			assertCurrent
+		);
+	}
+
 	return {
 		refreshed: userEdges.length > 0,
-		edges: freshness.count,
+		edges: count,
 		lastDiscovered: freshness.lastDiscovered,
 	};
 }

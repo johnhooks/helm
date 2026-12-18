@@ -59,6 +59,11 @@ export function createUserEdgesRepository(db: Database, userId: number) {
 				);
 			});
 		},
+		countUserEdges() {
+			return db.read((tx) =>
+				request(tx.objectStore('edges').index('userId').count(userId))
+			);
+		},
 		getUserEdges() {
 			return db.read(async (tx) =>
 				ordered(

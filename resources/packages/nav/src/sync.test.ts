@@ -50,6 +50,7 @@ function createDatacoreMock(): Datacore {
 		insertUserEdge: vi.fn(),
 		insertUserEdges: vi.fn(),
 		clearUserEdges: vi.fn(),
+		countUserEdges: vi.fn(),
 		getUserEdges: vi.fn().mockResolvedValue([]),
 		getUserEdgesAtNode: vi.fn(),
 		hasUserEdgesAtNode: vi.fn(),
@@ -83,6 +84,7 @@ beforeEach(() => {
 describe('syncUserEdgesByIds', () => {
 	it('fetches targeted canonical edges and inserts missing nodes first', async () => {
 		const dc = createDatacoreMock();
+		vi.mocked(dc.countUserEdges).mockResolvedValue(4);
 		vi.mocked(fetchEdgesByIds).mockResolvedValue({
 			edges: [
 				{
@@ -126,6 +128,8 @@ describe('syncUserEdgesByIds', () => {
 		});
 
 		expect(fetchEdgesByIds).toHaveBeenCalledWith([7]);
+		expect(fetchAllEdges).not.toHaveBeenCalled();
+		expect(fetchEdgeFreshness).not.toHaveBeenCalled();
 		expect(fetchNodesByIds).toHaveBeenCalledWith([20]);
 		expect(dc.clearUserEdges).not.toHaveBeenCalled();
 		expect(dc.insertNodes).toHaveBeenCalledWith([
