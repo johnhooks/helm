@@ -42,11 +42,13 @@ class PostTypeRegistryTest extends WPTestCase
         $this->assertTrue(taxonomy_exists(PostTypeRegistry::TAXONOMY_PLANET_TYPE));
     }
 
-    public function test_star_post_type_is_not_public(): void
+    public function test_stars_have_public_pages_with_comment_support(): void
     {
         $postType = get_post_type_object(PostTypeRegistry::POST_TYPE_STAR);
 
-        $this->assertFalse($postType->public);
+        $this->assertTrue($postType->public);
+        $this->assertTrue($postType->publicly_queryable);
+        $this->assertTrue(post_type_supports(PostTypeRegistry::POST_TYPE_STAR, 'comments'));
     }
 
     public function test_star_post_type_has_rest_support(): void

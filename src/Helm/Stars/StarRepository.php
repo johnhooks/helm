@@ -105,6 +105,8 @@ final class StarRepository
             'post_type' => PostTypeRegistry::POST_TYPE_STAR,
             'post_status' => 'publish',
             'post_title' => $star->displayName(),
+            'comment_status' => 'closed',
+            'ping_status' => 'closed',
         ], true);
 
         if (is_wp_error($postId)) {

@@ -50,6 +50,8 @@ final class Provider extends ServiceProvider
         }
 
         add_action('wp_enqueue_scripts', [PublicMap::class, 'registerScript'], 5);
+        add_filter('rest_helm_star_collection_params', [PublicMap::class, 'collectionParams']);
+        add_filter('rest_helm_star_query', [PublicMap::class, 'filterByCatalogId'], 10, 2);
 
         add_action(
             StarBatchGenerator::HOOK_GENERATE_BATCH,

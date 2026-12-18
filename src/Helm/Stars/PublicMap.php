@@ -8,9 +8,10 @@ use Helm\Database\Schema;
 use Helm\Origin\Origin;
 use Helm\PostTypes\PostTypeRegistry;
 use Helm\View\AssetManifest;
+use WP_REST_Request;
 
 /**
- * Opt-in map for themes. No route or public feed is registered by default.
+ * Opt-in map for themes. Catalog IDs are shared across maps and WordPress.
  */
 final class PublicMap
 {
@@ -33,6 +34,39 @@ final class PublicMap
             $asset['version'],
             ['in_footer' => true],
         );
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public static function collectionParams(array $params): array
+    {
+        $params['catalog_id'] = [
+            'description' => __('Find a star by its catalog ID.', 'helm'),
+            'type' => 'string',
+            'minLength' => 1,
+            'maxLength' => 100,
+        ];
+        return $params;
+    }
+
+    /**
+     * Let a theme resolve the real permalink without embedding thousands of URLs.
+     *
+     * @param array<string, mixed> $args
+     * @return array<string, mixed>
+     */
+    public static function filterByCatalogId(array $args, WP_REST_Request $request): array
+    {
+        if (isset($request['catalog_id'])) {
+            $args['meta_query'][] = [
+                'key' => PostTypeRegistry::META_STAR_CATALOG_ID,
+                'value' => $request['catalog_id'],
+            ];
+            $args['has_password'] = false;
+        }
+        return $args;
     }
 
     /**

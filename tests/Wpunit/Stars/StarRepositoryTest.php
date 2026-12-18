@@ -10,6 +10,7 @@ use Helm\Stars\StarPost;
 use Helm\Stars\StarRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use WP_REST_Request;
 
 /**
  * @covers \Helm\Stars\StarRepository
@@ -39,6 +40,27 @@ class StarRepositoryTest extends WPTestCase
         $this->assertInstanceOf(StarPost::class, $starPost);
         $this->assertSame('SOL', $starPost->catalogId());
         $this->assertSame('Sol', $starPost->displayName());
+        $this->assertFalse(comments_open($starPost->postId()));
+        $this->assertFalse(pings_open($starPost->postId()));
+    }
+
+    public function test_guest_can_resolve_a_catalog_id_to_a_public_star_page(): void
+    {
+        $sol = $this->repository->save($this->catalog->sol());
+        $this->tester->haveStar(['id' => 'OTHER_STAR']);
+        wp_set_current_user(0);
+        $request = new WP_REST_Request('GET', '/wp/v2/stars');
+        $request->set_query_params(['catalog_id' => 'SOL', '_fields' => 'link']);
+        $response = rest_do_request($request);
+
+        $this->assertSame(200, $response->get_status());
+        $this->assertSame([get_permalink($sol->postId())], array_column($response->get_data(), 'link'));
+        $this->go_to(get_permalink($sol->postId()));
+        $this->assertTrue(is_singular('helm_star'));
+        $this->assertSame($sol->postId(), get_queried_object_id());
+
+        wp_update_post(['ID' => $sol->postId(), 'post_password' => 'protected']);
+        $this->assertSame([], rest_do_request($request)->get_data());
     }
 
     public function test_can_get_star_by_catalog_id(): void

@@ -45,9 +45,19 @@ async function mount(el: HTMLElement) {
 	const focusName = el.querySelector<HTMLOutputElement>('[data-map-focus]');
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const initial = { x: 0, y: 0, z: 0, yaw: -0.24, pitch: 0.39, distance: 28 };
-	let center = scene.sol;
-	let view = { ...initial };
-	let zoom = 1;
+	// A theme can keep the canvas mounted and change data-system on navigation.
+	const systems = new Map(
+		scene.nodes.map((node) => [node.star?.catalog_id, node])
+	);
+	let center = systems.get(el.dataset.system) ?? scene.sol;
+	let zoom = el.dataset.system && systems.has(el.dataset.system) ? 1.7 : 1;
+	let view = {
+		...initial,
+		x: center.x,
+		y: center.y,
+		z: center.z,
+		distance: initial.distance / zoom,
+	};
 	let flight: { from: View; to: View; start: number } | undefined;
 	let frame = 0;
 
@@ -128,6 +138,35 @@ async function mount(el: HTMLElement) {
 		}
 		request();
 	}
+	function select(system: string) {
+		if (el.hasAttribute('data-system') && el.dataset.system !== system) {
+			el.dataset.system = system;
+			el.dispatchEvent(
+				new CustomEvent('helm:select-star', { detail: system })
+			);
+		}
+	}
+
+	function resetView() {
+		move(1, 'home');
+		select('');
+	}
+
+	if (el.hasAttribute('data-system')) {
+		new MutationObserver(([change]) => {
+			const target = systems.get(el.dataset.system);
+			if (!target) {
+				move(1, 'home');
+			} else if (target !== center) {
+				center = target;
+				move(change.oldValue ? zoom : Math.max(1.7, zoom), 'focus');
+			}
+		}).observe(el, {
+			attributeOldValue: true,
+			attributeFilter: ['data-system'],
+		});
+	}
+
 	function rotate(dx: number, dy: number) {
 		if (flight) {
 			view = flight.to;
@@ -187,7 +226,8 @@ async function mount(el: HTMLElement) {
 		const star = hit(event);
 		if (star) {
 			center = star;
-			move(Math.max(1.7, zoom * 1.6), 'focus');
+			move(el.dataset.system ? zoom : Math.max(1.7, zoom * 1.6), 'focus');
+			select(star.star?.catalog_id ?? '');
 		}
 	};
 	canvas.onlostpointercapture = () => {
@@ -219,7 +259,7 @@ async function mount(el: HTMLElement) {
 				rotate(0, 24);
 				break;
 			case 'Home':
-				move(1, 'home');
+				resetView();
 				break;
 			case '=':
 			case '+':
@@ -237,9 +277,9 @@ async function mount(el: HTMLElement) {
 	plus?.addEventListener('click', () => move(zoom * 1.3));
 	reset?.addEventListener('click', () => {
 		canvas.focus({ preventScroll: true });
-		move(1, 'home');
+		resetView();
 	});
-	updateReset(view);
+	move(zoom, 'focus');
 	el.hidden = false;
 	observeCanvas(ctx, canvas, request);
 	el.dataset.mapState = 'ready';
