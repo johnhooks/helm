@@ -1,6 +1,9 @@
 * {
 	box-sizing: border-box;
 }
+html {
+	scrollbar-gutter: stable;
+}
 body {
 	margin: 0 auto;
 	padding: 0 clamp(1.25rem, 5vw, 4rem) 5rem;
@@ -48,12 +51,6 @@ header span {
 }
 main {
 	margin-top: clamp(2rem, 6vw, 5rem);
-}
-.contents {
-	max-width: 43rem;
-	margin-inline: auto;
-}
-.chapter {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 14rem;
 	gap: 2rem clamp(2rem, 6vw, 6rem);
@@ -150,7 +147,7 @@ nav a:hover {
 	font-weight: 600;
 }
 @media (max-width: 50rem) {
-	.chapter {
+	main {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	body {

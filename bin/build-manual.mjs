@@ -84,14 +84,13 @@ const styles = await Bun.file('resources/manual.css').text();
 await writeFile(join(output, 'manual.css'), tokens + styles);
 
 for (const [name, { title, body }] of pages) {
-	const home = name === index;
-	const contents = [...chapters]
-		.map(
-			(chapter) =>
-				`<a href="${filename(chapter)}"${
-					name === chapter ? ' aria-current="page"' : ''
-				}>${pages.get(chapter).title}</a>`
-		)
+	const contents = [index, ...chapters]
+		.map((chapter) => {
+			const label =
+				chapter === index ? 'All guides' : pages.get(chapter).title;
+			const current = name === chapter ? ' aria-current="page"' : '';
+			return `<a href="${filename(chapter)}"${current}>${label}</a>`;
+		})
 		.join('\n');
 	const html = `<!doctype html>
 <html lang="en" class="helm-page-root">
@@ -111,13 +110,9 @@ for (const [name, { title, body }] of pages) {
 </svg>
 Helm <span>Pilot’s manual</span></a>
 </header>
-<main class="${home ? 'contents' : 'chapter'}">
-<article>${body}</article>
-${
-	home
-		? ''
-		: `<nav aria-label="Pilot’s manual"><a href="index.html">All guides</a>${contents}</nav>`
-}
+<main>
+<article${name === index ? ' class="contents"' : ''}>${body}</article>
+<nav aria-label="Pilot’s manual">${contents}</nav>
 </main>
 </body>
 </html>\n`;
