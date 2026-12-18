@@ -63,6 +63,10 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [actions-07-add-shared-opentelemetry-action-traces](tasks/actions-07-add-shared-opentelemetry-action-traces.md) - Add shared OpenTelemetry traces for ship actions. `dev` `p2`
 -   [dev-02-convert-js-tooling-to-pnpm](tasks/dev-02-convert-js-tooling-to-pnpm.md) - Convert JavaScript tooling to pnpm. `dev` `p1`
 -   [dev-04-inject-wordpress-database-connection](tasks/dev-04-inject-wordpress-database-connection.md) - Inject the WordPress database connection. `dev` `p2`
+-   [dev-05-review-ship-status-command](tasks/dev-05-review-ship-status-command.md) - Review the ship status command. `dev` `p2`
+-   [dev-06-investigate-graph-export-visibility](tasks/dev-06-investigate-graph-export-visibility.md) - Investigate node visibility in graph exports. `simulation` `p2`
+-   [dev-07-review-action-list-output](tasks/dev-07-review-action-list-output.md) - Review the action list command. `dev` `p3`
+-   [dev-08-review-ship-diagnostic-output](tasks/dev-08-review-ship-diagnostic-output.md) - Review the ship diagnostic readout. `dev` `p3`
 -   [errors-01-review-helm-error-api](tasks/errors-01-review-helm-error-api.md) - Review HelmError display API. `dev` `p3`
 -   [issue-01-investigate-ship-systems-loadout-assert](tasks/issue-01-investigate-ship-systems-loadout-assert.md) - Investigate ship systems loadout assert. `ui` `p2`
 -   [nav-13-add-scan-result-reconciler](tasks/nav-13-add-scan-result-reconciler.md) - Add a scan result reconciler. `navigation` `p2`

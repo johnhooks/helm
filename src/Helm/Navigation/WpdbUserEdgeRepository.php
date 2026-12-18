@@ -97,6 +97,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
             ),
             ARRAY_A
         );
+        $this->checkRead($userId, __FUNCTION__);
 
         $edges = array_map(fn ($row) => UserEdge::fromRow($row), $rows ?? []);
 
@@ -109,6 +110,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
                 $userId
             )
         );
+        $this->checkRead($userId, __FUNCTION__);
 
         return [
             'edges' => $edges,
@@ -158,9 +160,12 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
             ),
             ARRAY_A
         );
+        $this->checkRead($userId, __FUNCTION__);
 
         $edges = array_map(fn ($row) => UserEdge::fromRow($row), $rows ?? []);
-        wp_cache_set($cacheKey, $edges, self::CACHE_GROUP);
+        if (count($edges) === count($edgeIds)) {
+            wp_cache_set($cacheKey, $edges, self::CACHE_GROUP);
+        }
 
         return $edges;
     }
@@ -194,6 +199,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
                 $userId, $fromNodeId, ...$targetNodeIds, $fromNodeId, ...$targetNodeIds,
             ]
         ));
+        $this->checkRead($userId, __FUNCTION__);
 
         return array_map('intval', $ids);
     }
@@ -225,6 +231,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
                 $userId, ...$nodeIds, ...$nodeIds,
             ]
         ), ARRAY_A);
+        $this->checkRead($userId, __FUNCTION__);
 
         $requested = array_fill_keys($nodeIds, true);
         $found = [];
@@ -255,6 +262,8 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
             $nodeId,
             $nodeId
         ), ARRAY_A);
+        $this->checkRead($userId, __FUNCTION__);
+
         return array_map(static fn (array $row): UserEdge => UserEdge::fromRow($row), $rows);
     }
 
@@ -269,6 +278,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
                 $userId
             )
         );
+        $this->checkRead($userId, __FUNCTION__);
 
         return (int) $count;
     }
@@ -289,6 +299,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
                 $userId
             )
         );
+        $this->checkRead($userId, __FUNCTION__);
 
         if ($max === null || $max === '') {
             return null;
@@ -297,6 +308,15 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
         // Stored as MySQL datetime in UTC; format as ISO 8601.
         $dt = new DateTimeImmutable($max . ' UTC');
         return $dt->format('c');
+    }
+
+    private function checkRead(int $userId, string $operation): void
+    {
+        global $wpdb;
+
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException("Edge lookup {$operation} failed for pilot {$userId}: " . $wpdb->last_error);
+        }
     }
 
     private function setLastChanged(int $userId): void

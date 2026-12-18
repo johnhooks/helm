@@ -42,6 +42,7 @@ enum ErrorCode: string
     case NavigationInvalidTarget = 'navigation.invalid_target';
     case NavigationMissingTarget = 'navigation.missing_target';
     case NavigationNoRoute = 'navigation.no_route';
+    case NavigationEdgeReadFailed = 'navigation.edge_read_failed';
     case NavigationSearchLimit = 'navigation.search_limit';
     case NavigationRouteLost = 'navigation.route_lost';
     case NavigationAlreadyAtTarget = 'navigation.already_at_target';
@@ -141,6 +142,7 @@ enum ErrorCode: string
             self::BroadcastUnavailable => 503,
 
             // Server error
+            self::NavigationEdgeReadFailed,
             self::StarCatalogInvalid,
             self::ShipUpdateFailed,
             self::ActionInsertFailed => 500,

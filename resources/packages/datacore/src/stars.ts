@@ -1,6 +1,11 @@
 import type { NavNode, Star, StarNode } from '@helm/types';
 import { catalogChanged, type Database, prefixRange, request } from './db';
 
+export async function clearPrivateStars(tx: IDBTransaction, userId: number) {
+	await request(tx.objectStore('stars').delete(prefixRange(userId)));
+	await request(tx.objectStore('meta').delete([userId, 'stars']));
+}
+
 export function createStarsRepository(db: Database, userId: number) {
 	function insertStars(rows: Star[]) {
 		return db.write(async (tx) => {
@@ -28,6 +33,14 @@ export function createStarsRepository(db: Database, userId: number) {
 			);
 			if (linked.some((star) => !hidden.has(star.node_id))) {
 				await catalogChanged(tx);
+			}
+			if (linked.some((star) => hidden.has(star.node_id))) {
+				// Private stars can change without a new public catalog.
+				await request(
+					tx
+						.objectStore('meta')
+						.put(crypto.randomUUID(), [userId, 'stars'])
+				);
 			}
 		});
 	}
@@ -87,6 +100,15 @@ export function createStarsRepository(db: Database, userId: number) {
 				return map;
 			});
 		},
+		hasPrivateStars() {
+			return db.read(async (tx) => {
+				const stars = tx.objectStore('stars');
+				return (
+					(await request(stars.getKey(prefixRange(userId)))) !==
+					undefined
+				);
+			});
+		},
 		getStarsAtNode(nodeId: number): Promise<Star[]> {
 			return db.read(async (tx) => {
 				const stars = tx.objectStore('stars');
@@ -101,9 +123,8 @@ export function createStarsRepository(db: Database, userId: number) {
 		insertStars,
 		clearStars: () =>
 			db.write(async (tx) => {
-				const stars = tx.objectStore('stars');
-				await request(stars.delete(prefixRange(0)));
-				await request(stars.delete(prefixRange(userId)));
+				await request(tx.objectStore('stars').delete(prefixRange(0)));
+				await clearPrivateStars(tx, userId);
 				await catalogChanged(tx);
 			}),
 	};

@@ -18,7 +18,7 @@ describe('fetchNodesByIds', () => {
 		expect(apiFetch).not.toHaveBeenCalled();
 	});
 
-	it('fetches unique node ids in one request', async () => {
+	it('fetches unique node IDs with their stars in one request', async () => {
 		const nodes = [
 			{
 				id: 10,
@@ -42,7 +42,7 @@ describe('fetchNodesByIds', () => {
 		await expect(fetchNodesByIds([10, 20, 10])).resolves.toEqual(nodes);
 
 		expect(apiFetch).toHaveBeenCalledWith({
-			path: '/helm/v1/nodes?include=10,20',
+			path: '/helm/v1/nodes?include=10,20&_embed=helm:stars',
 		});
 	});
 

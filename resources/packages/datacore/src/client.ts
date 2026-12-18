@@ -117,6 +117,7 @@ export async function createDatacore({
 		},
 		observe(read, next, error) {
 			let previous: string | undefined;
+			let previousStars: string | undefined;
 			// A focus event can arrive during a local commit. Queue its revision
 			// check behind the pending read so the writer awaits its own update.
 			let pending = Promise.resolve();
@@ -131,10 +132,12 @@ export async function createDatacore({
 				try {
 					const snapshot = await db.read(async (tx) => {
 						const meta = tx.objectStore('meta');
-						const [catalog, pilot] = await Promise.all([
-							request(meta.get(['catalog'])),
-							request(meta.get([userId, 'revision'])),
-						]);
+						const [catalog, privateStars, pilot] =
+							await Promise.all([
+								request(meta.get(['catalog'])),
+								request(meta.get([userId, 'stars'])),
+								request(meta.get([userId, 'revision'])),
+							]);
 						const revision =
 							catalog || pilot
 								? [catalog, pilot].join('/')
@@ -142,16 +145,20 @@ export async function createDatacore({
 						if (revision === previous) {
 							return;
 						}
+						const stars = [catalog, privateStars].join('/');
 						return {
 							revision,
+							stars,
 							value: await read(
-								repositories(bindTransaction(tx))
+								repositories(bindTransaction(tx)),
+								stars !== previousStars
 							),
 						};
 					});
 					if (snapshot && observers.has(refresh)) {
 						next(snapshot.value);
 						previous = snapshot.revision;
+						previousStars = snapshot.stars;
 					}
 				} catch (cause) {
 					if (observers.has(refresh)) {

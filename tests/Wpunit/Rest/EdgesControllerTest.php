@@ -6,6 +6,8 @@ namespace Tests\Wpunit\Rest;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Helm\Core\ErrorCode;
+use Helm\Database\Schema;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
@@ -57,6 +59,26 @@ class EdgesControllerTest extends WPRestApiTestCase
         $response = rest_do_request($request);
 
         $this->assertErrorResponse('rest_not_logged_in', $response, 401);
+    }
+
+    public function test_failed_edge_read_returns_a_safe_error_instead_of_an_empty_collection(): void
+    {
+        global $wpdb;
+
+        $table = Schema::table(Schema::TABLE_USER_EDGE);
+        $fail = static fn (string $sql): string => str_replace($table, $table . '_missing', $sql);
+        $previous = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            $response = rest_do_request(new WP_REST_Request('GET', '/helm/v1/edges'));
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+
+        $this->assertErrorResponse(ErrorCode::NavigationEdgeReadFailed->code(), $response, 500);
+        $this->assertSame(__('Could not load your discovered routes.', 'helm'), $response->get_data()['message']);
+        $this->assertArrayNotHasKey('X-WP-Total', $response->get_headers());
     }
 
     public function test_empty_list_still_carries_freshness_headers(): void

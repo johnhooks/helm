@@ -1,5 +1,10 @@
 # WordPress Abilities API for AI Crew
 
+This early design explores crew roles, permissions and standing orders.
+Its example tools and architecture are historical sketches. See the
+[current MCP inventory](../dev/abilities.md#available-operations) and
+[proposed player abilities](player-abilities.md) for today's game.
+
 Using WordPress 6.9's Abilities API and MCP Adapter to give AI agents control over ship systems.
 
 ## Overview

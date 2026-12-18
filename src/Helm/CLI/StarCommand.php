@@ -45,9 +45,6 @@ class StarCommand
      * [--force]
      * : Re-seed even if already seeded. Will skip existing stars.
      *
-     * [--fresh]
-     * : Delete all existing stars before seeding.
-     *
      * ## EXAMPLES
      *
      *     # Seed stars (first time)
@@ -55,9 +52,6 @@ class StarCommand
      *
      *     # Re-run seeding (skips existing)
      *     wp helm star seed --force
-     *
-     *     # Fresh seed (deletes existing stars first)
-     *     wp helm star seed --fresh
      *
      * @when after_wp_load
      *
@@ -67,20 +61,12 @@ class StarCommand
     public function seed(array $args, array $assoc_args): void
     {
         $force = isset($assoc_args['force']);
-        $fresh = isset($assoc_args['fresh']);
 
         // Check if already seeded
-        if ($this->config->isStarsSeeded() && ! $force && ! $fresh) {
-            WP_CLI::warning('Stars have already been seeded. Use --force to re-run or --fresh to start over.');
+        if ($this->config->isStarsSeeded() && ! $force) {
+            WP_CLI::warning('Stars have already been seeded. Use --force to seed missing stars.');
             WP_CLI::log(sprintf('Current star count: %d', $this->repository->count()));
             return;
-        }
-
-        // Fresh start - delete all existing stars
-        if ($fresh) {
-            WP_CLI::log('Deleting existing stars...');
-            $this->deleteAllStars();
-            $this->config->set('stars_seeded', false);
         }
 
         $allStars = $this->catalog->all();
@@ -195,35 +181,6 @@ class StarCommand
         WP_CLI::log(sprintf('Generating planets for: %s (%s)', $star->displayName(), $star->id));
         $planetCount = $this->generatePlanetsForStarPost($star, $postId);
         WP_CLI::success(sprintf('Generated %d planets.', $planetCount));
-    }
-
-    /**
-     * Delete all star posts.
-     */
-    private function deleteAllStars(): void
-    {
-        $posts = get_posts([
-            'post_type' => 'helm_star',
-            'post_status' => 'any',
-            'posts_per_page' => -1,
-            'fields' => 'ids',
-        ]);
-
-        $count = count($posts);
-        if ($count === 0) {
-            return;
-        }
-
-        /** @var Bar $progress */
-        $progress = make_progress_bar('Deleting stars', $count);
-
-        foreach ($posts as $postId) {
-            wp_delete_post($postId, true);
-            $progress->tick();
-        }
-
-        $progress->finish();
-        WP_CLI::log(sprintf('Deleted %d stars.', $count));
     }
 
     /**

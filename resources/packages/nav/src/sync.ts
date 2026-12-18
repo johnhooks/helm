@@ -44,11 +44,12 @@ export async function syncNodes(
 		fetchAllNodes(),
 		options.edges ?? fetchAllEdges(),
 	]);
-	const nodes = apiNodes.map(toNavNode);
-	const stars = apiNodes.flatMap(
-		(node) => node._embedded?.[LinkRel.Stars] ?? []
+	return replaceNavigation(
+		datacore,
+		splitNodes(apiNodes),
+		userEdges,
+		options
 	);
-	return replaceNavigation(datacore, { nodes, stars }, userEdges, options);
 }
 
 function requireEndpoints(edges: UserEdge[], nodes: NavNode[]) {
@@ -67,7 +68,10 @@ function requireEndpoints(edges: UserEdge[], nodes: NavNode[]) {
 }
 
 export async function fetchDiscoveries() {
-	const rows = await fetchAllNodes('hidden');
+	return splitNodes(await fetchAllNodes('hidden'));
+}
+
+function splitNodes(rows: ApiNodeResponse[]) {
 	return {
 		nodes: rows.map(toNavNode),
 		stars: rows.flatMap((node) => node._embedded?.[LinkRel.Stars] ?? []),
@@ -231,10 +235,12 @@ async function applyEdgeUpdate(
 		...nodes,
 	]);
 	assertCurrent?.();
+	// An unchanged system can lose its last star without losing its routes.
 	if (
 		!update &&
 		!stars.length &&
-		JSON.stringify(previous) === JSON.stringify(nodes)
+		JSON.stringify(previous) === JSON.stringify(nodes) &&
+		!(await datacore.hasPrivateStars())
 	) {
 		return { refreshed: false, edges, lastDiscovered };
 	}
@@ -297,14 +303,17 @@ async function reconcileEdges(
 ): Promise<EdgeSyncResult> {
 	assertCurrent?.();
 	const { edges: userEdges, freshness } = await fetchEdgesByIds(edgeIds);
-	const missingNodes = await fetchMissingEdgeNodes(datacore, userEdges);
+	const { nodes, stars } = await fetchMissingEdgeNodes(datacore, userEdges);
 	assertCurrent?.();
 
 	let count: number;
 	try {
 		count = await datacore.transaction(async (tx) => {
-			if (missingNodes.length) {
-				await tx.insertNodes(missingNodes);
+			if (nodes.length) {
+				await tx.insertNodes(nodes);
+				if (stars.length) {
+					await tx.insertStars(stars);
+				}
 				await saveNodeCounts(tx);
 			}
 			await tx.insertUserEdges(userEdges);
@@ -355,15 +364,12 @@ function isHidden(node: NavNode) {
 	);
 }
 
-async function fetchMissingEdgeNodes(
-	datacore: Datacore,
-	edges: UserEdge[]
-): Promise<NavNode[]> {
+async function fetchMissingEdgeNodes(datacore: Datacore, edges: UserEdge[]) {
 	const ids = [
 		...new Set(edges.flatMap((edge) => [edge.node_a_id, edge.node_b_id])),
 	];
 	if (!ids.length) {
-		return [];
+		return splitNodes([]);
 	}
 	const known = new Set(
 		(await datacore.getNodes(ids)).map((node) => node.id)
@@ -371,9 +377,9 @@ async function fetchMissingEdgeNodes(
 	return fetchRouteNodes(ids.filter((id) => !known.has(id)));
 }
 
-export async function fetchRouteNodes(missing: number[]): Promise<NavNode[]> {
+export async function fetchRouteNodes(missing: number[]) {
 	if (!missing.length) {
-		return [];
+		return splitNodes([]);
 	}
 
 	const fetched = await fetchNodesByIds(missing);
@@ -389,7 +395,7 @@ export async function fetchRouteNodes(missing: number[]): Promise<NavNode[]> {
 			}
 		);
 	}
-	return fetched.map(toNavNode);
+	return splitNodes(fetched);
 }
 
 function toNavNode(apiNode: ApiNodeResponse): NavNode {

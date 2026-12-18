@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { makeApiNode, makeNode } from './factories';
+import { makeApiNode, makeNode, makeStar } from './factories';
 
 const waypoints = [2, 3].map((id) => makeNode({ id, type: 'waypoint' }));
 const route = [1, 2, 3].map((id) => ({
@@ -138,6 +138,101 @@ test('Settings inspects local metadata and manual sync keeps the catalog reusabl
 	await reopen(page, 1);
 	await load(page, manifest);
 	expect(s.requests.sort()).toEqual(['HEAD', 'hidden']);
+});
+
+test('private stars follow targeted discoveries and removals across tabs with the same catalog', async ({
+	page,
+	context,
+}) => {
+	const peer = await context.newPage();
+	await peer.goto(page.url());
+	const { body, manifest } = snapshot(page);
+	const star = makeStar({ id: 20, node_id: 2, title: 'Private star' });
+	const stars = [star];
+	const system = { ...makeApiNode(2, stars), visibility: 'hidden' };
+	let discovered = false;
+	let downloads = 0;
+	await context.route('**/helm/v1/star-catalog/*', (request) => {
+		downloads++;
+		return request.fulfill({ contentType: 'application/json', body });
+	});
+	await context.route('**/helm/v1/edges*', (request) =>
+		request.fulfill({
+			headers: {
+				'X-WP-Total': discovered ? '1' : '0',
+				'X-Helm-Edge-Last-Discovered': discovered
+					? route[0].discovered_at
+					: '',
+			},
+			json: discovered ? [route[0]] : [],
+		})
+	);
+	await context.route('**/helm/v1/nodes*', (request) => {
+		const params = new URL(request.request().url()).searchParams;
+		const node =
+			params.get('_embed') === 'helm:stars'
+				? system
+				: { ...makeApiNode(2), visibility: 'hidden' };
+		return request.fulfill({ json: discovered ? [node] : [] });
+	});
+	const titles = (tab: Page) =>
+		tab.evaluate(() =>
+			window.helm.navigation.select.getStarNodes().map((s) => s.title)
+		);
+	for (const tab of [page, peer]) {
+		await tab.evaluate(async (starCatalog) => {
+			window.helm.settings = { userId: 1, starCatalog } as HelmSettings;
+			const { read } = window.helm.navigation;
+			await read.getStarNodes();
+			await read.getUserEdges();
+		}, manifest);
+		expect(await titles(tab)).toEqual(['Sol', 'Vega']);
+	}
+
+	discovered = true;
+	await page.evaluate(() =>
+		window.helm.navigation.actions.syncUserEdgesByIds([1])
+	);
+	for (const tab of [page, peer]) {
+		await expect
+			.poll(() => titles(tab))
+			.toEqual(['Sol', 'Private star', 'Vega']);
+	}
+
+	star.title = 'Renamed star';
+	await peer.evaluate(() => window.helm.navigation.actions.syncNodes(false));
+	await expect
+		.poll(() => titles(page))
+		.toEqual(['Sol', 'Renamed star', 'Vega']);
+
+	// The system and its route can stay known after the last star is removed.
+	stars.pop();
+	await peer.evaluate(() => window.helm.navigation.actions.syncNodes(false));
+	for (const tab of [page, peer]) {
+		await expect.poll(() => titles(tab)).toEqual(['Sol', 'Vega']);
+		const node = await tab.evaluate(async () => {
+			const { read, select } = window.helm.navigation;
+			await read.getUserEdges();
+			return select.getNode(2);
+		});
+		expect(node).toMatchObject({ id: 2, visibility: 'hidden' });
+	}
+
+	stars.push(star);
+	await peer.evaluate(() => window.helm.navigation.actions.syncNodes(false));
+	await expect
+		.poll(() => titles(page))
+		.toEqual(['Sol', 'Renamed star', 'Vega']);
+
+	discovered = false;
+	await peer.evaluate(() => window.helm.navigation.actions.syncNodes(false));
+	for (const tab of [page, peer]) {
+		await expect.poll(() => titles(tab)).toEqual(['Sol', 'Vega']);
+		expect(
+			await tab.evaluate(() => window.helm.navigation.select.getNode(2))
+		).toBeUndefined();
+	}
+	expect(downloads).toBe(1);
 });
 
 test('cold and warm catalogs preserve a route through two waypoints across pilot changes', async ({

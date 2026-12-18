@@ -54,15 +54,12 @@ async function openCache({ dispatch, select }: Context) {
 	const current = captureNavigationScope();
 	const dc = await createDatacore({ userId, namespace: datacoreNamespace });
 	dc.observe(
-		async (reader) => {
+		async (reader, starsChanged) => {
 			const result = await readNavigationCache(reader);
 			if (!result || diagnostics || !select.getSyncResult()) {
 				return { result };
 			}
-			const changed =
-				!result.digest ||
-				select.getSyncResult()?.digest !== result.digest;
-			const nodes = changed ? await reader.getStarMap() : undefined;
+			const nodes = starsChanged ? await reader.getStarMap() : undefined;
 			return { result, nodes, graph: await readGraph(reader) };
 		},
 		({ result, nodes, graph }) => {
@@ -178,7 +175,7 @@ export const ensureRouteNodes =
 		const dc = await dispatch.initialize();
 		const cached = await dc.getNodes(missing);
 		const known = new Set(cached.map((node) => node.id));
-		const fetched = await fetchRouteNodes(
+		const { nodes } = await fetchRouteNodes(
 			missing.filter((id) => !known.has(id))
 		);
 		if (!current()) {
@@ -186,7 +183,7 @@ export const ensureRouteNodes =
 		}
 		dispatch({
 			type: 'RECEIVE_ROUTE_NODES',
-			nodes: [...cached, ...fetched],
+			nodes: [...cached, ...nodes],
 		});
 	};
 

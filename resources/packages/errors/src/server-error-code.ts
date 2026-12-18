@@ -22,6 +22,7 @@ export enum ServerErrorCode {
 	NavigationInvalidTarget = 'helm.navigation.invalid_target',
 	NavigationMissingTarget = 'helm.navigation.missing_target',
 	NavigationNoRoute = 'helm.navigation.no_route',
+	NavigationEdgeReadFailed = 'helm.navigation.edge_read_failed',
 	NavigationRouteLost = 'helm.navigation.route_lost',
 	NavigationAlreadyAtTarget = 'helm.navigation.already_at_target',
 	NavigationBeyondRange = 'helm.navigation.beyond_range',

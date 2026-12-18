@@ -41,7 +41,7 @@ export async function fetchAllNodes(
 }
 
 /**
- * Fetch a specific set of nodes from the REST API in a single request.
+ * Fetch missing endpoints and their stars in a single request.
  *
  * @internal
  */
@@ -54,8 +54,9 @@ export async function fetchNodesByIds(
 	}
 
 	try {
+		const include = uniqueIds.join(',');
 		return await apiFetch<ApiNodeResponse[]>({
-			path: `/helm/v1/nodes?include=${uniqueIds.join(',')}`,
+			path: `/helm/v1/nodes?include=${include}&_embed=${LinkRel.Stars}`,
 		});
 	} catch (error) {
 		throw HelmError.safe(

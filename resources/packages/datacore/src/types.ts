@@ -42,6 +42,7 @@ export interface DatacoreRepositories {
 	insertStars: (stars: Star[]) => Promise<void>;
 	clearStars: () => Promise<void>;
 	getStarMap: () => Promise<StarNode[]>;
+	hasPrivateStars: () => Promise<boolean>;
 	getStarsAtNode: (nodeId: number) => Promise<Star[]>;
 
 	// User edges
@@ -75,7 +76,7 @@ export interface Datacore extends DatacoreRepositories {
 	// Coordinate network refreshes outside short database transactions.
 	withSyncLock: <T>(fn: () => Promise<T>) => Promise<T>;
 	observe: <T>(
-		read: (reader: CacheReader) => Promise<T>,
+		read: (reader: CacheReader, starsChanged: boolean) => Promise<T>,
 		next: (value: T) => void,
 		error: (cause: unknown) => void
 	) => () => void;

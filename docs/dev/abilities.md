@@ -1,19 +1,35 @@
 # Game abilities
 
-Helm exposes player operations and shared catalog reads through the WordPress Abilities API. Each ability declares its inputs, outputs, permissions, and whether it
-changes state. These operations use the same action factory and public action
-serializer as the REST API. They operate on the running game's database.
+Helm registers gameplay operations, catalog reads and a local simulator
+through the WordPress Abilities API. The [available operations](#available-operations)
+also form the [local MCP server](#local-mcp-server-lando) tool list.
+See [proposed player abilities](../ideas/player-abilities.md) for gaps and
+possible additions.
+
+Player orders affect the running game. They use the same action factory
+and public action serializer as the Bridge.
+
+## Where to add gameplay features
+
+The Bridge and MCP are the two ways we want players to interact with Helm.
+When expanding the Bridge, check whether a pilot can make the same decision
+and take the same action through the WordPress Abilities API. Extend an
+existing ability when it already describes that operation. For a new
+operation, define the ability and review whether to expose it through MCP.
+Both paths should enforce the same ownership, discovery and action rules
+through shared game services.
+
+Reserve WP-CLI for setup, administration, queue operations, diagnostics and
+simulation. Keep player workflows in the Bridge and the Abilities API.
 
 ## Code structure
 
 Abilities are grouped by data scope under `src/Helm/Abilities`:
 
--   `Player/`: owned ships, player discoveries, and ship actions. Contains
-    `ListShips`, `InspectShip`, `ListScanTargets`, `ListKnownEdges`, `ScanRoute`,
-    `Jump`, `GetAction`, `ListActions`, and `CancelAction`.
--   `System/`: star-system details and product catalog reads: `InspectSystem`,
-    `ListProducts`, and `GetProduct`. This is a
-    data scope, not an administrator permission level.
+-   `Player/` covers ships, exploration, route planning and action history.
+    `ExploreSystem` registers four related operations.
+-   `System/` covers system inspection and product catalog reads.
+-   `Simulation/` runs isolated route scan trials for local administrators.
 -   `Support/`: shared collection/action schemas and action submission diagnostics.
 -   `Provider.php` and `McpServer.php`: registration and optional MCP transport.
 
@@ -35,23 +51,63 @@ existing services.
 
 ## Available operations
 
-| Ability                  | Inputs                                                 | Result                                                                                                                           |
-| ------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `helm/list-ships`        | Optional `page`, `per_page`                            | Ships owned by the authenticated player                                                                                          |
-| `helm/inspect-ship`      | `ship_id`                                              | Operational state, last reached node coordinates, equipped product IDs, power, core life, effective ranges                       |
-| `helm/list-scan-targets` | `ship_id`; optional `page`, `per_page`, `radius_ly`    | Nearby star systems with coordinates; defaults to sensor reference range                                                         |
-| `helm/list-known-edges`  | Optional `page`, `per_page`                            | Only the player's discovered edges                                                                                               |
-| `helm/scan-route`        | `ship_id`, `target_node_id`; optional `source_node_id` | Queued scan action                                                                                                               |
-| `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route`   | Queued jump along ordered discovered edge IDs                                                                                    |
-| `helm/list-actions`      | `ship_id`; optional `per_page`, `before`               | Retained public action history, newest first, with `has_more` and `next_before`                                                  |
-| `helm/get-action`        | `action_id`                                            | Public action status, progress, and next checkpoint                                                                              |
-| `helm/cancel-action`     | `action_id`                                            | Updated action after stopping a route or system scan; finished actions are unchanged                                                       |
-| `helm/inspect-system`    | `node_id`                                              | Published stars linked to a system: catalog IDs, spectral types, distance from Sol, physical properties, confirmed planet counts |
-| `helm/list-products`     | Optional `type`, `page`, `per_page`                    | Component blueprint summaries, including all versions                                                                            |
-| `helm/get-product`       | `product_id`                                           | Exact blueprint version and raw component stats                                                                                  |
+The [MCP server](../../src/Helm/Abilities/McpServer.php) exposes the
+[registered abilities](../../src/Helm/Abilities/Provider.php) with a hyphen
+in place of the slash. For example, call `helm-inspect-ship` over MCP for
+`helm/inspect-ship`. Brackets mark optional inputs.
 
-Pages default to 20 items and are limited to 100. Collection results include
-`total`, `page`, and `has_more`. Read all known-edge pages when planning a route.
+### Ships and navigation
+
+| Ability | Inputs | Result |
+| --- | --- | --- |
+| `helm/list-ships` | [`page`, `per_page`] | Ships owned by the authenticated pilot |
+| `helm/inspect-ship` | `ship_id` | Ship state, last reached position, equipped product IDs, power, core life and ranges |
+| `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`] | Nearby systems, positions and discovery flags |
+| `helm/list-known-edges` | [`page`, `per_page`] | The pilot's discovered connections and distances |
+| `helm/plan-route` | `ship_id`, `target_node_id` | Shortest known path by distance, ordered legs and edge IDs for a jump |
+| `helm/scan-route` | `ship_id`, `target_node_id` [`source_node_id`] | Queued route scan |
+| `helm/jump` | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges |
+
+### Exploration and resources
+
+| Ability | Inputs | Result |
+| --- | --- | --- |
+| `helm/system-discoveries` | `ship_id` [`node_id`] | Private observations, survey progress and operation quotes |
+| `helm/survey-system` | `ship_id`, `node_id` [`focus`] | Queued system scan focused on `survey` (default), `resources` or `salvage` |
+| `helm/mine-deposit` | `ship_id`, `node_id`, `discovery_key` [`quantity`] | Repeated mining cycles with a limit of 1 to 10 units per cycle (default 10) |
+| `helm/salvage-wreck` | `ship_id`, `node_id`, `discovery_key` | Repeated salvage cycles recovering one component at a time |
+
+Read `system-discoveries` for a discovery key. A pilot can review past
+observations remotely. Surveying, mining and salvage require the ship to
+be at the specified node. Other ships may have depleted a deposit or
+removed equipment since the observation.
+
+### Action history and controls
+
+| Ability | Inputs | Result |
+| --- | --- | --- |
+| `helm/list-actions` | `ship_id` [`per_page`, `before`] | Retained actions, newest first, with `has_more` and `next_before` |
+| `helm/get-action` | `action_id` | Status, progress and next checkpoint |
+| `helm/cancel-action` | `action_id` | Stops a route scan, system scan, mining or salvage operation |
+
+### Catalog and simulation
+
+| Ability | Inputs | Result |
+| --- | --- | --- |
+| `helm/inspect-system` | `node_id` | Published stars at a visible system, coordinates and confirmed planet counts |
+| `helm/list-products` | [`type`, `page`, `per_page`] | Component blueprints, including all versions |
+| `helm/get-product` | `product_id` | Exact blueprint version and raw component stats |
+| `helm/simulate-scan` | `distance_ly` plus optional [trial settings](../../src/Helm/Abilities/Simulation/SimulateScan.php) | Repeatable trials with isolated ships, available only to local administrators |
+
+### Using the results
+
+Use `plan-route` for a path from the current ship position. A reachable
+path establishes connectivity. Power, core life and ship availability
+still affect whether the ship can complete the jump.
+
+Numbered pages default to 20 items and are limited to 100. Collection
+results include `total`, `page`, and `has_more`. Read all known-edge
+pages if building your own graph.
 Edges are traversable in either direction; their order must form a continuous
 path from the ship's current node to the target. The server validates ownership,
 discovery, route continuity, and normal gameplay constraints on submission.
@@ -171,6 +227,10 @@ connections but starts with zero accumulated route work.
 System scans report top-level `stop_reason: "player_stopped"` and become `partial`.
 Their study work persists per player, system and focus; restarting does not reset
 depth or draw. The system scan timeline card has a working **Stop scanning** control.
+
+Stopping mining or salvage keeps cargo from completed cycles. The unfinished
+cycle stays paid and yields no more cargo. The action becomes `partial`
+with `stop_reason: "player_stopped"`.
 
 The service locks the action row and reads fresh state before changing it.
 If a queue worker already holds a processing claim, cancellation returns

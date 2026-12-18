@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
+use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\UserEdge;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -30,6 +33,7 @@ final class EdgesController
 {
     public function __construct(
         private readonly UserEdgeRepository $userEdgeRepository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -90,6 +94,27 @@ final class EdgesController
     public function index(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $userId = get_current_user_id();
+        try {
+            return $this->collection($request, $userId);
+        } catch (RuntimeException $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'navigation.edge_read_failed',
+                'user_id' => $userId,
+                'exception' => $error,
+            ]);
+
+            return ErrorCode::NavigationEdgeReadFailed->error(
+                __('Could not load your discovered routes.', 'helm'),
+                ['status' => ErrorCode::NavigationEdgeReadFailed->httpStatus()]
+            );
+        }
+    }
+
+    /**
+     * @param WP_REST_Request<array<string, mixed>> $request
+     */
+    private function collection(WP_REST_Request $request, int $userId): WP_REST_Response|WP_Error
+    {
         $include = $this->resolveInclude($request->get_param('include'));
         $page = (int) $request->get_param('page');
         $perPage = (int) $request->get_param('per_page');

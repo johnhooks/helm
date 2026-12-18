@@ -1,5 +1,6 @@
 import type { NavNode } from '@helm/types';
 import { catalogChanged, type Database, prefixRange, request } from './db';
+import { clearPrivateStars } from './stars';
 
 export function createNodesRepository(db: Database, userId: number) {
 	function insertNodes(rows: NavNode[]) {
@@ -47,7 +48,7 @@ export function createNodesRepository(db: Database, userId: number) {
 		await request(
 			tx.objectStore('privateNodes').delete(prefixRange(userId))
 		);
-		await request(tx.objectStore('stars').delete(prefixRange(userId)));
+		await clearPrivateStars(tx, userId);
 	}
 
 	return {

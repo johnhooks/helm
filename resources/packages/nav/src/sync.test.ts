@@ -48,6 +48,7 @@ function createDatacoreMock(): Datacore {
 		insertStars: vi.fn(),
 		clearStars: vi.fn(),
 		getStarMap: vi.fn(),
+		hasPrivateStars: vi.fn().mockResolvedValue(false),
 		getStarsAtNode: vi.fn(),
 		insertUserEdge: vi.fn(),
 		insertUserEdges: vi.fn(),

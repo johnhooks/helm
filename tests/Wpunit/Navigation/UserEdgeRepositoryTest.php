@@ -316,6 +316,30 @@ class UserEdgeRepositoryTest extends WPTestCase
         $this->assertSame([$edgeA], $edgeIds);
     }
 
+    public function test_failed_edge_read_does_not_cache_a_missing_route(): void
+    {
+        global $wpdb;
+        $edgeId = $this->createEdge();
+        $this->userEdgeRepository->upsert(42, $edgeId);
+        $table = Schema::table(Schema::TABLE_USER_EDGE);
+        $fail = static fn (string $sql): string => str_replace($table, $table . '_missing', $sql);
+        $previous = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            $this->userEdgeRepository->getMany(42, [$edgeId]);
+            $this->fail('Expected the route lookup to report a database failure.');
+        } catch (RuntimeException $error) {
+            $this->assertStringContainsString('getMany failed for pilot 42', $error->getMessage());
+            $this->assertStringContainsString($table . '_missing', $error->getMessage());
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+
+        $edges = $this->userEdgeRepository->getMany(42, [$edgeId]);
+        $this->assertSame([$edgeId], array_column($edges, 'edgeId'));
+    }
+
     public function test_last_discovered_is_null_for_user_with_no_rows(): void
     {
         $this->assertNull($this->userEdgeRepository->lastDiscovered(99));
