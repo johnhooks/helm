@@ -50,7 +50,7 @@ async function init(id: string): Promise<void> {
 
 	database = { sqlite3, db };
 
-	post({ id, type: 'ready' });
+	post({ id, type: 'ready', storage: storage.mode });
 }
 
 async function handleExec(id: string, message: ExecMessage): Promise<void> {

@@ -7,7 +7,6 @@ import type { Action } from './types';
 import type { store } from './index';
 import { createGraphReadKey } from './utils';
 import {
-	syncNodes as syncNodesToDatacore,
 	syncUserEdgesByIds as syncUserEdgesByIdsInDatacore,
 	fetchRouteNodes,
 } from '../sync';
@@ -180,9 +179,10 @@ export const syncNodes =
 				}
 			};
 			const dc = await dispatch.initialize();
-			const syncResult = force
-				? await syncNodesToDatacore(dc, { assertCurrent })
-				: await loadNavigation(dc, starCatalog, assertCurrent);
+			const syncResult = await loadNavigation(dc, starCatalog, {
+				force,
+				assertCurrent,
+			});
 
 			const nodes = await dc.getStarMap();
 			assertCurrent();

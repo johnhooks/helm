@@ -8,6 +8,7 @@ import { fetchAllEdges } from './fetch-edges';
 import {
 	META_CATALOG_DIGEST,
 	META_CATALOG_ORIGIN,
+	META_EDGE_COUNT,
 	META_NODE_COUNT,
 	META_STAR_COUNT,
 	META_SYNCED_AT,
@@ -40,20 +41,50 @@ async function downloadCatalog(manifest: Manifest) {
 }
 
 /**
+ * Read browser metadata without fetching navigation data or changing the cache.
+ */
+export async function readNavigationCache(
+	dc: Datacore
+): Promise<SyncResult | null> {
+	const [syncedAt, origin, digest, nodes, stars, waypoints, edges] =
+		await Promise.all([
+			dc.getMeta(META_SYNCED_AT),
+			dc.getMeta(META_CATALOG_ORIGIN),
+			dc.getMeta(META_CATALOG_DIGEST),
+			dc.getMeta(META_NODE_COUNT),
+			dc.getMeta(META_STAR_COUNT),
+			dc.getMeta(META_WAYPOINT_COUNT),
+			dc.getMeta(META_EDGE_COUNT),
+		]);
+
+	if (!syncedAt) {
+		return null;
+	}
+	return {
+		syncedAt,
+		origin,
+		digest,
+		nodes: Number(nodes),
+		stars: Number(stars),
+		waypoints: Number(waypoints),
+		edges: Number(edges),
+	};
+}
+
+/**
  * Bootstrap shared stars independently of the current pilot's discoveries.
  * A missing manifest is normal on sites without a persistent object cache.
  */
 export async function loadNavigation(
 	dc: Datacore,
 	manifest: HelmSettings['starCatalog'],
-	assertCurrent?: () => void
+	{
+		force = false,
+		assertCurrent,
+	}: { force?: boolean; assertCurrent?: () => void } = {}
 ): Promise<SyncResult> {
 	const fallback = { scope: 'system' as const, assertCurrent };
-	const [origin, digest, syncedAt] = await Promise.all([
-		dc.getMeta(META_CATALOG_ORIGIN),
-		dc.getMeta(META_CATALOG_DIGEST),
-		dc.getMeta(META_SYNCED_AT),
-	]);
+	const cached = await readNavigationCache(dc);
 
 	if (manifest) {
 		try {
@@ -78,26 +109,22 @@ export async function loadNavigation(
 		}
 	}
 
-	const reset = !!origin && !!manifest && origin !== manifest.origin;
+	const reset =
+		!!cached?.origin && !!manifest && cached.origin !== manifest.origin;
 	if (
-		syncedAt &&
+		!force &&
+		cached &&
 		(manifest
-			? origin === manifest.origin && digest === manifest.sha256
-			: !digest)
+			? cached.origin === manifest.origin &&
+			  cached.digest === manifest.sha256
+			: !cached.digest)
 	) {
 		const edgeSync = await syncUserEdgesIfStale(dc, assertCurrent);
-		const [nodes, stars, waypoints] = await Promise.all([
-			dc.getMeta(META_NODE_COUNT),
-			dc.getMeta(META_STAR_COUNT),
-			dc.getMeta(META_WAYPOINT_COUNT),
-		]);
-		return {
-			nodes: Number(nodes),
-			stars: Number(stars),
-			waypoints: Number(waypoints),
-			edges: edgeSync.edges,
-			syncedAt,
-		};
+		if (edgeSync.refreshed) {
+			const counts = await dc.getNodeCounts();
+			return { ...cached, ...counts, edges: edgeSync.edges };
+		}
+		return cached;
 	}
 	if (!manifest) {
 		return syncNodes(dc, fallback);
@@ -106,7 +133,7 @@ export async function loadNavigation(
 	const options = { ...fallback, origin: manifest.origin, reset };
 	const [catalog, edges] = await Promise.all([
 		downloadCatalog(manifest),
-		reset
+		reset || force
 			? fetchAllEdges()
 			: readEdgeUpdate(dc).then((result) => result.update),
 	]);

@@ -64,7 +64,11 @@ async function createTestDatacore() {
 	MockWorker.instance.onPosted((msg: unknown) => {
 		const m = msg as { id: string; type: string };
 		if (m.type === 'init') {
-			MockWorker.instance.receive({ id: m.id, type: 'ready' });
+			MockWorker.instance.receive({
+				id: m.id,
+				type: 'ready',
+				storage: 'opfs',
+			});
 		} else if (m.type === 'exec') {
 			MockWorker.instance.receive({
 				id: m.id,

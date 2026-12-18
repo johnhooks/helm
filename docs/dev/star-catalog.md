@@ -9,8 +9,8 @@ Bridge loading are separate steps in the [milestone](../../.plans/star-catalog.m
 
 ## Bridge bootstrap and object cache
 
-On sites with a persistent WordPress object cache, the Bridge includes
-`window.helm.settings.starCatalog` in its existing settings. It contains
+On sites with a persistent WordPress object cache, the Bridge and Settings include
+`window.helm.settings.starCatalog` in the page bootstrap. It contains
 only the [manifest](#file-and-manifest). There is no manifest request
 and no copy of the rows in the HTML. A warm manifest lookup skips the
 catalog query and the full JSON cache entry.
@@ -97,7 +97,13 @@ For a cold load or a failed catalog it requests system pages with
 `nav.catalog_failed` with stage `manifest`, `download` or `decode` in the
 client log. A successful fallback clears the digest so the next visit
 with a valid manifest retries the catalog. A failed import rolls back.
-The manual settings refresh still requests the full REST collection.
+
+Opening Settings reads the local counts, Origin, digest and last sync
+time from Datacore without loading the map. **Sync Datacore** explicitly
+refreshes the catalog and the pilot's routes through the Bridge loader,
+with the same system-only REST fallback. The elapsed time measures that
+manual refresh, excluding page startup and rendering the star map.
+A second tab using temporary memory has its own cache for that tab.
 
 To roll back catalog delivery while retaining the current plugin, supply
 a null `starCatalog` setting. The first visit after a catalog import will

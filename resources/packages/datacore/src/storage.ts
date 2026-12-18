@@ -32,6 +32,7 @@ export async function openCacheStorage() {
 		throw error;
 	}
 	return {
+		mode: 'opfs' as const,
 		vfs,
 		async close() {
 			try {
@@ -46,6 +47,7 @@ export async function openCacheStorage() {
 function memoryStorage() {
 	const vfs = new MemoryVFS();
 	return {
+		mode: 'memory' as const,
 		vfs,
 		async close() {
 			vfs.close();

@@ -31,6 +31,8 @@ export const expectNode = (
 	return node;
 };
 
+export const getCacheStorage = (state: State) => state.storage;
+
 export const getSyncStatus = (state: State): State['stars']['syncStatus'] =>
 	state.stars.syncStatus;
 

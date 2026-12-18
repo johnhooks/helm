@@ -47,12 +47,6 @@ covers sites without a persistent object cache.
     browser reuse still works. [Issue 02](tasks/issue-02-catalog-without-persistent-object-cache.md)
     tracks whether another server storage option is worth maintaining.
 
-## Known issue
-
-[Issue 03](tasks/issue-03-preserve-catalog-when-opening-settings.md)
-tracks Settings replacing a valid Bridge catalog with paged REST data
-even when persistent caching is available.
-
 ## Delivery sequence
 
 1. [Measure cold startup and compare loading strategies](tasks/nav-39-investigate-progressive-star-map-loading.md).

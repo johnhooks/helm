@@ -74,10 +74,33 @@ function emit(level: LogLevel, message: string, data?: unknown): void {
 /**
  * Minimum level for console output. Entries are always collected regardless.
  */
-let consoleLevel: LogLevel = 'debug';
+const LEVEL_KEY = 'helm.consoleLevel';
+
+function readLevel(): LogLevel {
+	try {
+		const value = window.localStorage.getItem(LEVEL_KEY);
+		if (value === 'info' || value === 'warn' || value === 'error') {
+			return value;
+		}
+	} catch {
+		// Storage may be unavailable in a restricted browser context.
+	}
+	return 'debug';
+}
+
+let consoleLevel = readLevel();
+
+export function getLevel(): LogLevel {
+	return consoleLevel;
+}
 
 export function setLevel(level: LogLevel): void {
 	consoleLevel = level;
+	try {
+		window.localStorage.setItem(LEVEL_KEY, level);
+	} catch {
+		// Keep the selected level for this page.
+	}
 }
 
 export const log = {

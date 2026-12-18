@@ -42,6 +42,7 @@ describe('Datacore storage ownership', () => {
 		locks(false);
 		const storage = await openCacheStorage();
 		expect(storage.vfs.name).toBe('memory');
+		expect(storage.mode).toBe('memory');
 		await storage.close();
 		expect(mock.memoryClose).toHaveBeenCalledOnce();
 		expect(mock.close).not.toHaveBeenCalled();
@@ -50,6 +51,7 @@ describe('Datacore storage ownership', () => {
 		locks(true);
 		const storage = await openCacheStorage();
 		expect(storage.vfs.name).toBe('persistent');
+		expect(storage.mode).toBe('opfs');
 		expect(mock.released).not.toHaveBeenCalled();
 		await storage.close();
 		expect(mock.close).toHaveBeenCalledOnce();
@@ -66,6 +68,7 @@ describe('Datacore storage ownership', () => {
 			);
 		const storage = await openCacheStorage();
 		expect(storage.vfs.name).toBe('memory');
+		expect(storage.mode).toBe('memory');
 		expect(mock.close).toHaveBeenCalledOnce();
 		await vi.waitFor(() => expect(mock.released).toHaveBeenCalledOnce());
 	});

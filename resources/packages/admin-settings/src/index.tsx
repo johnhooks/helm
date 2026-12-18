@@ -1,243 +1,280 @@
-/**
- * Helm Settings — admin settings entry point.
- *
- * Uses the nav store for datacore sync and status display.
- * Provides a manual datacore sync button,
- * and shows the current ship via the ShipProvider context.
- */
 import { createRoot, Suspense, useState } from '@wordpress/element';
-import { useSelect, useDispatch, useSuspenseSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { useSelect } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	AppRoot,
-	Button,
-	Panel,
 	Readout,
+	SegmentedControl,
 	StatusBadge,
-	Title,
 	TitleBar,
 } from '@helm/ui';
 import { ReportableErrorBoundary, HelmErrorFallback } from '@helm/shell';
-import { store as navStore } from '@helm/nav';
 import { store as liveStore } from '@helm/live';
-import { HelmError } from '@helm/core';
-import { log } from '@helm/logger';
+import { getLevel, setLevel, type LogLevel } from '@helm/logger';
 import { ShipProvider, useShip } from '@helm/ships';
+import { DatacoreStatus } from './datacore-status';
+import './settings.css';
 
-function errorData(err: unknown): Record<string, unknown> {
-	if (HelmError.is(err)) {
-		return {
-			code: err.message,
-			detail: err.detail,
-			causes: err.causes.map((c) => ({
-				code: c.message,
-				detail: c.detail,
-			})),
-		};
-	}
-	return { error: err instanceof Error ? err.message : err };
-}
-
-function ShipPanel() {
+function ShipStatus() {
 	const { ship, systems } = useShip();
-	const isActive = ship.current_action_id !== null;
-
+	const active = ship.current_action_id !== null;
 	return (
-		<Panel variant="bordered" tone="neutral">
-			<div className="helm-flex helm-flex-col helm-gap-4">
-				<TitleBar title={__('Ship', 'helm')} tone="neutral">
-					<StatusBadge
-						tone={isActive ? 'info' : 'success'}
-						pulse={isActive}
-					>
-						{isActive ? __('Active', 'helm') : __('Idle', 'helm')}
-					</StatusBadge>
-				</TitleBar>
-				<div className="helm-flex helm-gap-8">
-					<Readout
-						label={__('Hull', 'helm')}
-						value={ship.hull_integrity}
-						unit="%"
-						tone="neutral"
-					/>
-					<Readout
-						label={__('Systems', 'helm')}
-						value={systems.length}
-						tone="neutral"
-					/>
-					<Readout
-						label={__('Position', 'helm')}
-						value={ship.node_id}
-						tone="neutral"
-					/>
-				</div>
+		<>
+			<header>
+				<h2>
+					{window.helm.settings.diagnostics?.shipName ||
+						__('Ship', 'helm')}
+				</h2>
+				<StatusBadge tone={active ? 'info' : 'success'}>
+					{active ? __('Active', 'helm') : __('Idle', 'helm')}
+				</StatusBadge>
+			</header>
+			<div className="helm-settings__metrics">
+				<Readout
+					variant="ruled"
+					tone="blue"
+					label={__('Hull', 'helm')}
+					value={
+						ship.hull_max > 0
+							? (100 * ship.hull_integrity) / ship.hull_max
+							: '—'
+					}
+					unit="%"
+				/>
+				<Readout
+					variant="ruled"
+					tone="blue"
+					label={__('Systems', 'helm')}
+					value={systems.length}
+				/>
+				<Readout
+					variant="ruled"
+					tone="blue"
+					label={__('Node ID', 'helm')}
+					value={ship.node_id ?? '—'}
+				/>
+				<Readout
+					variant="ruled"
+					tone="blue"
+					label={__('Action ID', 'helm')}
+					value={ship.current_action_id ?? '—'}
+				/>
 			</div>
-		</Panel>
+		</>
 	);
 }
 
-function NoShip() {
+function ShipLink() {
+	const { shipId } = window.helm.settings;
+	const { transport, cursor, error } = useSelect(
+		(select) => {
+			const live = select(liveStore);
+			const channel = 'private-ship.' + shipId;
+			return {
+				transport: live.getTransport(),
+				cursor: shipId ? live.getChannelCursor(channel) : null,
+				error: shipId ? live.getChannelError(channel) : null,
+			};
+		},
+		[shipId]
+	);
 	return (
-		<Panel variant="bordered" tone="neutral">
-			<Title label={__('Ship', 'helm')} size="sm" />
-			<Readout
-				label={__('Status', 'helm')}
-				value={__('No ship assigned', 'helm')}
-				tone="neutral"
-			/>
-		</Panel>
+		<section className="helm-settings__section">
+			{shipId ? (
+				<ShipProvider shipId={shipId}>
+					<ShipStatus />
+				</ShipProvider>
+			) : (
+				<header>
+					<h2>{__('Ship', 'helm')}</h2>
+					<span>{__('No ship assigned', 'helm')}</span>
+				</header>
+			)}
+			<div className="helm-settings__line">
+				<span>
+					{__('Updates', 'helm')}{' '}
+					<strong>
+						{transport === 'websocket'
+							? 'WebSocket'
+							: 'WordPress Heartbeat'}
+					</strong>
+				</span>
+				{shipId && (
+					<span>
+						{__('Last event ID', 'helm')}{' '}
+						<strong>{cursor ?? '—'}</strong>
+					</span>
+				)}
+				{error && (
+					<StatusBadge tone="danger">
+						{__('Update failed', 'helm')}
+					</StatusBadge>
+				)}
+			</div>
+		</section>
+	);
+}
+
+function ConsoleSettings() {
+	const [level, changeLevel] = useState(getLevel);
+	const options: { value: LogLevel; label: string }[] = [
+		{ value: 'debug', label: __('Debug', 'helm') },
+		{ value: 'info', label: __('Info', 'helm') },
+		{ value: 'warn', label: __('Warn', 'helm') },
+		{ value: 'error', label: __('Error', 'helm') },
+	];
+	return (
+		<section className="helm-settings__section">
+			<header>
+				<h2>{__('Browser console', 'helm')}</h2>
+			</header>
+			<div className="helm-settings__line">
+				{window.helm.settings.debug ? (
+					<>
+						<SegmentedControl
+							tone="gold"
+							options={options}
+							value={level}
+							aria-label={__('Minimum console level', 'helm')}
+							onChange={(value) => {
+								const next = options.find(
+									(option) => option.value === value
+								);
+								if (next) {
+									setLevel(next.value);
+									changeLevel(next.value);
+								}
+							}}
+						/>
+						<span>
+							{__(
+								'Minimum level for Helm messages in this browser. Server reporting is unchanged.',
+								'helm'
+							)}
+						</span>
+					</>
+				) : (
+					<span>
+						{__(
+							'Console logging is off because WordPress debugging is disabled.',
+							'helm'
+						)}
+					</span>
+				)}
+			</div>
+		</section>
+	);
+}
+
+function OriginStatus() {
+	const { diagnostics, starCatalog } = window.helm.settings;
+	if (!diagnostics) {
+		return null;
+	}
+	return (
+		<section className="helm-settings__section">
+			<header>
+				<h2>
+					{diagnostics.origin
+						? sprintf(
+								/* translators: %s: Identifier of the game server. */
+								__('Origin · %s', 'helm'),
+								diagnostics.origin
+						  )
+						: __('Origin', 'helm')}
+				</h2>
+				<StatusBadge
+					tone={diagnostics.persistentCache ? 'teal' : 'neutral'}
+				>
+					{diagnostics.persistentCache
+						? __('Persistent cache', 'helm')
+						: __('Request cache', 'helm')}
+				</StatusBadge>
+			</header>
+			{starCatalog ? (
+				<div className="helm-settings__metrics">
+					<Readout
+						variant="ruled"
+						tone="teal"
+						label={__('Star systems', 'helm')}
+						value={starCatalog.systems.toLocaleString()}
+					/>
+					<Readout
+						variant="ruled"
+						tone="teal"
+						label={__('Stars', 'helm')}
+						value={starCatalog.stars.toLocaleString()}
+					/>
+					<Readout
+						variant="ruled"
+						tone="teal"
+						label={__('Catalog size', 'helm')}
+						value={starCatalog.bytes / 1024}
+						precision={1}
+						unit="KiB"
+					/>
+					<Readout
+						variant="ruled"
+						tone="teal"
+						label={__('Format', 'helm')}
+						value={'JSON v' + starCatalog.version}
+					/>
+				</div>
+			) : (
+				<p>
+					{__(
+						'Compact catalog unavailable. Datacore can load the map from REST pages.',
+						'helm'
+					)}
+				</p>
+			)}
+			<div className="helm-settings__line">
+				<span>
+					Helm <strong>{diagnostics.helm}</strong>
+				</span>
+				<span>
+					WordPress <strong>{diagnostics.wordpress}</strong>
+				</span>
+				<span>
+					PHP <strong>{diagnostics.php}</strong>
+				</span>
+				<span>
+					{__('Environment', 'helm')}{' '}
+					<strong>{diagnostics.environment}</strong>
+				</span>
+			</div>
+		</section>
 	);
 }
 
 function Settings() {
-	const shipId = window.helm.settings.shipId;
-	const [localError, setLocalError] = useState<string | null>(null);
-
-	// Trigger the nav resolver — suspends until hydrate/sync completes.
-	useSuspenseSelect((select) => select(navStore).getStarNodes(), []);
-
-	const { syncStatus, syncResult, navError } = useSelect(
-		(select) => ({
-			syncStatus: select(navStore).getSyncStatus(),
-			syncResult: select(navStore).getSyncResult(),
-			navError: select(navStore).getError(),
-		}),
-		[]
-	);
-
-	const cursor = useSelect(
-		(select) =>
-			shipId
-				? select(liveStore).getChannelCursor(`private-ship.${shipId}`)
-				: null,
-		[shipId]
-	);
-
-	const { syncNodes } = useDispatch(navStore);
-
-	const syncing = syncStatus === 'syncing';
-	const error =
-		localError ?? (navError ? navError.detail ?? navError.message : null);
-
-	async function handleSync() {
-		setLocalError(null);
-
-		try {
-			log.info('sync.start');
-			await syncNodes();
-			log.info('sync.complete');
-		} catch (err) {
-			log.error('sync.error', errorData(err));
-			setLocalError(
-				err instanceof Error ? err.message : __('Sync failed.', 'helm')
-			);
-		}
-	}
-
 	return (
-		<AppRoot className="helm-flex helm-flex-col helm-gap-4 helm-p-8">
-			<Title label={__('Helm Settings', 'helm')} size="md" />
-
-			{error && (
-				<Panel variant="bordered" tone="danger">
-					<div className="helm-flex helm-items-center helm-justify-between">
-						<span>{error}</span>
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={() => setLocalError(null)}
-							aria-label={__('Dismiss error', 'helm')}
-						>
-							{__('Dismiss', 'helm')}
-						</Button>
-					</div>
-				</Panel>
-			)}
-
-			{shipId ? (
-				<ShipProvider shipId={shipId}>
-					<ShipPanel />
-				</ShipProvider>
-			) : (
-				<NoShip />
-			)}
-
-			<Panel variant="bordered" tone="neutral">
-				<div className="helm-flex helm-flex-col helm-gap-4">
-					<TitleBar title={__('Datacore', 'helm')} tone="neutral">
-						<StatusBadge
-							tone={syncing ? 'info' : 'success'}
-							pulse={syncing}
-						>
-							{syncing
-								? __('Syncing', 'helm')
-								: __('Ready', 'helm')}
-						</StatusBadge>
-					</TitleBar>
-					<div className="helm-flex helm-flex-col helm-gap-8">
-						<div className="helm-flex helm-gap-8 helm-items-center">
-							<Readout
-								label={__('Nodes', 'helm')}
-								value={syncResult?.nodes ?? '\u2014'}
-								tone="neutral"
-							/>
-							<Readout
-								label={__('Stars', 'helm')}
-								value={syncResult?.stars ?? '\u2014'}
-								tone="neutral"
-							/>
-							<Readout
-								label={__('Waypoints', 'helm')}
-								value={syncResult?.waypoints ?? '\u2014'}
-								tone="neutral"
-							/>
-							<Readout
-								label={__('Edges', 'helm')}
-								value={syncResult?.edges ?? '\u2014'}
-								tone="neutral"
-							/>
-							<Readout
-								label={__('Last Synced', 'helm')}
-								value={syncResult?.syncedAt ?? '\u2014'}
-								tone="neutral"
-							/>
-						</div>
-						<div className="helm-flex helm-gap-8">
-							<Button
-								variant="primary"
-								onClick={handleSync}
-								disabled={syncing}
-							>
-								{__('Sync Datacore', 'helm')}
-							</Button>
-						</div>
-					</div>
-				</div>
-			</Panel>
-
-			<Panel variant="bordered" tone="neutral">
-				<div className="helm-flex helm-flex-col helm-gap-4">
-					<TitleBar title={__('Actions', 'helm')} tone="neutral" />
-					<div className="helm-flex helm-gap-8">
-						<Readout
-							label={__('Last Heartbeat', 'helm')}
-							value={cursor ?? '\u2014'}
-							tone="neutral"
-						/>
-					</div>
-				</div>
-			</Panel>
+		<AppRoot className="helm-settings">
+			<TitleBar variant="page" title={__('Helm settings', 'helm')}>
+				<a href="?page=helm">
+					{__('Open Bridge', 'helm')}{' '}
+					<span aria-hidden="true">↗</span>
+				</a>
+			</TitleBar>
+			<ReportableErrorBoundary FallbackComponent={HelmErrorFallback}>
+				<Suspense fallback={<p>{__('Reading Datacore…', 'helm')}</p>}>
+					<DatacoreStatus />
+				</Suspense>
+			</ReportableErrorBoundary>
+			<OriginStatus />
+			<ReportableErrorBoundary FallbackComponent={HelmErrorFallback}>
+				<Suspense
+					fallback={<p>{__('Reading ship status…', 'helm')}</p>}
+				>
+					<ShipLink />
+				</Suspense>
+			</ReportableErrorBoundary>
+			<ConsoleSettings />
 		</AppRoot>
 	);
 }
 
 const rootElement = document.querySelector('.helm-settings-root');
 if (rootElement) {
-	createRoot(rootElement).render(
-		<ReportableErrorBoundary FallbackComponent={HelmErrorFallback}>
-			<Suspense fallback={null}>
-				<Settings />
-			</Suspense>
-		</ReportableErrorBoundary>
-	);
+	createRoot(rootElement).render(<Settings />);
 }

@@ -34,7 +34,6 @@ Work has started on the [star catalog milestone](star-catalog.md).
 
 ## Draft
 
--   [issue-03-preserve-catalog-when-opening-settings](tasks/issue-03-preserve-catalog-when-opening-settings.md) - Preserve the catalog when opening Settings. `navigation` `p2`
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
 -   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
@@ -85,6 +84,7 @@ Work has started on the [star catalog milestone](star-catalog.md).
 
 ## Done
 
+-   [issue-03-preserve-catalog-when-opening-settings](tasks/issue-03-preserve-catalog-when-opening-settings.md) - Preserve the catalog when opening Settings. `navigation` `p2`
 -   [nav-45-load-versioned-catalog-in-bridge](tasks/nav-45-load-versioned-catalog-in-bridge.md) - Load the versioned catalog in the Bridge. `navigation` `p2`
 -   [nav-44-separate-catalog-and-route-sync](tasks/nav-44-separate-catalog-and-route-sync.md) - Separate catalog and route sync. `navigation` `p2`
 -   [nav-42-publish-versioned-star-catalog-manifests](tasks/nav-42-publish-versioned-star-catalog-manifests.md) - Publish versioned star catalog manifests. `navigation` `p2`

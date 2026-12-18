@@ -1,9 +1,20 @@
 declare global {
 	interface HelmSettings {
-		starCatalog?: (import('@helm/nav/catalog').CatalogManifest & {
-			origin: string;
-			url: string;
-		}) | null;
+		diagnostics?: {
+			origin: string | null;
+			shipName: string | null;
+			environment: string;
+			persistentCache: boolean;
+			wordpress: string;
+			php: string;
+			helm: string;
+		} | null;
+		starCatalog?:
+			| (import('@helm/nav/catalog').CatalogManifest & {
+					origin: string;
+					url: string;
+			  })
+			| null;
 		workerUrl: string;
 		debug: boolean;
 		userId: number;

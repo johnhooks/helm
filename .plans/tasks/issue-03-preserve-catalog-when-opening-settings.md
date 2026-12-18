@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 ---
@@ -28,10 +28,17 @@ One observed run took about 20 seconds across the eight requests.
 The redundant downloads reproduced locally. The long gaps between
 requests did not. Their cause remains unknown.
 
-## Proposed solution
+## Resolution
 
-Keep a verified catalog reusable when viewing Settings. Cover the round
-trip in a browser test. With an unchanged sky and pilot, expect no node
-pages or second catalog download. Preserve edge freshness checks, Origin
-isolation, intentional manual refresh and fallback on sites without
-persistent caching.
+Settings reads Datacore metadata and compares the saved digest with the
+preloaded manifest. Manual sync uses the same loader as the Bridge and
+requests fresh routes for the signed-in pilot.
+
+## Verification
+
+On a local Origin with persistent caching, a fresh Bridge visit fetched
+one catalog and one route collection. Two Settings visits made no map
+requests. Returning to the Bridge made only an edge freshness check.
+Manual sync fetched one catalog and one route collection. The
+[browser regression test](../../tests-e2e/catalog.spec.ts) exercises
+metadata reads and manual sync across Datacore restarts.

@@ -1,8 +1,13 @@
 import type { HelmError } from '@helm/errors';
-import type { KnownPathResult } from '@helm/datacore';
+import type { Datacore, KnownPathResult } from '@helm/datacore';
 import type { NavNode, StarNode, UserEdge } from '@helm/types';
 
 export type Action =
+	| {
+			type: 'CACHE_READ';
+			result: SyncResult | null;
+			storage: Datacore['storage'];
+	  }
 	| { type: 'SYNC_START' }
 	| { type: 'SYNC_FINISHED'; nodes: StarNode[]; syncResult: SyncResult }
 	| { type: 'RECEIVE_ROUTE_NODES'; nodes: NavNode[] }
@@ -16,6 +21,8 @@ export type Action =
 	| { type: 'SYNC_FAILED'; error: HelmError };
 
 export interface SyncResult {
+	origin?: string | null;
+	digest?: string | null;
 	nodes: number;
 	stars: number;
 	waypoints: number;
@@ -31,6 +38,7 @@ export interface StarsState {
 }
 
 export interface State {
+	storage: Datacore['storage'] | null;
 	stars: StarsState;
 	graph: GraphState;
 }

@@ -2,6 +2,7 @@ export {
 	log,
 	getEntries,
 	clearEntries,
+	getLevel,
 	setLevel,
 	subscribeLogs,
 } from './logger';

@@ -96,6 +96,37 @@ async function serve(page: Page) {
 	return state;
 }
 
+test('Settings inspects local metadata and manual sync keeps the catalog reusable', async ({
+	page,
+}) => {
+	const s = await serve(page);
+	const read = () =>
+		page.evaluate(() => window.helm.readNavigationCache(window.helm.dc));
+
+	expect(await read()).toBeNull();
+	expect(s.requests).toEqual([]);
+	const manifest = s.catalog.manifest;
+	const first = await load(page, manifest);
+	s.requests.length = 0;
+
+	await reopen(page, 1);
+	expect(await read()).toEqual(first);
+	expect(s.requests).toEqual([]);
+	await reopen(page, 1);
+	await load(page, manifest);
+	expect(s.requests.splice(0)).toEqual(['HEAD']);
+
+	await page.evaluate(
+		(m) => window.helm.loadNavigation(window.helm.dc, m, { force: true }),
+		manifest
+	);
+	expect(s.requests.splice(0).sort()).toEqual(['GET', 'catalog']);
+	expect(await read()).toMatchObject({ digest: manifest.sha256, edges: 3 });
+	await reopen(page, 1);
+	await load(page, manifest);
+	expect(s.requests).toEqual(['HEAD']);
+});
+
 test('cold and warm catalogs preserve a route through two waypoints across pilot changes', async ({
 	page,
 }) => {
@@ -192,10 +223,12 @@ test('failed writes and superseded responses leave the existing snapshot intact'
 								throw new Error('write failed');
 							};
 						}
-						await loadNavigation(dc, manifest, () => {
-							if (failure === 'superseded') {
-								throw new Error('changed pilot');
-							}
+						await loadNavigation(dc, manifest, {
+							assertCurrent: () => {
+								if (failure === 'superseded') {
+									throw new Error('changed pilot');
+								}
+							},
 						});
 					} finally {
 						dc.insertStars = insert;

@@ -21,6 +21,12 @@ function toNodeById<Node extends { id: number }>(
 
 export function reducer(state: State, action: Action): State {
 	switch (action.type) {
+		case 'CACHE_READ':
+			return {
+				...state,
+				storage: action.storage,
+				stars: { ...state.stars, syncResult: action.result },
+			};
 		case 'SYNC_START':
 			return {
 				...state,
@@ -103,6 +109,7 @@ export function reducer(state: State, action: Action): State {
 
 export function initializeDefaultState(): State {
 	return {
+		storage: null,
 		stars: {
 			byId: {},
 			syncStatus: 'idle',

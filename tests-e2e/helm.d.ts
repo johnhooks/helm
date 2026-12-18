@@ -1,4 +1,7 @@
-import type { loadNavigation } from '@helm/nav/load-navigation';
+import type {
+	loadNavigation,
+	readNavigationCache,
+} from '@helm/nav/load-navigation';
 import type { Datacore } from '@helm/datacore';
 import type { syncNodes, syncUserEdgesIfStale } from '@helm/nav/sync';
 
@@ -10,6 +13,7 @@ declare global {
 	interface HelmGlobal {
 		dc: Datacore;
 		loadNavigation: typeof loadNavigation;
+		readNavigationCache: typeof readNavigationCache;
 		syncNodes: typeof syncNodes;
 		syncUserEdgesIfStale: typeof syncUserEdgesIfStale;
 	}

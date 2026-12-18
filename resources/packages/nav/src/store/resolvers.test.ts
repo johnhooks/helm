@@ -2,11 +2,33 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	findKnownPath,
 	getStarNodes,
+	getSyncResult,
 	getUserEdges,
 	hasDirectEdgeBetween,
 } from './resolvers';
 
 const resolveSelect = { getStarNodes: vi.fn().mockResolvedValue([]) };
+
+describe('getSyncResult resolver', () => {
+	it('reads local metadata without starting a map sync', async () => {
+		const dc = {
+			storage: 'opfs',
+			getMeta: vi.fn().mockResolvedValue(null),
+		};
+		const dispatch = Object.assign(vi.fn(), {
+			initialize: vi.fn().mockResolvedValue(dc),
+			syncNodes: vi.fn(),
+		});
+		const select = { getSyncStatus: () => 'idle' };
+		await getSyncResult()({ dispatch, select } as never);
+		expect(dispatch.syncNodes).not.toHaveBeenCalled();
+		expect(dispatch).toHaveBeenCalledWith({
+			type: 'CACHE_READ',
+			storage: 'opfs',
+			result: null,
+		});
+	});
+});
 
 describe('getStarNodes resolver', () => {
 	it('allows the Bridge to reuse a validated snapshot', async () => {

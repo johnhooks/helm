@@ -209,9 +209,14 @@ export async function createDatacore(
 		}
 	}
 
+	let storage: Datacore['storage'];
 	try {
 		// Boot the worker, then initialize the cache schema.
-		await send({ id: nextId(), type: 'init' });
+		const ready = await send({ id: nextId(), type: 'init' });
+		if (ready.type !== 'ready') {
+			throw new HelmError(ErrorCode.DatacoreUnexpectedResponse);
+		}
+		storage = ready.storage;
 		await sendExec(NODES_SCHEMA);
 		await sendExec(USER_EDGES_SCHEMA);
 		await sendExec(STARS_SCHEMA);
@@ -230,6 +235,7 @@ export async function createDatacore(
 	};
 
 	return {
+		storage,
 		...createStarsRepository(conn),
 		...createNodesRepository(conn),
 		...createUserEdgesRepository(conn, options.userId),

@@ -38,6 +38,7 @@ function createDatacoreMock(): Datacore {
 	) => fn();
 
 	return {
+		storage: 'opfs',
 		insertNode: vi.fn(),
 		insertNodes: vi.fn(),
 		clearNodes: vi.fn(),

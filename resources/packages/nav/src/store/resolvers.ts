@@ -2,6 +2,20 @@ import type { Thunk } from '@helm/types';
 import type { Action } from './types';
 import type { store } from './index';
 import { createGraphReadKey } from './utils';
+import { readNavigationCache } from '../load-navigation';
+
+export const getSyncResult =
+	(): Thunk<Action, typeof store> =>
+	async ({ dispatch, select }) => {
+		if (select.getSyncStatus() !== 'idle') {
+			return;
+		}
+		const dc = await dispatch.initialize();
+		const result = await readNavigationCache(dc);
+		if (select.getSyncStatus() === 'idle') {
+			dispatch({ type: 'CACHE_READ', result, storage: dc.storage });
+		}
+	};
 
 export const getStarNodes =
 	(): Thunk<Action, typeof store> =>

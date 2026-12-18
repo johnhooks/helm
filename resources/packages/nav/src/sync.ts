@@ -112,6 +112,8 @@ export async function replaceNavigation(
 			assertCurrent?.();
 			return {
 				...counts,
+				origin,
+				digest,
 				stars: stars.length,
 				edges: edges.length,
 				syncedAt,

@@ -70,6 +70,7 @@ export type WorkerRequest =
 export interface ReadyResponse {
 	id: string;
 	type: 'ready';
+	storage: 'opfs' | 'memory';
 }
 
 export interface ResultResponse {
@@ -118,6 +119,8 @@ export interface KnownPathResult {
 }
 
 export interface Datacore {
+	readonly storage: ReadyResponse['storage'];
+
 	// Nodes
 	insertNode: (node: NavNode) => Promise<void>;
 	insertNodes: (nodes: NavNode[]) => Promise<void>;

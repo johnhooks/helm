@@ -1,4 +1,4 @@
-import { loadNavigation } from '@helm/nav/load-navigation';
+import { loadNavigation, readNavigationCache } from '@helm/nav/load-navigation';
 import { createDatacore } from '@helm/datacore';
 import { syncNodes, syncUserEdgesIfStale } from '@helm/nav/sync';
 
@@ -7,6 +7,7 @@ import { syncNodes, syncUserEdgesIfStale } from '@helm/nav/sync';
 window.helm = {
 	datacore: { createDatacore },
 	loadNavigation,
+	readNavigationCache,
 	syncNodes,
 	syncUserEdgesIfStale,
 } as unknown as HelmGlobal;
