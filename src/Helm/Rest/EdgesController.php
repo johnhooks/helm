@@ -131,7 +131,7 @@ final class EdgesController
      */
     private function collectionResponse(array $data, int $total, int $totalPages, ?string $lastDiscovered): WP_REST_Response
     {
-        $response = new WP_REST_Response($data);
+        $response = new WP_REST_Response($data, 200, ['Cache-Control' => 'private, no-store']);
         $response->header('X-WP-Total', (string) $total);
         $response->header('X-WP-TotalPages', (string) $totalPages);
         $response->header('X-Helm-Edge-Last-Discovered', $lastDiscovered ?? '');

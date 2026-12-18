@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Stars;
 
+use Helm\Navigation\NodeVisibility;
 use Helm\Celestials\CelestialService;
 use Helm\Celestials\CelestialType;
 use Helm\Core\ErrorCode;
@@ -56,7 +57,7 @@ final readonly class WpdbCatalogRepository implements CatalogRepository
              LEFT JOIN %i declination ON declination.post_id = p.ID AND declination.meta_key = %s
              LEFT JOIN %i properties ON properties.post_id = p.ID AND properties.meta_key = %s
              WHERE p.post_type = %s AND p.post_status = 'publish' AND p.post_password = ''
-               AND (n.type = %d OR n.id IS NULL)",
+               AND ((n.type = %d AND n.visibility = %d) OR n.id IS NULL)",
             $wpdb->posts,
             Schema::table(Schema::TABLE_CELESTIALS),
             Schema::table(Schema::TABLE_NAV_NODES),
@@ -74,6 +75,7 @@ final readonly class WpdbCatalogRepository implements CatalogRepository
             PostTypeRegistry::META_STAR_PROPERTIES,
             CelestialType::Star->value,
             NodeType::System->value,
+            NodeVisibility::Public->value,
         ));
         if ($rows === null || $wpdb->last_error !== '') {
             throw new HelmException(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Stars;
 
+use Helm\Navigation\NodeVisibility;
 use Helm\Database\Schema;
 use Helm\Origin\Origin;
 use Helm\PostTypes\PostTypeRegistry;
@@ -85,6 +86,7 @@ final class PublicMap
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT catalog.meta_value AS catalog_id, COUNT(DISTINCT ship.ID) AS ships
              FROM %i state
+             JOIN %i node ON node.id = state.node_id AND node.visibility = %d
              JOIN %i ship ON ship.ID = state.ship_post_id
              JOIN %i body ON body.node_id = state.node_id
              JOIN %i star ON star.ID = body.content_id AND star.post_type = body.content_type
@@ -94,6 +96,8 @@ final class PublicMap
                AND catalog.meta_key = %s
              GROUP BY catalog.meta_value",
             Schema::table(Schema::TABLE_SHIP_STATE),
+            Schema::table(Schema::TABLE_NAV_NODES),
+            NodeVisibility::Public->value,
             $wpdb->posts,
             Schema::table(Schema::TABLE_CELESTIALS),
             $wpdb->posts,

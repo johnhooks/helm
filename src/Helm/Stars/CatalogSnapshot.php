@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Stars;
 
+use Helm\Navigation\NodeVisibility;
 use DateTimeImmutable;
 use DateTimeZone;
 use Helm\Celestials\CelestialType;
@@ -47,7 +48,7 @@ final readonly class CatalogSnapshot
         $stars = [];
         foreach ($systems as $node) {
             $id = self::id($node->id);
-            self::check($node->isSystem() && !isset($nodes[$id]));
+            self::check($node->isSystem() && $node->visibility === NodeVisibility::Public && !isset($nodes[$id]));
             $nodes[$id] = [
                 $id,
                 self::position($node->x),

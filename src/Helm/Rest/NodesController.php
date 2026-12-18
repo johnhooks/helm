@@ -7,9 +7,11 @@ namespace Helm\Rest;
 use Helm\Celestials\CelestialService;
 use Helm\Celestials\CelestialType;
 use Helm\Core\ErrorCode;
-use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Navigation\Node;
 use Helm\Navigation\NodeType;
+use Helm\Navigation\NodeVisibility;
+use Helm\Navigation\UserNode;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -24,7 +26,7 @@ use WP_REST_Response;
 final class NodesController
 {
     public function __construct(
-        private readonly NodeRepository $nodeRepository,
+        private readonly UserNodeRepository $nodeRepository,
         private readonly CelestialService $celestialService,
     ) {
     }
@@ -46,6 +48,11 @@ final class NodesController
                         'description' => __('Filter by node type.', 'helm'),
                         'type'        => 'string',
                         'enum'        => ['system', 'waypoint'],
+                    ],
+                    'visibility' => [
+                        'description' => __('Filter by node visibility.', 'helm'),
+                        'type'        => 'string',
+                        'enum'        => ['public', 'hidden'],
                     ],
                     'include' => [
                         'description' => __('Limit results to specific node IDs.', 'helm'),
@@ -133,37 +140,47 @@ final class NodesController
     public function index(WP_REST_Request $request): WP_REST_Response
     {
         $include = $this->resolveInclude($request->get_param('include'));
-        $typeParam = $request->get_param('type');
+        $userId = get_current_user_id();
+        $type = $this->resolveType($request->get_param('type'));
+        $visibility = match ($request->get_param('visibility')) {
+            'public' => NodeVisibility::Public,
+            'hidden' => NodeVisibility::Hidden,
+            default => null,
+        };
         $page = (int) $request->get_param('page');
         $perPage = (int) $request->get_param('per_page');
 
-        if ($include !== []) {
-            $nodesById = $this->nodeRepository->getMany($include);
-            $nodes = array_values($nodesById);
-            $total = count($nodes);
+        if ($request->has_param('include')) {
+            $rows = array_values(array_filter(
+                $this->nodeRepository->getMany($userId, $include),
+                static fn (UserNode $row): bool => ($type === null || $row->node->type === $type)
+                    && ($visibility === null || $row->node->visibility === $visibility)
+            ));
+            $total = count($rows);
             $totalPages = $total > 0 ? 1 : 0;
         } else {
-            $type = $this->resolveType($typeParam);
-            $result = $this->nodeRepository->paginate($type, $page, $perPage);
-            $nodes = $result['nodes'];
+            $result = $this->nodeRepository->paginate($userId, $type, $page, $perPage, $visibility);
+            $rows = $result['nodes'];
             $total = $result['total'];
             $totalPages = (int) ceil($total / $perPage);
         }
 
-        $embedStars = $this->shouldEmbedStars($request);
-        $starsByNode = $embedStars
+        $response = new WP_REST_Response([], 200, ['Cache-Control' => 'private, no-store']);
+        $response->header('X-WP-Total', (string) $total);
+        $response->header('X-WP-TotalPages', (string) $totalPages);
+        if ($request->get_method() === 'HEAD') {
+            return $response;
+        }
+
+        $nodes = array_map(static fn (UserNode $row): Node => $row->node, $rows);
+        $starsByNode = $this->shouldEmbedStars($request)
             ? $this->celestialService->serializeStarsForNodes(array_map(fn (Node $n) => $n->id, $nodes))
             : [];
 
-        $data = array_map(
+        $response->set_data(array_map(
             fn (Node $node) => $this->serializeNode($node, $starsByNode[$node->id] ?? null),
             $nodes
-        );
-
-        $response = new WP_REST_Response($data);
-        $response->header('X-WP-Total', (string) $total);
-        $response->header('X-WP-TotalPages', (string) $totalPages);
-
+        ));
         return $response;
     }
 
@@ -177,7 +194,7 @@ final class NodesController
     {
         $nodeId = (int) $request->get_param('id');
 
-        $node = $this->nodeRepository->get($nodeId);
+        $node = $this->nodeRepository->get(get_current_user_id(), $nodeId)?->node;
         if ($node === null) {
             return ErrorCode::NodeNotFound->error(
                 __('Node not found.', 'helm'),
@@ -189,7 +206,7 @@ final class NodesController
             ? $this->celestialService->serializeStarsForNode($nodeId)
             : null;
 
-        return new WP_REST_Response($this->serializeNode($node, $embeddedStars));
+        return new WP_REST_Response($this->serializeNode($node, $embeddedStars), 200, ['Cache-Control' => 'private, no-store']);
     }
 
     /**
@@ -202,7 +219,7 @@ final class NodesController
     {
         $nodeId = (int) $request->get_param('id');
 
-        $node = $this->nodeRepository->get($nodeId);
+        $node = $this->nodeRepository->get(get_current_user_id(), $nodeId)?->node;
         if ($node === null) {
             return ErrorCode::NodeNotFound->error(
                 __('Node not found.', 'helm'),
@@ -211,7 +228,9 @@ final class NodesController
         }
 
         return new WP_REST_Response(
-            $this->celestialService->serializeStarsForNode($nodeId)
+            $this->celestialService->serializeStarsForNode($nodeId),
+            200,
+            ['Cache-Control' => 'private, no-store']
         );
     }
 
@@ -228,6 +247,7 @@ final class NodesController
         $data = [
             'id'         => $node->id,
             'type'       => $this->typeToString($node->type),
+            'visibility' => $node->visibility === NodeVisibility::Public ? 'public' : 'hidden',
             'x'          => $node->x,
             'y'          => $node->y,
             'z'          => $node->z,

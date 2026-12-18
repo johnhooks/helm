@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: rest
 priority: p1
 depends_on:
@@ -36,3 +36,7 @@ of edge counts. Keep anonymous access rules unchanged.
 -   Replace the unrestricted waypoint expectation in the
     [controller tests](../../tests/Wpunit/Rest/NodesControllerTest.php)
     with positive and negative access cases.
+
+## Verification
+
+Passed 197 REST and catalog tests (1,440 assertions), PHPStan, PHPCS and the staged file checks. Reviewed REST callers and browser fetches. Hidden rows require a full private GET to detect same-count changes. Tested subscriber isolation, links, HEAD totals, catalog export and anonymous ship counts.

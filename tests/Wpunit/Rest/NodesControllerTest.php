@@ -7,6 +7,8 @@ namespace Tests\Wpunit\Rest;
 use Helm\Navigation\Node;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
+use Helm\Navigation\NodeVisibility;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Stars\StarPost;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
 use Tests\Support\WpunitTester;
@@ -73,6 +75,49 @@ class NodesControllerTest extends WPRestApiTestCase
         $this->assertArrayHasKey('_links', $first);
     }
 
+    public function test_private_lookups_and_totals_follow_the_authenticated_pilot(): void
+    {
+        $other = self::factory()->user->create(['role' => 'subscriber']);
+        $public = $this->nodeRepository->create(0, 0, 0, NodeType::System);
+        $w = $this->nodeRepository->create(1, 0, 0);
+        $hidden = $this->nodeRepository->create(2, 0, 0, NodeType::System, visibility: NodeVisibility::Hidden);
+        $known = helm(UserNodeRepository::class);
+        $known->upsert($this->userId, $w->id);
+        $known->upsert($this->userId, $hidden->id);
+        foreach ([$this->userId => 2, $other => 0] as $pilot => $count) {
+            wp_set_current_user($pilot);
+            foreach (['GET', 'HEAD'] as $method) {
+                $request = new WP_REST_Request($method, '/helm/v1/nodes');
+                $request->set_query_params(['visibility' => 'hidden', 'per_page' => 1, 'user_id' => $this->userId]);
+                $response = rest_do_request($request);
+                $this->assertSame((string) $count, $response->get_headers()['X-WP-Total']);
+                $this->assertSame((string) $count, $response->get_headers()['X-WP-TotalPages']);
+                $this->assertSame('private, no-store', $response->get_headers()['Cache-Control']);
+                $this->assertCount($method === 'HEAD' || !$count ? 0 : 1, $response->get_data());
+            }
+            $bulk = new WP_REST_Request('GET', '/helm/v1/nodes');
+            $bulk->set_query_params(['include' => [$public->id, $w->id, 9999999], '_embed' => 'helm:stars']);
+            $ids = array_column(rest_do_request($bulk)->get_data(), 'id');
+            $this->assertSame($count ? [$public->id, $w->id] : [$public->id], $ids);
+        }
+        foreach (['', '/stars'] as $suffix) {
+            $request = new WP_REST_Request('GET', "/helm/v1/nodes/{$w->id}{$suffix}");
+            $request->set_query_params(['_embed' => 'helm:stars', 'user_id' => $this->userId]);
+            $missing = rest_do_request(new WP_REST_Request('GET', "/helm/v1/nodes/9999999{$suffix}"));
+            $denied = rest_do_request($request);
+            $this->assertSame(404, $denied->get_status());
+            $this->assertSame($missing->get_data(), $denied->get_data());
+        }
+        $this->assertNull($known->get($other, $w->id));
+        $known->upsert($other, $w->id);
+        $request = new WP_REST_Request('GET', '/helm/v1/nodes');
+        $request->set_param('visibility', 'hidden');
+        $rows = rest_do_request($request)->get_data();
+        $this->assertSame([$w->id], array_column($rows, 'id'));
+        $this->assertSame('hidden', $rows[0]['visibility']);
+        $this->assertSame($w->x, $rows[0]['x']);
+    }
+
     public function test_filters_by_system_type(): void
     {
         $this->nodeRepository->create(1.0, 0.0, 0.0, NodeType::System);
@@ -93,7 +138,8 @@ class NodesControllerTest extends WPRestApiTestCase
     public function test_filters_by_waypoint_type(): void
     {
         $this->nodeRepository->create(1.0, 0.0, 0.0, NodeType::System);
-        $this->nodeRepository->create(2.0, 0.0, 0.0, NodeType::Waypoint, hash: 'wp_test_2');
+        $node = $this->nodeRepository->create(2.0, 0.0, 0.0, NodeType::Waypoint, hash: 'wp_test_2');
+        helm(UserNodeRepository::class)->upsert($this->userId, $node->id);
 
         $request = new WP_REST_Request('GET', '/helm/v1/nodes');
         $request->set_param('type', 'waypoint');
@@ -198,6 +244,7 @@ class NodesControllerTest extends WPRestApiTestCase
     {
         $first = $this->nodeRepository->create(1.0, 0.0, 0.0, NodeType::System);
         $second = $this->nodeRepository->create(2.0, 0.0, 0.0, NodeType::Waypoint, hash: 'include_test_2');
+        helm(UserNodeRepository::class)->upsert($this->userId, $second->id);
         $this->nodeRepository->create(3.0, 0.0, 0.0, NodeType::System);
 
         $request = new WP_REST_Request('GET', '/helm/v1/nodes');
@@ -219,7 +266,8 @@ class NodesControllerTest extends WPRestApiTestCase
     public function test_node_type_serialized_as_string(): void
     {
         $this->nodeRepository->create(1.0, 0.0, 0.0, NodeType::System);
-        $this->nodeRepository->create(2.0, 0.0, 0.0, NodeType::Waypoint, hash: 'wp_test_3');
+        $node = $this->nodeRepository->create(2.0, 0.0, 0.0, NodeType::Waypoint, hash: 'wp_test_3');
+        helm(UserNodeRepository::class)->upsert($this->userId, $node->id);
 
         $request = new WP_REST_Request('GET', '/helm/v1/nodes');
         $response = rest_do_request($request);
@@ -387,6 +435,7 @@ class NodesControllerTest extends WPRestApiTestCase
     public function test_node_stars_returns_empty_for_no_stars(): void
     {
         $node = $this->nodeRepository->create(5.0, 5.0, 5.0, NodeType::Waypoint, hash: 'no_stars');
+        helm(UserNodeRepository::class)->upsert($this->userId, $node->id);
 
         $request = new WP_REST_Request('GET', "/helm/v1/nodes/{$node->id}/stars");
         $response = rest_do_request($request);

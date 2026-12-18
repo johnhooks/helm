@@ -96,9 +96,13 @@ last discovery against `HEAD /helm/v1/edges`. A mismatch triggers an edge
 refresh. Missing endpoints use `/helm/v1/nodes?include=…`. A ship or action
 can supply a position without granting any connections.
 
-Waypoint rows are shared in local storage. The node API still lets any
-signed-in player request waypoint coordinates. [Nav-11](../../.plans/tasks/nav-11-enforce-waypoint-visibility.md)
-tracks server authorization and private storage for hidden nodes.
+The authenticated node API returns public locations and the pilot's own
+discoveries. Use `GET /helm/v1/nodes?visibility=hidden` for a complete
+private refresh. Follow `X-WP-TotalPages` and compare the returned rows
+even when the edge count and timestamps match. A pilot may know an
+isolated node. HEAD reports visible totals only and cannot detect a
+same-count replacement. The public fallback uses `visibility=public`.
+Hidden and missing node lookups both return 404, including star links.
 
 For a missing manifest, the Bridge can use the existing paged cache.
 For a cold load or a failed catalog it requests system pages with

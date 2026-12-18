@@ -11,10 +11,12 @@ use Helm\Database\Schema;
 use Helm\Exceptions\HelmException;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
+use Helm\Navigation\NodeVisibility;
 use Helm\PostTypes\PostTypeRegistry;
 use Helm\Stars\CatalogExport;
 use Helm\Stars\CatalogSnapshot;
 use Helm\Stars\Contracts\CatalogRepository;
+use Helm\Stars\PublicMap;
 use Helm\Stars\StarBatchGenerator;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
 use Tests\Support\WpunitTester;
@@ -84,6 +86,10 @@ class CatalogExportTest extends WPRestApiTestCase
         $this->assertSame(1, $expected->stars);
         $this->assertSame(1, $expected->systems);
 
+        global $wpdb;
+        $private = $this->tester->haveStar(['id' => 'PRIVATE_SYSTEM']);
+        $node = $this->tester->getNodeForStar($private);
+        $wpdb->update(Schema::table(Schema::TABLE_NAV_NODES), ['visibility' => NodeVisibility::Hidden->value], ['id' => $node->id]);
         $hidden = $this->tester->haveStar(['id' => 'HIDDEN', 'properties' => ['system_id' => 'PAIR']]);
         wp_update_post(['ID' => $hidden->postId(), 'post_status' => 'private']);
         $draft = $this->tester->haveStar(['id' => 'DRAFT']);
@@ -96,6 +102,19 @@ class CatalogExportTest extends WPRestApiTestCase
 
         wp_trash_post($visible->postId());
         $this->assertSame(CatalogSnapshot::encode([], [])->json, $this->export->build($this->path)->json);
+    }
+
+    public function test_public_ship_counts_omit_a_hidden_system(): void
+    {
+        global $wpdb;
+        $this->tester->haveOrigin();
+        $star = $this->tester->haveStar(['id' => 'PRESENCE']);
+        $node = $this->tester->getNodeForStar($star);
+        $this->tester->haveShip(['node_id' => $node->id]);
+        $map = helm(PublicMap::class);
+        $this->assertSame(['PRESENCE' => 1], $map->shipCountsBySystem());
+        $wpdb->update(Schema::table(Schema::TABLE_NAV_NODES), ['visibility' => NodeVisibility::Hidden->value], ['id' => $node->id]);
+        $this->assertSame([], $map->shipCountsBySystem());
     }
 
     public function test_validation_detects_edits_without_replacing_the_file(): void
