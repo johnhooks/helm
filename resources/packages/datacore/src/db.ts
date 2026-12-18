@@ -1,4 +1,4 @@
-const stores = ['nodes', 'stars', 'edges', 'meta'];
+const stores = ['nodes', 'privateNodes', 'stars', 'edges', 'meta'];
 type Work<T> = (tx: IDBTransaction) => Promise<T>;
 
 export function request<T>(operation: IDBRequest<T>): Promise<T> {
@@ -11,8 +11,8 @@ export function request<T>(operation: IDBRequest<T>): Promise<T> {
 function schema(db: IDBDatabase) {
 	const nodes = db.createObjectStore('nodes', { keyPath: 'id' });
 	nodes.createIndex('type', 'type');
-	const stars = db.createObjectStore('stars', { keyPath: 'id' });
-	stars.createIndex('node_id', 'node_id');
+	db.createObjectStore('privateNodes');
+	db.createObjectStore('stars');
 	const edges = db.createObjectStore('edges', { keyPath: ['userId', 'id'] });
 	edges.createIndex('userId', 'userId');
 	for (const endpoint of ['node_a_id', 'node_b_id']) {
@@ -26,7 +26,7 @@ export function openDatabase(
 	disconnected: (cause: Error) => void
 ): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
-		const opening = indexedDB.open(name, 1);
+		const opening = indexedDB.open(name, 2);
 		let blocked = false;
 		opening.onblocked = () => {
 			blocked = true;
@@ -36,7 +36,16 @@ export function openDatabase(
 				)
 			);
 		};
-		opening.onupgradeneeded = () => schema(opening.result);
+		opening.onupgradeneeded = () => {
+			// Discard unscoped data. Only the Origin can establish knowledge.
+			const db = opening.result;
+			for (const store of stores) {
+				if (db.objectStoreNames.contains(store)) {
+					db.deleteObjectStore(store);
+				}
+			}
+			schema(db);
+		};
 		opening.onerror = () => reject(opening.error);
 		opening.onsuccess = () => {
 			const db = opening.result;
@@ -70,8 +79,20 @@ export function bindTransaction(tx: IDBTransaction): Database {
 	return { read: run, write: run };
 }
 
+// Compound keys use numeric IDs after the prefix, which sort before arrays.
+export function prefixRange(...prefix: number[]) {
+	return IDBKeyRange.bound(prefix, [...prefix, []]);
+}
+
+export function catalogChanged(tx: IDBTransaction) {
+	return request(
+		tx.objectStore('meta').put(crypto.randomUUID(), ['catalog'])
+	);
+}
+
 export function createDatabase(
 	connection: IDBDatabase,
+	userId: number,
 	committed: () => Promise<void>
 ): Database {
 	return {
@@ -97,7 +118,7 @@ export function createDatabase(
 				await request(
 					tx
 						.objectStore('meta')
-						.put(crypto.randomUUID(), ['revision'])
+						.put(crypto.randomUUID(), [userId, 'revision'])
 				);
 				await done;
 			} catch (cause) {

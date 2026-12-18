@@ -38,6 +38,8 @@ function createDatacoreMock(): Datacore {
 		insertNodes: vi.fn(),
 		clearNodes: vi.fn(),
 		clearSystems: vi.fn(),
+		clearPrivateNodes: vi.fn(),
+		getPrivateNodes: vi.fn().mockResolvedValue([]),
 		getNodeCounts: vi.fn().mockResolvedValue({ nodes: 1, waypoints: 0 }),
 		resetNavigation: vi.fn(),
 		getNode: vi.fn(),

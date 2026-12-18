@@ -4,6 +4,7 @@ import type { Star } from './star';
 export interface NavNode {
 	id: number;
 	type: string;
+	visibility?: 'public' | 'hidden';
 	x: number;
 	y: number;
 	z: number;

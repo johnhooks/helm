@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 depends_on:
@@ -37,3 +37,7 @@ again. Leave unrelated site storage alone.
     transaction exposes no half-written graph.
 -   Cover lookup by ID, type, totals and both endpoint directions in
     repository tests and a real browser.
+
+## Verification
+
+Passed 152 focused Vitest tests and 22 Chromium tests, type checks and lint. Reviewed scoped repositories, rollback, star joins and observer revisions. Tested a blocked rebuild and retry against an obsolete cache with unrelated storage.

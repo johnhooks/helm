@@ -11,7 +11,7 @@ export function makeNode(overrides: NodeOverrides = {}) {
 	const id = overrides.id ?? 1;
 	return {
 		id,
-		type: overrides.type ?? 'star_system',
+		type: overrides.type ?? 'system',
 		x: overrides.x ?? id * 10,
 		y: overrides.y ?? id * 20,
 		z: overrides.z ?? id * 30,

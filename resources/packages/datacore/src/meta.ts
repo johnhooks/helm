@@ -3,7 +3,7 @@ import { type Database, request } from './db';
 export function createMetaRepository(db: Database, userId: number) {
 	// Compound keys separate pilot metadata from shared catalog keys.
 	const storageKey = (key: string) =>
-		key.startsWith('cache.edge_') ? [userId, key] : key;
+		/^cache\.(edge|node|waypoint)_/.test(key) ? [userId, key] : key;
 	return {
 		getMeta(key: string): Promise<string | null> {
 			return db.read(

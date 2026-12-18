@@ -16,7 +16,13 @@ export interface KnownPathResult {
 
 export type CacheReader = Pick<
 	Datacore,
-	'getMeta' | 'getNodes' | 'getStarMap' | 'getUserEdges' | 'countUserEdges'
+	| 'getMeta'
+	| 'getPrivateNodes'
+	| 'getNodeCounts'
+	| 'getNodes'
+	| 'getStarMap'
+	| 'getUserEdges'
+	| 'countUserEdges'
 >;
 
 export interface DatacoreRepositories {
@@ -24,6 +30,8 @@ export interface DatacoreRepositories {
 	insertNode: (node: NavNode) => Promise<void>;
 	insertNodes: (nodes: NavNode[]) => Promise<void>;
 	clearSystems: () => Promise<void>;
+	clearPrivateNodes: () => Promise<void>;
+	getPrivateNodes: () => Promise<NavNode[]>;
 	getNodeCounts: () => Promise<{ nodes: number; waypoints: number }>;
 	clearNodes: () => Promise<void>;
 	getNode: (id: number) => Promise<NavNode | null>;

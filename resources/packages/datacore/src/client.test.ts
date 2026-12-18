@@ -56,3 +56,42 @@ it('rolls back the entire failed bulk operation in a transaction', async () => {
 	expect(await dc.getNode(2)).toBeNull();
 	await dc.close();
 });
+
+it('shares systems while scoping waypoints, linked stars and revisions to a pilot', async () => {
+	const namespace = 'pilot-discoveries';
+	const a = await createDatacore({ namespace, userId: 7 });
+	const b = await createDatacore({ namespace, userId: 8 });
+	const sol = { id: 1, type: 'system', x: 0, y: 0, z: 0, created_at: null };
+	const w = { ...sol, id: 2, type: 'waypoint' };
+	const isolated = { ...sol, id: 3, visibility: 'hidden' as const };
+	const updates = vi.fn();
+	try {
+		await a.insertNode(sol);
+		b.observe(
+			(reader) => reader.getPrivateNodes(),
+			updates,
+			(cause) => {
+				throw cause;
+			}
+		);
+		await vi.waitFor(() => expect(updates).toHaveBeenCalledTimes(1));
+		await a.transaction(async (tx) => {
+			await tx.insertNodes([w, isolated]);
+			await tx.setMeta('cache.node_count', '3');
+			await tx.setMeta('cache.waypoint_count', '1');
+		});
+		expect(await b.getNodes([1, 2, 3])).toEqual([sol]);
+		expect(await b.getMeta('cache.node_count')).toBeNull();
+		expect(await b.getMeta('cache.waypoint_count')).toBeNull();
+		expect(await b.getNodeCounts()).toEqual({ nodes: 1, waypoints: 0 });
+		expect(updates).toHaveBeenCalledTimes(1);
+		await b.insertNodes([w, { ...w, id: 4 }]);
+		expect(await a.getPrivateNodes()).toEqual([w, isolated]);
+		await a.clearPrivateNodes();
+		expect(await a.getNode(2)).toBeNull();
+		expect(await b.getPrivateNodes()).toEqual([w, { ...w, id: 4 }]);
+		expect(await b.getNodeCounts()).toEqual({ nodes: 3, waypoints: 2 });
+	} finally {
+		await Promise.all([a.close(), b.close()]);
+	}
+});

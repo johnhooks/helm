@@ -44,7 +44,6 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Draft
 
--   [nav-52-isolate-private-nodes-in-datacore](tasks/nav-52-isolate-private-nodes-in-datacore.md) - Isolate private nodes in Datacore. `navigation` `p1`
 -   [nav-53-sync-private-nodes-with-routes](tasks/nav-53-sync-private-nodes-with-routes.md) - Sync private nodes with routes. `navigation` `p1`
 -   [nav-54-refresh-private-maps-across-tabs](tasks/nav-54-refresh-private-maps-across-tabs.md) - Refresh private maps across tabs. `navigation` `p2`
 -   [nav-55-verify-private-waypoint-discoveries](tasks/nav-55-verify-private-waypoint-discoveries.md) - Verify private waypoint discoveries. `testing` `p1`
@@ -99,6 +98,7 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Done
 
+-   [nav-52-isolate-private-nodes-in-datacore](tasks/nav-52-isolate-private-nodes-in-datacore.md) - Isolate private nodes in Datacore. `navigation` `p1`
 -   [nav-51-authorize-player-navigation-targets](tasks/nav-51-authorize-player-navigation-targets.md) - Authorize player navigation targets. `navigation` `p1`
 -   [nav-50-scope-node-reads-to-pilots](tasks/nav-50-scope-node-reads-to-pilots.md) - Scope node reads to pilots. `rest` `p1`
 -   [nav-49-verify-fresh-navigation-state](tasks/nav-49-verify-fresh-navigation-state.md) - Verify fresh navigation state. `navigation` `p1`

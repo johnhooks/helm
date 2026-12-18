@@ -19,7 +19,7 @@ async function insertNode(id: number, type = 'waypoint') {
 
 beforeEach(async () => {
 	connection = await openDatabase('edge-tests', vi.fn());
-	database = createDatabase(connection, vi.fn());
+	database = createDatabase(connection, 7, vi.fn());
 	await Promise.all([
 		insertNode(1, 'system'),
 		insertNode(2, 'system'),

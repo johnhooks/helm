@@ -17,6 +17,12 @@ export async function createDatacore({
 	userId,
 	namespace = 'default',
 }: DatacoreOptions): Promise<Datacore> {
+	if (!Number.isSafeInteger(userId) || userId <= 0) {
+		throw new HelmError(
+			ErrorCode.DatacoreOpenFailed,
+			__('A pilot is required to open navigation storage.', 'helm')
+		);
+	}
 	const name = 'helm-navigation:' + namespace;
 	const observers = new Set<() => Promise<void>>();
 	const errors = new Set<(cause: unknown) => void>();
@@ -58,7 +64,7 @@ export async function createDatacore({
 		await Promise.all(Array.from(observers, (refresh) => refresh()));
 	};
 	channel.onmessage = notify;
-	const db = createDatabase(connection, async () => {
+	const db = createDatabase(connection, userId, async () => {
 		if (!closed) {
 			channel.postMessage('changed');
 			await notify();
@@ -80,8 +86,8 @@ export async function createDatacore({
 	globalThis.document?.addEventListener('visibilitychange', notify);
 	function repositories(database: Database): DatacoreRepositories {
 		return {
-			...createStarsRepository(database),
-			...createNodesRepository(database),
+			...createStarsRepository(database, userId),
+			...createNodesRepository(database, userId),
 			...createUserEdgesRepository(database, userId),
 			...createMetaRepository(database, userId),
 			resetNavigation: () =>
@@ -124,9 +130,15 @@ export async function createDatacore({
 				}
 				try {
 					const snapshot = await db.read(async (tx) => {
-						const revision = await request(
-							tx.objectStore('meta').get(['revision'])
-						);
+						const meta = tx.objectStore('meta');
+						const [catalog, pilot] = await Promise.all([
+							request(meta.get(['catalog'])),
+							request(meta.get([userId, 'revision'])),
+						]);
+						const revision =
+							catalog || pilot
+								? [catalog, pilot].join('/')
+								: undefined;
 						if (revision === previous) {
 							return;
 						}

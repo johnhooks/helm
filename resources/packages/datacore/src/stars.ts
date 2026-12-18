@@ -1,20 +1,58 @@
 import type { NavNode, Star, StarNode } from '@helm/types';
-import { type Database, request } from './db';
+import { catalogChanged, type Database, prefixRange, request } from './db';
 
-export function createStarsRepository(db: Database) {
+export function createStarsRepository(db: Database, userId: number) {
 	function insertStars(rows: Star[]) {
 		return db.write(async (tx) => {
 			const stars = tx.objectStore('stars');
-			await Promise.all(rows.map((star) => request(stars.add(star))));
+			const [keys, sharedKeys] = await Promise.all([
+				request(
+					tx
+						.objectStore('privateNodes')
+						.getAllKeys(prefixRange(userId))
+				),
+				request(tx.objectStore('nodes').getAllKeys()),
+			]);
+			const systems = new Set(sharedKeys);
+			const hidden = new Set(keys.map((key) => (key as number[])[1]));
+			const linked = rows.filter(
+				(star) => hidden.has(star.node_id) || systems.has(star.node_id)
+			);
+			await Promise.all(
+				linked.map((star) => {
+					const owner = hidden.has(star.node_id) ? userId : 0;
+					return request(
+						stars.add(star, [owner, star.node_id, star.id])
+					);
+				})
+			);
+			if (linked.some((star) => !hidden.has(star.node_id))) {
+				await catalogChanged(tx);
+			}
 		});
 	}
 	return {
 		async getStarMap(): Promise<StarNode[]> {
 			return db.read(async (tx) => {
-				const [systems, rows]: [NavNode[], Star[]] = await Promise.all([
+				const [shared, hidden, publicStars, privateStars]: [
+					NavNode[],
+					NavNode[],
+					Star[],
+					Star[],
+				] = await Promise.all([
 					request(tx.objectStore('nodes').getAll()),
-					request(tx.objectStore('stars').getAll()),
+					request(
+						tx
+							.objectStore('privateNodes')
+							.getAll(prefixRange(userId))
+					),
+					request(tx.objectStore('stars').getAll(prefixRange(0))),
+					request(
+						tx.objectStore('stars').getAll(prefixRange(userId))
+					),
 				]);
+				const systems = [...shared, ...hidden];
+				const rows = [...publicStars, ...privateStars];
 				const byId = new Map(systems.map((node) => [node.id, node]));
 				const map: StarNode[] = [];
 				for (const star of rows) {
@@ -50,13 +88,23 @@ export function createStarsRepository(db: Database) {
 			});
 		},
 		getStarsAtNode(nodeId: number): Promise<Star[]> {
-			return db.read((tx) =>
-				request(tx.objectStore('stars').index('node_id').getAll(nodeId))
-			);
+			return db.read(async (tx) => {
+				const stars = tx.objectStore('stars');
+				const [shared, hidden] = await Promise.all([
+					request(stars.getAll(prefixRange(0, nodeId))),
+					request(stars.getAll(prefixRange(userId, nodeId))),
+				]);
+				return [...shared, ...hidden];
+			});
 		},
 		insertStar: (star: Star) => insertStars([star]),
 		insertStars,
 		clearStars: () =>
-			db.write((tx) => request(tx.objectStore('stars').clear())),
+			db.write(async (tx) => {
+				const stars = tx.objectStore('stars');
+				await request(stars.delete(prefixRange(0)));
+				await request(stars.delete(prefixRange(userId)));
+				await catalogChanged(tx);
+			}),
 	};
 }

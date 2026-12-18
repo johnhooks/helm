@@ -304,7 +304,7 @@ test.describe('Cache E2E', () => {
 			});
 			expect(node1).toEqual({
 				id: 1,
-				type: 'star_system',
+				type: 'system',
 				x: 10,
 				y: 20,
 				z: 30,

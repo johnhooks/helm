@@ -166,7 +166,7 @@ test('an old connection releases the database on version change', async ({
 			(cause) => failures.push(String(cause))
 		);
 		await new Promise<void>((resolve, reject) => {
-			const upgrade = indexedDB.open('helm-navigation:upgrade', 2);
+			const upgrade = indexedDB.open('helm-navigation:upgrade', 3);
 			upgrade.onsuccess = () => {
 				upgrade.result.close();
 				resolve();
