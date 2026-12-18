@@ -25,7 +25,7 @@ profile. Keep negative checks alongside successful discovery and travel.
 
 ## Acceptance criteria
 
--   Verify fresh installation and existing progress. Cover an interrupted
+-   Verify clean installation and progress after reload. Cover an interrupted
     scan, rollback, retry, action cleanup, the second ship of one owner,
     an occupied waypoint and an in-flight reload.
 -   Demonstrate that guessed IDs disclose no hidden location through REST,

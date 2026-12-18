@@ -39,7 +39,7 @@ geometry and per-player knowledge model used by edges.
     to know a location independently of any edge.
 -   Enforce visibility in REST, abilities, target validation, previews and
     travel. Preserve internal world reads and authorized operator access.
--   Keep existing routes, occupied waypoints and active jumps usable.
+-   Keep routes, occupied waypoints and active jumps usable across reloads.
     Discard untrusted browser rows and protect the shared public catalog.
 -   Complete the [two-pilot flight](../private-node-discoveries.md#the-flight-to-prove)
     and attach verification results before closing this ticket.

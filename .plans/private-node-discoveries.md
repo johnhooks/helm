@@ -44,8 +44,8 @@ Both boundaries need to change together.
    Establish the shared rule and matching database and simulation behavior.
 2. [NAV-48 · Grant knowledge during discovery](tasks/nav-48-record-endpoints-with-edge-discoveries.md).
    Commit each successful checkpoint atomically.
-3. [NAV-49 · Preserve existing navigation progress](tasks/nav-49-preserve-existing-waypoint-knowledge.md).
-   Establish trusted starting knowledge before enforcing access.
+3. [NAV-49 · Verify fresh navigation state](tasks/nav-49-verify-fresh-navigation-state.md).
+   Rebuild development data and test travel on the current schema.
 4. [NAV-50 · Scope node reads](tasks/nav-50-scope-node-reads-to-pilots.md)
    and [NAV-51 · Guard navigation targets](tasks/nav-51-authorize-player-navigation-targets.md).
    Cover REST, abilities, planning and submission.
@@ -55,6 +55,9 @@ Both boundaries need to change together.
    and [NAV-54 · Update the Bridge across tabs](tasks/nav-54-refresh-private-maps-across-tabs.md).
 7. [NAV-55 · Verify multiplayer isolation](tasks/nav-55-verify-private-waypoint-discoveries.md).
    Record evidence here and update the developer guides.
+
+Rebuild development sites and discard obsolete Datacore caches. Keep schema
+version 1. Do not migrate legacy data or infer grants from old rows.
 
 Ship the server and client changes together. An old browser cache cannot
 establish knowledge. A previously downloaded location may be in someone’s

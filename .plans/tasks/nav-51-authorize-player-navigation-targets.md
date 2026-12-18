@@ -3,7 +3,7 @@ status: draft
 area: navigation
 priority: p1
 depends_on:
-    - nav-49-preserve-existing-waypoint-knowledge
+    - nav-49-verify-fresh-navigation-state
 ---
 
 # Authorize player navigation targets
