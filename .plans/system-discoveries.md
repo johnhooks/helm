@@ -4,6 +4,8 @@ Status: integrated locally with production and memory repository implementations
 The first discovery and recovery loop is ready for playtesting. Gameplay balance
 can evolve on top of the shared action rules and repository contracts.
 
+The next milestone is [continuous system discovery](continuous-system-discovery.md).
+
 ## Playable loop
 
 Survey the current system, learn about its planets and asteroid belts, discover a

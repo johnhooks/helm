@@ -4,9 +4,87 @@ Give pilots something to find and use after reaching a system. Start with survey
 and a table of known discoveries. A system map can later display the same records
 if spatial interaction becomes useful.
 
-This is an idea document, not a settled schema or an implementation specification.
-The [system-scanning design](../system-scanning.md) describes the broader direction;
-the [draft tasks](../../.plans/system-discoveries.md) organize the first slice.
+The [first playable version](../../.plans/system-discoveries.md) has one ore
+pocket and one wreck per system. It stores observations as historical snapshots.
+The [system-scanning design](../system-scanning.md) describes the current rules.
+[SCAN-10](../../.plans/tasks/scan-10-fix-focused-scan-progression.md) tracks
+the proposed changes below.
+
+## Continuing discovery in an old system
+
+Resource and salvage searches should keep offering new finds for as long
+as pilots explore. Individual deposits can run dry and wrecks can be stripped.
+Structural surveys still finish when the pilot has charted the system.
+
+### Arriving on day 100
+
+Mira has found 50 deposits in Sol. Miners have emptied 45. Elias arrives
+for the first time. He sees no deposits until his own scan succeeds.
+
+1. Elias discovers one of the five deposits that still contain ore. He
+   spends no scan cycles working through the 45 empty ones.
+2. His next find could be a new deposit, number 51. Only Elias knows
+   about it. Mira can discover it independently while it has ore left.
+3. Both pilots now know the deposit. When Mira mines 30 of its 100 units,
+   both can see 70 remaining, even if Elias has left Sol.
+4. Once empty, the deposit remains in both pilots' records with zero
+   remaining. A third pilot's search skips it. If every known deposit is
+   empty, the next successful search can still uncover a new one.
+
+The order is illustrative. Elias starts with his own scan effort and power
+costs. The age of the system and the number of exhausted deposits should
+never determine how much work he needs for his first useful find.
+
+### What a pilot can see
+
+Discovery stays private to the pilot and is shared across their ships.
+Once discovered, show the current remaining quantity in the Bridge and
+through `helm/system-discoveries` over MCP. Keep the original observation
+and discovery time intact. A pilot can infer that someone mined the deposit
+from a falling quantity. Do not disclose who took it, their ship or their
+action history. Unknown deposits, their counts and future finds stay hidden.
+
+Show the current amount on each authorized read without requiring another
+scan. How an open view receives updates and whether a discovered wreck
+should expose its remaining inventory are separate design questions.
+
+### How a search could work
+
+Keep three kinds of progress separate.
+
+| State | What it tracks |
+| --- | --- |
+| System generation | The next unused identity for each kind of find in a system |
+| Shared supply | Actual deposits and wrecks, their remaining contents and their exhausted state |
+| Pilot knowledge | Work per system and focus, discovered identities and first observations |
+
+At a successful discovery checkpoint, choose between an active object
+unknown to this pilot and a new object. Exclude depleted deposits and
+stripped wrecks before selection. Look up active candidates directly so
+the search need not replay the system's history. A pilot's discovery count
+cannot serve as an index into the world's sequence.
+
+One option is to derive each new object's contents from the Origin seed,
+system ID, focus, generation version and next index. Allocate that index
+only when creating a shared object. Commit the allocation, object and first
+discovery together. Empty scans and rediscoveries leave the index alone.
+Recheck availability under the system lock so concurrent extraction or a
+retried checkpoint cannot create duplicate supply.
+
+### Balance and playtesting
+
+Try weighting existing finds more heavily when plenty of unknown active
+objects are available. Sparse systems might sustain 2–4 active deposits,
+ordinary systems 5–10, rich systems 15–30 and exceptional ones 30–50.
+These are playtest examples, not caps or regeneration targets. Vary the
+resource mix, deposit size and search effort independently. A deep search
+can still find ordinary iron.
+
+Compare a new arrival and a returning specialist in fresh and heavily
+mined systems. Measure time and energy per useful find, material entering
+the economy per pilot-hour and the effect of adding more pilots. Check
+whether rising power draw eventually makes further finds impractical.
+Test whether stopping, changing ships or adding pilots can bypass scarcity.
 
 ## The Experience
 
@@ -24,9 +102,8 @@ System complexity and opportunity are separate characteristics. A crowded system
 need not have excellent salvage. A sparse system could contain a valuable wreck.
 Resource pockets and stashes need not belong to asteroid belts.
 
-Whether structural surveying must finish before any deeper discovery, whether
-progress persists across actions, and whether a system can ever be declared fully
-searched remain open. Avoid committing to the route-scan sweep mechanics by default.
+Pilots can search directly for resources or salvage. Each focus retains
+its own progress across actions.
 
 ## World Contents, Knowledge, and Change
 
@@ -39,17 +116,17 @@ Keep three things distinct:
 | Shared changes    | Someone extracted material or removed a surviving module |
 
 A fixed system seed can derive independent streams for structure, resources, and
-historical points of interest. Searching does not advance a shared world seed or
-change which starting objects exist. Keep undiscovered contents server-side.
+historical points of interest. Creating a new deposit leaves the seed and
+previously generated objects unchanged. Keep undiscovered contents server-side.
 
 Give generated objects stable identities under a pinned generation version.
 Materialize persistent records when their gameplay needs them. Repeated scans by
 different players must resolve to the same shared object, not create new supplies.
 Regeneration must not restore consumed rewards.
 
-Player discoveries are private and shared across that player's ships. They record
-what was learned and when, rather than providing a live remote view of the object.
 Two pilots may independently discover the same thing without either claiming it.
+For known deposits, return the shared remaining quantity alongside each pilot's
+private discovery record.
 
 ## Separate Models With Common Discovery Records
 
@@ -211,9 +288,8 @@ both extract the final units. Retried action resolution cannot repeat costs or
 rewards. A historical wreck or depleted deposit must not respawn its contents on
 another player's scan.
 
-Recorded observations can become stale. Recheck world state when acting, and
-update the acting player's knowledge through that observation. Do not silently
-publish another player's private activity to every previous discoverer.
+Even a current quantity can change before extraction. Recheck shared stock
+when the mining cycle resolves.
 
 ## Search Focus and Live Contacts
 

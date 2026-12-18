@@ -1,0 +1,31 @@
+---
+status: draft
+area: simulation
+priority: p2
+depends_on:
+    - scan-16-resolve-continuous-focused-searches
+---
+
+# Balance continued searches across systems
+
+Part of [continuous system discovery](../continuous-system-discovery.md).
+
+## Problem
+
+Unlimited opportunities could flood the economy with ore and equipment.
+Rising power costs could also make a mature pilot less capable of searching
+than a new account with the same equipment.
+
+## Proposed solution
+
+Extend the [repeatable playtests](../../tests/_data/scenarios/system-scan-playtests/README.md).
+Compare fresh, mature and depleted systems with sparse and rich profiles.
+Use the results to choose initial parameters for search effort, power
+draw, supply and the chance of finding an existing object.
+
+## Acceptance criteria
+
+-   Run the matrix, repeat-focus and contention cases across multiple seeds and pilots. Include all three sensors and power modes, repeated charges and changes of ship.
+-   Report time and energy to first and later finds, unsuccessful search time, active supply, material and components introduced and recovered per pilot-hour.
+-   Show that other pilots can compete for discoveries and that a growing population does not guarantee a fresh reward per account. Compare searching deeper with travelling elsewhere.
+-   Record the chosen values, evidence, limitations and unresolved balance questions. Keep structural surveys and route scans covered by regression tests.

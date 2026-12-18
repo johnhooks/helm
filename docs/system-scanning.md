@@ -11,6 +11,11 @@ Mining and salvage recovery run as separate continuous actions with short protot
 cycles; day-scale extraction, broader content and PvP detection are still deferred. See the
 [system discoveries plan](../.plans/system-discoveries.md) for implementation history.
 
+The [continuing discovery proposal](ideas/system-discoveries.md#continuing-discovery-in-an-old-system)
+and [SCAN-10](../.plans/tasks/scan-10-fix-focused-scan-progression.md) describe
+the next iteration. Live quantities for known deposits and continued generation
+of new finds are proposed changes.
+
 ## Sensor roles and scan focuses
 
 | Sensor   | Survey work/hour | Resource work/hour | Salvage work/hour | Base system draw |
@@ -97,8 +102,8 @@ rewards will still be available when the pilot returns.
 | World changes     | Resources extracted, equipment recovered, infrastructure built or destroyed | Shared world      |
 
 Two players can discover the same object independently. Their knowledge remains
-separate, but their actions affect the same underlying object. Reopening a saved
-discovery does not automatically reveal what another player has since consumed.
+separate, but their actions affect the same underlying object. The prototype
+returns the observation saved at discovery time.
 
 Keep discoveries across a player's ships. Scope reads and writes on the server;
 hiding an entry in the interface is not an access boundary. Public astronomical
@@ -242,10 +247,10 @@ Each object needs a stable identity within its system and generation version.
 Keep seeds and undiscovered candidates on the server. Scanning reveals selected
 records; it does not send the hidden catalog to the browser.
 
-An ordered list of candidates, filtered by player knowledge and current
-availability, is a possible first selection mechanism. A scan must not advance a
-shared seed or consume a global next-discovery cursor. Another pilot scanning the
-system should not change which starting objects exist.
+The prototype scans a fixed list of candidates. The proposed model keeps
+the system seed fixed and gives new finds stable identities as they appear.
+Pilots accumulate work independently. A new arrival can discover an existing
+active object or uncover a new one without replaying depleted finds.
 
 Preserve world changes separately from generation. Algorithm changes must not
 accidentally resurrect consumed rewards or invalidate existing discoveries.
@@ -264,13 +269,12 @@ resources and player-specific variation in detection thresholds remain open.
 
 ## Private observations and concurrency
 
-Discovery records capture what the player learned and when they learned it.
-After departure, they can reopen those observations. Reading them does not grant
-a fresh remote scan or automatically expose another player's extraction activity.
-
-For example, two pilots may both find the same deposit. One observes 100 units,
-then extracts 30. The other can subsequently observe 70 units. The first pilot's
-older observation remains historical until updated through an appropriate action.
+The prototype records what a pilot learned and when they learned it.
+The proposed rule keeps that history and adds the current shared quantity
+when a pilot reads a known deposit, even after departure. If one pilot
+mines 30 of 100 units, every pilot who discovered it can see 70 remaining.
+The miner's identity stays private. Pilots who never discovered the deposit
+cannot read it or learn about it through an aggregate count.
 
 Concurrent scanning does not create an exclusive claim:
 

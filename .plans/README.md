@@ -5,6 +5,8 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 Implemented locally: [System discoveries and recovery](system-discoveries.md).
 
+Planned milestone [Continuous system discovery](continuous-system-discovery.md).
+
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
 Implemented locally: [Run ship actions directly from the game queue](ship-action-queue.md).
@@ -48,6 +50,15 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
+-   [scan-13-define-focused-search-progression](tasks/scan-13-define-focused-search-progression.md) - Define how focused searches progress. `exploration` `p1`
+-   [scan-14-generate-repeatable-system-finds](tasks/scan-14-generate-repeatable-system-finds.md) - Generate repeatable deposits and wrecks on demand. `exploration` `p1`
+-   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Track active supply separately from pilot knowledge. `exploration` `p1`
+-   [scan-16-resolve-continuous-focused-searches](tasks/scan-16-resolve-continuous-focused-searches.md) - Resolve repeated discoveries during focused scans. `exploration` `p1`
+-   [scan-17-verify-concurrent-discovery-and-recovery](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) - Verify concurrent discoveries and recovery. `testing` `p1`
+-   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Expose current reserves for known deposits. `exploration` `p1`
+-   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Show current reserves in the Bridge. `ui` `p1`
+-   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
+-   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
 -   [scan-11-fit-mining-batches-to-cargo-space](tasks/scan-11-fit-mining-batches-to-cargo-space.md) - Fit mining batches to available cargo space. `exploration` `p2`
 -   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Reveal scan drafts in the sidebar. `ui` `p2`
