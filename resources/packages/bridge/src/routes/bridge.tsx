@@ -13,7 +13,9 @@ import {
 	useMemo,
 	useState,
 } from '@wordpress/element';
-import { useSelect, useSuspenseSelect } from '@wordpress/data';
+import { log } from '@helm/logger';
+import { HelmError } from '@helm/errors';
+import { useDispatch, useSelect, useSuspenseSelect } from '@wordpress/data';
 import { store as navStore } from '@helm/nav';
 
 import { Link } from '@tanstack/react-router';
@@ -22,7 +24,7 @@ import { FlightLink } from '../components/flight-link';
 import { Button, Panel } from '@helm/ui';
 import { calculateSystemReadouts, normalizePowerMode } from '@helm/formulas';
 import { useShip, store as shipsStore } from '@helm/ships';
-import { isJump } from '@helm/actions';
+import { isJump, isScanRoute } from '@helm/actions';
 import { useNavigationEdges } from '@helm/astrometric/navigation';
 import type {
 	NavigationTargetSelectEvent,
@@ -122,6 +124,26 @@ export function BridgePage() {
 		}
 		return positions;
 	}, [allStars, navigationRouteNodes]);
+
+	const { ensureRouteNodes } = useDispatch(navStore);
+	useEffect(() => {
+		const ids = currentNodeId === null ? [] : [currentNodeId];
+		if (active && action && isScanRoute(action)) {
+			ids.push(
+				action.params.source_node_id,
+				action.params.target_node_id,
+				...(action.result?.path ?? [])
+			);
+		}
+		const missing = ids.filter((id) => !routeNodePositions.has(id));
+		if (missing.length) {
+			ensureRouteNodes(missing).catch((cause) => {
+				log.error('nav.route_nodes_failed', {
+					error: HelmError.from(cause),
+				});
+			});
+		}
+	}, [currentNodeId, active, action, routeNodePositions, ensureRouteNodes]);
 
 	const handleTargetSelect = useCallback(
 		(event: NavigationTargetSelectEvent | null) => {

@@ -15,6 +15,8 @@ use JsonException;
 /**
  * Encode already authorized systems and their star summaries for the Bridge.
  * See docs/dev/star-catalog.md for the versioned JSON contract.
+ *
+ * @phpstan-type Manifest array{version: int, systems: int, stars: int, bytes: int, sha256: string}
  */
 final readonly class CatalogSnapshot
 {
@@ -24,11 +26,14 @@ final readonly class CatalogSnapshot
     private const MAX_ROWS = 100000;
     private const MAX_BYTES = 16777216;
 
+    public string $sha256;
+
     private function __construct(
         public string $json,
         public int $systems,
         public int $stars,
     ) {
+        $this->sha256 = hash('sha256', $json);
     }
 
     /**
@@ -109,7 +114,21 @@ final readonly class CatalogSnapshot
         return new self($json, count($nodes), count($stars));
     }
 
-    /** @return array{version: int, systems: int, stars: int, bytes: int, sha256: string} */
+    /**
+     * Restore the raw object-cache entry only if its bytes still match.
+     *
+     * @param Manifest $manifest
+     */
+    public static function fromCache(string $json, array $manifest): ?self
+    {
+        $snapshot = new self($json, $manifest['systems'], $manifest['stars']);
+
+        return $snapshot->sha256 === $manifest['sha256'] && strlen($json) === $manifest['bytes'] ? $snapshot : null;
+    }
+
+    /**
+     * @return Manifest
+     */
     public function manifest(): array
     {
         return [
@@ -117,7 +136,7 @@ final readonly class CatalogSnapshot
             'systems' => $this->systems,
             'stars' => $this->stars,
             'bytes' => strlen($this->json),
-            'sha256' => hash('sha256', $this->json),
+            'sha256' => $this->sha256,
         ];
     }
 

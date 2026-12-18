@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 depends_on:
@@ -12,18 +12,25 @@ depends_on:
 
 A prebuilt catalog can fall behind the Origin after a seed, import or
 edit. A stable URL can leave pilots using the wrong sky indefinitely.
-Building a snapshot on the first map request moves the delay to that pilot.
 
-## Proposed solution
+## Delivery
 
-Rebuild after a completed seed or relevant catalog change. Coalesce bulk
-edits and handle changes during a build. Publish validated files atomically
-and advertise the active digest, URL, byte length, counts and format in
-the Bridge bootstrap. Scope versions to the Origin. Changes to ships,
-edges and waypoints must leave the snapshot alone.
+Use the persistent WordPress object cache. Build on a cache miss and
+publish the validated payload before the small manifest. Include the
+manifest in the Bridge bootstrap. Require login and the current digest
+for the payload. Invalidate on changes to stars and their system links.
+Let old versions expire. Keep existing REST pages available where there
+is no persistent cache. Track alternatives in
+[issue-02](issue-02-catalog-without-persistent-object-cache.md).
 
-Support immutable caching for safe content and a mutable manifest. Handle
-revoked visibility, old file cleanup, simultaneous builds, failed writes
-and unavailable storage. Keep the REST path usable during installation or
-recovery. Test an added star, a rename, removal and failed regeneration.
-Keep the opt-in theme map and existing REST contracts working.
+## Verification
+
+The [controller tests](../../tests/Wpunit/Rest/CatalogControllerTest.php)
+cover visibility, stale URLs, changes during generation, independent
+ship and waypoint changes, failed builds and cache eviction. On a seeded
+Origin with Redis the Bridge supplied a 294-byte manifest for a 371,171-byte
+payload. A second WordPress process reused the manifest without querying
+the catalog. The authenticated download matched the advertised digest
+on a hit and after evicting or corrupting the payload. Guests received
+401. The [Bridge loader](nav-45-load-versioned-catalog-in-bridge.md) will
+consume the manifest after shared and private cache writes are separated.

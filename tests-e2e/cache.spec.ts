@@ -95,6 +95,47 @@ async function mockEdges(
 // ---------------------------------------------------------------------------
 
 test.describe('Cache E2E', () => {
+	test('warm routes need only HEAD when MySQL and ISO timestamps agree', async ({
+		page,
+	}) => {
+		const methods: string[] = [];
+		await page.route(
+			NODES_PATH,
+			paginatedRoute([[makeApiNode(1), makeApiNode(2)]])
+		);
+		await page.route(EDGES_PATH, async (route) => {
+			const method = route.request().method();
+			methods.push(method);
+			await route.fulfill({
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Total': '1',
+					'X-Helm-Edge-Last-Discovered': '2026-01-01T00:00:00+00:00',
+				},
+				body:
+					method === 'HEAD'
+						? ''
+						: JSON.stringify([
+								{
+									...makeEdge(1, 1, 2),
+									discovered_at: '2026-01-01 00:00:00',
+								},
+						  ]),
+			});
+		});
+		await runSync(page);
+		const result = await page.evaluate(async () => {
+			await window.helm.dc.close();
+			window.helm.dc = await window.helm.datacore.createDatacore({
+				userId: 1,
+			});
+			return window.helm.syncUserEdgesIfStale(window.helm.dc);
+		});
+		expect(result.refreshed).toBe(false);
+		expect(methods).toEqual(['GET', 'HEAD']);
+		expect(await getEdgeCount(page)).toBe(1);
+	});
+
 	// -------------------------------------------------------------------
 	// Pagination
 	// -------------------------------------------------------------------

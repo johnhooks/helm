@@ -20,6 +20,7 @@ final class Provider extends ServiceProvider
         ShipController::class,
         ShipSystemsController::class,
         NodesController::class,
+        CatalogController::class,
         EdgesController::class,
         TelemetryController::class,
         BroadcastController::class,
@@ -35,6 +36,7 @@ final class Provider extends ServiceProvider
 
     public function boot(): void
     {
+        add_filter('rest_pre_serve_request', $this->container->callback(CatalogController::class, 'serve'), 10, 3);
         add_filter('rest_post_dispatch', $this->container->callback(TelemetryController::class, 'logDeniedRequest'), 10, 3);
 
         foreach (self::CONTROLLERS as $controller) {

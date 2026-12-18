@@ -9,13 +9,9 @@ import { createGraphReadKey } from './utils';
 import {
 	syncNodes as syncNodesToDatacore,
 	syncUserEdgesByIds as syncUserEdgesByIdsInDatacore,
-	syncUserEdgesIfStale as syncUserEdgesIfStaleInDatacore,
-	META_SYNCED_AT,
-	META_NODE_COUNT,
-	META_STAR_COUNT,
-	META_WAYPOINT_COUNT,
-	META_EDGE_COUNT,
+	fetchRouteNodes,
 } from '../sync';
+import { loadNavigation } from '../load-navigation';
 
 /**
  * Module-level datacore singleton — not stored in Redux state.
@@ -58,80 +54,13 @@ export const initialize =
 	};
 
 /**
- * Hydrate state from the datacore's persisted data (no network).
- *
- * Checks the datacore's meta for a previous sync timestamp. If found,
- * loads the star map and sync result into Redux state. If nothing is
- * cached, this is a no-op — check syncStatus after to decide next step.
- */
-export const hydrate =
-	(): Thunk<Action, typeof store> =>
-	async ({ dispatch }) => {
-		const dc = await dispatch.initialize();
-		const syncedAt = await dc.getMeta(META_SYNCED_AT);
-
-		if (!syncedAt) {
-			return;
-		}
-
-		const nodeCount = await dc.getMeta(META_NODE_COUNT);
-		const starCount = await dc.getMeta(META_STAR_COUNT);
-		const waypointCount = await dc.getMeta(META_WAYPOINT_COUNT);
-		const edgeCount = await dc.getMeta(META_EDGE_COUNT);
-		const nodes = await dc.getStarMap();
-
-		dispatch({
-			type: 'SYNC_FINISHED',
-			nodes,
-			syncResult: {
-				nodes: Number(nodeCount ?? 0),
-				stars: Number(starCount ?? 0),
-				waypoints: Number(waypointCount ?? 0),
-				edges: Number(edgeCount ?? 0),
-				syncedAt,
-			},
-		});
-	};
-
-/**
- * Refresh user edge data after cached hydrate when server freshness changed.
- */
-export const syncUserEdgesIfStale =
-	(): Thunk<Action, typeof store> =>
-	async ({ dispatch }) => {
-		try {
-			const dc = await dispatch.initialize();
-			const result = await syncUserEdgesIfStaleInDatacore(dc);
-
-			if (result.refreshed) {
-				dispatch({
-					type: 'EDGE_SYNC_FINISHED',
-					edges: result.edges,
-				});
-				await dispatch.syncUserEdgeGraph();
-			}
-		} catch (error) {
-			const helmError =
-				error instanceof HelmError
-					? error
-					: HelmError.safe(
-							ErrorCode.CacheSyncFailed,
-							__('Failed to sync edge data.', 'helm'),
-							error
-					  );
-
-			dispatch({ type: 'SYNC_FAILED', error: helmError });
-			throw helmError;
-		}
-	};
-
-/**
  * Reconcile specific discovered user edges after a scan result lands.
  */
 export const syncUserEdgesByIds =
 	(edgeIds: number[]): Thunk<Action, typeof store> =>
-	async ({ dispatch }) => {
+	async ({ dispatch, resolveSelect }) => {
 		try {
+			await resolveSelect.getStarNodes();
 			const dc = await dispatch.initialize();
 			const result = await syncUserEdgesByIdsInDatacore(dc, edgeIds);
 			if (result.refreshed) {
@@ -150,6 +79,29 @@ export const syncUserEdgesByIds =
 			dispatch({ type: 'SYNC_FAILED', error: helmError });
 			throw helmError;
 		}
+	};
+
+/**
+ * Positions used by a ship or action never grant route discoveries.
+ */
+export const ensureRouteNodes =
+	(ids: number[]): Thunk<Action, typeof store> =>
+	async ({ dispatch, select, resolveSelect }) => {
+		await resolveSelect.getUserEdges();
+		const missing = [...new Set(ids)].filter((id) => !select.getNode(id));
+		if (!missing.length) {
+			return;
+		}
+		const dc = await dispatch.initialize();
+		const cached = await dc.getNodes(missing);
+		const known = new Set(cached.map((node) => node.id));
+		const fetched = await fetchRouteNodes(
+			missing.filter((id) => !known.has(id))
+		);
+		dispatch({
+			type: 'RECEIVE_ROUTE_NODES',
+			nodes: [...cached, ...fetched],
+		});
 	};
 
 export const syncUserEdgeGraph =
@@ -206,18 +158,34 @@ export function receiveKnownPath(
 }
 
 /**
- * Fetch all nav data from REST, write to datacore, load star map into state.
+ * Resolve the Bridge catalog or run the explicit settings page refresh.
  */
 export const syncNodes =
-	(): Thunk<Action, typeof store> =>
+	(force = true): Thunk<Action, typeof store> =>
 	async ({ dispatch }) => {
 		dispatch({ type: 'SYNC_START' });
 
 		try {
+			const { userId, starCatalog } = window.helm.settings;
+			const assertCurrent = () => {
+				const settings = window.helm.settings;
+				if (
+					userId !== settings.userId ||
+					starCatalog !== settings.starCatalog
+				) {
+					throw new HelmError(
+						ErrorCode.CacheSyncFailed,
+						__('Navigation settings changed during sync.', 'helm')
+					);
+				}
+			};
 			const dc = await dispatch.initialize();
-			const syncResult = await syncNodesToDatacore(dc);
+			const syncResult = force
+				? await syncNodesToDatacore(dc, { assertCurrent })
+				: await loadNavigation(dc, starCatalog, assertCurrent);
 
 			const nodes = await dc.getStarMap();
+			assertCurrent();
 
 			dispatch({
 				type: 'SYNC_FINISHED',

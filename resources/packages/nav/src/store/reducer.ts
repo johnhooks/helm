@@ -45,23 +45,15 @@ export function reducer(state: State, action: Action): State {
 					edgeNodes: {},
 				},
 			};
-		case 'EDGE_SYNC_FINISHED':
+		case 'RECEIVE_ROUTE_NODES':
 			return {
 				...state,
-				stars: {
-					...state.stars,
-					syncResult: state.stars.syncResult
-						? {
-								...state.stars.syncResult,
-								edges: action.edges,
-						  }
-						: null,
-					error: null,
-				},
 				graph: {
 					...state.graph,
-					userEdges: null,
-					edgeNodes: {},
+					edgeNodes: {
+						...state.graph.edgeNodes,
+						...toNodeById(action.nodes),
+					},
 				},
 			};
 		case 'USER_EDGE_GRAPH_SYNC_FINISHED':

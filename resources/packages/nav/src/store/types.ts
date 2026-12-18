@@ -5,7 +5,7 @@ import type { NavNode, StarNode, UserEdge } from '@helm/types';
 export type Action =
 	| { type: 'SYNC_START' }
 	| { type: 'SYNC_FINISHED'; nodes: StarNode[]; syncResult: SyncResult }
-	| { type: 'EDGE_SYNC_FINISHED'; edges: number }
+	| { type: 'RECEIVE_ROUTE_NODES'; nodes: NavNode[] }
 	| {
 			type: 'USER_EDGE_GRAPH_SYNC_FINISHED';
 			userEdges: UserEdge[];

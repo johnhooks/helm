@@ -7,6 +7,7 @@ namespace Helm\Admin;
 use Helm\Broadcasting\Channel;
 use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\lucatume\DI52\ServiceProvider;
+use Helm\Rest\CatalogController;
 use Helm\Rest\LinkRel;
 use Helm\Rest\Provider as RestProvider;
 use Helm\Ships\ShipPost;
@@ -102,7 +103,7 @@ final class Provider extends ServiceProvider
         $ship = ShipPost::findForUser(get_current_user_id());
         $shipPostId = $ship?->postId();
 
-        $this->enqueueHelmGlobals('helm-live', $shipPostId);
+        $this->enqueueHelmGlobals('helm-live', $shipPostId, bridge: true);
 
         if ($shipPostId !== null) {
             $shipPath = '/' . RestProvider::REST_NAMESPACE . '/ships/' . $shipPostId;
@@ -155,9 +156,9 @@ final class Provider extends ServiceProvider
     /**
      * Inject window.helm globals (settings, log) before a script handle.
      */
-    private function enqueueHelmGlobals(string $handle, ?int $shipPostId = null): void
+    private function enqueueHelmGlobals(string $handle, ?int $shipPostId = null, bool $bridge = false): void
     {
-        add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId): void {
+        add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId, $bridge): void {
             $liveCursors = [];
             if ($shipPostId !== null) {
                 $channel = Channel::privateShip($shipPostId);
@@ -170,6 +171,7 @@ final class Provider extends ServiceProvider
                 $handle,
                 'window.helm = window.helm || {};'
                 . 'window.helm.settings = ' . wp_json_encode([
+                    'starCatalog'  => $bridge ? $this->container->get(CatalogController::class)->manifest() : null,
                     'workerUrl'    => HELM_URL . 'build/datacore-worker.js',
                     'debug'        => defined('WP_DEBUG') && WP_DEBUG,
                     'userId'       => get_current_user_id(),

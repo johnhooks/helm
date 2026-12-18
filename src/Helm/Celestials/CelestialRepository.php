@@ -119,7 +119,12 @@ final class CelestialRepository
             throw new RuntimeException('Failed to insert celestial link.');
         }
 
-        return $this->get((int) $wpdb->insert_id);
+        $id = (int) $wpdb->insert_id;
+        if ($type === CelestialType::Star) {
+            do_action('helm_star_catalog_changed');
+        }
+
+        return $this->get($id);
     }
 
     /**
@@ -139,6 +144,10 @@ final class CelestialRepository
             ['%d', '%s', '%d']
         );
 
+        if ($result > 0 && $type === CelestialType::Star) {
+            do_action('helm_star_catalog_changed');
+        }
+
         return $result !== false;
     }
 
@@ -149,11 +158,16 @@ final class CelestialRepository
     {
         global $wpdb;
 
+        $hadStars = $this->findByNodeIdAndType($nodeId, CelestialType::Star) !== [];
         $result = $wpdb->delete(
             Schema::table(Schema::TABLE_CELESTIALS),
             ['node_id' => $nodeId],
             ['%d']
         );
+
+        if ($result > 0 && $hadStars) {
+            do_action('helm_star_catalog_changed');
+        }
 
         return $result !== false ? $result : 0;
     }
@@ -173,6 +187,10 @@ final class CelestialRepository
             ],
             ['%s', '%d']
         );
+
+        if ($result > 0 && $type === CelestialType::Star) {
+            do_action('helm_star_catalog_changed');
+        }
 
         return $result !== false ? $result : 0;
     }

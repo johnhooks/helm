@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import type { Datacore } from '@helm/datacore';
 import { ErrorCode, HelmError } from '@helm/errors';
 import { LinkRel } from '@helm/types';
-import type { ApiNodeResponse, NavNode, Star } from '@helm/types';
+import type { ApiNodeResponse, NavNode, Star, UserEdge } from '@helm/types';
 import {
 	fetchAllEdges,
 	fetchEdgesByIds,
@@ -12,6 +12,8 @@ import {
 import { fetchAllNodes, fetchNodesByIds } from './fetch-nodes';
 import type { SyncResult } from './store/types';
 
+export const META_CATALOG_DIGEST = 'cache.catalog_digest';
+export const META_CATALOG_ORIGIN = 'cache.catalog_origin';
 export const META_SYNCED_AT = 'cache.synced_at';
 export const META_NODE_COUNT = 'cache.node_count';
 export const META_STAR_COUNT = 'cache.star_count';
@@ -25,129 +27,194 @@ export interface EdgeSyncResult {
 	lastDiscovered: string;
 }
 
+interface SyncOptions {
+	scope?: 'system' | 'all';
+	origin?: string;
+	reset?: boolean;
+	assertCurrent?: () => void;
+}
+
 /**
- * Full clear-and-replace sync of nodes, stars, and user edges from the REST API
- * into datacore.
- *
- * Fetch happens outside the transaction — if it fails, the cache is untouched.
- * If any write fails, the transaction rolls back.
- *
- * @internal
+ * Explicit REST refresh and fallback for an unavailable catalog.
  */
-export async function syncNodes(datacore: Datacore): Promise<SyncResult> {
-	// Fetch outside the transaction so no savepoint is held during network I/O.
-	const apiNodes = await fetchAllNodes();
-	const userEdges = await fetchAllEdges();
+export async function syncNodes(
+	datacore: Datacore,
+	options: SyncOptions & { edges?: UserEdge[] } = {}
+): Promise<SyncResult> {
+	const [apiNodes, userEdges] = await Promise.all([
+		fetchAllNodes(options.scope === 'system' ? 'system' : undefined),
+		options.edges ?? fetchAllEdges(),
+	]);
+	const nodes = apiNodes.map(toNavNode);
+	const stars = apiNodes.flatMap(
+		(node) => node._embedded?.[LinkRel.Stars] ?? []
+	);
+	return replaceNavigation(datacore, { nodes, stars }, userEdges, options);
+}
 
-	const nodes: NavNode[] = [];
-	const stars: Star[] = [];
-	let waypointCount = 0;
-
-	for (const apiNode of apiNodes) {
-		nodes.push(toNavNode(apiNode));
-		if (apiNode.type === 'waypoint') {
-			waypointCount++;
-		}
-
-		const embedded = apiNode._embedded?.[LinkRel.Stars];
-		if (embedded) {
-			stars.push(...embedded);
-		}
-	}
-
+/**
+ * Resolve endpoints before opening the savepoint. Keep waypoint rows
+ * when replacing the shared sky, including on the REST fallback path.
+ */
+export async function replaceNavigation(
+	datacore: Datacore,
+	{ nodes, stars }: { nodes: NavNode[]; stars: Star[] },
+	userEdges: UserEdge[] | null,
+	{
+		origin,
+		reset,
+		assertCurrent,
+		digest,
+		scope,
+	}: SyncOptions & { digest?: string }
+): Promise<SyncResult> {
+	const edges = userEdges ?? (await datacore.getUserEdges());
+	const missing =
+		scope === 'system'
+			? await fetchMissingEdgeNodes(
+					datacore,
+					edges,
+					new Set(nodes.map((node) => node.id)),
+					reset
+			  )
+			: [];
 	const syncedAt = new Date().toISOString();
-	const edgeLastDiscovered = getLastDiscoveredFromEdges(userEdges);
+	assertCurrent?.();
 
 	try {
-		await datacore.transaction(async () => {
-			await datacore.clearUserEdges();
-			await datacore.clearStars();
-			await datacore.clearNodes();
+		return await datacore.transaction(async () => {
+			if (reset) {
+				await datacore.resetNavigation();
+			} else {
+				await datacore.clearStars();
+				if (scope === 'system') {
+					await datacore.clearSystems();
+				} else {
+					await datacore.clearNodes();
+				}
+			}
 
 			await datacore.insertNodes(nodes);
 			await datacore.insertStars(stars);
-			await datacore.insertUserEdges(userEdges);
-
+			if (missing.length) {
+				await datacore.insertNodes(missing);
+			}
+			if (userEdges) {
+				await replaceUserEdges(datacore, userEdges);
+			}
+			const counts = await saveNodeCounts(datacore);
 			await datacore.setMeta(META_SYNCED_AT, syncedAt);
-			await datacore.setMeta(META_NODE_COUNT, String(nodes.length));
 			await datacore.setMeta(META_STAR_COUNT, String(stars.length));
-			await datacore.setMeta(META_WAYPOINT_COUNT, String(waypointCount));
-			await datacore.setMeta(META_EDGE_COUNT, String(userEdges.length));
-			await datacore.setMeta(
-				META_EDGE_LAST_DISCOVERED,
-				edgeLastDiscovered
-			);
+			await datacore.setMeta(META_CATALOG_DIGEST, digest ?? '');
+			if (origin) {
+				await datacore.setMeta(META_CATALOG_ORIGIN, origin);
+			}
+			assertCurrent?.();
+			return {
+				...counts,
+				stars: stars.length,
+				edges: edges.length,
+				syncedAt,
+			};
 		});
 	} catch (error) {
 		if (HelmError.is(error)) {
 			throw error;
 		}
-
 		throw HelmError.safe(
 			ErrorCode.CacheSyncFailed,
 			__('Failed to write navigation data to the local cache.', 'helm'),
 			error
 		);
 	}
+}
 
+async function saveNodeCounts(datacore: Datacore) {
+	const counts = await datacore.getNodeCounts();
+	await datacore.setMeta(META_NODE_COUNT, String(counts.nodes));
+	await datacore.setMeta(META_WAYPOINT_COUNT, String(counts.waypoints));
+	return counts;
+}
+
+async function replaceUserEdges(datacore: Datacore, edges: UserEdge[]) {
+	await datacore.clearUserEdges();
+	await datacore.insertUserEdges(edges);
+	await datacore.setMeta(META_EDGE_COUNT, String(edges.length));
+	await datacore.setMeta(
+		META_EDGE_LAST_DISCOVERED,
+		getLastDiscoveredFromEdges(edges)
+	);
+}
+
+// REST rows and older cache entries use MySQL UTC. The HEAD response
+// represents the same second as ISO 8601 with an explicit UTC offset.
+function discoveryTime(value: string): string {
+	return value.replace(' ', 'T').replace(/(?:Z|\+00:00)$/, '');
+}
+
+/**
+ * A null update means this pilot's persisted routes are still current.
+ */
+export async function readEdgeUpdate(datacore: Datacore) {
+	const [count, lastDiscovered] = await Promise.all([
+		datacore.getMeta(META_EDGE_COUNT),
+		datacore.getMeta(META_EDGE_LAST_DISCOVERED),
+	]);
+	if (count !== null && lastDiscovered !== null) {
+		const [server, cached] = await Promise.all([
+			fetchEdgeFreshness(),
+			datacore.getUserEdges(),
+		]);
+		if (
+			cached.length === server.count &&
+			Number(count) === server.count &&
+			discoveryTime(lastDiscovered) ===
+				discoveryTime(server.lastDiscovered)
+		) {
+			return {
+				update: null,
+				cached,
+				edges: Number(count),
+				lastDiscovered,
+			};
+		}
+	}
+	const update = await fetchAllEdges();
 	return {
-		nodes: nodes.length,
-		stars: stars.length,
-		waypoints: waypointCount,
-		edges: userEdges.length,
-		syncedAt,
+		update,
+		edges: update.length,
+		lastDiscovered: getLastDiscoveredFromEdges(update),
 	};
 }
 
 /**
  * Refresh user edges only when server freshness differs from local metadata.
- *
- * This intentionally full-replaces user_edges when stale. Incremental edge
- * cursors can be added later if counts make that worth the extra contract.
- *
- * @internal
  */
 export async function syncUserEdgesIfStale(
-	datacore: Datacore
+	datacore: Datacore,
+	assertCurrent?: () => void
 ): Promise<EdgeSyncResult> {
-	const [server, localCount, localLastDiscovered] = await Promise.all([
-		fetchEdgeFreshness(),
-		datacore.getMeta(META_EDGE_COUNT),
-		datacore.getMeta(META_EDGE_LAST_DISCOVERED),
-	]);
-
-	const local = {
-		count: Number(localCount ?? 0),
-		lastDiscovered: localLastDiscovered ?? '',
-	};
-
-	if (
-		localCount !== null &&
-		localLastDiscovered !== null &&
-		local.count === server.count &&
-		local.lastDiscovered === server.lastDiscovered
-	) {
-		return {
-			refreshed: false,
-			edges: local.count,
-			lastDiscovered: local.lastDiscovered,
-		};
+	const { update, cached, edges, lastDiscovered } =
+		await readEdgeUpdate(datacore);
+	const missingNodes = await fetchMissingEdgeNodes(
+		datacore,
+		update ?? cached
+	);
+	if (!update && !missingNodes.length) {
+		return { refreshed: false, edges, lastDiscovered };
 	}
 
-	const userEdges = await fetchAllEdges();
-	const edgeLastDiscovered = getLastDiscoveredFromEdges(userEdges);
-	const missingNodes = await fetchMissingEdgeNodes(datacore, userEdges);
-
+	assertCurrent?.();
 	try {
 		await datacore.transaction(async () => {
-			await datacore.clearUserEdges();
-			await datacore.insertNodes(missingNodes.map(toNavNode));
-			await datacore.insertUserEdges(userEdges);
-			await datacore.setMeta(META_EDGE_COUNT, String(userEdges.length));
-			await datacore.setMeta(
-				META_EDGE_LAST_DISCOVERED,
-				edgeLastDiscovered
-			);
+			if (missingNodes.length) {
+				await datacore.insertNodes(missingNodes);
+				await saveNodeCounts(datacore);
+			}
+			if (update) {
+				await replaceUserEdges(datacore, update);
+			}
+			assertCurrent?.();
 		});
 	} catch (error) {
 		if (HelmError.is(error)) {
@@ -163,8 +230,8 @@ export async function syncUserEdgesIfStale(
 
 	return {
 		refreshed: true,
-		edges: userEdges.length,
-		lastDiscovered: edgeLastDiscovered,
+		edges,
+		lastDiscovered,
 	};
 }
 
@@ -186,7 +253,10 @@ export async function syncUserEdgesByIds(
 
 	try {
 		await datacore.transaction(async () => {
-			await datacore.insertNodes(missingNodes.map(toNavNode));
+			if (missingNodes.length) {
+				await datacore.insertNodes(missingNodes);
+				await saveNodeCounts(datacore);
+			}
 			await datacore.insertUserEdges(userEdges);
 			await datacore.setMeta(META_EDGE_COUNT, String(freshness.count));
 			await datacore.setMeta(
@@ -215,22 +285,44 @@ export async function syncUserEdgesByIds(
 
 async function fetchMissingEdgeNodes(
 	datacore: Datacore,
-	userEdges: Array<{ node_a_id: number; node_b_id: number }>
-): Promise<ApiNodeResponse[]> {
-	const referencedNodeIds = [
-		...new Set(
-			userEdges.flatMap((edge) => [edge.node_a_id, edge.node_b_id])
-		),
-	];
+	edges: UserEdge[],
+	systems?: Set<number>,
+	reset = false
+): Promise<NavNode[]> {
+	const ids = [
+		...new Set(edges.flatMap((edge) => [edge.node_a_id, edge.node_b_id])),
+	].filter((id) => !systems?.has(id));
+	if (!ids.length) {
+		return [];
+	}
+	const cached = reset ? [] : await datacore.getNodes(ids);
+	const known = new Set(
+		cached
+			.filter((node) => !systems || node.type === 'waypoint')
+			.map((node) => node.id)
+	);
+	return fetchRouteNodes(ids.filter((id) => !known.has(id)));
+}
 
-	const missingNodeIds: number[] = [];
-	for (const nodeId of referencedNodeIds) {
-		if (!(await datacore.getNode(nodeId))) {
-			missingNodeIds.push(nodeId);
-		}
+export async function fetchRouteNodes(missing: number[]): Promise<NavNode[]> {
+	if (!missing.length) {
+		return [];
 	}
 
-	return fetchNodesByIds(missingNodeIds);
+	const fetched = await fetchNodesByIds(missing);
+	const received = new Set(fetched.map((node) => node.id));
+	const unresolved = missing.filter((id) => !received.has(id));
+	if (fetched.length !== missing.length || unresolved.length) {
+		throw new HelmError(
+			ErrorCode.CacheFetchFailed,
+			__('Could not load all the nodes on your routes.', 'helm'),
+			{
+				isSafe: true,
+				data: { missing: unresolved },
+			}
+		);
+	}
+	return fetched.map(toNavNode);
 }
 
 function toNavNode(apiNode: ApiNodeResponse): NavNode {

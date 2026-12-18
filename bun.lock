@@ -235,6 +235,7 @@
       "dependencies": {
         "@helm/datacore": "workspace:*",
         "@helm/errors": "workspace:*",
+        "@helm/logger": "workspace:*",
         "@helm/types": "workspace:*",
       },
       "peerDependencies": {

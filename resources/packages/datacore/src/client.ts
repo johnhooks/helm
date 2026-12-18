@@ -236,6 +236,14 @@ export async function createDatacore(
 		...createMetaRepository(conn, options.userId),
 		transaction: sendTransaction,
 
+		// Only a different Origin invalidates every pilot's local graph.
+		async resetNavigation(): Promise<void> {
+			await sendExec(`DELETE FROM user_edges;
+				DELETE FROM stars;
+				DELETE FROM nodes;
+				DELETE FROM _meta;`);
+		},
+
 		async close(): Promise<void> {
 			try {
 				await send({ id: nextId(), type: 'close' });

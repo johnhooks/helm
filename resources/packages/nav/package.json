@@ -7,6 +7,7 @@
 	"types": "src/index.ts",
 	"dependencies": {
 		"@helm/datacore": "workspace:*",
+		"@helm/logger": "workspace:*",
 		"@helm/errors": "workspace:*",
 		"@helm/types": "workspace:*"
 	},

@@ -49,6 +49,7 @@ describe('star catalog v1', () => {
 		const text = new TextDecoder().decode(fixture('v1'));
 		for (const invalid of [
 			text.slice(0, -1),
+			'\ufeff' + text,
 			text.replace('"version":1', '"version":2'),
 			text.replace('[3,7,', '[3,42,'),
 			text.replace('[18,7,', '[3,7,'),
@@ -70,5 +71,94 @@ describe('star catalog v1', () => {
 				})
 			).rejects.toThrow(ErrorCode.CacheInvalidCatalog);
 		}
+	});
+});
+
+describe('star catalog download', () => {
+	it('checks decompressed bytes across chunk boundaries', async () => {
+		const bytes = new Uint8Array(fixture('v1'));
+		const response = new Response(
+			new ReadableStream({
+				start(controller) {
+					controller.enqueue(bytes.subarray(0, 21));
+					controller.enqueue(bytes.subarray(21));
+					controller.close();
+				},
+			}),
+			{ headers: { 'Content-Length': '125' } }
+		);
+		const { manifest, ...records } = sample;
+		await expect(decodeCatalog(response, manifest)).resolves.toEqual(
+			records
+		);
+		expect(response.body?.locked).toBe(false);
+	});
+
+	it('rejects invalid bounds before consuming the body', async () => {
+		for (const change of [
+			{ bytes: -1 },
+			{ bytes: 0.5 },
+			{ bytes: 16 * 1024 * 1024 + 1 },
+			{ systems: 100001 },
+			{ stars: -1 },
+			{ stars: 1.5 },
+			{ sha256: 'x'.repeat(64) },
+		]) {
+			const response = new Response(fixture('v1'));
+			await expect(
+				decodeCatalog(response, { ...sample.manifest, ...change })
+			).rejects.toThrow(ErrorCode.CacheInvalidCatalog);
+			expect(response.bodyUsed).toBe(false);
+		}
+	});
+
+	it('cancels a stream that exceeds its declared size without waiting for EOF', async () => {
+		let cancelled = false;
+		const response = new Response(
+			new ReadableStream({
+				start(controller) {
+					controller.enqueue(new Uint8Array(fixture('v1')));
+					controller.enqueue(new Uint8Array([0]));
+				},
+				cancel() {
+					cancelled = true;
+				},
+			})
+		);
+		await expect(
+			decodeCatalog(response, sample.manifest)
+		).rejects.toMatchObject({ data: { field: 'bytes' } });
+		expect(cancelled).toBe(true);
+		expect(response.body?.locked).toBe(false);
+	});
+
+	it('rejects missing, partial and truncated responses', async () => {
+		for (const response of [
+			new Response(null),
+			new Response(fixture('v1'), { status: 206 }),
+			new Response(fixture('v1').slice(0, -1)),
+		]) {
+			await expect(
+				decodeCatalog(response, sample.manifest)
+			).rejects.toThrow(ErrorCode.CacheInvalidCatalog);
+		}
+	});
+
+	it('preserves the cause of an interrupted download', async () => {
+		const cause = new Error('Connection interrupted');
+		const response = new Response(
+			new ReadableStream({
+				start(controller) {
+					controller.error(cause);
+				},
+			})
+		);
+		await expect(
+			decodeCatalog(response, sample.manifest)
+		).rejects.toMatchObject({
+			message: ErrorCode.CacheInvalidCatalog,
+			cause,
+		});
+		expect(response.body?.locked).toBe(false);
 	});
 });

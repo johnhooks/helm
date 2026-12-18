@@ -59,7 +59,9 @@ function createdAt(value: unknown): string | null {
 function parse(bytes: ArrayBuffer): unknown {
 	try {
 		return JSON.parse(
-			new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+			new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+				bytes
+			)
 		);
 	} catch (cause) {
 		throw new HelmError(
@@ -71,23 +73,93 @@ function parse(bytes: ArrayBuffer): unknown {
 }
 
 /**
+ * Check the bootstrap before using its counts or allocating a download.
+ */
+export function validateCatalogManifest(
+	manifest: unknown
+): asserts manifest is CatalogManifest {
+	check(manifest && typeof manifest === 'object', 'manifest');
+	check('version' in manifest && manifest.version === 1, 'version');
+	check(
+		'bytes' in manifest &&
+			integer(manifest.bytes) &&
+			manifest.bytes > 0 &&
+			manifest.bytes <= MAX_BYTES,
+		'bytes'
+	);
+	check('systems' in manifest && 'stars' in manifest, 'count');
+	for (const count of [manifest.systems, manifest.stars]) {
+		check(integer(count) && count >= 0 && count <= MAX_ROWS, 'count');
+	}
+	check(
+		'sha256' in manifest &&
+			typeof manifest.sha256 === 'string' &&
+			/^[0-9a-f]{64}$/.test(manifest.sha256),
+		'sha256'
+	);
+}
+
+/**
+ * Content-Length may describe compressed bytes. Bound the decoded stream
+ * itself and stop as soon as it exceeds the announced file size.
+ */
+async function readCatalog(
+	response: Response,
+	size: number
+): Promise<ArrayBuffer> {
+	check(response.status === 200 && response.body, 'response');
+	const reader = response.body.getReader();
+	const bytes = new Uint8Array(size);
+	let offset = 0;
+
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) {
+				check(offset === size, 'bytes');
+				return bytes.buffer;
+			}
+			const fits = value.byteLength <= size - offset;
+			if (!fits) {
+				await reader.cancel();
+			}
+			check(fits, 'bytes');
+			bytes.set(value, offset);
+			offset += value.byteLength;
+		}
+	} finally {
+		reader.releaseLock();
+	}
+}
+
+/**
  * Verify a complete snapshot before returning any records to Datacore.
  * See docs/dev/star-catalog.md for the contract and reference fixtures.
  */
 export async function decodeCatalog(
-	bytes: ArrayBuffer,
+	source: ArrayBuffer | Response,
 	manifest: CatalogManifest
 ): Promise<{ nodes: NavNode[]; stars: Star[] }> {
-	check(manifest.version === 1, 'version');
-	check(
-		bytes.byteLength === manifest.bytes && bytes.byteLength <= MAX_BYTES,
-		'bytes'
-	);
-	for (const count of [manifest.systems, manifest.stars]) {
-		check(integer(count) && count >= 0 && count <= MAX_ROWS, 'count');
+	validateCatalogManifest(manifest);
+	let bytes: ArrayBuffer;
+	let hash: ArrayBuffer;
+	try {
+		bytes =
+			source instanceof Response
+				? await readCatalog(source, manifest.bytes)
+				: source;
+		check(bytes.byteLength === manifest.bytes, 'bytes');
+		hash = await crypto.subtle.digest('SHA-256', bytes);
+	} catch (cause) {
+		if (HelmError.is(cause)) {
+			throw cause;
+		}
+		throw new HelmError(
+			ErrorCode.CacheInvalidCatalog,
+			__('Cannot verify the star catalog.', 'helm'),
+			{ cause }
+		);
 	}
-
-	const hash = await crypto.subtle.digest('SHA-256', bytes);
 	const digest = Array.from(new Uint8Array(hash), (b) =>
 		b.toString(16).padStart(2, '0')
 	).join('');

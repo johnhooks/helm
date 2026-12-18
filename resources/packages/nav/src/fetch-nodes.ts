@@ -14,7 +14,10 @@ const PER_PAGE = 500;
  *
  * @internal
  */
-export async function fetchAllNodes(): Promise<ApiNodeResponse[]> {
+export async function fetchAllNodes(
+	type?: 'system'
+): Promise<ApiNodeResponse[]> {
+	const filter = type ? '&type=' + type : '';
 	const allNodes: ApiNodeResponse[] = [];
 	let page = 1;
 	let totalPages = 1;
@@ -22,7 +25,7 @@ export async function fetchAllNodes(): Promise<ApiNodeResponse[]> {
 	try {
 		do {
 			const response = await apiFetch({
-				path: `/helm/v1/nodes?_embed=${LinkRel.Stars}&per_page=${PER_PAGE}&page=${page}`,
+				path: `/helm/v1/nodes?_embed=${LinkRel.Stars}&per_page=${PER_PAGE}&page=${page}${filter}`,
 				parse: false as const,
 			});
 

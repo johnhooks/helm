@@ -1,0 +1,261 @@
+import { createHash } from 'node:crypto';
+import type { Page } from '@playwright/test';
+import { test, expect } from './fixtures';
+import { makeApiNode, makeNode } from './factories';
+
+const waypoints = [2, 3].map((id) => makeNode({ id, type: 'waypoint' }));
+const route = [1, 2, 3].map((id) => ({
+	id,
+	node_a_id: id,
+	node_b_id: id + 1,
+	distance: 1,
+	discovered_at: '2026-04-22 00:00:00',
+}));
+
+function snapshot(page: Page, x = 0, origin = 'a') {
+	const body = JSON.stringify({
+		version: 1,
+		systems: [
+			[1, x, 0, 0, null],
+			[4, 30000, 0, 0, null],
+		],
+		stars: [
+			[10, 1, 'Sol', 'A', null, null, null, 1, 0, 0, 0],
+			[40, 4, 'Vega', 'B', null, null, null, 1, 0, 0, 0],
+		],
+	});
+	const sha256 = createHash('sha256').update(body).digest('hex');
+	const manifest = {
+		origin,
+		version: 1,
+		systems: 2,
+		stars: 2,
+		bytes: body.length,
+		sha256,
+		url: new URL('/helm/v1/star-catalog/' + sha256, page.url()).href,
+	};
+	return { body, manifest };
+}
+
+type Manifest = ReturnType<typeof snapshot>['manifest'];
+
+function load(page: Page, manifest: Manifest | null) {
+	return page.evaluate(
+		(m) => window.helm.loadNavigation(window.helm.dc, m),
+		manifest
+	);
+}
+
+async function reopen(page: Page, userId: number) {
+	await page.evaluate(async (id) => {
+		await window.helm.dc.close();
+		window.helm.dc = await window.helm.datacore.createDatacore({
+			userId: id,
+		});
+	}, userId);
+}
+
+async function serve(page: Page) {
+	const requests: string[] = [];
+	const state = { catalog: snapshot(page), edges: route, requests };
+	await page.route('**/helm/v1/star-catalog/*', async (r) => {
+		requests.push('catalog');
+		await r.fulfill({
+			contentType: 'application/json',
+			body: state.catalog.body,
+		});
+	});
+	await page.route('**/helm/v1/edges*', async (r) => {
+		const method = r.request().method();
+		requests.push(method);
+		await r.fulfill({
+			headers: {
+				'X-WP-Total': String(state.edges.length),
+				'X-Helm-Edge-Last-Discovered': state.edges.length
+					? '2026-04-22T00:00:00Z'
+					: '',
+			},
+			json: state.edges,
+		});
+	});
+	await page.route('**/helm/v1/nodes*', async (r) => {
+		const ids = new URL(r.request().url()).searchParams.get('include');
+		const mode = new URL(r.request().url()).searchParams.get('type');
+		requests.push(ids ?? mode ?? 'all');
+		const nodes = ids
+			? waypoints.filter((node) =>
+					ids.split(',').includes(String(node.id))
+			  )
+			: [
+					{ ...makeApiNode(1), type: 'system' },
+					...(mode === 'system' ? [] : waypoints),
+					{ ...makeApiNode(4), type: 'system' },
+			  ];
+		await r.fulfill({ json: nodes });
+	});
+	return state;
+}
+
+test('cold and warm catalogs preserve a route through two waypoints across pilot changes', async ({
+	page,
+}) => {
+	const s = await serve(page);
+	expect(await load(page, s.catalog.manifest)).toMatchObject({
+		stars: 2,
+		nodes: 4,
+		edges: 3,
+		waypoints: 2,
+	});
+	expect(s.requests.sort()).toEqual(['2,3', 'GET', 'catalog']);
+	s.requests.length = 0;
+	await reopen(page, 1);
+	await load(page, s.catalog.manifest);
+	expect(s.requests.splice(0)).toEqual(['HEAD']);
+	expect(
+		await page.evaluate(() => window.helm.dc.findKnownPath(2, 4))
+	).toMatchObject({ nodeIds: [2, 3, 4], edgeIds: [2, 3] });
+
+	await reopen(page, 2);
+	s.edges = [];
+	expect(await load(page, s.catalog.manifest)).toMatchObject({ edges: 0 });
+	expect(s.requests.splice(0)).toEqual(['GET']);
+	expect(
+		await page.evaluate(() => window.helm.dc.findKnownPath(1, 4))
+	).toMatchObject({ reachable: false });
+
+	await reopen(page, 1);
+	s.edges = route;
+	s.catalog = snapshot(page, 10000);
+	await load(page, s.catalog.manifest);
+	expect(s.requests.sort()).toEqual(['HEAD', 'catalog']);
+	expect(await page.evaluate(() => window.helm.dc.getNode(1))).toMatchObject({
+		x: 1,
+	});
+	expect(
+		await page.evaluate(() => window.helm.dc.findKnownPath(1, 4))
+	).toMatchObject({ nodeIds: [1, 2, 3, 4] });
+
+	s.requests.length = 0;
+	s.catalog = snapshot(page, 10000, 'b');
+	s.edges = [];
+	await load(page, s.catalog.manifest);
+	expect(s.requests.sort()).toEqual(['GET', 'catalog']);
+	expect(await page.evaluate(() => window.helm.dc.getNode(2))).toBeNull();
+	await reopen(page, 2);
+	expect(
+		await page.evaluate(() => window.helm.dc.getMeta('cache.edge_count'))
+	).toBeNull();
+});
+
+test('upgrades a paged cache and repairs incomplete local rows despite matching metadata', async ({
+	page,
+}) => {
+	const s = await serve(page);
+	await page.evaluate(() => window.helm.syncNodes(window.helm.dc));
+	expect(s.requests.sort()).toEqual(['GET', 'all']);
+	s.requests.length = 0;
+	await load(page, s.catalog.manifest);
+	expect(s.requests.sort()).toEqual(['HEAD', 'catalog']);
+	s.requests.length = 0;
+	await page.evaluate(() => window.helm.dc.clearUserEdges());
+	await load(page, s.catalog.manifest);
+	expect(s.requests.splice(0)).toEqual(['HEAD', 'GET']);
+	await page.evaluate(async (nodes) => {
+		const { dc } = window.helm;
+		const systems = await dc.getNodes([1, 4]);
+		await dc.clearNodes();
+		await dc.insertNodes([...systems, nodes[0]]);
+	}, waypoints);
+	await load(page, s.catalog.manifest);
+	expect(s.requests).toEqual(['HEAD', '3']);
+	expect(
+		await page.evaluate(() => window.helm.dc.findKnownPath(1, 4))
+	).toMatchObject({ nodeIds: [1, 2, 3, 4] });
+});
+
+test('failed writes and superseded responses leave the existing snapshot intact', async ({
+	page,
+}) => {
+	const s = await serve(page);
+	const first = s.catalog.manifest;
+	await load(page, first);
+	s.catalog = snapshot(page, 10000);
+	for (const scenario of ['insert', 'superseded']) {
+		await expect(
+			page.evaluate(
+				async ({ manifest, failure }) => {
+					const { dc, loadNavigation } = window.helm;
+					const insert = dc.insertStars;
+					try {
+						if (failure === 'insert') {
+							dc.insertStars = async () => {
+								throw new Error('write failed');
+							};
+						}
+						await loadNavigation(dc, manifest, () => {
+							if (failure === 'superseded') {
+								throw new Error('changed pilot');
+							}
+						});
+					} finally {
+						dc.insertStars = insert;
+					}
+				},
+				{ manifest: s.catalog.manifest, failure: scenario }
+			)
+		).rejects.toThrow(
+			scenario === 'insert' ? 'helm.cache.sync_failed' : 'changed pilot'
+		);
+		expect(
+			await page.evaluate(() =>
+				window.helm.dc.getMeta('cache.catalog_digest')
+			)
+		).toBe(first.sha256);
+		expect(
+			await page.evaluate(() => window.helm.dc.getNode(1))
+		).toMatchObject({ x: 0 });
+		expect(
+			await page.evaluate(() => window.helm.dc.getStarMap())
+		).toHaveLength(2);
+	}
+});
+
+for (const problem of [
+	'missing',
+	'unsupported',
+	'foreign URL',
+	'corrupt',
+	'interrupted',
+]) {
+	test('REST recovers from ' + problem + ' catalog', async ({ page }) => {
+		const s = await serve(page);
+		const m = s.catalog.manifest;
+		if (problem === 'unsupported') {
+			m.version++;
+		}
+		if (problem === 'foreign URL') {
+			m.url = 'https://example.invalid/catalog';
+		}
+		if (problem === 'corrupt') {
+			s.catalog.body = s.catalog.body.replace('Sol', 'Sun');
+		}
+		if (problem === 'interrupted') {
+			await page.route('**/helm/v1/star-catalog/*', (r) => r.abort());
+		}
+		expect(
+			await load(page, problem === 'missing' ? null : m)
+		).toMatchObject({
+			nodes: 4,
+			edges: 3,
+			waypoints: 2,
+		});
+		expect(s.requests.filter((r) => r === 'GET')).toHaveLength(1);
+		expect(s.requests).toContain('system');
+		expect(s.requests).toContain('2,3');
+		expect(
+			await page.evaluate(() =>
+				window.helm.dc.getMeta('cache.catalog_digest')
+			)
+		).toBe('');
+	});
+}

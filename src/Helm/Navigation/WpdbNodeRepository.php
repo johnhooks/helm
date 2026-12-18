@@ -233,8 +233,12 @@ final class WpdbNodeRepository implements NodeRepository
             $wpdb->insert($table, $data);
             $id = (int) $wpdb->insert_id;
         } else {
-            $wpdb->update($table, $data, ['id' => $node->id]);
+            $system = $node->isSystem() || $this->get($node->id)?->isSystem();
+            $updated = $wpdb->update($table, $data, ['id' => $node->id]);
             $id = $node->id;
+            if ($updated && $system) {
+                do_action('helm_star_catalog_changed');
+            }
         }
 
         return $this->get($id);
@@ -282,11 +286,16 @@ final class WpdbNodeRepository implements NodeRepository
     {
         global $wpdb;
 
+        $system = $this->get($id)?->isSystem();
         $result = $wpdb->delete(
             Schema::table(Schema::TABLE_NAV_NODES),
             ['id' => $id],
             ['%d']
         );
+
+        if ($result && $system) {
+            do_action('helm_star_catalog_changed');
+        }
 
         return $result !== false;
     }

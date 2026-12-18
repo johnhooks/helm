@@ -91,6 +91,7 @@ fresh visit. The incomplete first page leaves no sync marker or stored
 node. Retrying restores two stars and a path through a waypoint exactly
 once. All 14 cache tests passed.
 
-Remaining checks include a neighborhood-first comparison, direct Timeline
-visits and a pilot already in transit. Measure time to display the whole
-active route as well as time to interact with a nearby star.
+The [integrated comparison](../../docs/dev/star-catalog.md#integrated-browser-measurements)
+also exercised a direct Timeline visit and a simulated pilot in transit.
+A neighborhood-first comparison and timing the complete active route
+remain open.

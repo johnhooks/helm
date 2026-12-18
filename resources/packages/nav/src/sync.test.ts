@@ -41,8 +41,11 @@ function createDatacoreMock(): Datacore {
 		insertNode: vi.fn(),
 		insertNodes: vi.fn(),
 		clearNodes: vi.fn(),
+		clearSystems: vi.fn(),
+		getNodeCounts: vi.fn().mockResolvedValue({ nodes: 1, waypoints: 0 }),
+		resetNavigation: vi.fn(),
 		getNode: vi.fn(),
-		getNodes: vi.fn(),
+		getNodes: vi.fn().mockResolvedValue([]),
 		insertStar: vi.fn(),
 		insertStars: vi.fn(),
 		clearStars: vi.fn(),
@@ -51,7 +54,7 @@ function createDatacoreMock(): Datacore {
 		insertUserEdge: vi.fn(),
 		insertUserEdges: vi.fn(),
 		clearUserEdges: vi.fn(),
-		getUserEdges: vi.fn(),
+		getUserEdges: vi.fn().mockResolvedValue([]),
 		getUserEdgesAtNode: vi.fn(),
 		hasUserEdgesAtNode: vi.fn(),
 		getConnectedNodeIds: vi.fn(),
@@ -92,16 +95,16 @@ describe('syncUserEdgesByIds', () => {
 				lastDiscovered: '2026-04-21T00:00:00+00:00',
 			},
 		});
-		vi.mocked(dc.getNode)
-			.mockResolvedValueOnce({
+		vi.mocked(dc.getNodes).mockResolvedValue([
+			{
 				id: 10,
 				type: 'system',
 				x: 0,
 				y: 0,
 				z: 0,
 				created_at: null,
-			})
-			.mockResolvedValueOnce(null);
+			},
+		]);
 		vi.mocked(fetchNodesByIds).mockResolvedValue([
 			{
 				id: 20,
@@ -272,24 +275,78 @@ describe('syncUserEdgesIfStale', () => {
 		expect(fetchAllNodes).not.toHaveBeenCalled();
 	});
 
-	it('does not reload edges when local and server freshness match', async () => {
+	it.each([
+		[2, '2026-04-22 00:00:00', '2026-04-22T00:00:00+00:00'],
+		[2, '2026-04-22T00:00:00Z', '2026-04-22T00:00:00+00:00'],
+		[2, '2026-04-22T00:00:00+00:00', '2026-04-22T00:00:00+00:00'],
+		[0, '', ''],
+	] as const)(
+		'reuses %i cached edges at "%s" when the server reports "%s"',
+		async (count, cached, server) => {
+			const dc = createDatacoreMock();
+			vi.mocked(dc.getUserEdges).mockResolvedValue(
+				Array(count).fill({ node_a_id: 1, node_b_id: 2 })
+			);
+			vi.mocked(dc.getNodes).mockResolvedValue(
+				[1, 2].map((id) => ({
+					id,
+					type: 'system',
+					x: 0,
+					y: 0,
+					z: 0,
+					created_at: null,
+				}))
+			);
+			vi.mocked(dc.getMeta)
+				.mockResolvedValueOnce(String(count))
+				.mockResolvedValueOnce(cached);
+			vi.mocked(fetchEdgeFreshness).mockResolvedValue({
+				count,
+				lastDiscovered: server,
+			});
+
+			await expect(syncUserEdgesIfStale(dc)).resolves.toEqual({
+				refreshed: false,
+				edges: count,
+				lastDiscovered: cached,
+			});
+
+			expect(fetchAllEdges).not.toHaveBeenCalled();
+			expect(fetchNodesByIds).not.toHaveBeenCalled();
+			expect(dc.transaction).not.toHaveBeenCalled();
+		}
+	);
+
+	it('keeps the previous graph when a discovered endpoint is unavailable', async () => {
 		const dc = createDatacoreMock();
-		vi.mocked(dc.getMeta)
-			.mockResolvedValueOnce('2')
-			.mockResolvedValueOnce('2026-04-22T00:00:00+00:00');
+		vi.mocked(dc.getMeta).mockResolvedValue(null);
 		vi.mocked(fetchEdgeFreshness).mockResolvedValue({
-			count: 2,
+			count: 1,
 			lastDiscovered: '2026-04-22T00:00:00+00:00',
 		});
-
-		await expect(syncUserEdgesIfStale(dc)).resolves.toEqual({
-			refreshed: false,
-			edges: 2,
-			lastDiscovered: '2026-04-22T00:00:00+00:00',
+		vi.mocked(fetchAllEdges).mockResolvedValue([
+			{
+				id: 7,
+				node_a_id: 10,
+				node_b_id: 20,
+				distance: 1.5,
+				discovered_at: '2026-04-22 00:00:00',
+			},
+		]);
+		vi.mocked(fetchNodesByIds).mockResolvedValue([
+			{
+				id: 10,
+				type: 'system',
+				x: 1,
+				y: 0,
+				z: 0,
+				created_at: null,
+			},
+		]);
+		await expect(syncUserEdgesIfStale(dc)).rejects.toMatchObject({
+			data: { missing: [20] },
 		});
-
-		expect(fetchAllEdges).not.toHaveBeenCalled();
-		expect(fetchNodesByIds).not.toHaveBeenCalled();
+		expect(dc.getNodes).toHaveBeenCalledWith([10, 20]);
 		expect(dc.transaction).not.toHaveBeenCalled();
 	});
 
@@ -318,17 +375,16 @@ describe('syncUserEdgesIfStale', () => {
 				discovered_at: '2026-04-21T00:00:00+00:00',
 			},
 		]);
-		vi.mocked(dc.getNode)
-			.mockResolvedValueOnce({
+		vi.mocked(dc.getNodes).mockResolvedValue([
+			{
 				id: 10,
 				type: 'system',
 				x: 0,
 				y: 0,
 				z: 0,
 				created_at: null,
-			})
-			.mockResolvedValueOnce(null)
-			.mockResolvedValueOnce(null);
+			},
+		]);
 		vi.mocked(fetchNodesByIds).mockResolvedValue([
 			{
 				id: 20,
@@ -386,7 +442,16 @@ describe('syncUserEdgesIfStale', () => {
 		const dc = createDatacoreMock();
 		vi.mocked(dc.getMeta)
 			.mockResolvedValueOnce('1')
-			.mockResolvedValueOnce('2026-04-20T00:00:00+00:00');
+			.mockResolvedValueOnce('2026-04-20 23:59:59');
+		vi.mocked(dc.getUserEdges).mockResolvedValue([
+			{
+				id: 1,
+				node_a_id: 10,
+				node_b_id: 20,
+				distance: 1.5,
+				discovered_at: '2026-04-20 23:59:59',
+			},
+		]);
 		vi.mocked(fetchEdgeFreshness).mockResolvedValue({
 			count: 1,
 			lastDiscovered: '2026-04-21T00:00:00+00:00',
@@ -400,23 +465,24 @@ describe('syncUserEdgesIfStale', () => {
 				discovered_at: '2026-04-21T00:00:00+00:00',
 			},
 		]);
-		vi.mocked(dc.getNode)
-			.mockResolvedValueOnce({
+		vi.mocked(dc.getNodes).mockResolvedValue([
+			{
 				id: 10,
 				type: 'system',
 				x: 0,
 				y: 0,
 				z: 0,
 				created_at: null,
-			})
-			.mockResolvedValueOnce({
+			},
+			{
 				id: 20,
 				type: 'system',
 				x: 1,
 				y: 1,
 				z: 1,
 				created_at: null,
-			});
+			},
+		]);
 		vi.mocked(fetchNodesByIds).mockResolvedValue([]);
 
 		await expect(syncUserEdgesIfStale(dc)).resolves.toMatchObject({
@@ -425,7 +491,7 @@ describe('syncUserEdgesIfStale', () => {
 		});
 
 		expect(dc.clearUserEdges).toHaveBeenCalledTimes(1);
-		expect(fetchNodesByIds).toHaveBeenCalledWith([]);
+		expect(fetchNodesByIds).not.toHaveBeenCalled();
 		expect(dc.insertUserEdges).toHaveBeenCalledWith([
 			{
 				id: 1,

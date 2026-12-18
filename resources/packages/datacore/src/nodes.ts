@@ -89,6 +89,20 @@ export function createNodesRepository(conn: Connection) {
 			}
 		},
 
+		async clearSystems(): Promise<void> {
+			await conn.run("DELETE FROM nodes WHERE type = 'system'");
+		},
+
+		async getNodeCounts() {
+			const [counts] = await conn.query<{
+				nodes: number;
+				waypoints: number;
+			}>(
+				"SELECT COUNT(*) AS nodes, COUNT(CASE WHEN type = 'waypoint' THEN 1 END) AS waypoints FROM nodes"
+			);
+			return counts;
+		},
+
 		async clearNodes(): Promise<void> {
 			await conn.run('DELETE FROM nodes');
 		},

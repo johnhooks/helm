@@ -1,5 +1,6 @@
+import type { loadNavigation } from '@helm/nav/load-navigation';
 import type { Datacore } from '@helm/datacore';
-import type { syncNodes } from '@helm/nav';
+import type { syncNodes, syncUserEdgesIfStale } from '@helm/nav/sync';
 
 /**
  * E2E test augmentation — adds dc and sync function holders
@@ -8,7 +9,9 @@ import type { syncNodes } from '@helm/nav';
 declare global {
 	interface HelmGlobal {
 		dc: Datacore;
+		loadNavigation: typeof loadNavigation;
 		syncNodes: typeof syncNodes;
+		syncUserEdgesIfStale: typeof syncUserEdgesIfStale;
 	}
 }
 

@@ -11,7 +11,10 @@ use Helm\Navigation\Edge;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Node;
 use Helm\Navigation\NodeType;
+use Helm\Stars\CatalogExport;
 use Helm\Stars\StarRepository;
+use Psr\Log\LoggerInterface;
+use Throwable;
 use WP_CLI;
 
 /**
@@ -23,7 +26,50 @@ class ExportCommand
         private readonly NodeRepository $nodeRepository,
         private readonly StarRepository $starRepository,
         private readonly CelestialRepository $celestialRepository,
+        private readonly CatalogExport $catalog,
+        private readonly LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * Export this Origin's compact star catalog or verify a previous export.
+     *
+     * ## OPTIONS
+     *
+     * <file>
+     * : Local JSON file. Replaces an existing file after verification.
+     *
+     * [--check]
+     * : Compare the file to a fresh snapshot without writing it.
+     *
+     * @when after_wp_load
+     *
+     * @param string[] $args
+     * @param array<string, string> $assoc_args
+     */
+    public function catalog(array $args, array $assoc_args): void
+    {
+        $check = isset($assoc_args['check']);
+        try {
+            $snapshot = $check ? $this->catalog->validate($args[0]) : $this->catalog->build($args[0]);
+        } catch (Throwable $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'cli.catalog_failed',
+                'check' => $check,
+                'exception' => $error,
+            ]);
+            WP_CLI::error($error->getMessage());
+            return;
+        }
+
+        WP_CLI::success(sprintf(
+            '%s %d systems, %d stars, %d bytes. SHA-256 %s',
+            $check ? 'Verified' : 'Exported',
+            $snapshot->systems,
+            $snapshot->stars,
+            strlen($snapshot->json),
+            $snapshot->manifest()['sha256'],
+        ));
     }
 
     /**

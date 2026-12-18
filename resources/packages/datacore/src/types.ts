@@ -121,6 +121,8 @@ export interface Datacore {
 	// Nodes
 	insertNode: (node: NavNode) => Promise<void>;
 	insertNodes: (nodes: NavNode[]) => Promise<void>;
+	clearSystems: () => Promise<void>;
+	getNodeCounts: () => Promise<{ nodes: number; waypoints: number }>;
 	clearNodes: () => Promise<void>;
 	getNode: (id: number) => Promise<NavNode | null>;
 	getNodes: (ids: number[]) => Promise<NavNode[]>;
@@ -154,6 +156,7 @@ export interface Datacore {
 	setMeta: (key: string, value: string) => Promise<void>;
 
 	// Lifecycle
+	resetNavigation: () => Promise<void>;
 	transaction: <T>(fn: () => Promise<T>) => Promise<T>;
 	close: () => Promise<void>;
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Celestials;
 
+use Helm\Stars\Star;
 use Helm\Stars\StarPost;
 
 /**
@@ -119,14 +120,23 @@ final class CelestialService
             return null;
         }
 
-        $star = $starPost->toStar();
+        return self::starSummary($starPost->toStar(), $celestial->contentId, $celestial->nodeId);
+    }
+
+    /**
+     * Shared by REST embeds and the Origin catalog.
+     *
+     * @return array<string, mixed>
+     */
+    public static function starSummary(Star $star, int $postId, int $nodeId): array
+    {
         [$x, $y, $z] = $star->cartesian3D();
 
         return [
-            'id'             => $celestial->contentId,
+            'id'             => $postId,
             'post_type'      => CelestialType::Star->value,
             'title'          => $star->displayName(),
-            'node_id'        => $celestial->nodeId,
+            'node_id'        => $nodeId,
             'catalog_id'     => $star->id,
             'spectral_class' => $star->spectralClass(),
             'x'              => $x,

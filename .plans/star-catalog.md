@@ -19,6 +19,15 @@ waypoints and player connections separately. Replace the full snapshot
 when a catalog changes. Leave gameplay, the scheduler, the public theme
 map and the existing REST contracts alone.
 
+## Progress
+
+The Bridge loads [compact JSON](../docs/dev/star-catalog.md) and checks
+each pilot's discoveries independently. On a throttled connection, cold
+selection fell from 5.07 s to 2.97 s. Warm visits reused the entire sky.
+[Nav-46](tasks/nav-46-verify-star-catalog-loading-and-recovery.md) tracks
+the remaining performance and recovery checks. [Issue 02](tasks/issue-02-catalog-without-persistent-object-cache.md)
+covers sites without a persistent object cache.
+
 ## Delivery sequence
 
 1. [Measure cold startup and compare loading strategies](tasks/nav-39-investigate-progressive-star-map-loading.md).

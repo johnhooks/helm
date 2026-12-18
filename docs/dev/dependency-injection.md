@@ -55,6 +55,31 @@ $this->container->singleton(View::class, ViewRenderer::class);
 
 When any class type-hints `View`, it receives a `ViewRenderer` instance.
 
+### Repository decorators
+
+Use DI52's `singletonDecorators()` when a repository wraps another
+implementation of the same contract. List the outer decorator first
+and the underlying repository last. DI52 supplies the wrapped repository
+as the first constructor argument and resolves other dependencies normally.
+
+The [Stars provider](../../src/Helm/Stars/Provider.php) gives the Bridge
+a cached repository while the CLI verifies files against the database.
+
+```php
+$this->container->singletonDecorators(CatalogRepository::class, [
+    CachedCatalogRepository::class,
+    WpdbCatalogRepository::class,
+]);
+
+$this->container->when(CatalogExport::class)
+    ->needs(CatalogRepository::class)
+    ->give(WpdbCatalogRepository::class);
+```
+
+Both consumers type-hint the same interface. Tests can supply a mock
+directly to the consumer or use it as the decorator's inner repository.
+The provider registers write hooks separately with `CatalogInvalidator`.
+
 ### Container Injection
 
 DI52 auto-resolves its own `Container` class. Classes that need the container can type-hint it directly:

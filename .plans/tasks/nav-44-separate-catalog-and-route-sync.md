@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 depends_on:
@@ -37,3 +37,17 @@ Keep updates atomic. Verify migration from the current cache, catalog
 replacement with unchanged edges, newly discovered waypoints, a removed
 endpoint and rollback after a failed write. Exercise a mid-jump reload
 and a route with multiple waypoints using the existing query interfaces.
+
+## Progress
+
+The warm sync compares MySQL and ISO UTC timestamps at second precision.
+The [browser cache test](../../tests-e2e/cache.spec.ts) reopened OPFS
+and observed only HEAD for unchanged discoveries. Route refresh now
+checks cached endpoints in one batch and rejects missing endpoints
+before replacing the existing graph.
+
+The [catalog tests](../../tests-e2e/catalog.spec.ts) cover a paged cache,
+pilot changes, shared sky replacement, missing local rows, an Origin
+change and failed writes. The Bridge also handled a simulated running
+jump with two waypoints on cold and warm visits. Position hydration does
+not add an edge. Private node access remains [nav-11](nav-11-enforce-waypoint-visibility.md).
