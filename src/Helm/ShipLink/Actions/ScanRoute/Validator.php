@@ -78,14 +78,14 @@ final class Validator implements ActionValidator
             );
         }
 
-        if ($this->navigationService->getNode($currentNodeId) === null) {
+        if ($this->navigationService->getVisibleNode($ship->getOwnerId(), $currentNodeId) === null) {
             throw new ActionException(
                 ErrorCode::NavigationInvalidNode,
                 __('Ship is not at a valid navigation node', 'helm')
             );
         }
 
-        if ($this->navigationService->getNode($targetNodeId) === null) {
+        if ($this->navigationService->getVisibleNode($ship->getOwnerId(), $targetNodeId) === null) {
             throw new ActionException(
                 ErrorCode::NavigationInvalidTarget,
                 __('Destination is not a valid navigation node', 'helm')

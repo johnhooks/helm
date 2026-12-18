@@ -14,6 +14,7 @@ use Helm\ShipLink\Actions\SystemScan\Rules as ScanRules;
 use Helm\ShipLink\ShipFactory;
 use Helm\Ships\ShipPost;
 use Helm\Core\ErrorCode;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use WP_Error;
 
 /** Private discoveries and current operation quotes for an authorized ship. */
@@ -23,6 +24,7 @@ final class SystemExploration
         private readonly DiscoveryRepository $discoveries,
         private readonly DiscoveryService $systemDiscoveries,
         private readonly ShipStateRepository $states,
+        private readonly UserNodeRepository $nodes,
         private readonly CelestialService $celestials,
         private readonly ShipFactory $ships,
         private readonly LoadoutFactory $loadouts,
@@ -44,13 +46,16 @@ final class SystemExploration
         $ship = $this->ships->buildFromParts($identity, $state, $this->loadouts->build($shipId));
         $current = $state->node_id;
         $nodeId ??= (int) $current;
+        if ($this->nodes->get($userId, $nodeId) === null) {
+            return ErrorCode::NodeNotFound->error(__('Node not found.', 'helm'), ['status' => ErrorCode::NodeNotFound->httpStatus()]);
+        }
         $known = $this->discoveries->known($userId, $nodeId);
         $nodes = $this->discoveries->knownSystemIds($userId);
         if ($current !== null) {
             $nodes[] = $current;
         }
         $systems = [];
-        foreach (array_unique($nodes) as $node) {
+        foreach ($this->nodes->getMany($userId, array_unique($nodes)) as $node => $location) {
             $star = $this->celestials->getStarAtNode($node);
             if ($star !== null) {
                 $systems[] = ['node_id' => $node, 'label' => $star->displayName()];

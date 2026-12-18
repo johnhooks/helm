@@ -9,8 +9,10 @@ use Helm\Navigation\EdgeInfo;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\NavigationService;
 use Helm\Navigation\NearbyStar;
+use Helm\Navigation\NodeType;
 use Helm\Navigation\Node;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Stars\Star;
 use Helm\Stars\StarRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
@@ -85,9 +87,10 @@ class NavigationServiceTest extends WPTestCase
         $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
         $nodeB = $this->nodeRepository->create(x: 3.0, y: 0.0, z: 0.0);
 
-        $this->edgeRepository->create($nodeA->id, $nodeB->id, 3.0);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeB->id, 3.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
-        $result = $this->service->getEdgeInfo($nodeA->id, $nodeB->id);
+        $result = $this->service->getEdgeInfo(1, $nodeA->id, $nodeB->id);
 
         $this->assertInstanceOf(EdgeInfo::class, $result);
         $this->assertSame($nodeA->id, $result->fromNodeId);
@@ -97,11 +100,11 @@ class NavigationServiceTest extends WPTestCase
 
     public function test_get_edge_info_fails_without_edge(): void
     {
-        $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
-        $nodeB = $this->nodeRepository->create(x: 3.0, y: 0.0, z: 0.0);
+        $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0, type: NodeType::System);
+        $nodeB = $this->nodeRepository->create(x: 3.0, y: 0.0, z: 0.0, type: NodeType::System);
 
         // No edge created
-        $result = $this->service->getEdgeInfo($nodeA->id, $nodeB->id);
+        $result = $this->service->getEdgeInfo(1, $nodeA->id, $nodeB->id);
 
         $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertTrue(ErrorCode::NavigationNoRoute->matches($result));
@@ -109,9 +112,9 @@ class NavigationServiceTest extends WPTestCase
 
     public function test_get_edge_info_fails_for_invalid_from_node(): void
     {
-        $nodeB = $this->nodeRepository->create(x: 3.0, y: 0.0, z: 0.0);
+        $nodeB = $this->nodeRepository->create(x: 3.0, y: 0.0, z: 0.0, type: NodeType::System);
 
-        $result = $this->service->getEdgeInfo(99999, $nodeB->id);
+        $result = $this->service->getEdgeInfo(1, 99999, $nodeB->id);
 
         $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertTrue(ErrorCode::NavigationInvalidNode->matches($result));
@@ -119,9 +122,9 @@ class NavigationServiceTest extends WPTestCase
 
     public function test_get_edge_info_fails_for_invalid_to_node(): void
     {
-        $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
+        $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0, type: NodeType::System);
 
-        $result = $this->service->getEdgeInfo($nodeA->id, 99999);
+        $result = $this->service->getEdgeInfo(1, $nodeA->id, 99999);
 
         $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertTrue(ErrorCode::NavigationInvalidTarget->matches($result));
@@ -135,10 +138,12 @@ class NavigationServiceTest extends WPTestCase
         $nodeD = $this->nodeRepository->create(x: 20.0, y: 0.0, z: 0.0); // Disconnected
 
         // Connect A to B and C
-        $this->edgeRepository->create($nodeA->id, $nodeB->id, 3.0);
-        $this->edgeRepository->create($nodeA->id, $nodeC->id, 5.0);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeB->id, 3.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeC->id, 5.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
-        $connected = $this->service->getConnectedNodes($nodeA->id);
+        $connected = $this->service->getConnectedNodes(1, $nodeA->id);
 
         $connectedIds = array_map(fn(array $item) => $item['node']->id, $connected);
 
@@ -152,9 +157,10 @@ class NavigationServiceTest extends WPTestCase
         $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
         $nodeB = $this->nodeRepository->create(x: 3.0, y: 0.0, z: 0.0);
 
-        $this->edgeRepository->create($nodeA->id, $nodeB->id, 3.0);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeB->id, 3.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
-        $connected = $this->service->getConnectedNodes($nodeA->id);
+        $connected = $this->service->getConnectedNodes(1, $nodeA->id);
 
         $this->assertCount(1, $connected);
         $this->assertSame(3.0, $connected[0]['distance']);
@@ -164,7 +170,7 @@ class NavigationServiceTest extends WPTestCase
     {
         $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
 
-        $connected = $this->service->getConnectedNodes($nodeA->id);
+        $connected = $this->service->getConnectedNodes(1, $nodeA->id);
 
         $this->assertEmpty($connected);
     }
@@ -251,7 +257,7 @@ class NavigationServiceTest extends WPTestCase
         // Create far star (distance = 10)
         $far = $this->createStarWithNode(10.0, 0.0, 0.0, 'FAR_STAR', 'Far Star');
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 5.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 5.0);
 
         $this->assertCount(1, $nearby);
         $this->assertInstanceOf(NearbyStar::class, $nearby[0]);
@@ -266,14 +272,14 @@ class NavigationServiceTest extends WPTestCase
         // Create far star (distance = 20)
         $this->createStarWithNode(20.0, 0.0, 0.0, 'FAR_STAR', 'Far Star');
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 5.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 5.0);
 
         $this->assertEmpty($nearby);
     }
 
     public function test_get_nearby_stars_returns_empty_for_invalid_node(): void
     {
-        $nearby = $this->service->getNearbyStars(99999, 5.0);
+        $nearby = $this->service->getNearbyStars(1, 99999, 5.0);
 
         $this->assertEmpty($nearby);
     }
@@ -283,7 +289,7 @@ class NavigationServiceTest extends WPTestCase
         $origin = $this->createStarWithNode(0.0, 0.0, 0.0, 'SOL', 'Sol');
         $proxima = $this->createStarWithNode(2.0, 0.0, 0.0, 'PROXIMA', 'Proxima Centauri');
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 5.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 5.0);
 
         $this->assertCount(1, $nearby);
         $this->assertSame('Proxima Centauri', $nearby[0]->star->displayName());
@@ -294,7 +300,7 @@ class NavigationServiceTest extends WPTestCase
         $origin = $this->createStarWithNode(0.0, 0.0, 0.0, 'SOL', 'Sol');
         $this->createStarWithNode(3.0, 4.0, 0.0, 'NEARBY', 'Nearby'); // distance = 5
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 10.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 10.0);
 
         $this->assertCount(1, $nearby);
         $this->assertEqualsWithDelta(5.0, $nearby[0]->distance, 0.0001);
@@ -307,9 +313,10 @@ class NavigationServiceTest extends WPTestCase
         $noRoute = $this->createStarWithNode(3.0, 0.0, 0.0, 'DISCONNECTED', 'Disconnected');
 
         // Create edge to "Connected" star only
-        $this->edgeRepository->create($origin['node']->id, $withRoute['node']->id, 2.0);
+        $edge = $this->edgeRepository->create($origin['node']->id, $withRoute['node']->id, 2.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 5.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 5.0);
 
         $this->assertCount(2, $nearby);
 
@@ -338,7 +345,7 @@ class NavigationServiceTest extends WPTestCase
         $this->createStarWithNode(2.0, 0.0, 0.0, 'CLOSE', 'Close'); // distance = 2
         $this->createStarWithNode(3.0, 0.0, 0.0, 'MIDDLE', 'Middle'); // distance = 3
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 10.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 10.0);
 
         $this->assertCount(3, $nearby);
         $this->assertEqualsWithDelta(2.0, $nearby[0]->distance, 0.0001);
@@ -354,7 +361,7 @@ class NavigationServiceTest extends WPTestCase
         // Create a waypoint (not a star)
         $this->nodeRepository->create(x: 1.0, y: 0.0, z: 0.0, hash: 'waypoint_hash');
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 5.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 5.0);
 
         // Should only include the star, not the waypoint
         $this->assertCount(1, $nearby);
@@ -370,7 +377,7 @@ class NavigationServiceTest extends WPTestCase
             $this->createStarWithNode((float) $i, 0.0, 0.0, "STAR_$i", "Star $i");
         }
 
-        $nearby = $this->service->getNearbyStars($origin['node']->id, 10.0);
+        $nearby = $this->service->getNearbyStars(1, $origin['node']->id, 10.0);
 
         // All 5 stars should be loaded
         $this->assertCount(5, $nearby);

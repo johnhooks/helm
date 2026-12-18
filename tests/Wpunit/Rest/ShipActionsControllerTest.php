@@ -6,6 +6,7 @@ namespace Tests\Wpunit\Rest;
 
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Models\Action;
@@ -81,6 +82,60 @@ class ShipActionsControllerTest extends WPRestApiTestCase
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
+
+    public function test_hidden_and_missing_targets_match_across_previews_abilities_and_submissions(): void
+    {
+        wp_set_current_user($this->ownerId);
+        $ship = $this->createShip();
+        $shipId = $ship->postId();
+        $w = $this->nodeRepository->create(2, 1, 0);
+        $edge = $this->edgeRepository->create($this->fromNodeId, $w->id, 2.25);
+        $routes = helm(UserEdgeRepository::class);
+        $routes->upsert($this->otherId, $edge->id);
+        $states = helm(ShipStateRepository::class);
+        $before = $states->find($shipId)->toArray();
+        $errors = [];
+        foreach ([$w->id, 99999999] as $target) {
+            $params = ['target_node_id' => $target];
+            $preview = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/actions/scan-preview");
+            $preview->set_query_params($params);
+            $submission = $this->tester->postAction($shipId, ['type' => 'scan_route', 'params' => $params]);
+            $replies = [];
+            foreach ([rest_do_request($preview), $submission] as $response) {
+                $this->assertGreaterThanOrEqual(400, $response->get_status());
+                $replies[] = $response->get_data();
+            }
+            foreach (['plan-route', 'scan-route', 'inspect-system', 'system-discoveries', 'jump'] as $ability) {
+                $input = match ($ability) {
+                    'inspect-system' => ['node_id' => $target],
+                    'system-discoveries' => ['ship_id' => $shipId, 'node_id' => $target],
+                    'jump' => ['ship_id' => $shipId, 'from_node_id' => $this->fromNodeId, 'route' => [$edge->id]] + $params,
+                    default => ['ship_id' => $shipId] + $params,
+                };
+                $error = wp_get_ability("helm/{$ability}")->execute($input);
+                $this->assertWPError($error);
+                $replies[] = [$error->get_error_code(), $error->get_error_message()];
+            }
+            $errors[] = $replies;
+        }
+        $this->assertSame($errors[0], $errors[1]);
+        $this->assertSame([], helm(ActionRepository::class)->findForShip($shipId));
+        $this->assertEquals($before, $states->find($shipId)->toArray());
+
+        $navigation = helm(ShipFactory::class)->build($shipId)->navigation();
+        $this->assertFalse($navigation->hasRouteTo($w->id));
+        helm(UserNodeRepository::class)->upsert($this->ownerId, $w->id);
+        $input = ['ship_id' => $shipId, 'target_node_id' => $w->id];
+        $plan = wp_get_ability('helm/plan-route')->execute($input);
+        $this->assertFalse($plan['reachable']);
+        $this->assertSame([], $plan['route']);
+        $this->assertFalse($navigation->hasRouteTo($w->id));
+        $this->assertWPError(wp_get_ability('helm/jump')->execute($input + ['from_node_id' => $this->fromNodeId, 'route' => [$edge->id]]));
+        $routes->upsert($this->ownerId, $edge->id);
+        $this->assertTrue($navigation->hasRouteTo($w->id));
+        $this->assertFalse($navigation->hasRouteTo($this->fromNodeId));
+        $this->assertSame([$edge->id], wp_get_ability('helm/plan-route')->execute($input)['route']);
+    }
 
     public function test_scan_preview_uses_owned_ship_and_does_not_queue_or_mutate_it(): void
     {

@@ -8,6 +8,7 @@ use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\Models\Item;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\NodeType;
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\ActionException;
@@ -80,8 +81,8 @@ final class ScanRunner
                 $simulation = $container->get(Simulation::class);
                 /** @var NodeRepository $nodes */
                 $nodes = $container->get(NodeRepository::class);
-                $origin = $nodes->create(0, 0, 0);
-                $target = $nodes->create($distance, 0, 0);
+                $origin = $nodes->create(0, 0, 0, NodeType::System);
+                $target = $nodes->create($distance, 0, 0, NodeType::System);
                 $ship = $simulation->createShipAtNode('Simulated explorer', 1, $origin->id);
                 /** @var ProductRepository $products */
                 $products = $container->get(ProductRepository::class);

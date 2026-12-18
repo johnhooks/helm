@@ -78,7 +78,7 @@ final class Navigation implements NavigationContract
             return false;
         }
 
-        $edgeInfo = $this->navService->getEdgeInfo($currentPosition, $nodeId);
+        $edgeInfo = $this->navService->getEdgeInfo($this->ownerId, $currentPosition, $nodeId);
         return !is_wp_error($edgeInfo);
     }
 
@@ -93,7 +93,7 @@ final class Navigation implements NavigationContract
             );
         }
 
-        return $this->navService->getEdgeInfo($currentPosition, $targetNodeId);
+        return $this->navService->getEdgeInfo($this->ownerId, $currentPosition, $targetNodeId);
     }
 
     /**
@@ -141,7 +141,7 @@ final class Navigation implements NavigationContract
     {
         $currentPosition = $this->getCurrentPosition();
 
-        if ($currentPosition === null) {
+        if ($currentPosition === null || $this->navService->getVisibleNode($this->ownerId, $targetNodeId) === null) {
             return ScanResult::failure();
         }
 
@@ -164,6 +164,6 @@ final class Navigation implements NavigationContract
             return [];
         }
 
-        return $this->navService->getConnectedNodes($currentPosition);
+        return $this->navService->getConnectedNodes($this->ownerId, $currentPosition);
     }
 }

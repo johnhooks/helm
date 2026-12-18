@@ -37,6 +37,7 @@ final class NodeDiscoveryTest extends WPTestCase
         $this->tester->haveOrigin();
         $mira = self::factory()->user->create();
         $elias = self::factory()->user->create();
+        $observer = self::factory()->user->create();
         $nodes = helm(NodeRepository::class);
         $edges = helm(EdgeRepository::class);
         $known = helm(UserNodeRepository::class);
@@ -67,8 +68,8 @@ final class NodeDiscoveryTest extends WPTestCase
         helm(Provider::class)->maybeUpgradeSchema();
         wp_cache_flush();
         $this->assertFalse(Schema::needsUpgrade());
-        $this->assertNotNull($known->get(99, $sol->id));
-        $this->assertSame(0, $known->paginate(99, visibility: NodeVisibility::Hidden)['total']);
+        $this->assertNotNull($known->get($observer, $sol->id));
+        $this->assertSame(0, $known->paginate($observer, visibility: NodeVisibility::Hidden)['total']);
         $this->assertSame(2, $known->paginate($mira, visibility: NodeVisibility::Hidden)['total']);
         $this->assertSame(2, $known->paginate($elias, visibility: NodeVisibility::Hidden)['total']);
         $this->assertSame('2026-01-01 00:00:00', $known->get($mira, $w->id)->discoveredAt);

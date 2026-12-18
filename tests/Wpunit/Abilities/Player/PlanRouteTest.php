@@ -8,6 +8,7 @@ use Helm\Abilities\Player\PlanRoute;
 use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\NodeType;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NavigationService;
 use Helm\Abilities\Support\PlayerPermissions;
@@ -36,8 +37,8 @@ class PlanRouteTest extends WPTestCase
         $this->owner = self::factory()->user->create(['role' => 'subscriber']);
         $this->other = self::factory()->user->create(['role' => 'administrator']);
         $nodes = helm(NodeRepository::class);
-        $this->origin = $nodes->create(0, 0, 0)->id;
-        $this->target = $nodes->create(3, 0, 0)->id;
+        $this->origin = $nodes->create(0, 0, 0, NodeType::System)->id;
+        $this->target = $nodes->create(3, 0, 0, NodeType::System)->id;
         $this->ship = $this->tester->haveShip(['ownerId' => $this->owner, 'node_id' => $this->origin])->postId();
         wp_set_current_user($this->owner);
     }

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 depends_on:
@@ -35,3 +35,7 @@ pilot’s discoveries. Keep internal generation able to reuse existing geometry.
     It provides no jump route. Reject any unknown leg in a submitted path.
 -   Verify both pilots before and after independent discovery. Preserve
     public-star targeting, ownership checks and existing edge isolation.
+
+## Verification
+
+Full Slic suite passed (1,121 tests, 11,669 assertions), plus PHPStan and PHPCS. Compared REST previews and submission, five player abilities, route helpers and unchanged ship state. Review fixed self-route detection, an observer ID collision and simulated scans targeting ungranted waypoints.

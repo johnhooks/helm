@@ -244,7 +244,7 @@ class ShipCommand
         $sensorRange = $ship->sensors()->getRange();
 
         // Get nearby stars with batch-loaded relations (no N+1)
-        $nearbyStars = $this->navigationService->getNearbyStars($positionNodeId, $sensorRange);
+        $nearbyStars = $this->navigationService->getNearbyStars($ship->getOwnerId(), $positionNodeId, $sensorRange);
 
         // Get current location name
         $currentNode = $this->nodeRepository->get($positionNodeId);

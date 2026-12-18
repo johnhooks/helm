@@ -7,6 +7,7 @@ namespace Tests\Wpunit\ShipLink;
 use DateTimeImmutable;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Loadout;
@@ -124,7 +125,8 @@ class ShipTest extends WPTestCase
         // Create nodes and edge for the jump
         $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
         $nodeB = $this->nodeRepository->create(x: 5.0, y: 0.0, z: 0.0);
-        $this->edgeRepository->create($nodeA->id, $nodeB->id, 5.0);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeB->id, 5.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $shipPost = $this->tester->haveShip(['core_life' => 100]);
 
@@ -149,7 +151,8 @@ class ShipTest extends WPTestCase
         // Create nodes and edge within range
         $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
         $nodeB = $this->nodeRepository->create(x: 5.0, y: 0.0, z: 0.0);
-        $this->edgeRepository->create($nodeA->id, $nodeB->id, 5.0);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeB->id, 5.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         // Default loadout: Epoch-S (1.0x jump cost), DR-505 (1.0x consumption)
         $shipPost = $this->tester->haveShip(['core_life' => 100]);
@@ -193,7 +196,8 @@ class ShipTest extends WPTestCase
         // Create nodes and edge within range but requiring more core than available
         $nodeA = $this->nodeRepository->create(x: 0.0, y: 0.0, z: 0.0);
         $nodeB = $this->nodeRepository->create(x: 5.0, y: 0.0, z: 0.0);
-        $this->edgeRepository->create($nodeA->id, $nodeB->id, 5.0);
+        $edge = $this->edgeRepository->create($nodeA->id, $nodeB->id, 5.0);
+        helm(UserEdgeRepository::class)->upsert(1, $edge->id);
 
         $shipPost = $this->tester->haveShip(['core_life' => 1]); // Not enough for 5 ly jump
 

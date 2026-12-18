@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\Schemas;
-use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipFactory;
@@ -15,7 +15,7 @@ final class InspectShip
     public function __construct(
         private readonly ShipFactory $ships,
         private readonly PlayerPermissions $permissions,
-        private readonly NodeRepository $nodes,
+        private readonly UserNodeRepository $nodes,
     ) {
     }
 
@@ -69,7 +69,7 @@ final class InspectShip
     {
         $ship = $this->ships->build((int) $input['ship_id']);
         $nodeId = $ship->navigation()->getCurrentPosition();
-        $node = $nodeId === null ? null : $this->nodes->get($nodeId);
+        $node = $nodeId === null ? null : $this->nodes->get($ship->getOwnerId(), $nodeId)?->node;
         $loadout = $ship->getLoadout();
         return [
             'position' => $node === null ? null : ['x' => $node->x, 'y' => $node->y, 'z' => $node->z],

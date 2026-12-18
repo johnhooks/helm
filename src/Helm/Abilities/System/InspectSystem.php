@@ -9,7 +9,7 @@ use Helm\Abilities\Support\Schemas;
 use Helm\Celestials\Celestial;
 use Helm\Celestials\CelestialRepository;
 use Helm\Celestials\CelestialType;
-use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Stars\StarPost;
 use Helm\Stars\StarRepository;
 use WP_Error;
@@ -17,7 +17,7 @@ use WP_Error;
 final class InspectSystem
 {
     public function __construct(
-        private readonly NodeRepository $nodes,
+        private readonly UserNodeRepository $nodes,
         private readonly CelestialRepository $celestials,
         private readonly StarRepository $stars,
     ) {
@@ -90,7 +90,7 @@ final class InspectSystem
     public function execute(array $input): array|WP_Error
     {
         $id = (int) $input['node_id'];
-        $node = $this->nodes->get($id);
+        $node = $this->nodes->get(get_current_user_id(), $id)?->node;
         if ($node === null || ! $node->isSystem()) {
             return ErrorCode::SystemNotFound->error(__('Star system not found. Use a system node_id from ship inspection or scan targets.', 'helm'), ['status' => ErrorCode::SystemNotFound->httpStatus(), 'node_id' => $id]);
         }

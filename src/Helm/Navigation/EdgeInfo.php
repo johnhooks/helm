@@ -22,7 +22,7 @@ final class EdgeInfo
     /**
      * Create from an Edge and target Node.
      */
-    public static function fromEdge(Edge $edge, int $fromNodeId, Node $targetNode): self
+    public static function fromEdge(UserEdge $edge, int $fromNodeId, Node $targetNode): self
     {
         $toNodeId = $edge->nodeAId === $fromNodeId
             ? $edge->nodeBId

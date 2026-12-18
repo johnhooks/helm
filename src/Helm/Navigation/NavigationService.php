@@ -7,7 +7,7 @@ namespace Helm\Navigation;
 use Helm\Celestials\CelestialRepository;
 use Helm\Celestials\CelestialType;
 use Helm\Core\ErrorCode;
-use Helm\Navigation\Contracts\EdgeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Stars\StarRepository;
@@ -27,7 +27,7 @@ class NavigationService
     public function __construct(
         private readonly NavComputer $navComputer,
         private readonly NodeRepository $nodeRepository,
-        private readonly EdgeRepository $edgeRepository,
+        private readonly UserNodeRepository $userNodes,
         private readonly UserEdgeRepository $userEdgeRepository,
         private readonly RouteRepository $routeRepository,
         private readonly StarRepository $starRepository,
@@ -49,10 +49,10 @@ class NavigationService
         if ($maxExpansions < 1 || $maxExpansions > self::MAX_PATH_EXPANSIONS) {
             throw new InvalidArgumentException('Path expansion limit must be between 1 and ' . self::MAX_PATH_EXPANSIONS . '.');
         }
-        if ($this->nodeRepository->get($fromNodeId) === null) {
+        if ($this->getVisibleNode($userId, $fromNodeId) === null) {
             return ErrorCode::NavigationInvalidNode->error(__('Origin node does not exist.', 'helm'), ['node_id' => $fromNodeId]);
         }
-        if ($this->nodeRepository->get($targetNodeId) === null) {
+        if ($this->getVisibleNode($userId, $targetNodeId) === null) {
             return ErrorCode::NavigationInvalidTarget->error(__('Target node does not exist.', 'helm'), ['node_id' => $targetNodeId]);
         }
         if ($fromNodeId === $targetNodeId) {
@@ -125,30 +125,28 @@ class NavigationService
      * @param int $toNodeId Target node
      * @return EdgeInfo|WP_Error Edge info on success, error if invalid
      */
-    public function getEdgeInfo(int $fromNodeId, int $toNodeId): EdgeInfo|WP_Error
+    public function getEdgeInfo(int $userId, int $fromNodeId, int $toNodeId): EdgeInfo|WP_Error
     {
-        $fromNode = $this->nodeRepository->get($fromNodeId);
+        $fromNode = $this->getVisibleNode($userId, $fromNodeId);
         if ($fromNode === null) {
             return ErrorCode::NavigationInvalidNode->error(
                 __('Current position is not a valid node', 'helm')
             );
         }
 
-        $toNode = $this->nodeRepository->get($toNodeId);
+        $toNode = $this->getVisibleNode($userId, $toNodeId);
         if ($toNode === null) {
             return ErrorCode::NavigationInvalidTarget->error(
                 __('Target node does not exist', 'helm')
             );
         }
 
-        $edge = $this->edgeRepository->getBetween($fromNodeId, $toNodeId);
-        if ($edge === null) {
-            return ErrorCode::NavigationNoRoute->error(
-                __('No known route to target', 'helm')
-            );
+        foreach ($this->userEdgeRepository->fromNode($userId, $fromNodeId) as $edge) {
+            if ($fromNodeId !== $toNodeId && ($edge->nodeAId === $toNodeId || $edge->nodeBId === $toNodeId)) {
+                return EdgeInfo::fromEdge($edge, $fromNodeId, $toNode);
+            }
         }
-
-        return EdgeInfo::fromEdge($edge, $fromNodeId, $toNode);
+        return ErrorCode::NavigationNoRoute->error(__('No known route to target', 'helm'));
     }
 
     /**
@@ -385,9 +383,9 @@ class NavigationService
      * @param int $nodeId The node to query from
      * @return array<array{node: Node, distance: float}> Connected nodes with distances
      */
-    public function getConnectedNodes(int $nodeId): array
+    public function getConnectedNodes(int $userId, int $nodeId): array
     {
-        $edges = $this->edgeRepository->fromNode($nodeId);
+        $edges = $this->userEdgeRepository->fromNode($userId, $nodeId);
         $connected = [];
 
         foreach ($edges as $edge) {
@@ -395,7 +393,7 @@ class NavigationService
                 ? $edge->nodeBId
                 : $edge->nodeAId;
 
-            $node = $this->nodeRepository->get($otherNodeId);
+            $node = $this->getVisibleNode($userId, $otherNodeId);
             if ($node !== null) {
                 $connected[] = [
                     'node' => $node,
@@ -405,6 +403,11 @@ class NavigationService
         }
 
         return $connected;
+    }
+
+    public function getVisibleNode(int $userId, int $nodeId): ?Node
+    {
+        return $this->userNodes->get($userId, $nodeId)?->node;
     }
 
     /**
@@ -466,9 +469,9 @@ class NavigationService
      * @param float $range Maximum distance in light-years
      * @return NearbyStar[] Sorted by distance
      */
-    public function getNearbyStars(int $fromNodeId, float $range): array
+    public function getNearbyStars(int $userId, int $fromNodeId, float $range): array
     {
-        $fromNode = $this->nodeRepository->get($fromNodeId);
+        $fromNode = $this->getVisibleNode($userId, $fromNodeId);
         if ($fromNode === null) {
             return [];
         }
@@ -478,6 +481,15 @@ class NavigationService
 
         // Filter to system nodes only
         $systemNodes = array_filter($nearbyNodes, fn(Node $n) => $n->isSystem());
+
+        $hidden = array_filter($systemNodes, static fn (Node $node): bool => $node->visibility === NodeVisibility::Hidden);
+        if ($hidden !== []) {
+            $known = $this->userNodes->getMany($userId, array_column($hidden, 'id'));
+            $systemNodes = array_filter(
+                $systemNodes,
+                static fn (Node $node): bool => $node->visibility === NodeVisibility::Public || isset($known[$node->id])
+            );
+        }
 
         if ($systemNodes === []) {
             return [];
@@ -501,7 +513,7 @@ class NavigationService
         $starMap = $this->starRepository->findByPostIds($starPostIds);
 
         // 4. Batch load edges from this node
-        $edges = $this->edgeRepository->fromNode($fromNodeId);
+        $edges = $this->userEdgeRepository->fromNode($userId, $fromNodeId);
         $connectedNodeIds = [];
         foreach ($edges as $edge) {
             $connectedNodeIds[$edge->nodeAId] = true;

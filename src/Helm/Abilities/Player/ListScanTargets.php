@@ -66,7 +66,7 @@ final class ListScanTargets
     {
         $ship = $this->ships->build((int) $input['ship_id']);
         $nodeId = $ship->navigation()->getCurrentPosition();
-        $targets = $nodeId === null ? [] : $this->navigation->getNearbyStars($nodeId, (float) ($input['radius_ly'] ?? $ship->sensors()->getRange()));
+        $targets = $nodeId === null ? [] : $this->navigation->getNearbyStars($ship->getOwnerId(), $nodeId, (float) ($input['radius_ly'] ?? $ship->sensors()->getRange()));
         $page = (int) ($input['page'] ?? 1);
         $perPage = (int) ($input['per_page'] ?? 20);
         $pageTargets = array_slice($targets, ($page - 1) * $perPage, $perPage);

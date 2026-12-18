@@ -10,6 +10,8 @@ use Helm\Celestials\CelestialRepository;
 use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\NodeType;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\KnownPathResult;
 use Helm\Navigation\NavComputer;
@@ -41,10 +43,10 @@ class KnownPathTest extends WPTestCase
         $this->tester->haveOrigin();
         $this->service = helm(NavigationService::class);
         $nodes = helm(NodeRepository::class);
-        $this->a = $nodes->create(0, 0, 0)->id;
-        $this->b = $nodes->create(1, 0, 0)->id;
-        $this->c = $nodes->create(2, 0, 0)->id;
-        $this->d = $nodes->create(3, 0, 0)->id;
+        $this->a = $nodes->create(0, 0, 0, NodeType::System)->id;
+        $this->b = $nodes->create(1, 0, 0, NodeType::System)->id;
+        $this->c = $nodes->create(2, 0, 0, NodeType::System)->id;
+        $this->d = $nodes->create(3, 0, 0, NodeType::System)->id;
     }
 
     public function tear_down(): void
@@ -141,7 +143,7 @@ class KnownPathTest extends WPTestCase
         $service = new NavigationService(
             helm(NavComputer::class),
             helm(NodeRepository::class),
-            helm(EdgeRepository::class),
+            helm(UserNodeRepository::class),
             $repository,
             helm(RouteRepository::class),
             helm(StarRepository::class),
