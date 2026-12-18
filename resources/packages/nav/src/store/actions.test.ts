@@ -25,24 +25,27 @@ afterEach(() => {
 });
 
 describe('navigation positions', () => {
-	it('loads the pilot graph using only its distinct endpoints', async () => {
+	it('includes isolated discoveries without duplicating route endpoints', async () => {
 		const userEdges = [
 			{ node_a_id: 1, node_b_id: 2 },
 			{ node_a_id: 2, node_b_id: 3 },
 		];
 		const dc = {
 			getUserEdges: vi.fn().mockResolvedValue(userEdges),
-			getNodes: vi.fn().mockResolvedValue([waypoint]),
+			getNodes: vi.fn().mockResolvedValue([]),
+			getPrivateNodes: vi
+				.fn()
+				.mockResolvedValue([waypoint, { ...waypoint, id: 4 }]),
 		};
 		const dispatch = Object.assign(vi.fn(), {
 			initialize: vi.fn().mockResolvedValue(dc),
 		});
 		await syncUserEdgeGraph()({ dispatch } as never);
-		expect(dc.getNodes).toHaveBeenCalledWith([1, 2, 3]);
+		expect(dc.getNodes).toHaveBeenCalledWith([1, 3]);
 		expect(dispatch).toHaveBeenCalledWith({
 			type: 'USER_EDGE_GRAPH_SYNC_FINISHED',
 			userEdges,
-			edgeNodes: [waypoint],
+			edgeNodes: [waypoint, { ...waypoint, id: 4 }],
 		});
 	});
 

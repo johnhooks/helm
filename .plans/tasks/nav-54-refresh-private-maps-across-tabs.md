@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 depends_on:
@@ -35,3 +35,7 @@ when the pilot or Origin changes.
     the previous account cannot restore them.
 -   Notifications carry no private graph data. Opening Settings remains
     read-only until manual sync. Preserve anonymous map behavior.
+
+## Verification
+
+Passed 1,395 Vitest and 22 Chromium tests, types and changed-source lint. Reviewed navigation selectors through Sky, Timeline and jump availability. Tested two Bridge stores and Settings, an isolated waypoint, reverse route delivery, missed broadcasts, late reads and pilot reset. WordPress reloads the document on sign-in, recreating draft and camera state.

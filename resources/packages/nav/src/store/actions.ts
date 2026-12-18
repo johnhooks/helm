@@ -15,11 +15,22 @@ import { loadNavigation, readNavigationCache } from '../load-navigation';
 
 type Context = ThunkArgs<Action, typeof store>;
 
-async function readGraph(dc: Pick<Datacore, 'getUserEdges' | 'getNodes'>) {
-	const userEdges = await dc.getUserEdges();
-	const ids = userEdges.flatMap((edge) => [edge.node_a_id, edge.node_b_id]);
-	const edgeNodes = await dc.getNodes([...new Set(ids)]);
-	return { userEdges, edgeNodes };
+async function readGraph(
+	dc: Pick<Datacore, 'getUserEdges' | 'getNodes' | 'getPrivateNodes'>
+) {
+	const [userEdges, discoveries] = await Promise.all([
+		dc.getUserEdges(),
+		dc.getPrivateNodes(),
+	]);
+	// A waypoint can be known before any route reaches it.
+	const ids = new Set(
+		userEdges.flatMap((edge) => [edge.node_a_id, edge.node_b_id])
+	);
+	for (const node of discoveries) {
+		ids.delete(node.id);
+	}
+	const endpoints = await dc.getNodes([...ids]);
+	return { userEdges, edgeNodes: [...endpoints, ...discoveries] };
 }
 
 function navigationGuard(current: () => boolean) {

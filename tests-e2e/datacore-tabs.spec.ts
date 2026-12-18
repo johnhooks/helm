@@ -108,6 +108,91 @@ test('a discovery delivered to one Bridge updates the other Bridge and Settings'
 	expect(downloads).toBe(2);
 });
 
+test('isolated waypoints and later routes update both maps and Settings', async ({
+	context,
+	page,
+}) => {
+	const other = await context.newPage();
+	const settings = await context.newPage();
+	const waypoint = {
+		...makeApiNode(2),
+		type: 'waypoint',
+		visibility: 'hidden',
+	};
+	const edges: UserEdge[] = [];
+	let known = false;
+	await context.route('**/helm/v1/nodes*', (route) => {
+		const hidden = known ? [waypoint] : [];
+		return route.fulfill({
+			json: route.request().url().includes('visibility=hidden')
+				? hidden
+				: [makeApiNode(1), ...hidden],
+		});
+	});
+	await context.route('**/helm/v1/edges*', (route) =>
+		route.fulfill({
+			json: edges,
+			headers: { 'X-WP-Total': String(edges.length) },
+		})
+	);
+	await open(page);
+	await open(other);
+	await open(settings, true);
+	const positions = (tab: Page) =>
+		tab.evaluate(async () => {
+			const { read, select } = window.helm.navigation;
+			await read.getUserEdges();
+			return select
+				.getEdgeNodes()
+				.filter((node) => node.type === 'waypoint')
+				.map((node) => node.id);
+		});
+	const counts = () =>
+		settings.evaluate(() => {
+			const result = window.helm.navigation.select.getSyncResult();
+			return [result?.waypoints, result?.edges];
+		});
+	expect(await positions(other)).toEqual([]);
+	known = true;
+	await page.evaluate(() => window.helm.navigation.actions.syncNodes());
+	for (const tab of [page, other]) {
+		await expect.poll(() => positions(tab)).toEqual([2]);
+		expect(await graph(tab)).toMatchObject({ edges: 0, direct: false });
+	}
+	await expect.poll(counts).toEqual([1, 0]);
+
+	edges.push(discovery.json[0]);
+	await other.evaluate(() =>
+		window.helm.navigation.actions.syncUserEdgesByIds([1])
+	);
+	for (const tab of [page, other]) {
+		await expect
+			.poll(() => graph(tab))
+			.toEqual({ edges: 1, path: 1, direct: true });
+		expect(await positions(tab)).toEqual([2]);
+	}
+	await expect.poll(counts).toEqual([1, 1]);
+
+	// A new pilot must not see the previous pilot's preview during bootstrap.
+	const reset = await page.evaluate(async () => {
+		const { actions, select } = window.helm.navigation;
+		window.helm.settings.userId = 2;
+		await actions.initialize();
+		return {
+			nodes: select.getEdgeNodes(),
+			names: select.getKnownPathNodeNames(1, 2),
+			result: select.getSyncResult(),
+			preview: select.findKnownPath(1, 2),
+		};
+	});
+	expect(reset).toEqual({
+		nodes: [],
+		names: [],
+		result: null,
+		preview: undefined,
+	});
+});
+
 test('a tab that misses the broadcast catches up on focus', async ({
 	context,
 	page,

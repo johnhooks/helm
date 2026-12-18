@@ -88,13 +88,11 @@ export function BridgePage() {
 		[]
 	);
 
-	const [targetSelectEvent, setTargetSelectEvent] =
+	const [selection, setTargetSelectEvent] =
 		useState<NavigationTargetSelectEvent | null>(
 			samePosition ? session.selection ?? null : null
 		);
-	useEffect(() => {
-		session.selection = targetSelectEvent;
-	}, [targetSelectEvent, session]);
+
 	const {
 		preferences: viewportPreferences,
 		setDisplay,
@@ -105,8 +103,6 @@ export function BridgePage() {
 	} = useBridgeViewportPreferences();
 	const { starSize, jumpRangeOnly, showRoutes, showLabels } =
 		viewportPreferences;
-
-	const selectedTarget = targetSelectEvent?.target ?? null;
 
 	const {
 		routes: navigationRoutes,
@@ -124,6 +120,18 @@ export function BridgePage() {
 		}
 		return positions;
 	}, [allStars, navigationRouteNodes]);
+
+	const targetSelectEvent =
+		selection && routeNodePositions.has(selection.target.nodeId)
+			? selection
+			: null;
+	const selectedTarget = targetSelectEvent?.target ?? null;
+	useEffect(() => {
+		session.selection = targetSelectEvent;
+		if (selection && !targetSelectEvent) {
+			setTargetSelectEvent(null);
+		}
+	}, [selection, targetSelectEvent, session]);
 
 	const { ensureRouteNodes } = useDispatch(navStore);
 	useEffect(() => {
@@ -214,21 +222,8 @@ export function BridgePage() {
 	);
 
 	const waypointNodes: WaypointNode[] = useMemo(() => {
-		const knownNodeIds = new Set<number>(
-			navigationRouteOverlays.flatMap((edge) => [edge.from, edge.to])
-		);
-		if (currentNodeId !== null) {
-			knownNodeIds.add(currentNodeId);
-		}
-		for (const route of routes) {
-			knownNodeIds.add(route.from);
-			knownNodeIds.add(route.to);
-		}
-
 		return navigationRouteNodes
-			.filter(
-				(node) => node.type === 'waypoint' && knownNodeIds.has(node.id)
-			)
+			.filter((node) => node.type === 'waypoint')
 			.map((node) => ({
 				nodeId: node.id,
 				label: `Waypoint #${node.id}`,
@@ -236,7 +231,7 @@ export function BridgePage() {
 				y: node.y,
 				z: node.z,
 			}));
-	}, [navigationRouteNodes, routes, currentNodeId, navigationRouteOverlays]);
+	}, [navigationRouteNodes]);
 
 	const selectedDistance = useMemo(() => {
 		if (!selectedTarget) {

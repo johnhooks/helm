@@ -44,7 +44,6 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Draft
 
--   [nav-54-refresh-private-maps-across-tabs](tasks/nav-54-refresh-private-maps-across-tabs.md) - Refresh private maps across tabs. `navigation` `p2`
 -   [nav-55-verify-private-waypoint-discoveries](tasks/nav-55-verify-private-waypoint-discoveries.md) - Verify private waypoint discoveries. `testing` `p1`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
@@ -97,6 +96,7 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Done
 
+-   [nav-54-refresh-private-maps-across-tabs](tasks/nav-54-refresh-private-maps-across-tabs.md) - Refresh private maps across tabs. `navigation` `p2`
 -   [nav-53-sync-private-nodes-with-routes](tasks/nav-53-sync-private-nodes-with-routes.md) - Sync private nodes with routes. `navigation` `p1`
 -   [nav-52-isolate-private-nodes-in-datacore](tasks/nav-52-isolate-private-nodes-in-datacore.md) - Isolate private nodes in Datacore. `navigation` `p1`
 -   [nav-51-authorize-player-navigation-targets](tasks/nav-51-authorize-player-navigation-targets.md) - Authorize player navigation targets. `navigation` `p1`
