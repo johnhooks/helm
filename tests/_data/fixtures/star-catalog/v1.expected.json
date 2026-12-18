@@ -1,0 +1,71 @@
+{
+  "manifest": {
+    "version": 1,
+    "systems": 2,
+    "stars": 3,
+    "bytes": 228,
+    "sha256": "c66546f7680a7fc528961ee5c26744722bbeccd749a12f62e870a96da134710a"
+  },
+  "nodes": [
+    {
+      "id": 7,
+      "type": "system",
+      "x": -1.2345,
+      "y": 0,
+      "z": 8,
+      "created_at": "1970-01-01 00:00:00"
+    },
+    {
+      "id": 4294967301,
+      "type": "system",
+      "x": 0,
+      "y": -0.0002,
+      "z": 0.0001,
+      "created_at": null
+    }
+  ],
+  "stars": [
+    {
+      "id": 3,
+      "node_id": 7,
+      "title": "A/1",
+      "catalog_id": "A/1",
+      "spectral_class": "G",
+      "radius": 1,
+      "mass": 0.99,
+      "is_primary": true,
+      "x": -1.2345,
+      "y": 0,
+      "z": 8,
+      "post_type": "helm_star"
+    },
+    {
+      "id": 18,
+      "node_id": 7,
+      "title": "Étoile β",
+      "catalog_id": "A/2",
+      "spectral_class": null,
+      "radius": null,
+      "mass": 0.2,
+      "is_primary": false,
+      "x": -1.2346,
+      "y": 0.0004,
+      "z": 7.999,
+      "post_type": "helm_star"
+    },
+    {
+      "id": 4294967304,
+      "node_id": 4294967301,
+      "title": "遠星",
+      "catalog_id": "B",
+      "spectral_class": null,
+      "radius": 0.12,
+      "mass": null,
+      "is_primary": true,
+      "x": 0,
+      "y": -0.0002,
+      "z": 0.0001,
+      "post_type": "helm_star"
+    }
+  ]
+}

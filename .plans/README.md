@@ -9,8 +9,11 @@ Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadc
 
 Implemented locally: [Run ship actions directly from the game queue](ship-action-queue.md).
 
+Work has started on the [star catalog milestone](star-catalog.md).
+
 ## Active
 
+-   [nav-39-investigate-progressive-star-map-loading](tasks/nav-39-investigate-progressive-star-map-loading.md) - Investigate progressive star map loading. `navigation` `p2`
 -   [nav-36-rebuild-the-3d-starmap](tasks/nav-36-rebuild-the-3d-starmap.md) - Rebuild the 3D starmap. `navigation` `p1`
 -   [nav-31-add-accumulated-route-scan-work](tasks/nav-31-add-accumulated-route-scan-work.md) - Add accumulated work to route scans. `navigation` `p2`
 -   [nav-32-add-star-glyph-route-progress](tasks/nav-32-add-star-glyph-route-progress.md) - Add horizontal route and vertical itinerary components. `navigation` `p2`
@@ -65,7 +68,12 @@ Implemented locally: [Run ship actions directly from the game queue](ship-action
 -   [nav-34-end-routes-at-next-stop](tasks/nav-34-end-routes-at-next-stop.md) - End jump routes at the next stop. `navigation` `p2`
 -   [nav-37-rebalance-navigation-computer-tiers](tasks/nav-37-rebalance-navigation-computer-tiers.md) - Rebalance navigation computer tiers. `navigation` `p2`
 -   [nav-38-investigate-route-scan-work-carryover](tasks/nav-38-investigate-route-scan-work-carryover.md) - Investigate route scan work carryover. `navigation` `p2`
--   [nav-39-investigate-progressive-star-map-loading](tasks/nav-39-investigate-progressive-star-map-loading.md) - Investigate progressive star map loading. `navigation` `p2`
+-   [nav-41-generate-origin-star-catalog-snapshots](tasks/nav-41-generate-origin-star-catalog-snapshots.md) - Generate Origin star catalog snapshots. `navigation` `p2`
+-   [nav-42-publish-versioned-star-catalog-manifests](tasks/nav-42-publish-versioned-star-catalog-manifests.md) - Publish versioned star catalog manifests. `navigation` `p2`
+-   [nav-43-decode-and-validate-star-catalogs](tasks/nav-43-decode-and-validate-star-catalogs.md) - Decode and validate star catalogs. `navigation` `p2`
+-   [nav-44-separate-catalog-and-route-sync](tasks/nav-44-separate-catalog-and-route-sync.md) - Separate catalog and route sync. `navigation` `p2`
+-   [nav-45-load-versioned-catalog-in-bridge](tasks/nav-45-load-versioned-catalog-in-bridge.md) - Load the versioned catalog in the Bridge. `navigation` `p2`
+-   [nav-46-verify-star-catalog-loading-and-recovery](tasks/nav-46-verify-star-catalog-loading-and-recovery.md) - Verify star catalog loading and recovery. `testing` `p2`
 -   [sec-01-address-security-audit-findings](tasks/sec-01-address-security-audit-findings.md) - Address security audit findings. `dev` `p1`
 -   [ship-01-add-ship-event-ledger](tasks/ship-01-add-ship-event-ledger.md) - Add a ship event ledger. `simulation` `p2`
 -   [ui-01-add-tests-for-interactive-components](tasks/ui-01-add-tests-for-interactive-components.md) - Add tests for interactive ui components. `ui` `p2`
@@ -80,6 +88,7 @@ Implemented locally: [Run ship actions directly from the game queue](ship-action
 
 ## Done
 
+-   [nav-40-define-star-catalog-wire-format](tasks/nav-40-define-star-catalog-wire-format.md) - Define the star catalog wire format. `navigation` `p2`
 -   [actions-09-reject-unsaved-queue-claims](tasks/actions-09-reject-unsaved-queue-claims.md) - Reject unsaved queue claims. `dev` `p1`
 -   [actions-08-guard-reclaimed-mining-checkpoints](tasks/actions-08-guard-reclaimed-mining-checkpoints.md) - Prevent duplicate mining awards after claim takeover. `dev` `p1`
 -   [actions-10-order-overdue-recovery-checkpoints](tasks/actions-10-order-overdue-recovery-checkpoints.md) - Order overdue recovery checkpoints by due time. `dev` `p1`

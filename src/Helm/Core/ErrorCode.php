@@ -75,6 +75,7 @@ enum ErrorCode: string
 
     // Star errors
     case StarNotFound = 'star.not_found';
+    case StarCatalogInvalid = 'star.catalog_invalid';
 
     // Node errors
     case NodeNotFound = 'node.not_found';
@@ -138,6 +139,7 @@ enum ErrorCode: string
             self::BroadcastUnavailable => 503,
 
             // Server error
+            self::StarCatalogInvalid,
             self::ShipUpdateFailed,
             self::ActionInsertFailed => 500,
 

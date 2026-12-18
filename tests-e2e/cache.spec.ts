@@ -15,28 +15,36 @@ async function runSync(page: import('@playwright/test').Page) {
 	});
 }
 
-async function getNodeCount(page: import('@playwright/test').Page): Promise<number> {
+async function getNodeCount(
+	page: import('@playwright/test').Page
+): Promise<number> {
 	return page.evaluate(async () => {
 		const count = await window.helm.dc.getMeta('cache.node_count');
 		return count ? Number(count) : 0;
 	});
 }
 
-async function getStarCount(page: import('@playwright/test').Page): Promise<number> {
+async function getStarCount(
+	page: import('@playwright/test').Page
+): Promise<number> {
 	return page.evaluate(async () => {
 		const count = await window.helm.dc.getMeta('cache.star_count');
 		return count ? Number(count) : 0;
 	});
 }
 
-async function getWaypointCount(page: import('@playwright/test').Page): Promise<number> {
+async function getWaypointCount(
+	page: import('@playwright/test').Page
+): Promise<number> {
 	return page.evaluate(async () => {
 		const count = await window.helm.dc.getMeta('cache.waypoint_count');
 		return count ? Number(count) : 0;
 	});
 }
 
-async function getEdgeCount(page: import('@playwright/test').Page): Promise<number> {
+async function getEdgeCount(
+	page: import('@playwright/test').Page
+): Promise<number> {
 	return page.evaluate(async () => {
 		const count = await window.helm.dc.getMeta('cache.edge_count');
 		return count ? Number(count) : 0;
@@ -77,7 +85,7 @@ function makeEdge(id: number, nodeAId: number, nodeBId: number) {
 
 async function mockEdges(
 	page: import('@playwright/test').Page,
-	pages: Record<string, unknown>[][] = [[]],
+	pages: Record<string, unknown>[][] = [[]]
 ) {
 	await page.route(EDGES_PATH, paginatedRoute(pages));
 }
@@ -95,7 +103,9 @@ test.describe('Cache E2E', () => {
 		test('single page — all nodes synced', async ({ page }) => {
 			const nodes = Array.from({ length: 10 }, (_, i) => {
 				const id = i + 1;
-				return makeApiNode(id, [makeStar({ id: id * 10, node_id: id })]);
+				return makeApiNode(id, [
+					makeStar({ id: id * 10, node_id: id }),
+				]);
 			});
 
 			await page.route(NODES_PATH, paginatedRoute([nodes]));
@@ -119,11 +129,15 @@ test.describe('Cache E2E', () => {
 		test('two pages — both pages synced', async ({ page }) => {
 			const page1 = Array.from({ length: 8 }, (_, i) => {
 				const id = i + 1;
-				return makeApiNode(id, [makeStar({ id: id * 10, node_id: id })]);
+				return makeApiNode(id, [
+					makeStar({ id: id * 10, node_id: id }),
+				]);
 			});
 			const page2 = Array.from({ length: 4 }, (_, i) => {
 				const id = i + 9;
-				return makeApiNode(id, [makeStar({ id: id * 10, node_id: id })]);
+				return makeApiNode(id, [
+					makeStar({ id: id * 10, node_id: id }),
+				]);
 			});
 
 			let requestCount = 0;
@@ -144,15 +158,21 @@ test.describe('Cache E2E', () => {
 		test('three pages — all pages synced', async ({ page }) => {
 			const page1 = Array.from({ length: 7 }, (_, i) => {
 				const id = i + 1;
-				return makeApiNode(id, [makeStar({ id: id * 10, node_id: id })]);
+				return makeApiNode(id, [
+					makeStar({ id: id * 10, node_id: id }),
+				]);
 			});
 			const page2 = Array.from({ length: 7 }, (_, i) => {
 				const id = i + 8;
-				return makeApiNode(id, [makeStar({ id: id * 10, node_id: id })]);
+				return makeApiNode(id, [
+					makeStar({ id: id * 10, node_id: id }),
+				]);
 			});
 			const page3 = Array.from({ length: 6 }, (_, i) => {
 				const id = i + 15;
-				return makeApiNode(id, [makeStar({ id: id * 10, node_id: id })]);
+				return makeApiNode(id, [
+					makeStar({ id: id * 10, node_id: id }),
+				]);
 			});
 
 			let requestCount = 0;
@@ -160,7 +180,9 @@ test.describe('Cache E2E', () => {
 				requestCount++;
 				paginatedRoute([page1, page2, page3])(route);
 			});
-			await mockEdges(page, [[makeEdge(1, 1, 2), makeEdge(2, 2, 3), makeEdge(3, 3, 4)]]);
+			await mockEdges(page, [
+				[makeEdge(1, 1, 2), makeEdge(2, 2, 3), makeEdge(3, 3, 4)],
+			]);
 
 			const result = await runSync(page);
 
@@ -262,8 +284,13 @@ test.describe('Cache E2E', () => {
 			expect(await getEdgeCount(page)).toBe(1);
 
 			await page.unrouteAll();
-			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(50), makeApiNode(51)]]));
-			await mockEdges(page, [[makeEdge(50, 50, 51), makeEdge(51, 51, 52)]]);
+			await page.route(
+				NODES_PATH,
+				paginatedRoute([[makeApiNode(50), makeApiNode(51)]])
+			);
+			await mockEdges(page, [
+				[makeEdge(50, 50, 51), makeEdge(51, 51, 52)],
+			]);
 			await runSync(page);
 
 			expect(await getNodeCount(page)).toBe(2);
@@ -307,7 +334,9 @@ test.describe('Cache E2E', () => {
 	// -------------------------------------------------------------------
 
 	test.describe('Error responses', () => {
-		test('server 500 — throws CacheFetchFailed, cache untouched', async ({ page }) => {
+		test('server 500 — throws CacheFetchFailed, cache untouched', async ({
+			page,
+		}) => {
 			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(1)]]));
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);
@@ -392,7 +421,65 @@ test.describe('Cache E2E', () => {
 			expect(error!.isSafe).toBe(true);
 		});
 
-		test('error mid-pagination — throws CacheFetchFailed, cache untouched', async ({ page }) => {
+		test('a cold sync can retry a lost second page and recover a route through a waypoint', async ({
+			page,
+		}) => {
+			const pages = paginatedRoute([
+				[makeApiNode(1, [makeStar({ id: 10, node_id: 1 })])],
+				[
+					{ ...makeApiNode(2), type: 'waypoint' },
+					makeApiNode(3, [makeStar({ id: 30, node_id: 3 })]),
+				],
+			]);
+			let interrupted = false;
+			await page.route(NODES_PATH, (route) => {
+				const url = new URL(route.request().url());
+				if (!interrupted && url.searchParams.get('page') === '2') {
+					interrupted = true;
+					return route.abort('connectionreset');
+				}
+				return pages(route);
+			});
+			await mockEdges(page, [[makeEdge(7, 1, 2), makeEdge(8, 2, 3)]]);
+
+			await expect(runSync(page)).rejects.toThrow(
+				'helm.cache.fetch_failed'
+			);
+			expect(interrupted).toBe(true);
+			expect(
+				await page.evaluate(() =>
+					window.helm.dc.getMeta('cache.synced_at')
+				)
+			).toBeNull();
+			expect(
+				await page.evaluate(() => window.helm.dc.getNode(1))
+			).toBeNull();
+
+			expect(await runSync(page)).toMatchObject({
+				nodes: 3,
+				stars: 2,
+				waypoints: 1,
+				edges: 2,
+			});
+			const recovered = await page.evaluate(async () => {
+				const { dc } = window.helm;
+				return {
+					stars: (await dc.getStarMap())
+						.map((star) => star.id)
+						.sort(),
+					edges: (await dc.getUserEdges()).length,
+					path: await dc.findKnownPath(1, 3),
+				};
+			});
+			expect(recovered.stars).toEqual([10, 30]);
+			expect(recovered.edges).toBe(2);
+			expect(recovered.path.nodeIds).toEqual([1, 2, 3]);
+			expect(recovered.path.edgeIds).toEqual([7, 8]);
+		});
+
+		test('error mid-pagination — throws CacheFetchFailed, cache untouched', async ({
+			page,
+		}) => {
 			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(1)]]));
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);

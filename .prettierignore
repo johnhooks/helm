@@ -4,3 +4,5 @@ build
 artifacts
 release
 tmp
+tests/_data/fixtures/star-catalog/empty.json
+tests/_data/fixtures/star-catalog/v1.json

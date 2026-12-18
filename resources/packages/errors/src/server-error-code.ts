@@ -52,6 +52,7 @@ export enum ServerErrorCode {
 
 	// Star errors
 	StarNotFound = 'helm.star.not_found',
+	StarCatalogInvalid = 'helm.star.catalog_invalid',
 
 	// Node errors
 	NodeNotFound = 'helm.node.not_found',

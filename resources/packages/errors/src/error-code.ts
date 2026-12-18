@@ -15,6 +15,7 @@ export enum ErrorCode {
 	// Cache errors
 	CacheFetchFailed = 'helm.cache.fetch_failed',
 	CacheSyncFailed = 'helm.cache.sync_failed',
+	CacheInvalidCatalog = 'helm.cache.invalid_catalog',
 
 	// Ships errors
 	ShipsInvalidResponse = 'helm.ships.invalid_response',
