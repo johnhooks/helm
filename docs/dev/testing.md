@@ -5,8 +5,8 @@ Helm has three test layers, each targeting a different boundary.
 | Layer           | Tool                              | What it tests                                | Runs against                       |
 | --------------- | --------------------------------- | -------------------------------------------- | ---------------------------------- |
 | PHP integration | wp-browser (Codeception) via Slic | Models, repos, REST endpoints, services      | Real WordPress + MariaDB in Docker |
-| JS unit         | Vitest                            | Pure logic, mocked workers, in-memory SQLite | Node / happy-dom                   |
-| E2E             | Playwright                        | Real worker + wa-sqlite + OPFS in a browser  | Vite dev server (no WordPress)     |
+| JS unit         | Vitest                            | Pure logic, repositories, fake IndexedDB     | Node / happy-dom                   |
+| E2E             | Playwright                        | IndexedDB, navigation and cross-tab updates  | Vite dev server (no WordPress)     |
 
 ## Commands
 
@@ -156,44 +156,10 @@ Tests live alongside source files: `resources/packages/*/src/*.test.ts`.
 
 ### Environments
 
-Most packages use `happy-dom` for DOM simulation. Datacore tests run in `node` environment (configured via `environmentMatchGlobs` in `vitest.config.ts`) since they use native Node APIs and in-memory SQLite.
-
-### Patterns
-
-**Worker mocking** (`client.test.ts`) - mock the Worker API to test the client in isolation:
-
-```typescript
-class MockWorker {
-	onmessage: ((event: MessageEvent) => void) | null = null;
-
-	postMessage(data: unknown): void {
-		/* queue or handle */
-	}
-	receive(data: WorkerResponse): void {
-		this.onmessage?.({ data } as MessageEvent);
-	}
-
-	static instance: MockWorker;
-}
-
-vi.stubGlobal('Worker', MockWorker);
-```
-
-**In-memory SQLite** (`db.test.ts`) - test query logic against real SQLite without OPFS:
-
-```typescript
-let database: Database;
-
-beforeEach(async () => {
-	database = await openMemoryDb();
-	await exec(database, NODES_SCHEMA);
-	await exec(database, STARS_SCHEMA);
-});
-
-afterEach(async () => {
-	await database.sqlite3.close(database.db);
-});
-```
+Most packages use `happy-dom`. Datacore uses the Node environment with
+`fake-indexeddb/auto` in repository tests. The fake database is a test
+dependency only. Use a real browser for transaction lifetime, connection
+upgrades, cross-tab updates and recovery from storage failures.
 
 ### Path aliases
 
@@ -201,44 +167,20 @@ All `@helm/*` imports are resolved via aliases in `vitest.config.ts`, matching t
 
 ## Playwright (E2E tests)
 
-E2E tests exercise the full client-side stack in a real browser: real Web Worker, real wa-sqlite, real OPFS.
+The Vite app in `tests-e2e/app/` exposes Datacore and the WordPress
+navigation store to Chromium on port 5188. Each Playwright test gets
+a fresh browser context. Pages inside one context share IndexedDB.
 
-### Architecture
-
-These tests do **not** need a running WordPress instance. A minimal Vite dev server (`tests-e2e/datacore/`) serves a page that imports `createDatacore` and exposes it on `window`. Playwright drives Chrome against this page.
-
-```
-tests-e2e/
-  datacore/
-    index.html          # Minimal HTML shell
-    entry.ts            # Exposes createDatacore on window
-    vite.config.ts      # Aliases, wa-sqlite exclusion, port 5188
-  datacore.spec.ts      # Test spec
-```
-
-The Vite config excludes `wa-sqlite` from dependency optimization (`optimizeDeps.exclude`) so the WASM binary loads correctly.
-
-### Test isolation
-
-Each test gets a completely fresh database:
-
-1. `page.goto('/')` - kills previous workers, releases OPFS locks
-2. Wipe the `helm-datacore` OPFS directory
-3. `createDatacore()` - boots a new worker + SQLite instance
-
-```typescript
-test.beforeEach(async ({ page }) => {
-	await page.goto('/');
-	await wipeOpfs(page);
-	await bootDatacore(page);
-});
-
-test.afterEach(async ({ page }) => {
-	await page.evaluate(async () => {
-		if ((window as any).dc) await (window as any).dc.close();
-	});
-});
-```
+- Use `tests-e2e/fixtures.ts` for an open `window.helm.dc` connection.
+- Use `context.newPage()` for another tab in the same profile. The
+  [cross-tab tests](../../tests-e2e/datacore-tabs.spec.ts) run two
+  navigation stores and a Settings reader. Deliver a discovery to one
+  store only and check both cached paths and the Settings count.
+- Verify explicit transaction scope, atomic rollback and commit behavior with
+  [transaction cases](../../tests-e2e/datacore.spec.ts) and
+  [contract tests](../../tests-e2e/datacore-contract.spec.ts).
+- Run `bun run test:e2e` for the complete browser suite, including compact
+  catalogs, paginated REST recovery and pilot changes.
 
 ### Pattern
 
@@ -249,7 +191,7 @@ test('insertNode round-trip', async ({ page }) => {
 	const node = makeNode();
 
 	const result = await page.evaluate(async (n) => {
-		const dc = (window as any).dc;
+		const dc = window.helm.dc;
 		await dc.insertNode(n);
 		return dc.getNode(n.id);
 	}, node);
@@ -262,7 +204,8 @@ test('insertNode round-trip', async ({ page }) => {
 
 **WordPress REST APIs are tested in PHP.** Wpunit gives us transactional isolation against a real WordPress stack. This is where we verify endpoint behavior, permissions, serialization, and error codes.
 
-**The browser never talks to WordPress during E2E tests.** Managing state between a live WP instance and Playwright would be a cleanup nightmare with no transaction rollback. Instead, E2E tests verify the client-side stack (datacore, workers, OPFS) in isolation. When we need to test components that consume REST data, we'll mock the API boundary (via `page.route()` or a service worker) using the response shapes that our Wpunit tests already verify.
+The Vite tests use Playwright routes to supply the response shapes covered
+by the WordPress suite. They require no running WordPress installation.
 
 This keeps each layer focused:
 

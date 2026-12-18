@@ -1,12 +1,12 @@
 ---
-status: ready
+status: done
 area: navigation
 priority: p1
 depends_on:
   - datacore-03-open-indexeddb-and-preserve-transactions
 ---
 
-# Store nodes, stars and metadata in IndexedDB
+# Store the catalog and metadata in native object stores
 
 ## Problem
 
@@ -16,10 +16,14 @@ shared sky must preserve locally known waypoint endpoints.
 
 ## Proposed solution
 
-Implement the node, star and metadata methods behind the Datacore API.
-Index the lookups used by the Bridge and preserve the distinction between
-shared catalog metadata and per-pilot discovery freshness. Keep the
-existing return types, including boolean primary flags and nullable fields.
+Store nodes and stars by ID. Index node type for counts and system
+replacement, and `node_id` for companion lookups. Read both stores in
+one consistent snapshot and match primary stars to system positions in
+memory. Preserve boolean `is_primary` values and nullable fields.
+
+Batch native insert requests in a single transaction so duplicate keys
+cannot leave a partial import. Keep catalog identity and counts in the
+Origin's metadata store. Scope discovery freshness to the pilot.
 
 ## Validation
 
@@ -29,4 +33,12 @@ existing return types, including boolean primary flags and nullable fields.
   stars, counts, metadata and deterministic ordering with the fixtures.
 - Verify clearing systems preserves waypoints, clearing stars leaves nodes
   intact, and a full Origin reset removes stale navigation records.
-- Measure map creation and repeated lookups on both catalog sizes.
+- Replace a catalog through one connection. Check that another open
+  connection reads the new coordinates and metadata together, including
+  a replacement with the same number of stars.
+
+## Verification
+
+Browser fixtures verified bulk reads, missing IDs, companion stars,
+system coordinates, nullable measurements and waypoint preservation.
+See the [milestone results](../datacore-indexeddb.md#verification-results).

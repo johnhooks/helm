@@ -75,13 +75,22 @@ The map and direct Timeline entry start the same WordPress data resolver.
 The [loader](../../resources/packages/nav/src/load-navigation.ts) compares
 the manifest with the stored Origin, digest and completed sync marker.
 A cold visit downloads one catalog alongside the pilot's edges. A changed
-digest replaces systems and stars while retaining waypoint rows. A changed
-Origin clears all local navigation tables. Each replacement runs in a
-SQLite savepoint after the required responses have been validated.
+digest replaces systems and stars while retaining waypoint rows.
 
-Datacore keeps `datacore.db` in the browser's `helm-datacore` OPFS pool
-where available. A second tab that cannot acquire the pool uses its own
-in-memory database. Edge rows and freshness metadata are scoped to each
+Datacore opens one native IndexedDB database per site and Origin in
+each browser profile. The first visit after upgrading rebuilds the cache
+from WordPress. Legacy OPFS files remain untouched. An older plugin can
+rehydrate its own cache from WordPress on rollback.
+
+Tabs coordinate downloads through a Web Lock. An IndexedDB transaction
+commits the verified rows, metadata and revision together. The writing
+tab updates locally and sends a change signal over BroadcastChannel.
+Peers read their own records from the shared database. Returning to a
+tab checks the stored revision in case it missed a signal. If storage
+fails, check site storage permissions, close older Helm tabs and reload.
+Avoid clearing unrelated site data.
+
+Edge rows and freshness metadata are scoped to each
 pilot. On a warm visit the browser checks the local row count and the
 last discovery against `HEAD /helm/v1/edges`. A mismatch triggers an edge
 refresh. Missing endpoints use `/helm/v1/nodes?include=…`. A ship or action
@@ -103,7 +112,6 @@ time from Datacore without loading the map. **Sync Datacore** explicitly
 refreshes the catalog and the pilot's routes through the Bridge loader,
 with the same system-only REST fallback. The elapsed time measures that
 manual refresh, excluding page startup and rendering the star map.
-A second tab using temporary memory has its own cache for that tab.
 
 To roll back catalog delivery while retaining the current plugin, supply
 a null `starCatalog` setting. The first visit after a catalog import will
@@ -224,7 +232,7 @@ per run. Map construction is the cost for the entire table.
 | Star post ID | 12.1 µs | 9.8 µs | 0.09 µs | 146 µs |
 | Catalog ID | 184.0 µs | 32.4 µs | 0.10 µs | 142 µs |
 
-Node and star IDs already use SQLite primary keys. The catalog ID lookup
+The historical SQLite build used primary keys for node and star IDs. The catalog ID lookup
 scans the table, but selection uses a post ID. No extra indexes were
 retained. These measurements exclude network, worker messaging and OPFS
 latency.

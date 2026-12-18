@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import type { Datacore } from '@helm/datacore';
+import type { Datacore, DatacoreRepositories } from '@helm/datacore';
 import { ErrorCode, HelmError } from '@helm/errors';
 import { LinkRel } from '@helm/types';
 import type { ApiNodeResponse, NavNode, Star, UserEdge } from '@helm/types';
@@ -53,7 +53,7 @@ export async function syncNodes(
 }
 
 /**
- * Resolve endpoints before opening the savepoint. Keep waypoint rows
+ * Resolve endpoints before opening the transaction. Keep waypoint rows
  * when replacing the shared sky, including on the REST fallback path.
  */
 export async function replaceNavigation(
@@ -82,32 +82,32 @@ export async function replaceNavigation(
 	assertCurrent?.();
 
 	try {
-		return await datacore.transaction(async () => {
+		return await datacore.transaction(async (tx) => {
 			if (reset) {
-				await datacore.resetNavigation();
+				await tx.resetNavigation();
 			} else {
-				await datacore.clearStars();
+				await tx.clearStars();
 				if (scope === 'system') {
-					await datacore.clearSystems();
+					await tx.clearSystems();
 				} else {
-					await datacore.clearNodes();
+					await tx.clearNodes();
 				}
 			}
 
-			await datacore.insertNodes(nodes);
-			await datacore.insertStars(stars);
+			await tx.insertNodes(nodes);
+			await tx.insertStars(stars);
 			if (missing.length) {
-				await datacore.insertNodes(missing);
+				await tx.insertNodes(missing);
 			}
 			if (userEdges) {
-				await replaceUserEdges(datacore, userEdges);
+				await replaceUserEdges(tx, userEdges);
 			}
-			const counts = await saveNodeCounts(datacore);
-			await datacore.setMeta(META_SYNCED_AT, syncedAt);
-			await datacore.setMeta(META_STAR_COUNT, String(stars.length));
-			await datacore.setMeta(META_CATALOG_DIGEST, digest ?? '');
+			const counts = await saveNodeCounts(tx);
+			await tx.setMeta(META_SYNCED_AT, syncedAt);
+			await tx.setMeta(META_STAR_COUNT, String(stars.length));
+			await tx.setMeta(META_CATALOG_DIGEST, digest ?? '');
 			if (origin) {
-				await datacore.setMeta(META_CATALOG_ORIGIN, origin);
+				await tx.setMeta(META_CATALOG_ORIGIN, origin);
 			}
 			assertCurrent?.();
 			return {
@@ -131,18 +131,18 @@ export async function replaceNavigation(
 	}
 }
 
-async function saveNodeCounts(datacore: Datacore) {
-	const counts = await datacore.getNodeCounts();
-	await datacore.setMeta(META_NODE_COUNT, String(counts.nodes));
-	await datacore.setMeta(META_WAYPOINT_COUNT, String(counts.waypoints));
+async function saveNodeCounts(tx: DatacoreRepositories) {
+	const counts = await tx.getNodeCounts();
+	await tx.setMeta(META_NODE_COUNT, String(counts.nodes));
+	await tx.setMeta(META_WAYPOINT_COUNT, String(counts.waypoints));
 	return counts;
 }
 
-async function replaceUserEdges(datacore: Datacore, edges: UserEdge[]) {
-	await datacore.clearUserEdges();
-	await datacore.insertUserEdges(edges);
-	await datacore.setMeta(META_EDGE_COUNT, String(edges.length));
-	await datacore.setMeta(
+async function replaceUserEdges(tx: DatacoreRepositories, edges: UserEdge[]) {
+	await tx.clearUserEdges();
+	await tx.insertUserEdges(edges);
+	await tx.setMeta(META_EDGE_COUNT, String(edges.length));
+	await tx.setMeta(
 		META_EDGE_LAST_DISCOVERED,
 		getLastDiscoveredFromEdges(edges)
 	);
@@ -208,13 +208,13 @@ export async function syncUserEdgesIfStale(
 
 	assertCurrent?.();
 	try {
-		await datacore.transaction(async () => {
+		await datacore.transaction(async (tx) => {
 			if (missingNodes.length) {
-				await datacore.insertNodes(missingNodes);
-				await saveNodeCounts(datacore);
+				await tx.insertNodes(missingNodes);
+				await saveNodeCounts(tx);
 			}
 			if (update) {
-				await replaceUserEdges(datacore, update);
+				await replaceUserEdges(tx, update);
 			}
 			assertCurrent?.();
 		});
@@ -248,23 +248,37 @@ export async function syncUserEdgesIfStale(
  */
 export async function syncUserEdgesByIds(
 	datacore: Datacore,
-	edgeIds: number[]
+	edgeIds: number[],
+	assertCurrent?: () => void
 ): Promise<EdgeSyncResult> {
+	return datacore.withSyncLock(() =>
+		reconcileEdges(datacore, edgeIds, assertCurrent)
+	);
+}
+
+async function reconcileEdges(
+	datacore: Datacore,
+	edgeIds: number[],
+	assertCurrent?: () => void
+): Promise<EdgeSyncResult> {
+	assertCurrent?.();
 	const { edges: userEdges, freshness } = await fetchEdgesByIds(edgeIds);
 	const missingNodes = await fetchMissingEdgeNodes(datacore, userEdges);
+	assertCurrent?.();
 
 	try {
-		await datacore.transaction(async () => {
+		await datacore.transaction(async (tx) => {
 			if (missingNodes.length) {
-				await datacore.insertNodes(missingNodes);
-				await saveNodeCounts(datacore);
+				await tx.insertNodes(missingNodes);
+				await saveNodeCounts(tx);
 			}
-			await datacore.insertUserEdges(userEdges);
-			await datacore.setMeta(META_EDGE_COUNT, String(freshness.count));
-			await datacore.setMeta(
+			await tx.insertUserEdges(userEdges);
+			await tx.setMeta(META_EDGE_COUNT, String(freshness.count));
+			await tx.setMeta(
 				META_EDGE_LAST_DISCOVERED,
 				freshness.lastDiscovered
 			);
+			assertCurrent?.();
 		});
 	} catch (error) {
 		if (HelmError.is(error)) {

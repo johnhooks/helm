@@ -1,118 +1,108 @@
-# Share Datacore across tabs with IndexedDB
+# Share Datacore across tabs with native IndexedDB
 
 Open the Bridge in one tab and Settings in another. Settings should show
 the same saved catalog and the current pilot's route count without
 downloading the map. If the pilot discovers a connection in the Bridge,
 Settings should update. Closing either tab should leave the other usable.
 
-**Decision.** The [IndexedDB milestone](../../.plans/datacore-indexeddb.md)
-selects Dexie directly. Keep the Datacore interface and compare its
-behavior and performance with the shipped SQLite backend. The alternatives
-below explain what we considered for [datacore-01](../../.plans/tasks/datacore-01-share-persistent-cache-across-tabs.md).
+## Decision
+
+Use [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB)
+directly inside `@helm/datacore`. The existing [Datacore API](../../resources/packages/datacore/src/types.ts)
+already describes the queries Helm needs. Keep the WordPress navigation
+store, [compact catalog and REST fallback](../dev/star-catalog.md) and
+server authority intact. The [milestone results](../../.plans/datacore-indexeddb.md#verification-results)
+cover the switch and verification.
 
 ## Why the second tab loses the map
 
-Each tab starts a [dedicated SQLite worker](../../resources/packages/datacore/src/worker.ts).
-The current file system holds exclusive handles to the browser's
-origin-private file system (OPFS). [Datacore](../../resources/packages/datacore/src/storage.ts)
-gives one worker the disk lease. Other tabs get independent in-memory
-databases. A second Bridge downloads its own copy. Settings reads local
-metadata on demand, so it sees no saved map in that temporary database.
+At `07aecb7`, each tab starts a dedicated SQLite worker. The first worker
+holds exclusive handles to the origin-private file system (OPFS). The
+others use independent in-memory databases. A second Bridge downloads
+its own copy, and Settings sees no saved map in its temporary database.
 
-The original proposal considered moving the database into a SharedWorker.
-Our driver calls [createSyncAccessHandle()](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createSyncAccessHandle),
-which requires a dedicated worker. Moving the existing worker code into a
-SharedWorker would still leave us with a storage problem.
+A SharedWorker cannot run our existing driver because
+[createSyncAccessHandle()](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createSyncAccessHandle)
+requires a dedicated worker. Backing SQLite with IndexedDB would preserve
+SQL joins and savepoints but retain the worker, WASM and page storage
+driver. The queries fit native keys and indexes, and the navigation store
+can already refresh specific views. A runtime wrapper adds little here.
 
-## Two ways to use IndexedDB
+## What Datacore owns
 
-| Question | SQLite backed by IndexedDB | Dexie over IndexedDB |
-| --- | --- | --- |
-| What gets stored? | SQLite database pages | Records and indexes defined by Helm |
-| How do we build the map? | Keep the primary-star and node join | Match primary stars to nodes by ID in memory |
-| How do we find routes? | Keep the indexed edge queries | Index each endpoint by pilot and build an adjacency map |
-| How do other tabs learn about writes? | Notify them after commit and reread affected data | Observe committed changes with Dexie live queries |
-| Main uncertainty | Lock contention and asynchronous SQLite performance | Cost of replacing queries and preserving rollback behavior |
+Keep shared code limited to opening and upgrading the database, turning
+requests into typed results and waiting for transactions to complete.
+Keep query logic in the repositories. Each tab opens its own connection
+to one database per WordPress site and Origin. Use the same database
+when the compact manifest is unavailable.
 
-### Keep SQL and change the storage driver
+| Data | Storage and access |
+| --- | --- |
+| Nodes | Key by ID and index by type. Replace systems without deleting waypoints. |
+| Stars | Key by ID and index by node. Match primary stars to system positions in memory and retain individual companion coordinates for details. |
+| Routes | Key by pilot and edge ID. Index both endpoints by pilot for undirected lookups and reuse the [path search](../../resources/packages/datacore/src/user-edges.ts). |
+| Metadata | Keep catalog identity and counts shared. Scope route freshness and revisions to the pilot. |
 
-The installed `wa-sqlite` package includes `IDBBatchAtomicVFS`. Give each
-tab its own worker and connection to the same database. Use the asynchronous
-SQLite build and let the driver coordinate access during transactions.
-Remove the tab-lifetime disk lease for this experiment.
+The first upgraded Bridge rebuilds its cache from WordPress. Leave OPFS
+and unrelated browser data untouched. Opening Settings alone must never
+start hydration.
 
-This preserves the existing repositories, joins, indexes and savepoints.
-[wa-sqlite describes its storage drivers as examples](https://github.com/rhashimoto/wa-sqlite).
-Test simultaneous opens, reads during an import, contention between
-writers and recovery after a worker closes mid-write. Measure how long
-Settings waits while another tab is syncing.
+## Transaction ownership
 
-### Use Dexie directly
+The three [sync paths](../../resources/packages/nav/src/sync.ts) prepare
+their data before starting a write. Each callback receives repositories
+bound to a single native IndexedDB transaction.
 
-Keep the [Datacore API](../../resources/packages/datacore/src/types.ts)
-between navigation and storage. Start with three representative operations
-before rewriting every repository.
+```ts
+await datacore.transaction(async (tx) => {
+    await tx.clearStars();
+    await tx.insertStars(stars);
+    await tx.setMeta(META_STAR_COUNT, String(stars.length));
+});
+```
 
-1. Import a verified catalog and build the same primary-star map. Compare
-   saving the compact snapshot and building JavaScript maps on open with
-   storing individual records indexed by node ID. Include companion stars
-   in system details.
-2. Load the pilot's edges and waypoint endpoints. Reuse the TypeScript
-   [shortest-path algorithm](../../resources/packages/datacore/src/user-edges.ts)
-   and verify the same distances, edge order and next hop.
-3. Observe catalog and route metadata with [liveQuery](https://dexie.org/docs/liveQuery%28%29).
-   Feed changes into the existing WordPress navigation store. Settings
-   should need only counts, timestamps and catalog identity.
+Use `tx` for every read and write inside the callback. Pass it to helpers.
+Methods on the outer Datacore instance open independent transactions.
+Keep downloads, timers and Web Lock acquisition outside the callback.
+The browser can commit once there are no pending database requests.
 
-There is one concrete contract mismatch. Our [transaction tests](../../tests-e2e/datacore.spec.ts)
-let a caller catch a failed inner write and commit the outer transaction.
-[Dexie nested transactions](https://dexie.org/docs/Dexie/Dexie.transaction%28%29)
-abort the parent too. Check whether production callers need partial
-rollback. Document any proposed change to that guarantee before adopting
-Dexie. A failed catalog import must always leave the last usable map intact.
+No production caller needed SQLite savepoints. The callback exposes
+no nested transaction API. A failed request aborts the whole write,
+even if its rejection is caught. A thrown callback error also aborts
+the active transaction. Notify observers only after a successful commit.
 
-[JsStore](https://jsstore.net/docs/select/join/) is another option if
-expressing joins becomes the main obstacle. Its SQL-like queries would
-still require translating the existing SQL.
+## How two tabs refresh
 
-## Requirements for shared storage
-
-- Keep WordPress authoritative. Preserve the [catalog format and REST fallback](../dev/star-catalog.md).
-  Store shared systems and stars by Origin. Scope route data and freshness
-  metadata by Origin and pilot. Switching players must never reveal another
-  pilot's connections.
-- Coordinate downloads separately from database writes. When two tabs
-  start cold, acquire a short-lived [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)
-  for the refresh and recheck freshness after acquiring it. The waiting
-  tab can then reuse a successful import. Keep network requests outside
-  the write transaction.
-- Commit the verified snapshot and its metadata together. Preserve
-  waypoints required by known routes. Refreshing the catalog must never
-  grant a route or overwrite a newer discovery.
-- Refresh affected WordPress selectors after a commit. For SQLite, use
-  [BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API)
-  to signal a change without sending private rows. A resumed tab should
-  recheck persisted metadata in case it missed a notification.
-- Keep manual sync explicit. Opening Settings should issue zero map
-  requests, even when another tab is importing a catalog.
+1. Acquire a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)
+   for the refresh. Recheck persisted freshness once the lock is held.
+   A waiting tab can use the first successful import.
+2. Fetch and validate the data before opening a write transaction. Check
+   the current pilot and Origin before applying results. Hold the refresh
+   lock through commit so a discovery cannot race a catalog download.
+   Commit related records and metadata together. An interrupted import
+   must leave the last good snapshot readable.
+3. After commit, update the writing tab and signal a change on the database's
+   channel over [BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API).
+   Keep private route records out of messages. Each tab reads the data
+   it needs and invalidates affected paths, adjacency and counts.
+4. Recheck saved revisions on resume in case a tab missed a notification.
+   Close stale connections on a schema change so other tabs can upgrade.
 
 ## How to verify the decision
 
-Run the current OPFS implementation and the Dexie candidate against the same
-seeded Origin and browser profiles. The [existing measurements](../dev/star-catalog.md#integrated-browser-measurements)
-cover 3,873 systems and 4,060 stars. Repeat the tests with a larger
-catalog and a pilot with a multi-leg route.
+Use the same pilot in two Bridges and Settings in one browser profile.
+Give only one Bridge the server event. This isolates local propagation
+from WebSocket and Heartbeat delivery. Tabs may update at different
+moments, but the rendered views must converge without a reload.
 
-| Scenario | Record |
+| Scenario | Expected outcome |
 | --- | --- |
-| Cold and warm Bridge visits | Time to select a star, bytes transferred, worker startup and import time |
-| Two simultaneous cold visits | Catalog downloads, route requests, lock waits and time until both maps respond |
-| Bridge and Settings open together | Time until counts agree after manual sync and after a discovery |
-| Failed import or closed writer | Last readable digest, route integrity and whether the surviving tab needs a reload |
-| Player or Origin change | Visible edges, waypoint access and stale responses from the previous session |
+| One Bridge discovers a route | Both maps show it, a cached route preview updates and Settings shows the new count. |
+| Settings syncs a replacement catalog of the same size | Both maps reflect the new data and retain independent camera positions. |
+| A tab misses a notification | On focus or resume it compares saved revisions and reloads affected data. |
+| A writer fails during import | Every tab retains the last committed snapshot. |
+| The first Bridge closes | Another Bridge can still read and update the same cache. |
+| Persistent storage is denied | The tab reports a recoverable error without creating a private copy. |
+| The pilot changes | The new pilot sees only their own routes, even if an earlier read completes late. |
 
-Dexie removes the need for a browser SQL runtime and provides change
-notifications across tabs. The cost is reimplementing the joins, indexed
-lookups and rollback behavior. Record the results in the
-[verification task](../../.plans/tasks/datacore-08-verify-indexeddb-parity-and-recovery.md).
-Revisit the SQLite driver only if the replacement cannot meet the contract.
+Record results in the [verification task](../../.plans/tasks/datacore-08-verify-indexeddb-parity-and-recovery.md).

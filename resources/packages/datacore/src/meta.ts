@@ -1,32 +1,24 @@
-import type { Connection } from './types';
+import { type Database, request } from './db';
 
-export const META_SCHEMA = `
-CREATE TABLE IF NOT EXISTS _meta (
-  key   TEXT PRIMARY KEY,
-  value TEXT
-);
-`;
-
-export function createMetaRepository(conn: Connection, userId: number) {
-	// A browser can reuse the catalog across logins. User metadata follows
-	// the connection identity, just like the corresponding discovery rows.
+export function createMetaRepository(db: Database, userId: number) {
+	// Compound keys separate pilot metadata from shared catalog keys.
 	const storageKey = (key: string) =>
-		key.startsWith('cache.edge_') ? 'user.' + userId + '.' + key : key;
-
+		key.startsWith('cache.edge_') ? [userId, key] : key;
 	return {
-		async getMeta(key: string): Promise<string | null> {
-			const rows = await conn.query<{ value: string | null }>(
-				'SELECT value FROM _meta WHERE key = ?',
-				[storageKey(key)]
+		getMeta(key: string): Promise<string | null> {
+			return db.read(
+				async (tx) =>
+					(await request(
+						tx.objectStore('meta').get(storageKey(key))
+					)) ?? null
 			);
-			return rows[0]?.value ?? null;
 		},
-
-		async setMeta(key: string, value: string): Promise<void> {
-			await conn.run(
-				'INSERT OR REPLACE INTO _meta (key, value) VALUES (?, ?)',
-				[storageKey(key), value]
-			);
+		setMeta(key: string, value: string): Promise<void> {
+			return db.write(async (tx) => {
+				await request(
+					tx.objectStore('meta').put(value, storageKey(key))
+				);
+			});
 		},
 	};
 }

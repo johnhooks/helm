@@ -1,12 +1,12 @@
 ---
-status: ready
+status: done
 area: testing
 priority: p1
 depends_on:
   - datacore-07-retire-sqlite-and-worker-assets
 ---
 
-# Verify IndexedDB parity, performance and recovery
+# Verify cross-tab consistency and recovery
 
 ## Problem
 
@@ -16,16 +16,19 @@ updates, WordPress selectors and the rendered map agree across tabs.
 ## Proposed solution
 
 Run the [verification matrix](../datacore-indexeddb.md#evidence-required)
-on the production build. Record baseline and candidate revisions,
-browser versions, fixture sizes, network conditions and results. Use
-ordinary and larger skies. Explain any material differences before
-closing the milestone.
+against `07aecb7` and the native IndexedDB production build. Exercise
+real browser transactions, Web Locks and BroadcastChannel in multiple
+tabs sharing a profile. Use SQLite as the reference for single-tab
+behavior. Use the [shared cache scenarios](datacore-01-share-persistent-cache-across-tabs.md#validation)
+for the intended behavior across tabs.
 
 ## Validation
 
 - Run the repository and navigation suites, Playwright, type checks,
   lint, production build, PHP analysis, PHP lint and WordPress tests.
-  Reconcile all baseline cases, including the nested rollback test.
+  Record retired SQLite savepoint cases and verify native rollback.
+  Verify commit timing, late aborts and upgrades blocked by older tabs
+  in a real browser. Confirm Settings makes no automatic map requests.
 - Verify login, direct Bridge and Timeline loads, search and selection,
   companion details, route previews, mid-jump reload, active route
   rendering, back navigation, Settings and the anonymous public map.
@@ -33,6 +36,14 @@ closing the milestone.
   cold loads, tab handoff, interrupted imports, storage failure, retry,
   player changes and Origin changes. Confirm gameplay and saved actions
   survive cache replacement.
-- Compare medians for cold and warm selection, sync, route availability,
-  peak memory, bundle sizes and network requests. Link repeatable evidence
-  and any remaining concerns from the milestone.
+- Record the results for both Bridges and Settings after each change.
+  Compare visible route previews, counts and catalog data with the
+  committed snapshot. Include a missed notification, a failed write,
+  a same-count replacement and closing the original writer. No surviving
+  tab should need a manual refresh.
+
+## Verification
+
+The complete test run and local browser results are recorded in the
+milestone. Browser coverage was limited to Chromium.
+See the [milestone results](../datacore-indexeddb.md#verification-results).

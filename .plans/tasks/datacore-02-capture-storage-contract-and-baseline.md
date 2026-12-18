@@ -1,10 +1,10 @@
 ---
-status: ready
+status: done
 area: testing
 priority: p1
 ---
 
-# Capture the Datacore contract and SQLite baseline
+# Capture Datacore behavior and reproduce tab divergence
 
 ## Problem
 
@@ -16,9 +16,10 @@ behavior callers rely on.
 
 Use the [milestone baseline](../datacore-indexeddb.md#evidence-required)
 to inventory every public method and caller. Run the same repository
-fixtures against SQLite and the replacement during development. Separate
-query results, error contracts and transaction guarantees from driver
-mechanics. Keep the fixtures after the old driver is retired.
+fixtures against SQLite at `07aecb7` and native IndexedDB in separate
+builds. Preserve assertions about results, errors and transaction behavior.
+Replace worker and disk lease checks with browser cases for shared reads,
+connection upgrades and interrupted writes. Keep the fixtures after cutover.
 
 ## Contract inventory
 
@@ -35,17 +36,34 @@ at the milestone baseline. Compare these outcomes with identical inputs.
 | `getUserEdges`, `getUserEdgesAtNode`, `hasUserEdgesAtNode` | Both endpoint directions, discovery order and isolation between users sharing an edge ID. |
 | `getConnectedNodeIds`, `hasDirectEdgeBetween`, `findKnownPath` | Ordered distinct neighbors, reversed edges, reachability, ordered paths, total distance, next hop and lazy exploration of adjacent edges. |
 | `getMeta`, `setMeta`, `resetNavigation` | Absent keys, shared catalog identity, per-pilot freshness and full Origin reset. |
-| `transaction` | Callback value, committed reads, outer rollback, nested success, caught inner failure and outer failure after inner success. |
+| `transaction` | Callback value, explicit repository scope, committed reads and atomic rollback. SQLite-only nesting is retired. |
 
 ## Validation
 
 - Cover the [client](../../resources/packages/datacore/src/client.test.ts),
-  [database](../../resources/packages/datacore/src/db.test.ts), storage,
-  edge and navigation suites. Record the equivalent check for each test
-  that must move or change.
+  `db.test.ts`, storage, edge and navigation suites at the reference
+  commit. Record the equivalent check for each test that must move or
+  change.
 - Run the [browser transaction cases](../../tests-e2e/datacore.spec.ts),
   [paged cache](../../tests-e2e/cache.spec.ts) and
   [compact catalog](../../tests-e2e/catalog.spec.ts) against the reference.
-- Record the seed, browser, build, network profile and repeated cold and
-  warm timings. Include a second tab, a direct Timeline visit, a known
-  multi-leg route and a failed sync. Save request counts and sizes.
+- Open two Bridges and Settings in one browser context. Reproduce the
+  split cache on SQLite by updating one Bridge and checking the other
+  map, a cached route preview and the count in Settings. Use this as the
+  regression scenario for [shared storage](datacore-01-share-persistent-cache-across-tabs.md).
+- Preserve single-tab coverage of direct Timeline visits, a known
+  multi-leg route and a failed sync.
+
+## SQLite reproduction
+
+On `07aecb7`, the Playwright test in `tests-e2e/datacore-tabs.spec.ts`
+opened two Bridges and Settings in one Chromium context. A discovery
+delivered to one Bridge left that tab with one edge and a stale cached
+path. The other Bridge still had zero edges, Settings had no count and
+both Bridges had downloaded the catalog independently.
+
+## Verification
+
+Kept the 27 public Datacore members under test. The milestone maps
+retired driver assertions to repository and browser outcomes.
+See the [milestone results](../datacore-indexeddb.md#verification-results).

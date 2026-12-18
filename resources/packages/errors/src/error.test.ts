@@ -8,12 +8,7 @@ import { isWpRestErrorResponse } from './utils';
 describe('ErrorCode', () => {
 	it('has client-side datacore codes', () => {
 		expect(ErrorCode.DatacoreUnsupported).toBe('helm.datacore.unsupported');
-		expect(ErrorCode.DatacoreWorkerError).toBe(
-			'helm.datacore.worker_error'
-		);
-		expect(ErrorCode.DatacoreUnexpectedResponse).toBe(
-			'helm.datacore.unexpected_response'
-		);
+		expect(ErrorCode.DatacoreOpenFailed).toBe('helm.datacore.open_failed');
 	});
 
 	it('has client-side cache codes', () => {
@@ -70,9 +65,9 @@ describe('HelmError', () => {
 	});
 
 	it('detail defaults to empty string when omitted', () => {
-		const err = new HelmError('helm.datacore.worker_error');
+		const err = new HelmError('helm.datacore.open_failed');
 
-		expect(err.message).toBe('helm.datacore.worker_error');
+		expect(err.message).toBe('helm.datacore.open_failed');
 		expect(err.detail).toBe('');
 	});
 
@@ -315,11 +310,11 @@ describe('HelmError.asyncFrom()', () => {
 describe('HelmError.safe()', () => {
 	it('creates a safe error with isSafe true', () => {
 		const err = HelmError.safe(
-			'helm.datacore.worker_error',
+			'helm.datacore.open_failed',
 			'A database error occurred.'
 		);
 
-		expect(err.message).toBe('helm.datacore.worker_error');
+		expect(err.message).toBe('helm.datacore.open_failed');
 		expect(err.detail).toBe('A database error occurred.');
 		expect(err.isSafe).toBe(true);
 		expect(err.causes).toEqual([]);
@@ -327,11 +322,9 @@ describe('HelmError.safe()', () => {
 	});
 
 	it('stores the original error in native Error.cause', () => {
-		const original = new Error(
-			'SQLITE_CORRUPT: database disk image is malformed'
-		);
+		const original = new Error('IndexedDB access denied');
 		const err = HelmError.safe(
-			'helm.datacore.worker_error',
+			'helm.datacore.open_failed',
 			'A database error occurred.',
 			original
 		);

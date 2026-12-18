@@ -216,12 +216,18 @@ test('failed writes and superseded responses leave the existing snapshot intact'
 			page.evaluate(
 				async ({ manifest, failure }) => {
 					const { dc, loadNavigation } = window.helm;
-					const insert = dc.insertStars;
+					const transaction = dc.transaction;
 					try {
 						if (failure === 'insert') {
-							dc.insertStars = async () => {
-								throw new Error('write failed');
-							};
+							dc.transaction = (write) =>
+								transaction((tx) =>
+									write({
+										...tx,
+										async insertStars() {
+											throw new Error('write failed');
+										},
+									})
+								);
 						}
 						await loadNavigation(dc, manifest, {
 							assertCurrent: () => {
@@ -231,7 +237,7 @@ test('failed writes and superseded responses leave the existing snapshot intact'
 							},
 						});
 					} finally {
-						dc.insertStars = insert;
+						dc.transaction = transaction;
 					}
 				},
 				{ manifest: s.catalog.manifest, failure: scenario }

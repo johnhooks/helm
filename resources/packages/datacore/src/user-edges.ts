@@ -1,187 +1,96 @@
 import type { UserEdge } from '@helm/types';
-import type { Connection, KnownPathResult } from './types';
+import { type Database, request } from './db';
+import type { KnownPathResult } from './types';
 
-export const USER_EDGES_SCHEMA = `
-CREATE TABLE IF NOT EXISTS user_edges (
-  user_id        INTEGER NOT NULL,
-  id             INTEGER NOT NULL,
-  node_a_id      INTEGER NOT NULL REFERENCES nodes(id),
-  node_b_id      INTEGER NOT NULL REFERENCES nodes(id),
-  distance       REAL NOT NULL,
-  discovered_at  TEXT NOT NULL,
-  PRIMARY KEY (user_id, id)
-);
+type PilotEdge = UserEdge & { userId: number };
 
-CREATE INDEX IF NOT EXISTS idx_user_edges_user_node_a
-  ON user_edges(user_id, node_a_id);
-CREATE INDEX IF NOT EXISTS idx_user_edges_user_node_b
-  ON user_edges(user_id, node_b_id);
-CREATE INDEX IF NOT EXISTS idx_user_edges_user_discovered_at
-  ON user_edges(user_id, discovered_at);
-`;
+function ordered(rows: PilotEdge[]): UserEdge[] {
+	return rows
+		.sort((a, b) => {
+			if (a.discovered_at === b.discovered_at) {
+				return a.id - b.id;
+			}
+			return a.discovered_at < b.discovered_at ? -1 : 1;
+		})
+		.map(({ id, node_a_id, node_b_id, distance, discovered_at }) => ({
+			id,
+			node_a_id,
+			node_b_id,
+			distance,
+			discovered_at,
+		}));
+}
 
-const USER_EDGES_AT_NODE = `
-SELECT id, node_a_id, node_b_id, distance, discovered_at
-FROM user_edges
-WHERE user_id = ? AND (node_a_id = ? OR node_b_id = ?)
-ORDER BY discovered_at ASC, id ASC
-`;
-
-const USER_EDGES = `
-SELECT id, node_a_id, node_b_id, distance, discovered_at
-FROM user_edges
-WHERE user_id = ?
-ORDER BY discovered_at ASC, id ASC
-`;
-
-const USER_EDGE_EXISTS_AT_NODE = `
-SELECT 1 AS edge_exists
-FROM user_edges
-WHERE user_id = ? AND (node_a_id = ? OR node_b_id = ?)
-LIMIT 1
-`;
-
-const DIRECT_USER_EDGE_EXISTS = `
-SELECT 1 AS edge_exists
-FROM user_edges
-WHERE user_id = ?
-  AND (
-    (node_a_id = ? AND node_b_id = ?)
-    OR (node_a_id = ? AND node_b_id = ?)
-  )
-LIMIT 1
-`;
-
-const CONNECTED_NODE_IDS = `
-SELECT DISTINCT
-  CASE
-    WHEN node_a_id = ? THEN node_b_id
-    ELSE node_a_id
-  END AS connected_node_id
-FROM user_edges
-WHERE user_id = ? AND (node_a_id = ? OR node_b_id = ?)
-ORDER BY connected_node_id ASC
-`;
-
-export function createUserEdgesRepository(conn: Connection, userId: number) {
+export function createUserEdgesRepository(db: Database, userId: number) {
+	async function atNode(tx: IDBTransaction, nodeId: number) {
+		const edges = tx.objectStore('edges');
+		const key = [userId, nodeId];
+		const [a, b]: [PilotEdge[], PilotEdge[]] = await Promise.all([
+			request(edges.index('node_a_id').getAll(key)),
+			request(edges.index('node_b_id').getAll(key)),
+		]);
+		return ordered([
+			...a,
+			...b.filter((edge) => edge.node_a_id !== nodeId),
+		]);
+	}
+	function getUserEdgesAtNode(nodeId: number) {
+		return db.read((tx) => atNode(tx, nodeId));
+	}
+	function insertUserEdges(rows: UserEdge[]) {
+		return db.write(async (tx) => {
+			const edges = tx.objectStore('edges');
+			await Promise.all(
+				rows.map((edge) => request(edges.put({ ...edge, userId })))
+			);
+		});
+	}
 	return {
-		async insertUserEdge(edge: UserEdge): Promise<void> {
-			await conn.run(
-				`INSERT INTO user_edges (user_id, id, node_a_id, node_b_id, distance, discovered_at)
-				 VALUES (?, ?, ?, ?, ?, ?)
-				 ON CONFLICT(user_id, id) DO UPDATE SET
-				   node_a_id = excluded.node_a_id,
-				   node_b_id = excluded.node_b_id,
-				   distance = excluded.distance,
-				   discovered_at = excluded.discovered_at`,
-				[
-					userId,
-					edge.id,
-					edge.node_a_id,
-					edge.node_b_id,
-					edge.distance,
-					edge.discovered_at,
-				]
-			);
-		},
-
-		async insertUserEdges(edges: UserEdge[]): Promise<void> {
-			const chunkSize = 166; // 6 columns × 166 = 996 params (SQLite limit: 999)
-			for (let i = 0; i < edges.length; i += chunkSize) {
-				const chunk = edges.slice(i, i + chunkSize);
-				const placeholders = chunk
-					.map(() => '(?, ?, ?, ?, ?, ?)')
-					.join(', ');
-				const params = chunk.flatMap((edge) => [
-					userId,
-					edge.id,
-					edge.node_a_id,
-					edge.node_b_id,
-					edge.distance,
-					edge.discovered_at,
-				]);
-
-				await conn.run(
-					`INSERT INTO user_edges (user_id, id, node_a_id, node_b_id, distance, discovered_at)
-					 VALUES ${placeholders}
-					 ON CONFLICT(user_id, id) DO UPDATE SET
-					   node_a_id = excluded.node_a_id,
-					   node_b_id = excluded.node_b_id,
-					   distance = excluded.distance,
-					   discovered_at = excluded.discovered_at`,
-					params
+		insertUserEdge: (edge: UserEdge) => insertUserEdges([edge]),
+		insertUserEdges,
+		clearUserEdges() {
+			return db.write(async (tx) => {
+				const edges = tx.objectStore('edges');
+				const keys = await request(
+					edges.index('userId').getAllKeys(userId)
 				);
-			}
+				await Promise.all(
+					keys.map((key) => request(edges.delete(key)))
+				);
+			});
 		},
-
-		async clearUserEdges(): Promise<void> {
-			await conn.run('DELETE FROM user_edges WHERE user_id = ?', [
-				userId,
-			]);
-		},
-
-		getUserEdges(): Promise<UserEdge[]> {
-			return conn.query<UserEdge>(USER_EDGES, [userId]);
-		},
-
-		getUserEdgesAtNode(nodeId: number): Promise<UserEdge[]> {
-			return conn.query<UserEdge>(USER_EDGES_AT_NODE, [
-				userId,
-				nodeId,
-				nodeId,
-			]);
-		},
-
-		async hasUserEdgesAtNode(nodeId: number): Promise<boolean> {
-			const rows = await conn.query<{ edge_exists: number }>(
-				USER_EDGE_EXISTS_AT_NODE,
-				[userId, nodeId, nodeId]
+		getUserEdges() {
+			return db.read(async (tx) =>
+				ordered(
+					await request(
+						tx.objectStore('edges').index('userId').getAll(userId)
+					)
+				)
 			);
-			return rows.length > 0;
 		},
-
-		async getConnectedNodeIds(nodeId: number): Promise<number[]> {
-			const rows = await conn.query<{ connected_node_id: number }>(
-				CONNECTED_NODE_IDS,
-				[nodeId, userId, nodeId, nodeId]
+		getUserEdgesAtNode,
+		async hasUserEdgesAtNode(nodeId: number) {
+			return (await getUserEdgesAtNode(nodeId)).length > 0;
+		},
+		async getConnectedNodeIds(nodeId: number) {
+			const rows = await getUserEdgesAtNode(nodeId);
+			const ids = new Set(
+				rows.map((edge) =>
+					edge.node_a_id === nodeId ? edge.node_b_id : edge.node_a_id
+				)
 			);
-
-			return rows.map((row) => row.connected_node_id);
+			return [...ids].sort((a, b) => a - b);
 		},
-
-		async hasDirectEdgeBetween(
-			fromNodeId: number,
-			targetNodeId: number
-		): Promise<boolean> {
-			const rows = await conn.query<{ edge_exists: number }>(
-				DIRECT_USER_EDGE_EXISTS,
-				[userId, fromNodeId, targetNodeId, targetNodeId, fromNodeId]
+		async hasDirectEdgeBetween(from: number, to: number) {
+			return (await getUserEdgesAtNode(from)).some((edge) =>
+				edge.node_a_id === from
+					? edge.node_b_id === to
+					: edge.node_a_id === to
 			);
-
-			return rows.length > 0;
 		},
-
-		async findKnownPath(
-			fromNodeId: number,
-			targetNodeId: number
-		): Promise<KnownPathResult> {
-			if (fromNodeId === targetNodeId) {
-				return {
-					reachable: true,
-					direct: false,
-					nodeIds: [fromNodeId],
-					edgeIds: [],
-					totalDistance: 0,
-					nextNodeId: null,
-				};
-			}
-
-			return findShortestPath(fromNodeId, targetNodeId, (nodeId) =>
-				conn.query<UserEdge>(USER_EDGES_AT_NODE, [
-					userId,
-					nodeId,
-					nodeId,
-				])
+		findKnownPath(from: number, to: number) {
+			return db.read((tx) =>
+				findShortestPath(from, to, (id) => atNode(tx, id))
 			);
 		},
 	};

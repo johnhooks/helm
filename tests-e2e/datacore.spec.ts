@@ -42,16 +42,21 @@ test.describe('Datacore E2E', () => {
 	// -----------------------------------------------------------------------
 
 	test.describe('Stars', () => {
-		test('insertStar → getStarsAtNode returns star with boolean is_primary', async ({ page }) => {
+		test('insertStar → getStarsAtNode returns star with boolean is_primary', async ({
+			page,
+		}) => {
 			const node = makeNode();
 			const star = makeStar({ node_id: node.id });
 
-			const result = await page.evaluate(async ({ n, s }) => {
-				const { dc } = window.helm;
-				await dc.insertNode(n);
-				await dc.insertStar(s);
-				return dc.getStarsAtNode(n.id);
-			}, { n: node, s: star });
+			const result = await page.evaluate(
+				async ({ n, s }) => {
+					const { dc } = window.helm;
+					await dc.insertNode(n);
+					await dc.insertStar(s);
+					return dc.getStarsAtNode(n.id);
+				},
+				{ n: node, s: star }
+			);
 
 			expect(result).toHaveLength(1);
 			expect(result[0].is_primary).toBe(true);
@@ -60,16 +65,29 @@ test.describe('Datacore E2E', () => {
 
 		test('getStarMap returns only primary stars', async ({ page }) => {
 			const node = makeNode();
-			const primary = makeStar({ id: 1, node_id: node.id, is_primary: true, title: 'Alpha' });
-			const companion = makeStar({ id: 2, node_id: node.id, is_primary: false, title: 'Beta' });
+			const primary = makeStar({
+				id: 1,
+				node_id: node.id,
+				is_primary: true,
+				title: 'Alpha',
+			});
+			const companion = makeStar({
+				id: 2,
+				node_id: node.id,
+				is_primary: false,
+				title: 'Beta',
+			});
 
-			const result = await page.evaluate(async ({ n, p, c }) => {
-				const { dc } = window.helm;
-				await dc.insertNode(n);
-				await dc.insertStar(p);
-				await dc.insertStar(c);
-				return dc.getStarMap();
-			}, { n: node, p: primary, c: companion });
+			const result = await page.evaluate(
+				async ({ n, p, c }) => {
+					const { dc } = window.helm;
+					await dc.insertNode(n);
+					await dc.insertStar(p);
+					await dc.insertStar(c);
+					return dc.getStarMap();
+				},
+				{ n: node, p: primary, c: companion }
+			);
 
 			expect(result).toHaveLength(1);
 			expect(result[0].title).toBe('Alpha');
@@ -79,13 +97,16 @@ test.describe('Datacore E2E', () => {
 			const node = makeNode();
 			const star = makeStar({ node_id: node.id });
 
-			const result = await page.evaluate(async ({ n, s }) => {
-				const { dc } = window.helm;
-				await dc.insertNode(n);
-				await dc.insertStar(s);
-				await dc.clearStars();
-				return dc.getStarsAtNode(n.id);
-			}, { n: node, s: star });
+			const result = await page.evaluate(
+				async ({ n, s }) => {
+					const { dc } = window.helm;
+					await dc.insertNode(n);
+					await dc.insertStar(s);
+					await dc.clearStars();
+					return dc.getStarsAtNode(n.id);
+				},
+				{ n: node, s: star }
+			);
 
 			expect(result).toEqual([]);
 		});
@@ -120,13 +141,15 @@ test.describe('Datacore E2E', () => {
 	// -----------------------------------------------------------------------
 
 	test.describe('Transactions', () => {
-		test('commit: data persists after successful transaction', async ({ page }) => {
+		test('commit: data persists after successful transaction', async ({
+			page,
+		}) => {
 			const node = makeNode();
 
 			const result = await page.evaluate(async (n) => {
 				const { dc } = window.helm;
-				await dc.transaction(async () => {
-					await dc.insertNode(n);
+				await dc.transaction(async (tx) => {
+					await tx.insertNode(n);
 				});
 				return dc.getNode(n.id);
 			}, node);
@@ -134,14 +157,16 @@ test.describe('Datacore E2E', () => {
 			expect(result).toEqual(node);
 		});
 
-		test('rollback: data discarded when transaction throws', async ({ page }) => {
+		test('rollback: data discarded when transaction throws', async ({
+			page,
+		}) => {
 			const node = makeNode();
 
 			const result = await page.evaluate(async (n) => {
 				const { dc } = window.helm;
 				try {
-					await dc.transaction(async () => {
-						await dc.insertNode(n);
+					await dc.transaction(async (tx) => {
+						await tx.insertNode(n);
 						throw new Error('boom');
 					});
 				} catch {
@@ -153,7 +178,9 @@ test.describe('Datacore E2E', () => {
 			expect(result).toBeNull();
 		});
 
-		test('return value: transaction returns callback result', async ({ page }) => {
+		test('return value: transaction returns callback result', async ({
+			page,
+		}) => {
 			const result = await page.evaluate(async () => {
 				return window.helm.dc.transaction(async () => 42);
 			});
@@ -161,80 +188,55 @@ test.describe('Datacore E2E', () => {
 			expect(result).toBe(42);
 		});
 
-		test('nested: both succeed, data from both persists', async ({ page }) => {
-			const outer = makeNode({ id: 1 });
-			const inner = makeNode({ id: 2, x: 99 });
-
-			const result = await page.evaluate(async ({ o, i }) => {
-				const { dc } = window.helm;
-				await dc.transaction(async () => {
-					await dc.insertNode(o);
-					await dc.transaction(async () => {
-						await dc.insertNode(i);
-					});
-				});
-				return {
-					outer: await dc.getNode(o.id),
-					inner: await dc.getNode(i.id),
-				};
-			}, { o: outer, i: inner });
-
-			expect(result.outer).toEqual(outer);
-			expect(result.inner).toEqual(inner);
+		test('the callback shares uncommitted data across repositories', async ({
+			page,
+		}) => {
+			const testNode = makeNode();
+			const testStar = makeStar();
+			const result = await page.evaluate(
+				({ node, star }) =>
+					window.helm.dc.transaction(async (tx) => {
+						await tx.insertNode(node);
+						await tx.insertStar(star);
+						return {
+							node: await tx.getNode(node.id),
+							stars: await tx.getStarsAtNode(node.id),
+						};
+					}),
+				{ node: testNode, star: testStar }
+			);
+			expect(result).toEqual({ node: testNode, stars: [testStar] });
 		});
 
-		test('nested: inner throws, outer catches — inner rolled back, outer persists', async ({ page }) => {
-			const outer = makeNode({ id: 1 });
-			const inner = makeNode({ id: 2, x: 99 });
-
-			const result = await page.evaluate(async ({ o, i }) => {
-				const { dc } = window.helm;
-				await dc.transaction(async () => {
-					await dc.insertNode(o);
-					try {
-						await dc.transaction(async () => {
-							await dc.insertNode(i);
-							throw new Error('inner boom');
-						});
-					} catch {
-						// Outer catches inner failure and continues.
-					}
-				});
-				return {
-					outer: await dc.getNode(o.id),
-					inner: await dc.getNode(i.id),
-				};
-			}, { o: outer, i: inner });
-
-			expect(result.outer).toEqual(outer);
-			expect(result.inner).toBeNull();
+		test('transaction repositories expose no lifecycle or nesting operations', async ({
+			page,
+		}) => {
+			const keys = await page.evaluate(() =>
+				window.helm.dc.transaction(async (tx) => Object.keys(tx))
+			);
+			for (const key of [
+				'transaction',
+				'withSyncLock',
+				'observe',
+				'close',
+			]) {
+				expect(keys).not.toContain(key);
+			}
 		});
 
-		test('nested: inner succeeds then outer throws — everything rolled back', async ({ page }) => {
-			const outer = makeNode({ id: 1 });
-			const inner = makeNode({ id: 2, x: 99 });
-
-			const result = await page.evaluate(async ({ o, i }) => {
+		test('a repository cannot start a new write after its transaction finishes', async ({
+			page,
+		}) => {
+			const result = await page.evaluate(async () => {
 				const { dc } = window.helm;
-				try {
-					await dc.transaction(async () => {
-						await dc.insertNode(o);
-						await dc.transaction(async () => {
-							await dc.insertNode(i);
-						});
-						throw new Error('outer boom');
-					});
-				} catch {
-					// Expected.
-				}
-				return {
-					outer: await dc.getNode(o.id),
-					inner: await dc.getNode(i.id),
-				};
-			}, { o: outer, i: inner });
-
-			expect(result.outer).toBeNull();
-			expect(result.inner).toBeNull();
+				const expired = await dc.transaction(async (tx) => tx);
+				const failed = await expired.setMeta('late', 'write').then(
+					() => false,
+					() => true
+				);
+				return [failed, await dc.getMeta('late')];
+			});
+			expect(result).toEqual([true, null]);
 		});
 	});
 });

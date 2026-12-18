@@ -7,15 +7,10 @@ import { Button, Readout, StatusBadge } from '@helm/ui';
 
 function catalogStatus(
 	cache: SyncResult | null,
-	manifest: HelmSettings['starCatalog'],
-	temporary: boolean
+	manifest: HelmSettings['starCatalog']
 ) {
 	if (!cache) {
-		return {
-			label: temporary
-				? __('Disk in use', 'helm')
-				: __('Not synced', 'helm'),
-		};
+		return { label: __('Not synced', 'helm') };
 	}
 	if (!cache.digest) {
 		return { label: __('Paged REST', 'helm') };
@@ -44,10 +39,6 @@ export function DatacoreStatus() {
 		};
 	}, []);
 	const { syncNodes } = useDispatch(store);
-	const storageLabels = {
-		opfs: __('Browser disk', 'helm'),
-		memory: __('Tab memory', 'helm'),
-	};
 	const [duration, setDuration] = useState<number | null>(null);
 	async function sync() {
 		const start = performance.now();
@@ -61,8 +52,7 @@ export function DatacoreStatus() {
 	const origin = starCatalog?.origin ?? diagnostics?.origin;
 	const cache =
 		saved?.origin && origin && saved.origin !== origin ? null : saved;
-	const temporary = storage === 'memory';
-	const { current, label } = catalogStatus(cache, starCatalog, temporary);
+	const { current, label } = catalogStatus(cache, starCatalog);
 	return (
 		<section className="helm-settings__section" aria-busy={syncing}>
 			<header>
@@ -112,9 +102,7 @@ export function DatacoreStatus() {
 				<div className="helm-settings__sync-details">
 					<span>
 						{__('Storage', 'helm')}{' '}
-						<strong>
-							{storage ? storageLabels[storage] : '—'}
-						</strong>
+						<strong>{storage ? 'IndexedDB' : '—'}</strong>
 					</span>
 					<span role="status">
 						{__('Duration', 'helm')}{' '}
@@ -148,14 +136,6 @@ export function DatacoreStatus() {
 					</span>
 				</div>
 			</div>
-			{temporary && (
-				<p>
-					{__(
-						'Another Helm tab has the saved map open. Syncing here only updates this tab. Close the other tab and reload to use the saved map.',
-						'helm'
-					)}
-				</p>
-			)}
 			{error && <p role="alert">{formatError(error).detail}</p>}
 		</section>
 	);

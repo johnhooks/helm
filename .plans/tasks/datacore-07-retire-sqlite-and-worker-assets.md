@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 area: dev
 priority: p1
 depends_on:
@@ -16,7 +16,8 @@ cutover can ship stale assets or leave the Bridge waiting for a worker.
 
 ## Proposed solution
 
-Make Dexie the shipped Datacore backend. Remove wa-sqlite, its WASM,
+Ship native IndexedDB as the sole Datacore backend, with no runtime
+storage dependency. Remove wa-sqlite, its WASM,
 SQL helpers, obsolete worker protocol, lock fallback, bootstrap settings
 and build entries. Update package manifests, lockfile, Vite, Storybook,
 test fixtures and development guides. Keep the public map independent.
@@ -29,9 +30,17 @@ through normal authenticated hydration.
 ## Validation
 
 - Build from a clean dependency install, inspect the release archive and
-  loaded scripts for retired assets, and verify no requests target them.
+  loaded scripts for retired assets or bundled database libraries.
+  Verify no requests target the removed worker or WASM.
 - Exercise Settings and the Bridge on a fresh install and in a browser
   profile previously populated by SQLite. Confirm manual sync, storage
   errors, console output and authenticated error reporting still work.
 - Update the test guide and catalog recovery instructions. Verify PHP
   asset registration, TypeScript globals and mocks agree with the build.
+
+## Verification
+
+The release archive passed integrity checks without the old worker or
+WASM. A first hydration test preserved the previous OPFS directory and
+unrelated site storage.
+See the [milestone results](../datacore-indexeddb.md#verification-results).

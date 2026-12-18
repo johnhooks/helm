@@ -181,6 +181,8 @@ final class Provider extends ServiceProvider
     private function enqueueHelmGlobals(string $handle, ?int $shipPostId, ?array $diagnostics = null): void
     {
         add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId, $diagnostics): void {
+            $origin = $this->container->get(Origin::class);
+            $originId = $origin->isInitialized() ? $origin->config()->id : null;
             $liveCursors = [];
             if ($shipPostId !== null) {
                 $channel = Channel::privateShip($shipPostId);
@@ -195,7 +197,7 @@ final class Provider extends ServiceProvider
                 . 'window.helm.settings = ' . wp_json_encode([
                     'diagnostics'  => $diagnostics,
                     'starCatalog'  => $this->container->get(CatalogController::class)->manifest(),
-                    'workerUrl'    => HELM_URL . 'build/datacore-worker.js',
+                    'datacoreNamespace' => home_url('/') . '#' . $originId,
                     'debug'        => defined('WP_DEBUG') && WP_DEBUG,
                     'userId'       => get_current_user_id(),
                     'shipId'       => $shipPostId,

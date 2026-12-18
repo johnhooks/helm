@@ -18,7 +18,7 @@ beforeEach(() => {
 	window.helm = {
 		...window.helm,
 		settings: {
-			workerUrl: '',
+			datacoreNamespace: 'test',
 			debug: false,
 			userId: 1,
 			shipId: 45,

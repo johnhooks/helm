@@ -3,10 +3,18 @@ import type { Datacore, KnownPathResult } from '@helm/datacore';
 import type { NavNode, StarNode, UserEdge } from '@helm/types';
 
 export type Action =
+	| { type: 'CACHE_RESET' }
 	| {
 			type: 'CACHE_READ';
 			result: SyncResult | null;
 			storage: Datacore['storage'];
+	  }
+	| {
+			type: 'NAVIGATION_CHANGED';
+			result: SyncResult;
+			nodes?: StarNode[];
+			userEdges: UserEdge[];
+			edgeNodes: NavNode[];
 	  }
 	| { type: 'SYNC_START' }
 	| { type: 'SYNC_FINISHED'; nodes: StarNode[]; syncResult: SyncResult }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	findKnownPath,
 	getStarNodes,
@@ -9,10 +9,20 @@ import {
 
 const resolveSelect = { getStarNodes: vi.fn().mockResolvedValue([]) };
 
+beforeEach(() => {
+	vi.stubGlobal('window', {
+		helm: { settings: { userId: 1, datacoreNamespace: 'origin' } },
+	});
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
 describe('getSyncResult resolver', () => {
 	it('reads local metadata without starting a map sync', async () => {
 		const dc = {
-			storage: 'opfs',
+			storage: 'indexeddb',
 			getMeta: vi.fn().mockResolvedValue(null),
 		};
 		const dispatch = Object.assign(vi.fn(), {
@@ -24,7 +34,7 @@ describe('getSyncResult resolver', () => {
 		expect(dispatch.syncNodes).not.toHaveBeenCalled();
 		expect(dispatch).toHaveBeenCalledWith({
 			type: 'CACHE_READ',
-			storage: 'opfs',
+			storage: 'indexeddb',
 			result: null,
 		});
 	});
@@ -87,4 +97,18 @@ describe('graph read resolvers', () => {
 			path,
 		});
 	});
+});
+
+it('discards a path if the Origin changes during the read', async () => {
+	const dc = {
+		findKnownPath: async () => {
+			window.helm.settings.datacoreNamespace = 'other';
+			return { reachable: true };
+		},
+	};
+	const dispatch = Object.assign(vi.fn(), {
+		initialize: vi.fn().mockResolvedValue(dc),
+	});
+	await findKnownPath(1, 3)({ dispatch, resolveSelect } as never);
+	expect(dispatch).not.toHaveBeenCalled();
 });

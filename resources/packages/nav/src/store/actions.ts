@@ -2,54 +2,123 @@ import { __ } from '@wordpress/i18n';
 import { createDatacore } from '@helm/datacore';
 import { ErrorCode, HelmError } from '@helm/errors';
 import type { Datacore, KnownPathResult } from '@helm/datacore';
-import type { Thunk } from '@helm/types';
+import { log } from '@helm/logger';
+import type { Thunk, ThunkArgs } from '@helm/types';
 import type { Action } from './types';
 import type { store } from './index';
-import { createGraphReadKey } from './utils';
+import { captureNavigationScope, createGraphReadKey } from './utils';
 import {
 	syncUserEdgesByIds as syncUserEdgesByIdsInDatacore,
 	fetchRouteNodes,
 } from '../sync';
-import { loadNavigation } from '../load-navigation';
+import { loadNavigation, readNavigationCache } from '../load-navigation';
 
-/**
- * Module-level datacore singleton — not stored in Redux state.
- *
- * This is a live Web Worker connection. Actions write to it,
- * selectors never see it.
- */
-let datacore: Datacore | null = null;
-let initPromise: Promise<Datacore> | null = null;
+type Context = ThunkArgs<Action, typeof store>;
 
-/**
- * Boot the datacore (idempotent).
- *
- * Returns the Datacore instance for callers that need direct access
- * (e.g. settings page reading meta). Most consumers should use
- * selectors instead.
- */
+async function readGraph(dc: Pick<Datacore, 'getUserEdges' | 'getNodes'>) {
+	const userEdges = await dc.getUserEdges();
+	const ids = userEdges.flatMap((edge) => [edge.node_a_id, edge.node_b_id]);
+	const edgeNodes = await dc.getNodes([...new Set(ids)]);
+	return { userEdges, edgeNodes };
+}
+
+function navigationGuard(current: () => boolean) {
+	const { starCatalog } = window.helm.settings;
+	return () => {
+		if (!current() || starCatalog !== window.helm.settings.starCatalog) {
+			throw new HelmError(
+				ErrorCode.CacheSyncFailed,
+				__('Navigation settings changed during sync.', 'helm')
+			);
+		}
+	};
+}
+
+// Keep the connection outside Redux. Each page owns its subscription.
+let connection: Promise<Datacore> | undefined;
+let identity: string | undefined;
+
+async function openCache({ dispatch, select }: Context) {
+	const { userId, datacoreNamespace, diagnostics } = window.helm.settings;
+	const current = captureNavigationScope();
+	const dc = await createDatacore({ userId, namespace: datacoreNamespace });
+	dc.observe(
+		async (reader) => {
+			const result = await readNavigationCache(reader);
+			if (!result || diagnostics || !select.getSyncResult()) {
+				return { result };
+			}
+			const changed =
+				!result.digest ||
+				select.getSyncResult()?.digest !== result.digest;
+			const nodes = changed ? await reader.getStarMap() : undefined;
+			return { result, nodes, graph: await readGraph(reader) };
+		},
+		({ result, nodes, graph }) => {
+			// A committed snapshot is valid even while a refresh is pending.
+			// CACHE_READ and NAVIGATION_CHANGED preserve the refresh status.
+			if (!current()) {
+				return;
+			}
+			if (diagnostics) {
+				dispatch({ type: 'CACHE_READ', result, storage: dc.storage });
+			} else if (graph && result) {
+				dispatch({
+					type: 'NAVIGATION_CHANGED',
+					result,
+					nodes,
+					...graph,
+				});
+				invalidatePaths(dispatch);
+			}
+		},
+		(cause) => {
+			if (!current()) {
+				return;
+			}
+			const error = HelmError.safe(
+				ErrorCode.CacheSyncFailed,
+				__(
+					'Navigation storage is unavailable. Reload Helm to reconnect.',
+					'helm'
+				),
+				cause
+			);
+			log.error('nav.observation_failed', { error });
+			dispatch({ type: 'SYNC_FAILED', error });
+		}
+	);
+	return dc;
+}
+
+function invalidatePaths(dispatch: Context['dispatch']) {
+	dispatch.invalidateResolutionForStoreSelector('findKnownPath');
+	dispatch.invalidateResolutionForStoreSelector('hasDirectEdgeBetween');
+}
+
 export const initialize =
-	(): Thunk<Action, typeof store, Datacore> => async () => {
-		if (datacore) {
-			return datacore;
+	(): Thunk<Action, typeof store, Datacore> => async (context) => {
+		const { userId, datacoreNamespace } = window.helm.settings;
+		const key = JSON.stringify([datacoreNamespace, userId]);
+		if (identity !== key) {
+			if (connection) {
+				void connection.then(
+					(dc) => dc.close(),
+					() => {}
+				);
+				context.dispatch({ type: 'CACHE_RESET' });
+				context.dispatch.invalidateResolutionForStore();
+			}
+			identity = key;
+			connection = undefined;
 		}
-
-		if (initPromise) {
-			return initPromise;
-		}
-
-		initPromise = createDatacore({
-			workerUrl: window.helm.settings.workerUrl,
-			userId: window.helm.settings.userId,
-		});
-
-		try {
-			datacore = await initPromise;
-			return datacore;
-		} catch (error) {
-			initPromise = null;
+		connection ??= openCache(context).catch((error) => {
+			if (identity === key) {
+				connection = undefined;
+			}
 			throw error;
-		}
+		});
+		return connection;
 	};
 
 /**
@@ -58,13 +127,14 @@ export const initialize =
 export const syncUserEdgesByIds =
 	(edgeIds: number[]): Thunk<Action, typeof store> =>
 	async ({ dispatch, resolveSelect }) => {
+		const current = captureNavigationScope();
 		try {
+			const assertCurrent = navigationGuard(current);
 			await resolveSelect.getStarNodes();
 			const dc = await dispatch.initialize();
-			const result = await syncUserEdgesByIdsInDatacore(dc, edgeIds);
-			if (result.refreshed) {
-				await dispatch.syncUserEdgeGraph();
-			}
+			// The commit observer refreshes the writer and its peers.
+			await syncUserEdgesByIdsInDatacore(dc, edgeIds, assertCurrent);
+			assertCurrent();
 		} catch (error) {
 			const helmError =
 				error instanceof HelmError
@@ -75,7 +145,9 @@ export const syncUserEdgesByIds =
 							error
 					  );
 
-			dispatch({ type: 'SYNC_FAILED', error: helmError });
+			if (current()) {
+				dispatch({ type: 'SYNC_FAILED', error: helmError });
+			}
 			throw helmError;
 		}
 	};
@@ -86,9 +158,10 @@ export const syncUserEdgesByIds =
 export const ensureRouteNodes =
 	(ids: number[]): Thunk<Action, typeof store> =>
 	async ({ dispatch, select, resolveSelect }) => {
+		const current = captureNavigationScope();
 		await resolveSelect.getUserEdges();
 		const missing = [...new Set(ids)].filter((id) => !select.getNode(id));
-		if (!missing.length) {
+		if (!current() || !missing.length) {
 			return;
 		}
 		const dc = await dispatch.initialize();
@@ -97,6 +170,9 @@ export const ensureRouteNodes =
 		const fetched = await fetchRouteNodes(
 			missing.filter((id) => !known.has(id))
 		);
+		if (!current()) {
+			return;
+		}
 		dispatch({
 			type: 'RECEIVE_ROUTE_NODES',
 			nodes: [...cached, ...fetched],
@@ -106,20 +182,12 @@ export const ensureRouteNodes =
 export const syncUserEdgeGraph =
 	(): Thunk<Action, typeof store> =>
 	async ({ dispatch }) => {
+		const current = captureNavigationScope();
 		const dc = await dispatch.initialize();
-		const userEdges = await dc.getUserEdges();
-		const nodeIds = [
-			...new Set(
-				userEdges.flatMap((edge) => [edge.node_a_id, edge.node_b_id])
-			),
-		];
-		const edgeNodes = await dc.getNodes(nodeIds);
-
-		dispatch({
-			type: 'USER_EDGE_GRAPH_SYNC_FINISHED',
-			userEdges,
-			edgeNodes,
-		});
+		const graph = await readGraph(dc);
+		if (current()) {
+			dispatch({ type: 'USER_EDGE_GRAPH_SYNC_FINISHED', ...graph });
+		}
 	};
 
 /**
@@ -162,29 +230,21 @@ export function receiveKnownPath(
 export const syncNodes =
 	(force = true): Thunk<Action, typeof store> =>
 	async ({ dispatch }) => {
+		const current = captureNavigationScope();
 		dispatch({ type: 'SYNC_START' });
 
 		try {
-			const { userId, starCatalog } = window.helm.settings;
-			const assertCurrent = () => {
-				const settings = window.helm.settings;
-				if (
-					userId !== settings.userId ||
-					starCatalog !== settings.starCatalog
-				) {
-					throw new HelmError(
-						ErrorCode.CacheSyncFailed,
-						__('Navigation settings changed during sync.', 'helm')
-					);
-				}
-			};
+			const { starCatalog } = window.helm.settings;
+			const assertCurrent = navigationGuard(current);
 			const dc = await dispatch.initialize();
 			const syncResult = await loadNavigation(dc, starCatalog, {
 				force,
 				assertCurrent,
 			});
 
-			const nodes = await dc.getStarMap();
+			const nodes = window.helm.settings.diagnostics
+				? []
+				: await dc.getStarMap();
 			assertCurrent();
 
 			dispatch({
@@ -192,6 +252,8 @@ export const syncNodes =
 				nodes,
 				syncResult,
 			});
+			invalidatePaths(dispatch);
+			dispatch.invalidateResolutionForStoreSelector('getUserEdges');
 		} catch (error) {
 			const helmError =
 				error instanceof HelmError
@@ -202,7 +264,9 @@ export const syncNodes =
 							error
 					  );
 
-			dispatch({ type: 'SYNC_FAILED', error: helmError });
+			if (current()) {
+				dispatch({ type: 'SYNC_FAILED', error: helmError });
+			}
 			throw helmError;
 		}
 	};

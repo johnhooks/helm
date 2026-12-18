@@ -9,8 +9,7 @@ export enum ErrorCode {
 
 	// Datacore errors
 	DatacoreUnsupported = 'helm.datacore.unsupported',
-	DatacoreWorkerError = 'helm.datacore.worker_error',
-	DatacoreUnexpectedResponse = 'helm.datacore.unexpected_response',
+	DatacoreOpenFailed = 'helm.datacore.open_failed',
 
 	// Cache errors
 	CacheFetchFailed = 'helm.cache.fetch_failed',

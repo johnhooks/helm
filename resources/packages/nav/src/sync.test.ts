@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Datacore } from '@helm/datacore';
+import type { Datacore, DatacoreRepositories } from '@helm/datacore';
 import {
 	META_EDGE_LAST_DISCOVERED,
 	syncNodes,
@@ -33,12 +33,7 @@ vi.mock('./fetch-edges', () => ({
 }));
 
 function createDatacoreMock(): Datacore {
-	const transaction: Datacore['transaction'] = async <T>(
-		fn: () => Promise<T>
-	) => fn();
-
-	return {
-		storage: 'opfs',
+	const repositories: DatacoreRepositories = {
 		insertNode: vi.fn(),
 		insertNodes: vi.fn(),
 		clearNodes: vi.fn(),
@@ -63,6 +58,13 @@ function createDatacoreMock(): Datacore {
 		findKnownPath: vi.fn(),
 		getMeta: vi.fn(),
 		setMeta: vi.fn(),
+	};
+	const transaction: Datacore['transaction'] = (fn) => fn(repositories);
+	return {
+		...repositories,
+		storage: 'indexeddb',
+		observe: vi.fn(),
+		withSyncLock: (fn) => fn(),
 		transaction: vi.fn(transaction) as Datacore['transaction'],
 		close: vi.fn(),
 	};

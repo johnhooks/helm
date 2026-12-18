@@ -11,7 +11,7 @@ Implemented locally: [Run ship actions directly from the game queue](ship-action
 
 Work has started on the [star catalog milestone](star-catalog.md).
 
-Planned: [Replace browser SQLite with IndexedDB](datacore-indexeddb.md).
+Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore-indexeddb.md).
 
 ## Active
 
@@ -27,14 +27,6 @@ Planned: [Replace browser SQLite with IndexedDB](datacore-indexeddb.md).
 
 ## Ready
 
--   [datacore-02-capture-storage-contract-and-baseline](tasks/datacore-02-capture-storage-contract-and-baseline.md) - Capture the Datacore contract and SQLite baseline. `testing` `p1`
--   [datacore-03-open-indexeddb-and-preserve-transactions](tasks/datacore-03-open-indexeddb-and-preserve-transactions.md) - Open IndexedDB and preserve Datacore transactions. `navigation` `p1`
--   [datacore-04-store-nodes-stars-and-metadata](tasks/datacore-04-store-nodes-stars-and-metadata.md) - Store nodes, stars and metadata in IndexedDB. `navigation` `p1`
--   [datacore-05-preserve-pilot-routes-and-pathfinding](tasks/datacore-05-preserve-pilot-routes-and-pathfinding.md) - Preserve pilot routes and pathfinding in IndexedDB. `navigation` `p1`
--   [datacore-06-publish-navigation-snapshots-atomically](tasks/datacore-06-publish-navigation-snapshots-atomically.md) - Publish complete navigation snapshots atomically. `navigation` `p1`
--   [datacore-01-share-persistent-cache-across-tabs](tasks/datacore-01-share-persistent-cache-across-tabs.md) - Share the persistent Datacore cache across tabs. `navigation` `p1`
--   [datacore-07-retire-sqlite-and-worker-assets](tasks/datacore-07-retire-sqlite-and-worker-assets.md) - Retire the SQLite runtime and worker assets. `dev` `p1`
--   [datacore-08-verify-indexeddb-parity-and-recovery](tasks/datacore-08-verify-indexeddb-parity-and-recovery.md) - Verify IndexedDB parity, performance and recovery. `testing` `p1`
 -   [actions-06-store-private-action-state](tasks/actions-06-store-private-action-state.md) - Store private runtime state on actions. `dev` `p1`
 -   [broadcast-04-handle-stale-event-cursors](tasks/broadcast-04-handle-stale-event-cursors.md) - Handle stale broadcast cursors. `dev` `p1`
 -   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Add a time-scale constant for manual testing. `dev` `p2`
@@ -93,6 +85,14 @@ Planned: [Replace browser SQLite with IndexedDB](datacore-indexeddb.md).
 
 ## Done
 
+-   [datacore-02-capture-storage-contract-and-baseline](tasks/datacore-02-capture-storage-contract-and-baseline.md) - Capture Datacore behavior and reproduce tab divergence. `testing` `p1`
+-   [datacore-03-open-indexeddb-and-preserve-transactions](tasks/datacore-03-open-indexeddb-and-preserve-transactions.md) - Prove native IndexedDB transactions and connection handling. `navigation` `p1`
+-   [datacore-04-store-nodes-stars-and-metadata](tasks/datacore-04-store-nodes-stars-and-metadata.md) - Store the catalog and metadata in native object stores. `navigation` `p1`
+-   [datacore-05-preserve-pilot-routes-and-pathfinding](tasks/datacore-05-preserve-pilot-routes-and-pathfinding.md) - Index pilot routes and preserve pathfinding. `navigation` `p1`
+-   [datacore-06-publish-navigation-snapshots-atomically](tasks/datacore-06-publish-navigation-snapshots-atomically.md) - Publish complete navigation snapshots atomically. `navigation` `p1`
+-   [datacore-01-share-persistent-cache-across-tabs](tasks/datacore-01-share-persistent-cache-across-tabs.md) - Coordinate Datacore refreshes and updates across tabs. `navigation` `p1`
+-   [datacore-07-retire-sqlite-and-worker-assets](tasks/datacore-07-retire-sqlite-and-worker-assets.md) - Retire the SQLite runtime and worker assets. `dev` `p1`
+-   [datacore-08-verify-indexeddb-parity-and-recovery](tasks/datacore-08-verify-indexeddb-parity-and-recovery.md) - Verify cross-tab consistency and recovery. `testing` `p1`
 -   [issue-03-preserve-catalog-when-opening-settings](tasks/issue-03-preserve-catalog-when-opening-settings.md) - Preserve the catalog when opening Settings. `navigation` `p2`
 -   [nav-45-load-versioned-catalog-in-bridge](tasks/nav-45-load-versioned-catalog-in-bridge.md) - Load the versioned catalog in the Bridge. `navigation` `p2`
 -   [nav-44-separate-catalog-and-route-sync](tasks/nav-44-separate-catalog-and-route-sync.md) - Separate catalog and route sync. `navigation` `p2`

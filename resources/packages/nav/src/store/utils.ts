@@ -1,5 +1,13 @@
 import type { NavNode, StarNode } from '@helm/types';
 
+// Async reads may outlive the pilot or Origin they started under.
+export function captureNavigationScope() {
+	const { userId, datacoreNamespace } = window.helm.settings;
+	return () =>
+		window.helm.settings.userId === userId &&
+		window.helm.settings.datacoreNamespace === datacoreNamespace;
+}
+
 export function createGraphReadKey(
 	fromNodeId: number,
 	targetNodeId: number

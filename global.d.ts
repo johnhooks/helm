@@ -15,7 +15,7 @@ declare global {
 					url: string;
 			  })
 			| null;
-		workerUrl: string;
+		datacoreNamespace: string;
 		debug: boolean;
 		userId: number;
 		shipId: number | null;

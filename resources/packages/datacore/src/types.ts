@@ -1,111 +1,7 @@
 import type { NavNode, Star, StarNode, UserEdge } from '@helm/types';
 
-/**
- * SQLite-compatible parameter types for binding.
- */
-export type SQLiteParam = number | string | Uint8Array | bigint | null;
-
-/**
- * Thin wrapper around sendQuery/sendRun for domain modules.
- */
-export interface Connection {
-	query: <Row>(sql: string, params?: SQLiteParam[]) => Promise<Row[]>;
-	run: (sql: string, params?: SQLiteParam[]) => Promise<void>;
-	exec: (sql: string) => Promise<void>;
-	transaction: <T>(fn: () => Promise<T>) => Promise<T>;
-}
-
-/**
- * SQLite-compatible value types returned from queries.
- */
-export type SQLiteValue = number | string | Uint8Array | bigint | null;
-
-// ---------------------------------------------------------------------------
-// Worker message protocol
-// ---------------------------------------------------------------------------
-
-export interface InitMessage {
-	id: string;
-	type: 'init';
-}
-
-export interface ExecMessage {
-	id: string;
-	type: 'exec';
-	payload: {
-		sql: string;
-	};
-}
-
-export interface QueryMessage {
-	id: string;
-	type: 'query';
-	payload: {
-		sql: string;
-		params?: SQLiteParam[];
-	};
-}
-
-export interface RunMessage {
-	id: string;
-	type: 'run';
-	payload: {
-		sql: string;
-		params?: SQLiteParam[];
-	};
-}
-
-export interface CloseMessage {
-	id: string;
-	type: 'close';
-}
-
-export type WorkerRequest =
-	| InitMessage
-	| ExecMessage
-	| QueryMessage
-	| RunMessage
-	| CloseMessage;
-
-export interface ReadyResponse {
-	id: string;
-	type: 'ready';
-	storage: 'opfs' | 'memory';
-}
-
-export interface ResultResponse {
-	id: string;
-	type: 'result';
-	payload: {
-		rows: SQLiteValue[][];
-		columns: string[];
-	};
-}
-
-export interface ErrorResponse {
-	id: string;
-	type: 'error';
-	payload: {
-		message: string;
-		name?: string;
-		stack?: string;
-	};
-}
-
-export type WorkerResponse = ReadyResponse | ResultResponse | ErrorResponse;
-
-// ---------------------------------------------------------------------------
-// Public API types
-// ---------------------------------------------------------------------------
-
-/**
- * What SQLite actually returns for star rows — `is_primary` is INTEGER (0|1),
- * not boolean. Used as the trust-boundary type inside `sendQuery<StarRow>()`.
- */
-export type StarRow = Omit<Star, 'is_primary'> & { is_primary: number };
-
 export interface DatacoreOptions {
-	workerUrl?: string | URL;
+	namespace?: string;
 	userId: number;
 }
 
@@ -118,9 +14,12 @@ export interface KnownPathResult {
 	nextNodeId: number | null;
 }
 
-export interface Datacore {
-	readonly storage: ReadyResponse['storage'];
+export type CacheReader = Pick<
+	Datacore,
+	'getMeta' | 'getNodes' | 'getStarMap' | 'getUserEdges'
+>;
 
+export interface DatacoreRepositories {
 	// Nodes
 	insertNode: (node: NavNode) => Promise<void>;
 	insertNodes: (nodes: NavNode[]) => Promise<void>;
@@ -158,8 +57,23 @@ export interface Datacore {
 	getMeta: (key: string) => Promise<string | null>;
 	setMeta: (key: string, value: string) => Promise<void>;
 
-	// Lifecycle
 	resetNavigation: () => Promise<void>;
-	transaction: <T>(fn: () => Promise<T>) => Promise<T>;
+}
+
+export interface Datacore extends DatacoreRepositories {
+	readonly storage: 'indexeddb';
+
+	// Coordinate network refreshes outside short database transactions.
+	withSyncLock: <T>(fn: () => Promise<T>) => Promise<T>;
+	observe: <T>(
+		read: (reader: CacheReader) => Promise<T>,
+		next: (value: T) => void,
+		error: (cause: unknown) => void
+	) => () => void;
+
+	// Only await operations on tx. Finish network work before opening it.
+	transaction: <T>(
+		fn: (tx: DatacoreRepositories) => Promise<T>
+	) => Promise<T>;
 	close: () => Promise<void>;
 }

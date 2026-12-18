@@ -11,7 +11,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-function renderStatus(storage: 'opfs' | 'memory', result: SyncResult | null) {
+function renderStatus(result: SyncResult | null) {
 	vi.stubGlobal('helm', {
 		settings: { starCatalog: { origin: 'local', sha256: 'abc' } },
 	});
@@ -27,7 +27,7 @@ function renderStatus(storage: 'opfs' | 'memory', result: SyncResult | null) {
 				getStarNodes,
 				getSyncResult: () => ({
 					type: 'CACHE_READ',
-					storage,
+					storage: 'indexeddb',
 					result,
 				}),
 			},
@@ -43,22 +43,15 @@ function renderStatus(storage: 'opfs' | 'memory', result: SyncResult | null) {
 	return { getStarNodes, syncNodes };
 }
 
-it('distinguishes a fresh browser from an occupied disk cache', async () => {
-	const { syncNodes } = renderStatus('opfs', null);
+it('leaves a fresh IndexedDB cache untouched until manual sync', async () => {
+	const { syncNodes } = renderStatus(null);
 	expect(await screen.findByText('Not synced')).toBeVisible();
-	expect(screen.getByText('Browser disk')).toBeVisible();
-	expect(syncNodes).not.toHaveBeenCalled();
-});
-
-it('explains why a second tab cannot see the saved map', async () => {
-	const { syncNodes } = renderStatus('memory', null);
-	expect(await screen.findByText('Disk in use')).toBeVisible();
-	expect(screen.getByText(/Another Helm tab/)).toBeVisible();
+	expect(screen.getByText('IndexedDB')).toBeVisible();
 	expect(syncNodes).not.toHaveBeenCalled();
 });
 
 it('reads metadata on mount and only syncs when requested', async () => {
-	const { getStarNodes, syncNodes } = renderStatus('opfs', {
+	const { getStarNodes, syncNodes } = renderStatus({
 		origin: 'local',
 		digest: 'abc',
 		syncedAt: '2026-01-01T00:00:00Z',
@@ -68,7 +61,7 @@ it('reads metadata on mount and only syncs when requested', async () => {
 		edges: 3,
 	});
 	expect(await screen.findByText('Catalog current')).toBeVisible();
-	expect(screen.getByText('Browser disk')).toBeVisible();
+	expect(screen.getByText('IndexedDB')).toBeVisible();
 	expect(getStarNodes).not.toHaveBeenCalled();
 	expect(syncNodes).not.toHaveBeenCalled();
 	const duration = screen.getByText('Duration');

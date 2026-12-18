@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureRouteNodes, syncUserEdgeGraph } from './actions';
 import { fetchNodesByIds } from '../fetch-nodes';
 
@@ -13,6 +13,16 @@ const waypoint = {
 	z: 0,
 	created_at: null,
 } as const;
+
+beforeEach(() => {
+	vi.stubGlobal('window', {
+		helm: { settings: { userId: 1, datacoreNamespace: 'origin' } },
+	});
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 describe('navigation positions', () => {
 	it('loads the pilot graph using only its distinct endpoints', async () => {

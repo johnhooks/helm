@@ -227,7 +227,6 @@ module.exports = [
 				packages,
 				'admin-settings/src/index.tsx'
 			),
-			'datacore-worker': path.resolve(packages, 'datacore/src/worker.ts'),
 		},
 		plugins: [
 			...basePlugins,

@@ -21,11 +21,30 @@ function toNodeById<Node extends { id: number }>(
 
 export function reducer(state: State, action: Action): State {
 	switch (action.type) {
+		case 'CACHE_RESET':
+			return initializeDefaultState();
 		case 'CACHE_READ':
 			return {
 				...state,
 				storage: action.storage,
 				stars: { ...state.stars, syncResult: action.result },
+			};
+		case 'NAVIGATION_CHANGED':
+			return {
+				...state,
+				stars: {
+					...state.stars,
+					byId: action.nodes
+						? toById(action.nodes)
+						: state.stars.byId,
+					syncResult: action.result,
+				},
+				graph: {
+					userEdges: action.userEdges,
+					edgeNodes: toNodeById(action.edgeNodes),
+					paths: {},
+					adjacency: {},
+				},
 			};
 		case 'SYNC_START':
 			return {
@@ -46,7 +65,12 @@ export function reducer(state: State, action: Action): State {
 					error: null,
 				},
 				graph: {
-					...state.graph,
+					// Initial hydration can supply positions for an existing preview.
+					// A later sync can replace the graph behind that preview.
+					paths: state.stars.syncResult ? {} : state.graph.paths,
+					adjacency: state.stars.syncResult
+						? {}
+						: state.graph.adjacency,
 					userEdges: null,
 					edgeNodes: {},
 				},

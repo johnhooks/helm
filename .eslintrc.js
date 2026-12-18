@@ -27,14 +27,20 @@ module.exports = {
 		'jsdoc/tag-lines': 'off',
 		'jsdoc/valid-types': 'off',
 		'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true }],
-		'jsx-a11y/label-has-associated-control': ['error', {
-			assert: 'either',
-			depth: 3,
-		}],
-		'@typescript-eslint/no-unused-vars': ['error', {
-			argsIgnorePattern: '^_',
-			varsIgnorePattern: '^_',
-		}],
+		'jsx-a11y/label-has-associated-control': [
+			'error',
+			{
+				assert: 'either',
+				depth: 3,
+			},
+		],
+		'@typescript-eslint/no-unused-vars': [
+			'error',
+			{
+				argsIgnorePattern: '^_',
+				varsIgnorePattern: '^_',
+			},
+		],
 	},
 	overrides: [
 		{
@@ -53,15 +59,6 @@ module.exports = {
 			files: ['resources/packages/astrometric/**/*.tsx'],
 			rules: {
 				'react/no-unknown-property': 'off',
-			},
-		},
-		{
-			files: [
-				'resources/packages/datacore/src/worker.ts',
-				'resources/packages/datacore/src/test-helpers.ts',
-			],
-			rules: {
-				'no-bitwise': 'off',
 			},
 		},
 	],

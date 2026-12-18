@@ -27,8 +27,5 @@ export default defineConfig({
 			),
 		},
 	},
-	optimizeDeps: {
-		exclude: ['wa-sqlite'],
-	},
 	server: { port: 5188, strictPort: true },
 });

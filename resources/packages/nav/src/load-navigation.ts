@@ -44,7 +44,7 @@ async function downloadCatalog(manifest: Manifest) {
  * Read browser metadata without fetching navigation data or changing the cache.
  */
 export async function readNavigationCache(
-	dc: Datacore
+	dc: Pick<Datacore, 'getMeta'>
 ): Promise<SyncResult | null> {
 	const [syncedAt, origin, digest, nodes, stars, waypoints, edges] =
 		await Promise.all([
@@ -75,7 +75,16 @@ export async function readNavigationCache(
  * Bootstrap shared stars independently of the current pilot's discoveries.
  * A missing manifest is normal on sites without a persistent object cache.
  */
-export async function loadNavigation(
+export function loadNavigation(
+	dc: Datacore,
+	manifest: HelmSettings['starCatalog'],
+	options: { force?: boolean; assertCurrent?: () => void } = {}
+): Promise<SyncResult> {
+	// Recheck the digest after waiting for a competing download.
+	return dc.withSyncLock(() => loadSnapshot(dc, manifest, options));
+}
+
+async function loadSnapshot(
 	dc: Datacore,
 	manifest: HelmSettings['starCatalog'],
 	{

@@ -133,3 +133,38 @@ describe('graph selectors', () => {
 		expect(getEdgeNodes(state)).toEqual(edgeNodes);
 	});
 });
+
+it('drops cached paths and adjacency when a later sync replaces a graph of the same size', () => {
+	const sync = {
+		type: 'SYNC_FINISHED' as const,
+		nodes: [],
+		syncResult: {
+			nodes: 2,
+			stars: 2,
+			waypoints: 0,
+			edges: 1,
+			syncedAt: '2026-06-08T00:00:00Z',
+		},
+	};
+	let state = reducer(initializeDefaultState(), sync);
+	state = reducer(state, {
+		type: 'RECEIVE_ADJACENCY',
+		key: '1:2',
+		adjacent: true,
+	});
+	state = reducer(state, {
+		type: 'KNOWN_PATH_READ_FINISHED',
+		key: '1:2',
+		path: {
+			reachable: true,
+			direct: true,
+			nodeIds: [1, 2],
+			edgeIds: [7],
+			totalDistance: 1,
+			nextNodeId: 2,
+		},
+	});
+	const refreshed = reducer(state, sync);
+	expect(findKnownPath(refreshed, 1, 2)).toBeUndefined();
+	expect(hasDirectEdgeBetween(refreshed, 1, 2)).toBeUndefined();
+});

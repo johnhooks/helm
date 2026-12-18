@@ -1,3 +1,6 @@
+import { dispatch, resolveSelect, select } from '@wordpress/data';
+import { store } from '@helm/nav/store';
+
 import { loadNavigation, readNavigationCache } from '@helm/nav/load-navigation';
 import { createDatacore } from '@helm/datacore';
 import { syncNodes, syncUserEdgesIfStale } from '@helm/nav/sync';
@@ -11,3 +14,9 @@ window.helm = {
 	syncNodes,
 	syncUserEdgesIfStale,
 } as unknown as HelmGlobal;
+
+window.helm.navigation = {
+	actions: dispatch(store),
+	read: resolveSelect(store),
+	select: select(store),
+};

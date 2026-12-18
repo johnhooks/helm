@@ -1,3 +1,5 @@
+import type { dispatch, resolveSelect, select } from '@wordpress/data';
+import type { store } from '@helm/nav/store';
 import type {
 	loadNavigation,
 	readNavigationCache,
@@ -12,6 +14,11 @@ import type { syncNodes, syncUserEdgesIfStale } from '@helm/nav/sync';
 declare global {
 	interface HelmGlobal {
 		dc: Datacore;
+		navigation: {
+			actions: ReturnType<typeof dispatch<typeof store>>;
+			read: ReturnType<typeof resolveSelect<typeof store>>;
+			select: ReturnType<typeof select<typeof store>>;
+		};
 		loadNavigation: typeof loadNavigation;
 		readNavigationCache: typeof readNavigationCache;
 		syncNodes: typeof syncNodes;

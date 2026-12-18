@@ -1,99 +1,44 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { exec, query, run } from './db';
-import { createMetaRepository, META_SCHEMA } from './meta';
-import { NODES_SCHEMA } from './nodes';
-import { openMemoryDb } from './test-helpers';
-import type { Database } from './db';
-import type { Connection, SQLiteParam, SQLiteValue } from './types';
-import { USER_EDGES_SCHEMA, createUserEdgesRepository } from './user-edges';
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Database, createDatabase, openDatabase, request } from './db';
+import { createMetaRepository } from './meta';
+import { createUserEdgesRepository } from './user-edges';
 
+let connection: IDBDatabase;
 let database: Database;
 
-function createConnection(
-	onQuery?: (sql: string, params?: SQLiteParam[]) => void
-): Connection {
-	return {
-		query: async <Row>(sql: string, params?: SQLiteParam[]) => {
-			onQuery?.(sql, params);
-			const result = await query<Row & Record<string, SQLiteValue>>(
-				database,
-				sql,
-				params
-			);
-			return result.rows as Row[];
-		},
-		run: async (sql: string, params?: SQLiteParam[]) => {
-			await run(database, sql, params);
-		},
-		exec: async (sql: string) => {
-			await exec(database, sql);
-		},
-		transaction: async <T>(fn: () => Promise<T>) => fn(),
-	};
-}
-
-async function insertNode(
-	id: number,
-	type: 'system' | 'waypoint' = 'waypoint'
-): Promise<void> {
-	await database.sqlite3.run(
-		database.db,
-		'INSERT INTO nodes (id, type, x, y, z, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-		[id, type, id, 0, 0, null]
+async function insertNode(id: number, type = 'waypoint') {
+	await database.write((tx) =>
+		request(
+			tx
+				.objectStore('nodes')
+				.add({ id, type, x: id, y: 0, z: 0, created_at: null })
+		)
 	);
 }
 
 beforeEach(async () => {
-	database = await openMemoryDb();
-	await exec(database, NODES_SCHEMA);
-	await exec(database, USER_EDGES_SCHEMA);
-	await database.sqlite3.run(
-		database.db,
-		'INSERT INTO nodes (id, type, x, y, z, created_at) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)',
-		[
-			1,
-			'system',
-			0,
-			0,
-			0,
-			null,
-			2,
-			'system',
-			1,
-			0,
-			0,
-			null,
-			3,
-			'system',
-			2,
-			0,
-			0,
-			null,
-			4,
-			'waypoint',
-			3,
-			0,
-			0,
-			null,
-		]
-	);
+	connection = await openDatabase('edge-tests', vi.fn());
+	database = createDatabase(connection, vi.fn());
+	await Promise.all([
+		insertNode(1, 'system'),
+		insertNode(2, 'system'),
+		insertNode(3, 'system'),
+		insertNode(4),
+	]);
 });
 
 afterEach(async () => {
-	await database.sqlite3.close(database.db);
+	connection.close();
+	await request(indexedDB.deleteDatabase('edge-tests'));
+	vi.restoreAllMocks();
 });
 
 describe('createUserEdgesRepository', () => {
 	it('shares the catalog but isolates discovery freshness across account switches', async () => {
-		await exec(database, META_SCHEMA);
-		const alice = createMetaRepository(createConnection(), 7);
-		const bob = createMetaRepository(createConnection(), 8);
+		const alice = createMetaRepository(database, 7);
+		const bob = createMetaRepository(database, 8);
 		await alice.setMeta('cache.synced_at', 'catalog');
-		// Legacy unscoped counts must not be trusted for either player.
-		await exec(
-			database,
-			"INSERT INTO _meta (key, value) VALUES ('cache.edge_count', '9')"
-		);
 		expect(await alice.getMeta('cache.edge_count')).toBeNull();
 		await alice.setMeta('cache.edge_count', '2');
 		await alice.setMeta('cache.edge_last_discovered', 'yesterday');
@@ -104,23 +49,15 @@ describe('createUserEdgesRepository', () => {
 		await bob.setMeta('cache.edge_count', '1');
 		await bob.setMeta('cache.edge_last_discovered', 'today');
 
-		const returning = createMetaRepository(createConnection(), 7);
+		const returning = createMetaRepository(database, 7);
 		expect(await returning.getMeta('cache.edge_count')).toBe('2');
 		expect(await returning.getMeta('cache.edge_last_discovered')).toBe(
 			'yesterday'
 		);
 	});
 
-	it('creates the schema with nodes present', async () => {
-		const result = await query<{ name: string }>(
-			database,
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_edges'"
-		);
-		expect(result.rows).toEqual([{ name: 'user_edges' }]);
-	});
-
 	it('upsert is idempotent for the same user and edge id', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await repo.insertUserEdge({
 			id: 99,
@@ -137,26 +74,20 @@ describe('createUserEdgesRepository', () => {
 			discovered_at: '2026-04-21T00:00:00+00:00',
 		});
 
-		const result = await query<{
-			count: number;
-			distance: number;
-			discovered_at: string;
-		}>(
-			database,
-			'SELECT COUNT(*) AS count, MAX(distance) AS distance, MAX(discovered_at) AS discovered_at FROM user_edges WHERE user_id = ? AND id = ?',
-			[7, 99]
-		);
-
-		expect(result.rows[0]).toEqual({
-			count: 1,
-			distance: 2,
-			discovered_at: '2026-04-21T00:00:00+00:00',
-		});
+		expect(await repo.getUserEdges()).toEqual([
+			{
+				id: 99,
+				node_a_id: 1,
+				node_b_id: 2,
+				distance: 2,
+				discovered_at: '2026-04-21T00:00:00+00:00',
+			},
+		]);
 	});
 
 	it('allows two users to cache the same edge id independently', async () => {
-		const userA = createUserEdgesRepository(createConnection(), 7);
-		const userB = createUserEdgesRepository(createConnection(), 8);
+		const userA = createUserEdgesRepository(database, 7);
+		const userB = createUserEdgesRepository(database, 8);
 
 		await userA.insertUserEdge({
 			id: 99,
@@ -173,25 +104,17 @@ describe('createUserEdgesRepository', () => {
 			discovered_at: '2026-04-21T00:00:00+00:00',
 		});
 
-		const result = await query<{
-			user_id: number;
-			node_a_id: number;
-			node_b_id: number;
-		}>(
-			database,
-			'SELECT user_id, node_a_id, node_b_id FROM user_edges WHERE id = ? ORDER BY user_id ASC',
-			[99]
-		);
-
-		expect(result.rows).toEqual([
-			{ user_id: 7, node_a_id: 1, node_b_id: 2 },
-			{ user_id: 8, node_a_id: 2, node_b_id: 3 },
+		expect(await userA.getUserEdges()).toMatchObject([
+			{ id: 99, node_a_id: 1, node_b_id: 2 },
+		]);
+		expect(await userB.getUserEdges()).toMatchObject([
+			{ id: 99, node_a_id: 2, node_b_id: 3 },
 		]);
 	});
 
 	it('clearUserEdges only removes rows for the current user', async () => {
-		const userA = createUserEdgesRepository(createConnection(), 7);
-		const userB = createUserEdgesRepository(createConnection(), 8);
+		const userA = createUserEdgesRepository(database, 7);
+		const userB = createUserEdgesRepository(database, 8);
 
 		await userA.insertUserEdge({
 			id: 99,
@@ -210,17 +133,13 @@ describe('createUserEdgesRepository', () => {
 
 		await userA.clearUserEdges();
 
-		const result = await query<{ user_id: number; id: number }>(
-			database,
-			'SELECT user_id, id FROM user_edges ORDER BY user_id ASC, id ASC'
-		);
-
-		expect(result.rows).toEqual([{ user_id: 8, id: 100 }]);
+		expect(await userA.getUserEdges()).toEqual([]);
+		expect(await userB.getUserEdges()).toMatchObject([{ id: 100 }]);
 	});
 
 	it('node-based queries only return rows for the current user', async () => {
-		const userA = createUserEdgesRepository(createConnection(), 7);
-		const userB = createUserEdgesRepository(createConnection(), 8);
+		const userA = createUserEdgesRepository(database, 7);
+		const userB = createUserEdgesRepository(database, 8);
 
 		await userA.insertUserEdges([
 			{
@@ -267,8 +186,8 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('getUserEdges returns every edge for the current user in discovery order', async () => {
-		const userA = createUserEdgesRepository(createConnection(), 7);
-		const userB = createUserEdgesRepository(createConnection(), 8);
+		const userA = createUserEdgesRepository(database, 7);
+		const userB = createUserEdgesRepository(database, 8);
 
 		await userA.insertUserEdges([
 			{
@@ -313,7 +232,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('getConnectedNodeIds de-duplicates and orders results', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await repo.insertUserEdges([
 			{
@@ -343,8 +262,8 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('hasDirectEdgeBetween matches either edge direction for the current user', async () => {
-		const userA = createUserEdgesRepository(createConnection(), 7);
-		const userB = createUserEdgesRepository(createConnection(), 8);
+		const userA = createUserEdgesRepository(database, 7);
+		const userB = createUserEdgesRepository(database, 8);
 
 		await userA.insertUserEdge({
 			id: 99,
@@ -367,7 +286,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath returns origin-only result when origin equals target', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await expect(repo.findKnownPath(1, 1)).resolves.toEqual({
 			reachable: true,
@@ -380,7 +299,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath returns a direct path for adjacent nodes', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await repo.insertUserEdge({
 			id: 99,
@@ -401,7 +320,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath returns an indirect path through waypoint and system nodes', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await repo.insertUserEdges([
 			{
@@ -438,7 +357,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath returns no-path result when the target is unreachable', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await repo.insertUserEdge({
 			id: 99,
@@ -459,7 +378,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath handles cycles without revisiting forever', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 
 		await repo.insertUserEdges([
 			{
@@ -503,7 +422,7 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath chooses the shortest path by distance instead of hop count', async () => {
-		const repo = createUserEdgesRepository(createConnection(), 7);
+		const repo = createUserEdgesRepository(database, 7);
 		await insertNode(5);
 
 		await repo.insertUserEdges([
@@ -548,8 +467,8 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath only uses edges for the current user', async () => {
-		const userA = createUserEdgesRepository(createConnection(), 7);
-		const userB = createUserEdgesRepository(createConnection(), 8);
+		const userA = createUserEdgesRepository(database, 7);
+		const userB = createUserEdgesRepository(database, 8);
 
 		await userA.insertUserEdge({
 			id: 99,
@@ -577,18 +496,9 @@ describe('createUserEdgesRepository', () => {
 	});
 
 	it('findKnownPath expands adjacent edges lazily and does not load unrelated chart components', async () => {
-		const adjacencyQueries: number[] = [];
-		const repo = createUserEdgesRepository(
-			createConnection((sql, params) => {
-				if (
-					sql.includes('FROM user_edges') &&
-					sql.includes('node_a_id = ? OR node_b_id = ?')
-				) {
-					adjacencyQueries.push(params?.[1] as number);
-				}
-			}),
-			7
-		);
+		const repo = createUserEdgesRepository(database, 7);
+		const lookups = vi.spyOn(IDBIndex.prototype, 'getAll');
+		const scan = vi.spyOn(IDBObjectStore.prototype, 'getAll');
 
 		await repo.insertUserEdges([
 			{
@@ -612,6 +522,11 @@ describe('createUserEdgesRepository', () => {
 			nodeIds: [1, 2],
 			edgeIds: [99],
 		});
-		expect(adjacencyQueries).toEqual([1]);
+		expect(lookups).toHaveBeenCalledTimes(2);
+		expect(lookups.mock.calls.map(([key]) => key)).toEqual([
+			[7, 1],
+			[7, 1],
+		]);
+		expect(scan).not.toHaveBeenCalled();
 	});
 });
