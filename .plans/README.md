@@ -15,10 +15,11 @@ Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore
 
 Work has started on [Public star pages and ship logs](public-star-pages.md).
 
-The next milestone covers [private waypoint discoveries](private-node-discoveries.md).
+Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Active
 
+-   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p1`
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
 -   [shiplog-03-select-one-story-per-visit](tasks/shiplog-03-select-one-story-per-visit.md) - Select one story per visit. `simulation` `p1`
 -   [shiplog-05-publish-delayed-departure-comments](tasks/shiplog-05-publish-delayed-departure-comments.md) - Publish delayed departure comments. `dev` `p1`
@@ -43,8 +44,6 @@ The next milestone covers [private waypoint discoveries](private-node-discoverie
 
 ## Draft
 
--   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p1`
--   [nav-47-store-node-discoveries-per-pilot](tasks/nav-47-store-node-discoveries-per-pilot.md) - Store node discoveries per pilot. `navigation` `p1`
 -   [nav-48-record-endpoints-with-edge-discoveries](tasks/nav-48-record-endpoints-with-edge-discoveries.md) - Record endpoints with edge discoveries. `navigation` `p1`
 -   [nav-49-preserve-existing-waypoint-knowledge](tasks/nav-49-preserve-existing-waypoint-knowledge.md) - Preserve existing waypoint knowledge. `navigation` `p1`
 -   [nav-50-scope-node-reads-to-pilots](tasks/nav-50-scope-node-reads-to-pilots.md) - Scope node reads to pilots. `rest` `p1`
@@ -104,6 +103,7 @@ The next milestone covers [private waypoint discoveries](private-node-discoverie
 
 ## Done
 
+-   [nav-47-store-node-discoveries-per-pilot](tasks/nav-47-store-node-discoveries-per-pilot.md) - Store node discoveries per pilot. `navigation` `p1`
 -   [shiplog-04-narrate-discoveries-from-public-facts](tasks/shiplog-04-narrate-discoveries-from-public-facts.md) - Narrate discoveries from public facts. `simulation` `p2`
 -   [shiplog-08-recognize-shared-system-history](tasks/shiplog-08-recognize-shared-system-history.md) - Recognize shared system history. `simulation` `p2`
 -   [shiplog-01-open-public-star-pages](tasks/shiplog-01-open-public-star-pages.md) - Open public star pages. `ui` `p1`

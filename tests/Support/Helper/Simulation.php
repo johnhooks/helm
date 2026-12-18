@@ -16,6 +16,7 @@ use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Navigation\NavComputer;
 use Helm\Navigation\NavigationService;
 use Helm\Navigation\Node;
@@ -92,6 +93,7 @@ class Simulation extends Module
             NodeRepository::class,
             EdgeRepository::class,
             UserEdgeRepository::class,
+            UserNodeRepository::class,
             LoadoutFactory::class,
             Origin::class,
             NodeGenerator::class,

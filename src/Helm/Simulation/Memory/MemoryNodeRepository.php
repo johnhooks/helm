@@ -8,6 +8,7 @@ use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Node;
 use Helm\Navigation\NodeType;
+use Helm\Navigation\NodeVisibility;
 use BadMethodCallException;
 
 /**
@@ -56,7 +57,9 @@ final class MemoryNodeRepository implements NodeRepository, TransactionalStore
 
     public function paginate(?NodeType $type = null, int $page = 1, int $perPage = 100): array
     {
-        throw new BadMethodCallException('MemoryNodeRepository::paginate() is not implemented.');
+        $nodes = array_filter($this->nodes, static fn (Node $node): bool => $type === null || $node->type === $type);
+        ksort($nodes);
+        return ['nodes' => array_slice($nodes, ($page - 1) * $perPage, $perPage), 'total' => count($nodes)];
     }
 
     public function getByHash(string $hash): ?Node
@@ -103,6 +106,7 @@ final class MemoryNodeRepository implements NodeRepository, TransactionalStore
                 $node->type,
                 $node->hash,
                 $node->algorithmVersion,
+                $node->visibility,
             );
         }
 
@@ -118,7 +122,11 @@ final class MemoryNodeRepository implements NodeRepository, TransactionalStore
         NodeType $type = NodeType::Waypoint,
         ?string $hash = null,
         int $algorithmVersion = 1,
+        ?NodeVisibility $visibility = null,
     ): Node {
+        if ($hash !== null && ($existing = $this->getByHash($hash)) !== null) {
+            return $existing;
+        }
         $id = $this->nextId++;
 
         $node = new Node(
@@ -129,6 +137,7 @@ final class MemoryNodeRepository implements NodeRepository, TransactionalStore
             type: $type,
             hash: $hash,
             algorithmVersion: $algorithmVersion,
+            visibility: $visibility,
             createdAt: Date::nowString(),
         );
 

@@ -8,6 +8,7 @@ use Helm\Database\Contracts\Transactions;
 use Helm\Simulation\Memory\MemoryTransactions;
 use Helm\Simulation\Memory\TransactionalStore;
 use Helm\Simulation\Memory\MemoryUserEdgeRepository;
+use Helm\Simulation\Memory\MemoryUserNodeRepository;
 use Helm\Simulation\Memory\MemorySystemCatalog;
 use Helm\Simulation\Memory\MemoryShipStateRepository;
 use Helm\Simulation\Memory\MemoryShipRegistry;
@@ -26,6 +27,7 @@ use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\Navigation\NavComputer;
 use Helm\Navigation\NavigationService;
@@ -74,6 +76,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(NodeRepository::class, MemoryNodeRepository::class);
         $this->container->singleton(EdgeRepository::class, MemoryEdgeRepository::class);
         $this->container->singleton(UserEdgeRepository::class, MemoryUserEdgeRepository::class);
+        $this->container->singleton(UserNodeRepository::class, MemoryUserNodeRepository::class);
 
         $this->container->singleton(Transactions::class, function (): MemoryTransactions {
             $stores = [];
@@ -85,6 +88,7 @@ final class Provider extends ServiceProvider
                 NodeRepository::class,
                 EdgeRepository::class,
                 UserEdgeRepository::class,
+                UserNodeRepository::class,
                 ProductRepository::class,
                 MemoryShipRegistry::class,
             ];

@@ -16,6 +16,7 @@ class SchemaTest extends WPTestCase
     {
         $this->assertContains(Schema::TABLE_DISCOVERIES, Schema::TABLES);
         $this->assertContains(Schema::TABLE_NAV_NODES, Schema::TABLES);
+        $this->assertContains(Schema::TABLE_USER_NODE, Schema::TABLES);
         $this->assertContains(Schema::TABLE_NAV_EDGES, Schema::TABLES);
         $this->assertContains(Schema::TABLE_NAV_ROUTES, Schema::TABLES);
         $this->assertContains(Schema::TABLE_BROADCAST_EVENTS, Schema::TABLES);
@@ -97,6 +98,7 @@ class SchemaTest extends WPTestCase
         $this->assertContains('y', $columns);
         $this->assertContains('z', $columns);
         $this->assertContains('hash', $columns);
+        $this->assertContains('visibility', $columns);
         $this->assertContains('algorithm_version', $columns);
     }
 

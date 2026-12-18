@@ -13,6 +13,8 @@ namespace Helm\Navigation;
  */
 final readonly class Node
 {
+    public NodeVisibility $visibility;
+
     public function __construct(
         public int $id,
         public float $x,
@@ -22,7 +24,9 @@ final readonly class Node
         public ?string $hash = null,
         public int $algorithmVersion = 1,
         public ?string $createdAt = null,
+        ?NodeVisibility $visibility = null,
     ) {
+        $this->visibility = $visibility ?? ($this->isSystem() ? NodeVisibility::Public : NodeVisibility::Hidden);
     }
 
     /**
@@ -80,6 +84,7 @@ final readonly class Node
             y: (float) $row['y'],
             z: (float) $row['z'],
             type: NodeType::from((int) $row['type']),
+            visibility: isset($row['visibility']) ? NodeVisibility::from((int) $row['visibility']) : null,
             hash: $row['hash'] ?? null,
             algorithmVersion: (int) ($row['algorithm_version'] ?? 1),
             createdAt: $row['created_at'] ?? null,
@@ -94,6 +99,7 @@ final readonly class Node
     public function toRow(): array
     {
         return [
+            'visibility' => $this->visibility->value,
             'type' => $this->type->value,
             'x' => $this->x,
             'y' => $this->y,

@@ -11,6 +11,7 @@ use Helm\lucatume\DI52\ServiceProvider;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Stars\Star;
 use Helm\Stars\StarPost;
 use Helm\Stars\StarRepository;
@@ -34,6 +35,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(NodeRepository::class, WpdbNodeRepository::class);
         $this->container->singleton(EdgeRepository::class, WpdbEdgeRepository::class);
         $this->container->singleton(UserEdgeRepository::class, WpdbUserEdgeRepository::class);
+        $this->container->singleton(UserNodeRepository::class, WpdbUserNodeRepository::class);
         $this->container->singleton(RouteRepository::class);
         $this->container->singleton(NodeGenerator::class);
         $this->container->singleton(RandomSource::class, NativeRandomSource::class);

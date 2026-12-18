@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 ---
@@ -34,3 +34,7 @@ in batches and in stable pages with matching totals.
     is visible only to the pilot who learned it.
 -   Verify database and simulation parity, including rollback, reset and
     clean installation. Cover a hidden node independently of its type.
+
+## Verification
+
+Passed 144 focused WordPress and simulation tests (1,274 assertions), PHPStan and PHPCS. Review added a forced database failure to distinguish failed writes from repeat discoveries.

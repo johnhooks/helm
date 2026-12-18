@@ -27,6 +27,7 @@ final class Schema
     public const TABLE_SHIP_STATE = 'helm_ship_state';
     public const TABLE_SHIP_ACTIONS = 'helm_ship_actions';
     public const TABLE_BROADCAST_EVENTS = 'helm_broadcast_events';
+    public const TABLE_USER_NODE = 'helm_user_node';
     public const TABLE_USER_EDGE = 'helm_user_edge';
     public const TABLE_SYSTEM_KNOWLEDGE = 'helm_system_knowledge';
     public const TABLE_SYSTEM_SCAN_WORK = 'helm_system_scan_work';
@@ -48,6 +49,7 @@ final class Schema
         self::TABLE_SHIP_STATE,
         self::TABLE_SHIP_ACTIONS,
         self::TABLE_BROADCAST_EVENTS,
+        self::TABLE_USER_NODE,
         self::TABLE_USER_EDGE,
         self::TABLE_SYSTEM_KNOWLEDGE,
         self::TABLE_SYSTEM_SCAN_WORK,
@@ -90,6 +92,7 @@ final class Schema
              . self::getShipStateTableSql($prefix, $charsetCollate)
              . self::getShipActionsTableSql($prefix, $charsetCollate)
              . self::getBroadcastEventsTableSql($prefix, $charsetCollate)
+             . self::getUserNodeTableSql($prefix, $charsetCollate)
              . self::getUserEdgeTableSql($prefix, $charsetCollate)
              . self::getExplorationTablesSql($prefix, $charsetCollate);
 
@@ -258,6 +261,7 @@ CREATE TABLE {$prefix}helm_discoveries (
 CREATE TABLE {$prefix}helm_nav_nodes (
     id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
     type tinyint unsigned NOT NULL DEFAULT 2,
+    visibility tinyint unsigned NOT NULL DEFAULT 0,
     x double NOT NULL,
     y double NOT NULL,
     z double NOT NULL,
@@ -520,6 +524,19 @@ CREATE TABLE {$prefix}helm_broadcast_events (
     KEY event_type_id (event_type,id),
     KEY resource (resource_type,resource_id,id),
     KEY created_at (created_at)
+) {$charsetCollate};
+";
+    }
+
+    private static function getUserNodeTableSql(string $prefix, string $charsetCollate): string
+    {
+        return "
+CREATE TABLE {$prefix}helm_user_node (
+    user_id bigint(20) unsigned NOT NULL,
+    node_id bigint(20) unsigned NOT NULL,
+    discovered_at datetime NOT NULL,
+    PRIMARY KEY  (user_id,node_id),
+    KEY node_id (node_id)
 ) {$charsetCollate};
 ";
     }

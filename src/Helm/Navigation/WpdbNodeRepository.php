@@ -257,6 +257,7 @@ final class WpdbNodeRepository implements NodeRepository
         NodeType $type = NodeType::Waypoint,
         ?string $hash = null,
         int $algorithmVersion = 1,
+        ?NodeVisibility $visibility = null,
     ): Node {
         // If hash provided, check for existing waypoint
         if ($hash !== null) {
@@ -274,6 +275,7 @@ final class WpdbNodeRepository implements NodeRepository
             type: $type,
             hash: $hash,
             algorithmVersion: $algorithmVersion,
+            visibility: $visibility,
         );
 
         return $this->save($node);

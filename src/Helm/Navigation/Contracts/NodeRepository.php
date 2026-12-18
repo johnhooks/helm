@@ -6,6 +6,7 @@ namespace Helm\Navigation\Contracts;
 
 use Helm\Navigation\Node;
 use Helm\Navigation\NodeType;
+use Helm\Navigation\NodeVisibility;
 
 /**
  * Repository contract for navigation node operations.
@@ -99,6 +100,7 @@ interface NodeRepository
         NodeType $type = NodeType::Waypoint,
         ?string $hash = null,
         int $algorithmVersion = 1,
+        ?NodeVisibility $visibility = null,
     ): Node;
 
     /**

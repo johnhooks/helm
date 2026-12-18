@@ -1,6 +1,6 @@
 # Make waypoint discoveries private to each pilot
 
-Planned under [NAV-11](tasks/nav-11-enforce-waypoint-visibility.md). Two pilots
+In progress on `feat/private-node-discoveries` under [NAV-11](tasks/nav-11-enforce-waypoint-visibility.md). Two pilots
 can find the same point in space. Each pilot decides where to explore using
 only their own discoveries. Every ship that pilot owns shares the resulting map.
 
