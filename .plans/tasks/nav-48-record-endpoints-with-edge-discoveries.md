@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 depends_on:
@@ -32,3 +32,7 @@ Preserve the current per-pilot meaning of a newly charted connection.
     never adds a connection.
 -   Force a write failure. Roll back knowledge, action progress and
     associated event records together. Verify the retry and simulation.
+
+## Verification
+
+Passed 298 focused WordPress and simulation tests (3,045 assertions), PHPStan and PHPCS. Reviewed the owner, grant and checkpoint paths. Verified SQL rollback on the second endpoint, simulation retry without an early event, interrupted scans and two pilots reusing the same leg.

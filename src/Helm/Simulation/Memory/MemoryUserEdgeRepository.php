@@ -8,7 +8,9 @@ use Helm\Lib\Date;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\UserEdge;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * In-memory per-player edge discovery repository for simulation.
@@ -35,11 +37,16 @@ final class MemoryUserEdgeRepository implements UserEdgeRepository, Transactiona
 
     public function __construct(
         private readonly EdgeRepository $edgeRepository,
+        private readonly UserNodeRepository $nodes,
     ) {
     }
 
     public function upsert(int $userId, int $edgeId): bool
     {
+        $edge = $this->edgeRepository->get($edgeId)
+            ?? throw new RuntimeException("Missing edge {$edgeId} for pilot {$userId}.");
+        $this->nodes->upsert($userId, $edge->nodeAId);
+        $this->nodes->upsert($userId, $edge->nodeBId);
         if (isset($this->discoveries[$userId][$edgeId])) {
             return false;
         }

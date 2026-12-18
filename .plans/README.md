@@ -44,7 +44,6 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Draft
 
--   [nav-48-record-endpoints-with-edge-discoveries](tasks/nav-48-record-endpoints-with-edge-discoveries.md) - Record endpoints with edge discoveries. `navigation` `p1`
 -   [nav-49-preserve-existing-waypoint-knowledge](tasks/nav-49-preserve-existing-waypoint-knowledge.md) - Preserve existing waypoint knowledge. `navigation` `p1`
 -   [nav-50-scope-node-reads-to-pilots](tasks/nav-50-scope-node-reads-to-pilots.md) - Scope node reads to pilots. `rest` `p1`
 -   [nav-51-authorize-player-navigation-targets](tasks/nav-51-authorize-player-navigation-targets.md) - Authorize player navigation targets. `navigation` `p1`
@@ -103,6 +102,7 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Done
 
+-   [nav-48-record-endpoints-with-edge-discoveries](tasks/nav-48-record-endpoints-with-edge-discoveries.md) - Record endpoints with edge discoveries. `navigation` `p1`
 -   [nav-47-store-node-discoveries-per-pilot](tasks/nav-47-store-node-discoveries-per-pilot.md) - Store node discoveries per pilot. `navigation` `p1`
 -   [shiplog-04-narrate-discoveries-from-public-facts](tasks/shiplog-04-narrate-discoveries-from-public-facts.md) - Narrate discoveries from public facts. `simulation` `p2`
 -   [shiplog-08-recognize-shared-system-history](tasks/shiplog-08-recognize-shared-system-history.md) - Recognize shared system history. `simulation` `p2`

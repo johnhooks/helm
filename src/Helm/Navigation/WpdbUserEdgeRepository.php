@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Helm\Navigation;
 
 use DateTimeImmutable;
+use Helm\Database\Contracts\Transactions;
 use Helm\Database\Schema;
+use Helm\Navigation\Contracts\EdgeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use InvalidArgumentException;
@@ -23,7 +26,29 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
 {
     private const CACHE_GROUP = 'helm_user_edges';
 
+    public function __construct(
+        private readonly EdgeRepository $edges,
+        private readonly UserNodeRepository $nodes,
+        private readonly Transactions $transactions,
+    ) {
+    }
+
     public function upsert(int $userId, int $edgeId): bool
+    {
+        return $this->transactions->run(function () use ($userId, $edgeId): bool {
+            $edge = $this->edges->get($edgeId)
+                ?? throw new RuntimeException("Missing edge {$edgeId} for pilot {$userId}.");
+            $inserted = $this->insert($userId, $edgeId);
+            $this->nodes->upsert($userId, $edge->nodeAId);
+            $this->nodes->upsert($userId, $edge->nodeBId);
+            if ($inserted) {
+                $this->setLastChanged($userId);
+            }
+            return $inserted;
+        });
+    }
+
+    private function insert(int $userId, int $edgeId): bool
     {
         global $wpdb;
 
@@ -40,10 +65,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
         );
 
         if ($inserted === false) {
-            throw new RuntimeException('Could not record the player connection: ' . $wpdb->last_error);
-        }
-        if ($inserted === 1) {
-            $this->setLastChanged($userId);
+            throw new RuntimeException("Could not record edge {$edgeId} for pilot {$userId}: " . $wpdb->last_error);
         }
 
         return $inserted === 1;

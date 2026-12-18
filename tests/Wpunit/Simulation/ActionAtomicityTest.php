@@ -10,6 +10,12 @@ use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Lib\Date;
+use Helm\Events\Contracts\EventDispatcher;
+use Helm\Navigation\Contracts\RandomSource;
+use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\Navigation\Contracts\UserNodeRepository;
+use Helm\Products\Contracts\ProductRepository;
+use Tests\Support\FakeEventDispatcher;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
 use Helm\ShipLink\ActionProcessor;
@@ -29,6 +35,49 @@ class ActionAtomicityTest extends WPTestCase
     {
         Date::setTestNow();
         parent::tear_down();
+    }
+
+    public function test_failed_scan_grant_rolls_back_the_checkpoint_and_retries_once(): void
+    {
+        Date::setTestNow(Date::now());
+        $container = Environment::create('scan-atomicity');
+        $events = new FakeEventDispatcher();
+        $container->singleton(EventDispatcher::class, $events);
+        $container->get(RandomSource::class)->setRolls([0.0, 0.0]);
+        $sim = $container->get(Simulation::class);
+        $container->get(ProductRepository::class)->findBySlug('vrs_mk1')->range = 30.0;
+        $nodes = $container->get(NodeRepository::class);
+        $origin = $nodes->create(0, 0, 0, NodeType::System);
+        $target = $nodes->create(20, 0, 0, NodeType::System);
+        $ship = $sim->createShipAtNode('Explorer', 1, $origin->id);
+        $action = $sim->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
+        $events->reset();
+        $edges = $container->get(UserEdgeRepository::class);
+        $known = $container->get(UserNodeRepository::class);
+        $broken = $this->createMock(UserEdgeRepository::class);
+        $fail = true;
+        $broken->method('upsert')->willReturnCallback(static function ($user, $edge) use ($edges, &$fail): bool {
+            $inserted = $edges->upsert($user, $edge);
+            if ($fail) {
+                $fail = false;
+                throw new RuntimeException('Injected checkpoint failure');
+            }
+            return $inserted;
+        });
+        $container->singleton(UserEdgeRepository::class, $broken);
+        $sim->advanceToNextCheckpoint();
+        $this->assertSame(1, $action->attempts);
+        $this->assertSame([], $action->result['discoveries']);
+        $this->assertSame(0, $action->runtime_state['completed']);
+        $this->assertSame(0, $edges->count(1));
+        $this->assertSame(0, $known->paginate(1, NodeType::Waypoint)['total']);
+        $this->assertSame(0, $events->dispatchedCount());
+        $sim->runFor(60);
+        $this->assertSame(0, $action->attempts);
+        $this->assertCount(1, $action->result['discoveries']);
+        $this->assertSame(1, $edges->count(1));
+        $this->assertSame(1, $known->paginate(1, NodeType::Waypoint)['total']);
+        $this->assertGreaterThan(0, $events->dispatchedCount());
     }
 
     public function test_failed_mining_checkpoint_keeps_earlier_awards_but_rolls_back_its_own_cargo(): void

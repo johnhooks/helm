@@ -15,7 +15,7 @@ interface UserEdgeRepository
     public const MAX_NODE_IDS = 100;
 
     /**
-     * Record that the user has discovered the given edge.
+     * Record the edge and both hidden endpoints together for this pilot.
      *
      * Idempotent: repeated calls for the same (userId, edgeId) are no-ops
      * that preserve the original discovered_at timestamp.

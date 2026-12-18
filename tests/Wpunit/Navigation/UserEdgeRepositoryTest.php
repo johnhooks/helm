@@ -11,6 +11,10 @@ use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NodeType;
+use Helm\Navigation\Contracts\UserNodeRepository;
+use Helm\Simulation\Memory\MemoryUserNodeRepository;
+use Helm\Database\Schema;
+use RuntimeException;
 use InvalidArgumentException;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use DateTimeZone;
@@ -40,6 +44,47 @@ class UserEdgeRepositoryTest extends WPTestCase
         parent::tear_down();
     }
 
+    private function memoryEdges(): MemoryUserEdgeRepository
+    {
+        return new MemoryUserEdgeRepository($this->edgeRepository, new MemoryUserNodeRepository($this->nodeRepository));
+    }
+
+    public function test_endpoint_failure_rolls_back_both_grants_and_connection_before_retry(): void
+    {
+        global $wpdb;
+        $a = $this->nodeRepository->create(1, 0, 0);
+        $b = $this->nodeRepository->create(2, 0, 0);
+        $edge = $this->edgeRepository->create($a->id, $b->id, 1);
+        $nodes = helm(UserNodeRepository::class);
+        $table = Schema::table(Schema::TABLE_USER_NODE);
+        $writes = 0;
+        $fail = static function (string $sql) use ($table, &$writes): string {
+            if (str_contains($sql, $table) && ++$writes === 2) {
+                return str_replace($table, $table . '_missing', $sql);
+            }
+            return $sql;
+        };
+        $previous = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            $this->userEdgeRepository->upsert(42, $edge->id);
+            $this->fail('Expected second endpoint write to fail.');
+        } catch (RuntimeException $error) {
+            $this->assertStringContainsString("node {$b->id} for pilot 42", $error->getMessage());
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame([], $nodes->getMany(42, [$a->id, $b->id]));
+        $this->assertSame(0, $this->userEdgeRepository->count(42));
+        $this->assertTrue($nodes->upsert(42, $a->id));
+        $this->assertSame(0, $this->userEdgeRepository->count(42));
+        $this->assertTrue($this->userEdgeRepository->upsert(42, $edge->id));
+        $this->assertCount(2, $nodes->getMany(42, [$a->id, $b->id]));
+        $this->assertFalse($this->userEdgeRepository->upsert(42, $edge->id));
+        $this->assertSame([], $nodes->getMany(43, [$a->id, $b->id]));
+    }
+
     private function createEdge(): int
     {
         $nodeA = $this->nodeRepository->create(0.0, 0.0, 0.0, type: NodeType::System);
@@ -60,7 +105,7 @@ class UserEdgeRepositoryTest extends WPTestCase
         $offPageEdge = $this->edgeRepository->create($origin, $offPage, 2)->id;
         $unknownEdge = $this->edgeRepository->create($origin, $unknown, 3)->id;
         $indirectEdge = $this->edgeRepository->create($right, $indirect, 3)->id;
-        foreach ([$this->userEdgeRepository, new MemoryUserEdgeRepository($this->edgeRepository)] as $repository) {
+        foreach ([$this->userEdgeRepository, $this->memoryEdges()] as $repository) {
             foreach ([$leftEdge, $rightEdge, $offPageEdge, $indirectEdge] as $edgeId) {
                 $repository->upsert(42, $edgeId);
             }
@@ -92,7 +137,7 @@ class UserEdgeRepositoryTest extends WPTestCase
         $otherEdge = $this->edgeRepository->get($this->createEdge());
         $extra = $this->edgeRepository->get($this->createEdge());
         $shared = $this->edgeRepository->create($edge->nodeAId, $extra->nodeAId, 1);
-        foreach ([$this->userEdgeRepository, new MemoryUserEdgeRepository($this->edgeRepository)] as $repository) {
+        foreach ([$this->userEdgeRepository, $this->memoryEdges()] as $repository) {
             $repository->upsert(42, $edge->id);
             $repository->upsert(42, $shared->id);
             $repository->upsert(43, $otherEdge->id);
@@ -115,7 +160,7 @@ class UserEdgeRepositoryTest extends WPTestCase
     {
         global $wpdb;
         $edge = $this->edgeRepository->get($this->createEdge());
-        foreach ([$this->userEdgeRepository, new MemoryUserEdgeRepository($this->edgeRepository)] as $repository) {
+        foreach ([$this->userEdgeRepository, $this->memoryEdges()] as $repository) {
             $repository->upsert(42, $edge->id);
             $ids = array_fill(0, UserEdgeRepository::MAX_NODE_IDS, $edge->nodeBId);
             $this->assertSame([$edge->nodeBId], $repository->discoveredTargets(42, $edge->nodeAId, $ids));
@@ -148,7 +193,7 @@ class UserEdgeRepositoryTest extends WPTestCase
         $a = $this->edgeRepository->create($left, $center, 1)->id;
         $b = $this->edgeRepository->create($center, $right, 1)->id;
         $unrelated = $this->edgeRepository->create($left, $right, 2)->id;
-        foreach ([$this->userEdgeRepository, new MemoryUserEdgeRepository($this->edgeRepository)] as $repository) {
+        foreach ([$this->userEdgeRepository, $this->memoryEdges()] as $repository) {
             $repository->upsert(43, $b);
             $repository->upsert(42, $unrelated);
             $repository->upsert(42, $b);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Simulation;
 
 use Helm\Lib\Date;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\Core\ErrorCode;
@@ -263,6 +264,8 @@ class WorkScanTest extends WPTestCase
         $simulation->advanceToNextCheckpoint();
         $this->assertSame(ActionStatus::Failed, $action->status);
         $resumed = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
+        $id = $discoveries[0]['discovered_node_id'];
+        $this->assertNotNull(helm(UserNodeRepository::class)->get($ship->getOwnerId(), $id));
         $this->assertSame($work, $resumed->runtime_state['work']);
         $this->assertSame($discoveries, $resumed->result['discoveries']);
         $this->assertSame($this->scanResult($action)['path'], $this->scanResult($resumed)['path']);

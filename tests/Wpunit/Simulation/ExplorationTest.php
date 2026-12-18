@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Simulation;
 
 use Helm\Lib\Date;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
@@ -92,6 +93,12 @@ class ExplorationTest extends WPTestCase
             $this->assertArrayNotHasKey('runtime_state', (new ActionResource($scan))->toArray());
             $this->assertSame($cycle, helm(UserEdgeRepository::class)->count(1));
             $this->assertSame(0, helm(UserEdgeRepository::class)->count(2));
+            $known = helm(UserNodeRepository::class);
+            $this->assertSame($next->id, $known->get(1, $next->id)->node->id);
+            if ($next->type === NodeType::Waypoint) {
+                $this->assertNull($known->get(2, $next->id));
+                $this->assertSame($cycle, $known->paginate(1, NodeType::Waypoint)['total']);
+            }
             if ($scan->status->isFinalState()) {
                 break;
             }
@@ -139,6 +146,23 @@ class ExplorationTest extends WPTestCase
             'diagonal corridor' => ['diagonal-test', 12.0, 9.0, -8.0],
             'negative coordinates' => ['negative-test', -10.0, -14.0, 8.0],
         ];
+    }
+
+    public function test_two_pilots_independently_scan_the_same_leg(): void
+    {
+        $known = helm(UserNodeRepository::class);
+        $first = $this->scan($this->tester->haveSimulationShip('Mira', 1), 2);
+        $this->tester->advanceSimulationToNextCheckpoint();
+        helm(ActionCancellation::class)->cancel($first->id);
+        $leg = $first->result['discoveries'][0];
+        $id = $leg['discovered_node_id'];
+        $this->assertNotNull($known->get(1, $id));
+        $this->assertNull($known->get(2, $id));
+        $second = $this->scan($this->tester->haveSimulationShip('Elias', 2), 2);
+        $this->tester->advanceSimulationToNextCheckpoint();
+        $this->assertSame([$leg], $second->result['discoveries']);
+        $this->assertTrue($second->runtime_state['newConnection']);
+        $this->assertNotSame($known->get(1, $id)->discoveredAt, $known->get(2, $id)->discoveredAt);
     }
 
     public function test_partial_scan_can_be_flown_then_scanning_resumes_from_the_waypoint(): void
