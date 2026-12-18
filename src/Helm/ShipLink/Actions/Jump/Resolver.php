@@ -12,6 +12,7 @@ use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Contracts\ActionHandler;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use Helm\ShipLog\DepartureLog;
 
 /**
  * Resolves jump actions.
@@ -20,8 +21,10 @@ use Helm\ShipLink\Ship;
  */
 final class Resolver implements ActionHandler
 {
-    public function __construct(private readonly ?DriveWatch $watch = null)
-    {
+    public function __construct(
+        private readonly ?DriveWatch $watch = null,
+        private readonly ?DepartureLog $log = null,
+    ) {
     }
 
     public function handle(Action $action, Ship $ship): void
@@ -111,6 +114,10 @@ final class Resolver implements ActionHandler
             $this->watch?->record($action->id, $phaseIndex, $ship->getOwnerId(), $leg->fromNodeId, $leg->toNodeId);
         }
 
+        if ($phaseIndex === 0 && $action->id !== null) {
+            $this->log?->record($action, $ship, $leg->fromNodeId);
+        }
+
         $result->phases = $phases;
         $result->currentNodeId = $leg->toNodeId;
         $result->remainingCoreLife = $newCoreLife;
@@ -118,12 +125,14 @@ final class Resolver implements ActionHandler
         $action->result = $result->toArray();
 
         if ($leg->nextEdge === null) {
+            $this->log?->arrive($action, $ship, $leg->fromNodeId, $leg->toNodeId);
             $action->fulfill();
             return;
         }
 
         $powerCost = $ship->propulsion()->calculatePowerCost($leg->nextEdge->distance);
         if ($ship->power()->getCurrentPower($phaseDueAt) < $powerCost) {
+            $this->log?->arrive($action, $ship, $leg->fromNodeId, $leg->toNodeId);
             $action->fail(ErrorCode::ShipInsufficientPower->error(__('Insufficient power to continue the route. Recharge before starting another jump.', 'helm')));
             return;
         }

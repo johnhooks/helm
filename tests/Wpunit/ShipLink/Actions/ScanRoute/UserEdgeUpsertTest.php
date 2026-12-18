@@ -114,6 +114,10 @@ class UserEdgeUpsertTest extends WPTestCase
         $this->makeResolver($to, $edge)->handle($action, $ship);
 
         $this->assertSame(ActionStatus::Fulfilled, $action->status);
+        $this->assertTrue($action->runtime_state['newConnection']);
+        $repeat = $this->buildAction($from->id, $to->id, $shipPost->postId());
+        $this->makeResolver($to, $edge)->handle($repeat, $ship);
+        $this->assertFalse($repeat->runtime_state['newConnection']);
         $this->assertSame(1, $this->userEdgeRepository->count($userId));
 
         $knownEdgeIds = array_map(

@@ -9,6 +9,7 @@ use Helm\Database\Schema;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Per-player edge discovery repository backed by wpdb.
@@ -22,13 +23,13 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
 {
     private const CACHE_GROUP = 'helm_user_edges';
 
-    public function upsert(int $userId, int $edgeId): void
+    public function upsert(int $userId, int $edgeId): bool
     {
         global $wpdb;
 
         $table = Schema::table(Schema::TABLE_USER_EDGE);
 
-        $wpdb->query(
+        $inserted = $wpdb->query(
             $wpdb->prepare(
                 "INSERT IGNORE INTO %i (user_id, edge_id, discovered_at) VALUES (%d, %d, %s)",
                 $table,
@@ -38,7 +39,14 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
             )
         );
 
-        $this->setLastChanged($userId);
+        if ($inserted === false) {
+            throw new RuntimeException('Could not record the player connection: ' . $wpdb->last_error);
+        }
+        if ($inserted === 1) {
+            $this->setLastChanged($userId);
+        }
+
+        return $inserted === 1;
     }
 
     /**

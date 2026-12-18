@@ -8,6 +8,7 @@ use Codeception\Module;
 use Psr\Log\LoggerInterface;
 use Codeception\TestInterface;
 use DateTimeImmutable;
+use Helm\Database\Contracts\Transactions;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Lib\Date;
@@ -77,6 +78,7 @@ class Simulation extends Module
         $container = helm()->getContainer();
         $this->previousTime = Date::getTestNow();
         $services = [
+            Transactions::class,
             SystemCatalog::class,
             DiscoveryRepository::class,
             DiscoveryService::class,

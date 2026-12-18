@@ -86,7 +86,9 @@ final class Resolver implements ActionHandler
                 $action->runtime_state = $state->toArray();
                 return;
             }
-            $this->edges->upsert($ship->getOwnerId(), $phase->edge->id);
+            if ($this->edges->upsert($ship->getOwnerId(), $phase->edge->id)) {
+                $state->newConnection = true;
+            }
             $result = Result::fromArray($action->result ?? []);
             $revisited = in_array($phase->node->id, $result->path($params->sourceNodeId), true);
             $result->discoveries[] = [

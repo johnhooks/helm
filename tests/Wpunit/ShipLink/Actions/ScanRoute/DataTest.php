@@ -71,7 +71,7 @@ class DataTest extends WPTestCase
         $state = new RuntimeState(work: 25.5, sweepStartedAt: 1795482000, spent: 8.0, completed: 12, requiredWork: 100.0, missedSweeps: 1);
         $stored = json_decode(wp_json_encode($state->toArray()), true);
         $this->assertSame($state->toArray(), RuntimeState::fromArray($stored)->toArray());
-        $this->assertCount(9, $stored);
+        $this->assertCount(10, $stored);
         $this->assertSame(1, $stored['missedSweeps']);
         unset($stored['missedSweeps']);
         $this->assertSame(0, RuntimeState::fromArray($stored)->missedSweeps);

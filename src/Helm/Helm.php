@@ -32,6 +32,7 @@ use Helm\PostTypes\Provider as PostTypesProvider;
 use Helm\PostTypes\PostTypeRegistry;
 use Helm\Rest\Provider as RestProvider;
 use Helm\ShipLink\Provider as ShipLinkProvider;
+use Helm\ShipLog\Provider as ShipLogProvider;
 use Helm\Stars\Provider as StarsProvider;
 use Helm\Stations\Provider as StationsProvider;
 use Helm\View\Provider as ViewProvider;
@@ -79,6 +80,7 @@ final class Helm
         ProductsProvider::class,
         RestProvider::class,
         ShipLinkProvider::class,
+        ShipLogProvider::class,
         StarsProvider::class,
         CelestialsProvider::class,
         StationsProvider::class,

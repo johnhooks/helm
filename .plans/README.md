@@ -13,8 +13,13 @@ Work has started on the [star catalog milestone](star-catalog.md).
 
 Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore-indexeddb.md).
 
+Work has started on [Public star pages and ship logs](public-star-pages.md).
+
 ## Active
 
+-   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
+-   [shiplog-03-select-one-story-per-visit](tasks/shiplog-03-select-one-story-per-visit.md) - Select one story per visit. `simulation` `p1`
+-   [shiplog-05-publish-delayed-departure-comments](tasks/shiplog-05-publish-delayed-departure-comments.md) - Publish delayed departure comments. `dev` `p1`
 -   [nav-46-verify-star-catalog-loading-and-recovery](tasks/nav-46-verify-star-catalog-loading-and-recovery.md) - Verify star catalog loading and recovery. `testing` `p2`
 -   [nav-39-investigate-progressive-star-map-loading](tasks/nav-39-investigate-progressive-star-map-loading.md) - Investigate progressive star map loading. `navigation` `p2`
 -   [nav-36-rebuild-the-3d-starmap](tasks/nav-36-rebuild-the-3d-starmap.md) - Rebuild the 3D starmap. `navigation` `p1`
@@ -36,6 +41,9 @@ Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore
 
 ## Draft
 
+-   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
+-   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
+-   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
 -   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
@@ -85,6 +93,9 @@ Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore
 
 ## Done
 
+-   [shiplog-04-narrate-discoveries-from-public-facts](tasks/shiplog-04-narrate-discoveries-from-public-facts.md) - Narrate discoveries from public facts. `simulation` `p2`
+-   [shiplog-08-recognize-shared-system-history](tasks/shiplog-08-recognize-shared-system-history.md) - Recognize shared system history. `simulation` `p2`
+-   [shiplog-01-open-public-star-pages](tasks/shiplog-01-open-public-star-pages.md) - Open public star pages. `ui` `p1`
 -   [datacore-02-capture-storage-contract-and-baseline](tasks/datacore-02-capture-storage-contract-and-baseline.md) - Capture Datacore behavior and reproduce tab divergence. `testing` `p1`
 -   [datacore-03-open-indexeddb-and-preserve-transactions](tasks/datacore-03-open-indexeddb-and-preserve-transactions.md) - Prove native IndexedDB transactions and connection handling. `navigation` `p1`
 -   [datacore-04-store-nodes-stars-and-metadata](tasks/datacore-04-store-nodes-stars-and-metadata.md) - Store the catalog and metadata in native object stores. `navigation` `p1`

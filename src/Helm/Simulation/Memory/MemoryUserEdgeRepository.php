@@ -38,10 +38,13 @@ final class MemoryUserEdgeRepository implements UserEdgeRepository, Transactiona
     ) {
     }
 
-    public function upsert(int $userId, int $edgeId): void
+    public function upsert(int $userId, int $edgeId): bool
     {
-        $this->discoveries[$userId] ??= [];
-        $this->discoveries[$userId][$edgeId] ??= Date::nowString();
+        if (isset($this->discoveries[$userId][$edgeId])) {
+            return false;
+        }
+        $this->discoveries[$userId][$edgeId] = Date::nowString();
+        return true;
     }
 
     public function paginate(int $userId, int $page, int $perPage): array

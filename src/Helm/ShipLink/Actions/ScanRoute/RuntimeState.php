@@ -17,6 +17,7 @@ final class RuntimeState
         public float $powerPerHour = 0.0,
         public float $requiredWork = 1.0,
         public int $missedSweeps = 0,
+        public bool $newConnection = false,
     ) {
     }
 
@@ -33,10 +34,11 @@ final class RuntimeState
             powerPerHour: (float) $data['powerPerHour'],
             requiredWork: (float) $data['requiredWork'],
             missedSweeps: (int) ($data['missedSweeps'] ?? 0),
+            newConnection: (bool) ($data['newConnection'] ?? false),
         );
     }
 
-    /** @return array<string, float|int> */
+    /** @return array<string, float|int|bool> */
     public function toArray(): array
     {
         return get_object_vars($this);

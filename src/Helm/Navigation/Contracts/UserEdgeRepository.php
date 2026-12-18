@@ -19,8 +19,10 @@ interface UserEdgeRepository
      *
      * Idempotent: repeated calls for the same (userId, edgeId) are no-ops
      * that preserve the original discovered_at timestamp.
+     *
+     * @return bool True only when this player learned a new connection.
      */
-    public function upsert(int $userId, int $edgeId): void;
+    public function upsert(int $userId, int $edgeId): bool;
 
     /**
      * A page of edges the user has discovered, oldest first.

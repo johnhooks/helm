@@ -42,7 +42,7 @@ class HandlerTest extends WPTestCase
         }
         $this->assertSame(0.0, $action->runtime_state['work']);
         $this->assertSame(0.0, $action->runtime_state['spent']);
-        $this->assertCount(9, $action->runtime_state);
+        $this->assertCount(10, $action->runtime_state);
         $this->assertSame(0, $action->runtime_state['missedSweeps']);
         $this->assertSame(Date::now()->getTimestamp() + 300, $action->deferred_until->getTimestamp());
         $this->assertSame($core, $ship->power()->getCoreLife());

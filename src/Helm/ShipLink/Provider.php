@@ -10,6 +10,7 @@ use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\Lib\MethodInvoker;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Contracts\ShipStateRepository;
+use Helm\ShipLog\DepartureLog;
 use Helm\lucatume\DI52\ServiceProvider;
 
 /**
@@ -30,7 +31,10 @@ final class Provider extends ServiceProvider
         $this->container->singleton(MethodInvoker::class);
         $this->container->singleton(ActionFactory::class);
         $this->container->singleton(JumpResolver::class, function (): JumpResolver {
-            return new JumpResolver($this->container->get(DriveWatch::class));
+            return new JumpResolver(
+                $this->container->get(DriveWatch::class),
+                $this->container->get(DepartureLog::class),
+            );
         });
         $this->container->singleton(ActionResolver::class);
         $this->container->singleton(ActionProcessor::class);
