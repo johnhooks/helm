@@ -1,6 +1,6 @@
 # Make waypoint discoveries private to each pilot
 
-In progress on `feat/private-node-discoveries` under [NAV-11](tasks/nav-11-enforce-waypoint-visibility.md). Two pilots
+Completed locally on `feat/private-node-discoveries` under [NAV-11](tasks/nav-11-enforce-waypoint-visibility.md). Two pilots
 can find the same point in space. Each pilot decides where to explore using
 only their own discoveries. Every ship that pilot owns shares the resulting map.
 
@@ -77,7 +77,7 @@ memory, but Helm must stop returning it or treating it as a valid target.
 
 ## Verification
 
-Tested production code at `687bdcc` with the NAV-55 regression tests.
+Tested production code at `687bdcc` with the NAV-55 regression tests in `af8e992`.
 The local site and isolated WordPress suites started with empty databases.
 No server records were migrated.
 

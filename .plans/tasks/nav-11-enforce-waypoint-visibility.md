@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 area: navigation
 priority: p1
 ---
@@ -43,3 +43,7 @@ geometry and per-player knowledge model used by edges.
     Discard untrusted browser rows and protect the shared public catalog.
 -   Complete the [two-pilot flight](../private-node-discoveries.md#the-flight-to-prove)
     and attach verification results before closing this ticket.
+
+## Verification
+
+NAV-47 through NAV-55 were committed individually. The [verification record](../private-node-discoveries.md#verification) covers independent discovery, authorization, cleanup, travel, live account changes and browser recovery on a fresh installation.

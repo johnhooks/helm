@@ -15,11 +15,10 @@ Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore
 
 Work has started on [Public star pages and ship logs](public-star-pages.md).
 
-Work has started on [private waypoint discoveries](private-node-discoveries.md).
+Implemented locally: [Private waypoint discoveries](private-node-discoveries.md).
 
 ## Active
 
--   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p1`
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
 -   [shiplog-03-select-one-story-per-visit](tasks/shiplog-03-select-one-story-per-visit.md) - Select one story per visit. `simulation` `p1`
 -   [shiplog-05-publish-delayed-departure-comments](tasks/shiplog-05-publish-delayed-departure-comments.md) - Publish delayed departure comments. `dev` `p1`
@@ -95,6 +94,7 @@ Work has started on [private waypoint discoveries](private-node-discoveries.md).
 
 ## Done
 
+-   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p1`
 -   [nav-55-verify-private-waypoint-discoveries](tasks/nav-55-verify-private-waypoint-discoveries.md) - Verify private waypoint discoveries. `testing` `p1`
 -   [nav-54-refresh-private-maps-across-tabs](tasks/nav-54-refresh-private-maps-across-tabs.md) - Refresh private maps across tabs. `navigation` `p2`
 -   [nav-53-sync-private-nodes-with-routes](tasks/nav-53-sync-private-nodes-with-routes.md) - Sync private nodes with routes. `navigation` `p1`
