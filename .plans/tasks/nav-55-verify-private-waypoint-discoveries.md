@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: testing
 priority: p1
 depends_on:
@@ -39,3 +39,7 @@ profile. Keep negative checks alongside successful discovery and travel.
     revision, commands, results, fixtures and outstanding risks in the
     milestone. Include WordPress and simulation tests, browser suites,
     type checks, lint, static analysis and a production build.
+
+## Verification
+
+All suites and static checks passed. See the [flight evidence](../private-node-discoveries.md#verification) for fixture limits, live checks and remaining risks. PHP and JavaScript review traced the interrupted checkpoint, discovery timestamps and browser reads. Updated the browser fixture to use the current pilot’s rows and edge timestamp.

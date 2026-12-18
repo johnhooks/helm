@@ -109,6 +109,20 @@ helpers; there is no shared, fixed ability scenario.
 
 ## Exploration context
 
+All ships owned by a pilot share that pilot’s discoveries and the public
+star catalog. Knowing a waypoint ID from
+another pilot grants no access. Inspection, scan previews, route planning
+and action submission handle an undiscovered ID like a missing ID.
+[Node and edge reads](star-catalog.md#browser-storage-and-recovery) enforce
+the same boundary.
+
+A successful route checkpoint grants the connection and both hidden
+endpoints together. If the next sweep runs out of power, or the pilot
+stops scanning, those grants survive. Repeating a discovery keeps its
+first timestamp. For an isolated known waypoint, `plan-route` can return
+`reachable: false` and an empty route. A jump needs a continuous path of
+edges discovered by this pilot.
+
 `inspect-ship`, `inspect-system`, and each `list-scan-targets` entry include
 `position: {x, y, z}` from the navigation graph. Ship position is its last reached
 node (`state.node_id`), not an interpolated location during a jump. It is `null`

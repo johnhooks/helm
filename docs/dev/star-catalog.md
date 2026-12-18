@@ -74,8 +74,10 @@ change what the Bridge downloads.
 The map and direct Timeline entry start the same WordPress data resolver.
 The [loader](../../resources/packages/nav/src/load-navigation.ts) compares
 the manifest with the stored Origin, digest and completed sync marker.
-A cold visit downloads one catalog alongside the pilot's edges. A changed
-digest replaces systems and stars while retaining waypoint rows.
+A cold visit downloads the public catalog, the pilot's private nodes and
+their edges in parallel. A changed digest replaces the public rows and
+reconciles the current pilot's discoveries. Other pilots keep their own
+records in the same Origin.
 
 Datacore opens one native IndexedDB database per site and Origin in
 each browser profile. The first visit after upgrading rebuilds the cache
@@ -90,31 +92,34 @@ tab checks the stored revision in case it missed a signal. If storage
 fails, check site storage permissions, close older Helm tabs and reload.
 Avoid clearing unrelated site data.
 
-Edge rows and freshness metadata are scoped to each
-pilot. On a warm visit the browser checks the local row count and the
-last discovery against `HEAD /helm/v1/edges`. A mismatch triggers an edge
-refresh. Missing endpoints use `/helm/v1/nodes?include=…`. A ship or action
-can supply a position without granting any connections.
+Datacore v2 discards unscoped rows on first open. Hidden nodes, their
+stars, edges and discovery metadata are keyed by pilot. A warm visit
+checks local edge counts and the last discovery against
+`HEAD /helm/v1/edges`. A mismatch triggers an edge refresh. Targeted edge
+updates fetch missing endpoints via `/helm/v1/nodes?include=…`. A position
+alone grants no connection. A missing required endpoint aborts the update
+and preserves the previous graph.
 
 The authenticated node API returns public locations and the pilot's own
 discoveries. Use `GET /helm/v1/nodes?visibility=hidden` for a complete
-private refresh. Follow `X-WP-TotalPages` and compare the returned rows
-even when the edge count and timestamps match. A pilot may know an
-isolated node. HEAD reports visible totals only and cannot detect a
-same-count replacement. The public fallback uses `visibility=public`.
-Hidden and missing node lookups both return 404, including star links.
+private refresh on every visit. Follow `X-WP-TotalPages` and compare the
+returned rows even when the edge count and timestamps match. A pilot may
+know an isolated node. HEAD reports visible totals only and cannot detect
+a same-count replacement. Use `visibility=public` for public rows alone.
+Undiscovered and missing nodes both return 404, including star links.
 
 For a missing manifest, the Bridge can use the existing paged cache.
-For a cold load or a failed catalog it requests system pages with
-`type=system` and fills missing route endpoints by ID. Look for
+A cold load without a manifest or a failed catalog download falls back to
+pages of all authorized nodes with embedded stars. This includes isolated
+discoveries. Look for
 `nav.catalog_failed` with stage `manifest`, `download` or `decode` in the
 client log. A successful fallback clears the digest so the next visit
 with a valid manifest retries the catalog. A failed import rolls back.
 
 Opening Settings reads the local counts, Origin, digest and last sync
 time from Datacore without loading the map. **Sync Datacore** explicitly
-refreshes the catalog and the pilot's routes through the Bridge loader,
-with the same system-only REST fallback. The elapsed time measures that
+refreshes the catalog, private nodes and routes through the Bridge loader,
+with the same paged REST fallback. The elapsed time measures that
 manual refresh, excluding page startup and rendering the star map.
 
 To roll back catalog delivery while retaining the current plugin, supply

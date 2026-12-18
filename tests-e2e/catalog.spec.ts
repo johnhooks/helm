@@ -77,7 +77,10 @@ async function serve(page: Page) {
 			headers: {
 				'X-WP-Total': String(state.edges.length),
 				'X-Helm-Edge-Last-Discovered': state.edges.length
-					? '2026-04-22T00:00:00Z'
+					? state.edges[state.edges.length - 1].discovered_at.replace(
+							' ',
+							'T'
+					  ) + 'Z'
 					: '',
 			},
 			json: state.edges,
@@ -95,9 +98,7 @@ async function serve(page: Page) {
 			return r.fulfill({ json: hidden });
 		}
 		const nodes = ids
-			? waypoints.filter((node) =>
-					ids.split(',').includes(String(node.id))
-			  )
+			? hidden.filter((node) => ids.split(',').includes(String(node.id)))
 			: [
 					{ ...makeApiNode(1), type: 'system' },
 					...hidden,
@@ -356,4 +357,78 @@ test('an isolated discovery refreshes on its own and a failed replacement keeps 
 		manifest
 	);
 	expect(await page.evaluate(() => window.helm.dc.getNode(6))).toBeNull();
+});
+
+test('two profiles recover the same leg with independent discovery times', async ({
+	browser,
+	page,
+}) => {
+	const state = await serve(page);
+	state.edges = [route[0]];
+	state.discoveries = [waypoints[0]];
+	const manifest = state.catalog.manifest;
+	const read = (tab: Page) =>
+		tab.evaluate(async () => {
+			const { dc } = window.helm;
+			return {
+				waypoints: await dc.getPrivateNodes(),
+				edges: await dc.getUserEdges(),
+				reachable: (await dc.findKnownPath(1, 2)).reachable,
+				next: (await dc.findKnownPath(1, 4)).reachable,
+			};
+		});
+	const leg = {
+		waypoints: [{ ...waypoints[0], visibility: 'hidden' }],
+		edges: state.edges,
+		reachable: true,
+		next: false,
+	};
+	await load(page, manifest);
+	expect(await read(page)).toEqual(leg);
+
+	const second = await browser.newPage();
+	try {
+		await second.goto(page.url());
+		const remote = await serve(second);
+		remote.discoveries = state.discoveries;
+		remote.edges = state.edges;
+		await second.evaluate(async () => {
+			window.helm.dc = await window.helm.datacore.createDatacore({
+				userId: 1,
+			});
+		});
+		await load(second, manifest);
+		expect(await read(second)).toEqual(leg);
+
+		await reopen(second, 2);
+		remote.discoveries = [];
+		remote.edges = [];
+		await load(second, manifest);
+		expect(await read(second)).toEqual({
+			waypoints: [],
+			edges: [],
+			reachable: false,
+			next: false,
+		});
+
+		remote.discoveries = state.discoveries;
+		await load(second, manifest);
+		expect(await read(second)).toEqual({
+			...leg,
+			edges: [],
+			reachable: false,
+		});
+
+		remote.edges = [{ ...route[0], discovered_at: '2026-04-22 01:00:00' }];
+		await load(second, manifest);
+		expect(await read(second)).toEqual({ ...leg, edges: remote.edges });
+		remote.requests.length = 0;
+		await load(second, manifest);
+		expect(remote.requests.sort()).toEqual(['HEAD', 'hidden']);
+		await reopen(second, 1);
+		expect(await read(second)).toEqual(leg);
+		expect(await read(page)).toEqual(leg);
+	} finally {
+		await second.close();
+	}
 });

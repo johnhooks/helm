@@ -12,6 +12,7 @@ use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\ShipLink\ActionException;
+use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\ActionCancellation;
 use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
@@ -274,6 +275,48 @@ class WorkScanTest extends WPTestCase
         foreach (['path', 'discovered_edge_ids', 'discovered_node_ids'] as $view) {
             $this->assertArrayNotHasKey($view, $resumed->result);
         }
+    }
+
+    public function test_interrupted_leg_survives_action_cleanup_and_independent_discovery(): void
+    {
+        [$simulation, $ship, $scan, $target] = $this->scenario(20);
+        $this->tester->haveSimulationRolls(0.0);
+        $simulation->advanceToNextCheckpoint();
+        $leg = $scan->result['discoveries'][0];
+        $id = $leg['discovered_node_id'];
+        $known = helm(UserNodeRepository::class);
+        $routes = helm(UserEdgeRepository::class);
+        $first = $known->get(1, $id);
+        $this->assertNotNull($first);
+        $ship->getState()->power_full_at = Date::addSeconds($scan->deferred_until, 36000);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertSame(ActionStatus::Failed, $scan->status);
+        $this->assertSame('helm.ship.insufficient_power', $scan->result['error']['code']);
+        $this->assertTrue(helm(ActionRepository::class)->delete($scan->id));
+
+        $second = $this->tester->haveSimulationShip('Second ship', 1);
+        $this->assertTrue($second->navigation()->hasRouteTo($id));
+        $this->assertFalse($second->navigation()->hasRouteTo($target->id));
+        $this->assertSame(1, $routes->count(1));
+        $this->assertSame($first->discoveredAt, $known->get(1, $id)->discoveredAt);
+
+        $elias = $this->tester->haveSimulationShip('Elias', 2);
+        $this->assertNull($known->get(2, $id));
+        $this->assertTrue($known->upsert(2, $id));
+        $isolated = $known->get(2, $id);
+        $this->assertEquals($first->node, $isolated->node);
+        $this->assertNotSame($first->discoveredAt, $isolated->discoveredAt);
+        $this->assertFalse($elias->navigation()->hasRouteTo($id));
+        $this->assertSame(0, $routes->count(2));
+
+        $this->tester->haveSimulationRolls(0.0);
+        $other = $simulation->dispatch($elias->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
+        $simulation->advanceToNextCheckpoint();
+        $this->assertSame([$leg], $other->result['discoveries']);
+        $this->assertSame($isolated->discoveredAt, $known->get(2, $id)->discoveredAt);
+        $this->assertTrue($elias->navigation()->hasRouteTo($id));
+        $this->assertSame(1, $routes->count(2));
+        $this->assertNotSame($routes->lastDiscovered(1), $routes->lastDiscovered(2));
     }
 
     public function test_manual_stop_restarts_without_work_but_keeps_discoveries(): void
