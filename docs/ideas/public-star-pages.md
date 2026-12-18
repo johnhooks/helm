@@ -24,13 +24,12 @@ show “No visits recorded yet.” An empty log alone can’t tell us whether
 someone has been there, especially on an Origin that started recording
 visits partway through a game.
 
-Helm already stores stars as published `helm_star` posts. The
-[post type](../../src/Helm/PostTypes/PostTypeRegistry.php) exposes them
-through REST but has no public single pages or comment support. Keep the
-published status that the [catalog](../../src/Helm/Stars/WpdbCatalogRepository.php)
-uses. Give the posts public permalinks and support comments. Origin can
-provide a `single-helm_star.php` template and share the map with its
-homepage. Other themes can present the same posts and logs in their own way.
+Helm stores stars as published `helm_star` posts. The
+[post type](../../src/Helm/PostTypes/PostTypeRegistry.php) now has public
+permalinks, REST access and comment support. New stars start with visitor
+comments and pingbacks closed. Origin’s `single-helm_star.php` template
+shares the map with the homepage and shows approved comments. Other themes
+can present the same posts and logs in their own way.
 
 ## Keep the map in place
 
@@ -41,9 +40,15 @@ between stars. Back should fly them to the previous star.
 
 The [public map](../../resources/packages/astrometric/src/public-map.ts)
 already picks stars, animates the camera and respects reduced motion.
-It currently zooms in on every selection. That makes sense for inspecting
-one star, but a reader hopping between neighbors would soon hit maximum
-zoom. Try zooming in on the first selection and holding that scale afterward.
+Themes opt into navigation by setting `data-system` on `.helm-public-map`
+to a catalog ID, or an empty string for the starting view. The map emits
+`helm:select-star` with that value in `event.detail`. Updating the attribute
+moves the camera without emitting another selection. Once focused, the
+map keeps the reader’s zoom between stars.
+
+Resolve a catalog ID with `GET /wp-json/wp/v2/stars?catalog_id=SOL&_fields=link`.
+Use the returned WordPress permalink for navigation. The public endpoint
+can return an empty list if the destination is unavailable.
 
 Use the WordPress Interactivity API’s
 [region-based navigation](https://developer.wordpress.org/block-editor/reference-guides/interactivity-api/core-concepts/client-side-navigation/).
@@ -62,7 +67,9 @@ Use the WordPress Interactivity API’s
     open another tab or explore with JavaScript disabled. A shared URL
     should open the complete page with its comments.
 
-## One entry when a ship leaves
+## Proposed departure logs
+
+Automatic entries and AI narration are still open design work.
 
 Treat a visit as the time between arrival and departure. A pilot might
 scan, survey, mine, wait overnight and try again. Gather those actions
