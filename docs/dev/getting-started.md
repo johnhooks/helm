@@ -33,6 +33,17 @@ wp helm ship create --name="Aurora" --owner=1
 
 Activation creates the tables and seeds the product and taxonomy catalogs. On a local site you can [fly Peregrine](#fly-peregrine) instead of creating Aurora.
 
+## Pilot’s manual
+
+Edit the [Markdown guides](../user/README.md) and run `bun run manual`.
+Open `build/manual/index.html` directly or choose **Helm > Pilot’s manual**
+in WordPress. The manual works offline.
+
+Add each new guide to `docs/user/README.md` in reading order. Use a single
+top-level heading for its title and relative `.md` links between guides.
+The build checks chapter links and heading anchors. `bun run dev` watches
+the guides and `bun run build` generates the manual for the plugin ZIP.
+
 ## Local Development with Lando
 
 The repo ships a `.lando.yml` that provides Apache + PHP 8.5, MariaDB, Mailhog, and phpMyAdmin without installing PHP, Composer, or WP-CLI on the host. Optional but recommended.

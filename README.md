@@ -70,6 +70,7 @@ If this sounds interesting to you — if the phrase "space economy MMO on WordPr
 
 ## Getting Started
 
+-   [Pilot’s manual](docs/user/README.md) — chart a route, make a jump or [build your own autopilot](docs/user/autopilot.md).
 -   [docs/getting-started.md](docs/getting-started.md) — installing Helm on a WordPress host and initializing a game world.
 -   [docs/dev/getting-started.md](docs/dev/getting-started.md) — setting up a local development environment (including the Lando setup we use).
 

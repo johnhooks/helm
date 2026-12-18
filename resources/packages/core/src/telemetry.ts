@@ -89,8 +89,6 @@ export function serializeDiagnostic(
 }
 
 async function sendReport(payload: Record<string, unknown>): Promise<void> {
-	// The logger already prints errors when debugging is enabled.
-	const alreadyLogged = window.helm?.settings?.debug;
 	let status: number | undefined;
 	try {
 		// A raw 403 prevents apiFetch from refreshing a nonce and replaying
@@ -111,12 +109,10 @@ async function sendReport(payload: Record<string, unknown>): Promise<void> {
 		}
 	}
 
-	if (!alreadyLogged) {
-		// Bypass the logger so a failed delivery cannot generate another report.
-		const reason = status ? ` (HTTP ${status})` : '';
-		// eslint-disable-next-line no-console
-		console.error(`[helm] Unsent telemetry${reason}`, payload);
-	}
+	// The original error is already visible. Avoid reporting this failure recursively.
+	const reason = status ? ` (HTTP ${status})` : '';
+	// eslint-disable-next-line no-console
+	console.error(`[helm] Unsent telemetry${reason}`, payload.event);
 }
 
 /**

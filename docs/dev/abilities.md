@@ -216,6 +216,10 @@ separate work tracked in `.plans/tasks/dev-01-time-scale-constant.md`.
 
 ## Remote AI clients
 
+For a player's first connection, see [Connect an MCP client](../user/connect-a-client.md)
+and [Build an autopilot](../user/autopilot.md). The client schedules its own
+checks. The Origin continues to process accepted orders independently.
+
 Abilities opt into the core authenticated REST surface with `meta.show_in_rest`.
 Read operations use GET; submissions use POST. For example:
 
@@ -242,7 +246,8 @@ pinned official WordPress MCP Adapter **0.7.0**, activates it, enables
 notices do not corrupt protocol responses. It requires `WP_ENVIRONMENT_TYPE=local`.
 Repeated setup retains a saved, unrevoked application password for that player.
 
-The dedicated server ID is `helm`, with fourteen directly discoverable tools.
+The dedicated server ID is `helm`. Its [tool list](../../src/Helm/Abilities/McpServer.php)
+includes both ship operations and catalog reads.
 MCP names replace the ability slash with a hyphen, e.g. `helm-inspect-ship`.
 The endpoint is:
 

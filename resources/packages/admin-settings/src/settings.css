@@ -50,6 +50,15 @@
 	flex-wrap: wrap;
 	gap: 10px 20px;
 }
+.helm-settings__sync-details {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 2px 20px;
+	flex: 1 1 295px;
+}
+.helm-settings__last-sync {
+	grid-column: 1 / -1;
+}
 .helm-settings__line, .helm-settings p, .helm-settings__section > header > span {
 	font: 400 var(--helm-ui-font-size-body) / 1.5 var(--helm-ui-font-family);
 	color: var(--helm-ui-color-muted);
@@ -81,5 +90,6 @@
 	.helm-settings__section h2 { margin: 0; }
 }
 @container (max-width: 480px) {
+	.helm-settings__sync-details { flex-basis: 100%; }
 	.helm-settings__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

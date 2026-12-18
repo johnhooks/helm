@@ -7,10 +7,15 @@ import { Button, Readout, StatusBadge } from '@helm/ui';
 
 function catalogStatus(
 	cache: SyncResult | null,
-	manifest: HelmSettings['starCatalog']
+	manifest: HelmSettings['starCatalog'],
+	temporary: boolean
 ) {
 	if (!cache) {
-		return { label: __('Empty', 'helm') };
+		return {
+			label: temporary
+				? __('Disk in use', 'helm')
+				: __('Not synced', 'helm'),
+		};
 	}
 	if (!cache.digest) {
 		return { label: __('Paged REST', 'helm') };
@@ -46,7 +51,6 @@ export function DatacoreStatus() {
 	const [duration, setDuration] = useState<number | null>(null);
 	async function sync() {
 		const start = performance.now();
-		setDuration(null);
 		try {
 			await syncNodes();
 			setDuration(Math.round(performance.now() - start));
@@ -57,7 +61,8 @@ export function DatacoreStatus() {
 	const origin = starCatalog?.origin ?? diagnostics?.origin;
 	const cache =
 		saved?.origin && origin && saved.origin !== origin ? null : saved;
-	const { current, label } = catalogStatus(cache, starCatalog);
+	const temporary = storage === 'memory';
+	const { current, label } = catalogStatus(cache, starCatalog, temporary);
 	return (
 		<section className="helm-settings__section" aria-busy={syncing}>
 			<header>
@@ -74,76 +79,79 @@ export function DatacoreStatus() {
 					)}
 				</div>
 			</header>
-			{cache ? (
-				<div className="helm-settings__metrics">
-					<Readout
-						variant="ruled"
-						tone="gold"
-						label={__('Nodes', 'helm')}
-						value={cache.nodes.toLocaleString()}
-					/>
-					<Readout
-						variant="ruled"
-						tone="gold"
-						label={__('Stars', 'helm')}
-						value={cache.stars.toLocaleString()}
-					/>
-					<Readout
-						variant="ruled"
-						tone="gold"
-						label={__('Waypoints', 'helm')}
-						value={cache.waypoints.toLocaleString()}
-					/>
-					<Readout
-						variant="ruled"
-						tone="gold"
-						label={__('Cached routes', 'helm')}
-						value={cache.edges.toLocaleString()}
-					/>
-				</div>
-			) : (
-				<p>
-					{__(
-						'Open the Bridge or sync Datacore to load the map and your routes.',
-						'helm'
-					)}
-				</p>
-			)}
+			<div className="helm-settings__metrics">
+				<Readout
+					variant="ruled"
+					tone="gold"
+					label={__('Nodes', 'helm')}
+					value={cache?.nodes.toLocaleString() ?? '—'}
+				/>
+				<Readout
+					variant="ruled"
+					tone="gold"
+					label={__('Stars', 'helm')}
+					value={cache?.stars.toLocaleString() ?? '—'}
+				/>
+				<Readout
+					variant="ruled"
+					tone="gold"
+					label={__('Waypoints', 'helm')}
+					value={cache?.waypoints.toLocaleString() ?? '—'}
+				/>
+				<Readout
+					variant="ruled"
+					tone="gold"
+					label={__('Cached routes', 'helm')}
+					value={cache?.edges.toLocaleString() ?? '—'}
+				/>
+			</div>
 			<div className="helm-settings__line">
 				<Button size="sm" tone="gold" disabled={syncing} onClick={sync}>
 					{__('Sync Datacore', 'helm')}
 				</Button>
-				<span>
-					{__('Storage', 'helm')}{' '}
-					<strong>{storage ? storageLabels[storage] : '—'}</strong>
-				</span>
-				{cache && (
+				<div className="helm-settings__sync-details">
 					<span>
-						{__('Last sync', 'helm')}{' '}
+						{__('Storage', 'helm')}{' '}
 						<strong>
-							<time dateTime={cache.syncedAt}>
-								{new Date(cache.syncedAt).toLocaleString(
-									undefined,
-									{ dateStyle: 'medium', timeStyle: 'medium' }
-								)}
-							</time>
+							{storage ? storageLabels[storage] : '—'}
 						</strong>
 					</span>
-				)}
-				{duration !== null && (
 					<span role="status">
-						{sprintf(
-							/* translators: %d: Duration of the manual navigation sync in milliseconds. */
-							__('Synced in %d ms', 'helm'),
-							duration
-						)}
+						{__('Duration', 'helm')}{' '}
+						<strong>
+							{duration === null
+								? '—'
+								: sprintf(
+										/* translators: %d: Duration of the last successful manual sync in milliseconds. */
+										__('%d ms', 'helm'),
+										duration
+								  )}
+						</strong>
 					</span>
-				)}
+					<span className="helm-settings__last-sync">
+						{__('Last sync', 'helm')}{' '}
+						<strong>
+							{cache ? (
+								<time dateTime={cache.syncedAt}>
+									{new Date(cache.syncedAt).toLocaleString(
+										undefined,
+										{
+											dateStyle: 'medium',
+											timeStyle: 'medium',
+										}
+									)}
+								</time>
+							) : (
+								__('Not yet', 'helm')
+							)}
+						</strong>
+					</span>
+				</div>
 			</div>
-			{storage === 'memory' && (
+			{temporary && (
 				<p>
 					{__(
-						'This tab is using temporary storage. Close other Helm tabs and reload to use the saved map.',
+						'Another Helm tab has the saved map open. Syncing here only updates this tab. Close the other tab and reload to use the saved map.',
 						'helm'
 					)}
 				</p>

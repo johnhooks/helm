@@ -8,6 +8,7 @@
     ],
     "scripts": {
         "build": "wp-scripts build",
+        "manual": "bun bin/build-manual.mjs",
         "release": "bin/build-release.sh",
         "release:prerelease": "bin/build-release.sh --with-commit-hash",
         "dev": "wp-scripts start",

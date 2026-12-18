@@ -22,13 +22,16 @@ error code. An expired session cannot submit telemetry. The warning omits
 the rejected report, query parameters, headers and cookies. Failures before
 WordPress handles the request must be investigated in the web server logs.
 
+Helm prints errors in the browser console immediately, even with
+`WP_DEBUG` off. With debugging enabled, an administrator can select a
+more verbose console level in Helm Settings. The browser remembers the
+preference for this site. It has no effect on server reporting.
+
 The telemetry POST uses `parse: false` so WordPress returns a raw response
 on failure and skips its automatic nonce refresh and replay. If delivery
-fails or the endpoint does not return HTTP 202, the browser prints the
-bounded report to the console with the HTTP status when available. Search
-for `[helm] Unsent telemetry`. Debug mode already prints the original error
-and skips the duplicate. Console reports can contain the same sensitive
-details as server reports. The fallback omits the delivery response body,
-never retries, and keeps the existing duplicate and rate limits.
+fails or the endpoint does not return HTTP 202, look for
+`[helm] Unsent telemetry` with the event name and HTTP status when available.
+This message omits the original payload and the response body. Helm never
+retries delivery. The original console error can contain sensitive details.
 
 On the local Lando installation, application logs are available in `tmp/logs/helm-YYYY-MM-DD.log`. Search for `client.error` and correlate the server timestamp, user, ship, request, and build with other application events. Client timestamps are diagnostic context; the server log timestamp determines when a report arrived.

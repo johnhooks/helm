@@ -1,4 +1,5 @@
 const defaultConfig = require('@wordpress/scripts/config/webpack.config');
+const { execFileSync } = require('node:child_process');
 const path = require('path');
 
 // Extract the plugin constructor from the default config (avoids bun resolution issues).
@@ -8,8 +9,27 @@ const DependencyExtractionWebpackPlugin = defaultConfig.plugins.find(
 
 const packages = path.resolve(__dirname, 'resources/packages');
 
+// Run once per UI build, after wp-scripts cleans the shared output directory.
+function buildManual(compiler) {
+	compiler.hooks.afterEmit.tap('HelmManual', (compilation) => {
+		compilation.contextDependencies.add(
+			path.resolve(__dirname, 'docs/user')
+		);
+		compilation.fileDependencies.add(
+			path.resolve(__dirname, 'resources/manual.css')
+		);
+		compilation.fileDependencies.add(
+			path.resolve(__dirname, 'bin/build-manual.mjs')
+		);
+		execFileSync('bun', ['run', 'manual'], {
+			cwd: __dirname,
+			stdio: 'inherit',
+		});
+	});
+}
+
 /**
- * @helm/* externals — each key maps an import request to { global, handle }:
+ * `@helm/*` externals — each key maps an import request to { global, handle }:
  *   - global: the window property webpack reads from at runtime.
  *   - handle: the WordPress script handle listed in .asset.php dependencies.
  *
@@ -62,7 +82,7 @@ const shellExternals = {
 };
 
 /**
- * Full set of @helm/* externals for app bundles.
+ * Full set of `@helm/*` externals for app bundles.
  */
 const helmExternals = {
 	...shellExternals,
@@ -79,6 +99,7 @@ module.exports = [
 	{
 		...defaultConfig,
 		name: 'ui',
+		plugins: [...defaultConfig.plugins, buildManual],
 		entry: {
 			ui: {
 				import: path.resolve(packages, 'ui/src/entry.ts'),
@@ -198,7 +219,10 @@ module.exports = [
 		name: 'apps',
 		entry: {
 			bridge: path.resolve(packages, 'bridge/src/index.tsx'),
-			'public-map': path.resolve(packages, 'astrometric/src/public-map.ts'),
+			'public-map': path.resolve(
+				packages,
+				'astrometric/src/public-map.ts'
+			),
 			'admin-settings': path.resolve(
 				packages,
 				'admin-settings/src/index.tsx'

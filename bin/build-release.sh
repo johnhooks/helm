@@ -145,7 +145,7 @@ prepare_release() {
 verify_required_paths() {
     local required_paths=(
         "helm.php"
-        "build"
+        "build/manual/index.html"
         "data"
         "vendor/autoload.php"
         "vendor/vendor-prefixed/autoload.php"

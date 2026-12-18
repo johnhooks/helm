@@ -49,6 +49,11 @@ For a reproducible world, use `wp helm origin init production --seed=<secret>` i
 
 ## Take the first flight
 
+Open **Helm → Pilot’s manual** for the [flight guides](user/README.md).
+They ship with the plugin. The [autopilot guide](user/autopilot.md)
+requires access to an MCP server. Helm’s dedicated server is available
+on [local installations](dev/abilities.md#local-mcp-server-lando).
+
 Log in as the ship owner and open **Helm → Bridge** in WordPress admin. Find Proxima Centauri on the map, choose **Scan Route** and confirm the draft. A scan takes time and may need several sweeps. Open **Timeline** from the activity notice to see progress and power use.
 
 Turn on **Show routes** in **Viewport settings** to see discovered connections. Once the route is charted, select the destination to plan a jump. **Loadout** shows the fitted modules and any compatible spares in the hold.

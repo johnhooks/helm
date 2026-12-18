@@ -156,7 +156,7 @@ function ConsoleSettings() {
 				) : (
 					<span>
 						{__(
-							'Console logging is off because WordPress debugging is disabled.',
+							'Only errors appear in the console while WordPress debugging is off.',
 							'helm'
 						)}
 					</span>

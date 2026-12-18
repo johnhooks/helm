@@ -6,6 +6,33 @@ afterEach(() => {
 	vi.resetModules();
 });
 
+it.each([true, false])(
+	'defaults to errors with debug set to %s',
+	async (debug) => {
+		vi.stubGlobal('window', { helm: { settings: { debug } } });
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { log, getLevel } = await import('./logger');
+		expect(getLevel()).toBe('error');
+		log.warn('hidden');
+		log.error('failure');
+		expect(warn).not.toHaveBeenCalled();
+		expect(error).toHaveBeenCalledWith('[helm] failure');
+	}
+);
+
+it('only honors a saved debug preference when WordPress debugging is enabled', async () => {
+	const settings = { debug: false };
+	vi.stubGlobal('window', {
+		helm: { settings },
+		localStorage: { getItem: () => 'debug' },
+	});
+	const { getLevel } = await import('./logger');
+	expect(getLevel()).toBe('error');
+	settings.debug = true;
+	expect(getLevel()).toBe('debug');
+});
+
 it('persists the console threshold without filtering log subscribers', async () => {
 	const storage = new Map<string, string>();
 	vi.stubGlobal('window', {

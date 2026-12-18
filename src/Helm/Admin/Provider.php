@@ -18,7 +18,7 @@ use Helm\View\AssetManifest;
 /**
  * Registers admin pages and enqueues their React bundles.
  *
- * Two pages, two entry points:
+ * Two React entry points and a link to the bundled pilot’s manual:
  *  - Bridge (top-level): game app with client-side routing.
  *  - Settings (submenu): standard WP admin settings page.
  */
@@ -72,6 +72,16 @@ final class Provider extends ServiceProvider
         );
 
         add_action("load-{$settings}", [$this, 'enqueueSettings']);
+
+        if (is_file(HELM_PATH . 'build/manual/index.html')) {
+            add_submenu_page(
+                'helm',
+                __('Pilot’s manual', 'helm'),
+                __('Pilot’s manual', 'helm'),
+                'read',
+                esc_url(HELM_URL . 'build/manual/index.html'),
+            );
+        }
     }
 
     /**

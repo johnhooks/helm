@@ -7,9 +7,11 @@ vi.mock('@wordpress/api-fetch', () => ({
 	default: Object.assign(vi.fn(), { use: vi.fn() }),
 }));
 
+const output = vi.fn();
 let stop: () => void;
 beforeEach(() => {
 	vi.clearAllMocks();
+	vi.spyOn(console, 'error').mockImplementation(output);
 	vi.mocked(apiFetch).mockResolvedValue(new Response(null, { status: 202 }));
 	stop = initializeTelemetry();
 });
@@ -97,16 +99,17 @@ describe('browser telemetry', () => {
 		expect(apiFetch).toHaveBeenCalledOnce();
 	});
 
-	it('keeps accepted reports off the console outside debug mode', async () => {
-		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+	it('prints the original error outside debug mode even when reporting succeeds', async () => {
 		log.error('client.render_failed', { error: new Error('fault') });
 		await Promise.resolve();
 		expect(apiFetch).toHaveBeenCalledOnce();
-		expect(output).not.toHaveBeenCalled();
+		expect(output).toHaveBeenCalledOnce();
+		expect(output).toHaveBeenCalledWith('[helm] client.render_failed', {
+			error: expect.any(Error),
+		});
 	});
 
-	it('prints the bounded report once after a rejected POST without reading the response', async () => {
-		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+	it('identifies a rejected POST once without repeating the payload', async () => {
 		const denied = new Response('private body', { status: 403 });
 		vi.mocked(apiFetch).mockRejectedValue(denied);
 		const error = new Error('worker failed');
@@ -114,36 +117,38 @@ describe('browser telemetry', () => {
 		log.error('client.render_failed', { error });
 		await Promise.resolve();
 		expect(apiFetch).toHaveBeenCalledOnce();
-		expect(output).toHaveBeenCalledOnce();
-		expect(output).toHaveBeenCalledWith(
+		expect(output).toHaveBeenCalledTimes(3);
+		expect(output).toHaveBeenLastCalledWith(
 			'[helm] Unsent telemetry (HTTP 403)',
-			vi.mocked(apiFetch).mock.calls[0][0].data
+			'client.render_failed'
 		);
 		expect(denied.bodyUsed).toBe(false);
 	});
 
 	it('does not repeat the original console error in debug mode', async () => {
 		vi.stubGlobal('helm', { settings: { debug: true } });
-		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+
 		vi.mocked(apiFetch).mockRejectedValue(new Error('Offline'));
 		log.error('client.render_failed', { message: 'failed' });
 		await Promise.resolve();
 		expect(apiFetch).toHaveBeenCalledOnce();
-		expect(output).toHaveBeenCalledOnce();
+		expect(output).toHaveBeenCalledTimes(2);
 		expect(output).toHaveBeenCalledWith('[helm] client.render_failed', {
 			message: 'failed',
 		});
 	});
 
-	it('limits failed deliveries and console fallbacks to 20 unique errors', async () => {
-		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+	it('limits failed deliveries without suppressing local errors', async () => {
 		vi.mocked(apiFetch).mockRejectedValue(new Error('Offline'));
 		for (let i = 0; i < 25; i++) {
 			log.error(`fault-${i}`, { error: new Error('fault') });
 		}
 		await Promise.resolve();
 		expect(apiFetch).toHaveBeenCalledTimes(20);
-		expect(output).toHaveBeenCalledTimes(20);
+		expect(output).toHaveBeenCalledTimes(45);
+		expect(output).toHaveBeenCalledWith('[helm] fault-24', {
+			error: expect.any(Error),
+		});
 	});
 
 	it('captures uncaught errors and promise rejections without changing their browser handling', () => {

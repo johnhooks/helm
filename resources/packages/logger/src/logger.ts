@@ -59,7 +59,7 @@ function emit(level: LogLevel, message: string, data?: unknown): void {
 		}
 	}
 
-	if (isDebug() && LEVELS[level] >= LEVELS[consoleLevel]) {
+	if (LEVELS[level] >= LEVELS[getLevel()]) {
 		const method = CONSOLE_METHOD[level];
 		if (data !== undefined) {
 			// eslint-disable-next-line no-console
@@ -79,19 +79,19 @@ const LEVEL_KEY = 'helm.consoleLevel';
 function readLevel(): LogLevel {
 	try {
 		const value = window.localStorage.getItem(LEVEL_KEY);
-		if (value === 'info' || value === 'warn' || value === 'error') {
+		if (value === 'debug' || value === 'info' || value === 'warn') {
 			return value;
 		}
 	} catch {
 		// Storage may be unavailable in a restricted browser context.
 	}
-	return 'debug';
+	return 'error';
 }
 
 let consoleLevel = readLevel();
 
 export function getLevel(): LogLevel {
-	return consoleLevel;
+	return isDebug() ? consoleLevel : 'error';
 }
 
 export function setLevel(level: LogLevel): void {

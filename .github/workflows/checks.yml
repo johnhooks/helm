@@ -87,6 +87,9 @@ jobs:
       - name: TypeScript type check
         run: bun run check-types
 
+      - name: Build the pilot’s manual and check its links
+        run: bun run manual
+
       - name: ESLint
         run: bun run lint:js
 
