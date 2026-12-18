@@ -1,7 +1,7 @@
 ---
 status: draft
 area: navigation
-priority: p2
+priority: p1
 ---
 
 # Add private node discoveries
@@ -27,50 +27,19 @@ also finding a travel connection.
 
 ## Proposed solution
 
-Give nodes an explicit public or hidden visibility policy, separate from their
-type or attached celestial content. Preserve public access for existing visible
-star systems and make waypoints hidden by default. Allow future hidden
-locations to use the same policy without implementing their gameplay here.
+Use the [private node discoveries milestone](../private-node-discoveries.md)
+as the delivery plan. This ticket tracks the whole outcome. Start with
+[NAV-47](nav-47-store-node-discoveries-per-pilot.md). Keep the same shared
+geometry and per-player knowledge model used by edges.
 
-Persist node discoveries per player, with the original discovery time preserved
-when discovery is repeated. Knowledge belongs to the player across ships,
-sessions, browsers, and devices. Keep the underlying nodes and deterministic
-waypoint identity shared across players.
+## Acceptance criteria
 
-Record newly revealed node knowledge alongside edge knowledge as each route-scan
-checkpoint resolves. Preserve discoveries when a scan stops or its action data
-is later removed. Support node discoveries independently of edges. Knowing two
-locations must not grant knowledge of a connection between them. In particular,
-knowing a wormhole entrance must not automatically reveal its exit or connection.
-
-Enforce public-or-discovered visibility consistently across player-facing node
-lists, pagination totals, individual and bulk lookups, related data, and any
-abilities exposing locations. Guessing a hidden node ID must not reveal its
-existence or coordinates, or allow it to be selected as a route-scan target.
-Apply the same knowledge rule to player-selected navigation targets while
-preserving existing discovered-edge requirements for travel. Internal universe
-generation and authorized administrative access must remain able to use the
-shared world data.
-
-Make client loading, discovery updates, and map rendering reflect the player's
-known nodes, including discoveries without incident edges. Keep hidden-node
-caches isolated between players and invalidate previously cached global waypoint
-data. Preserve the datacore requirement that authorized nodes are available
-before edges referencing them are written. A cold client must rebuild the same
-knowledge as an existing session.
-
-Preserve existing exploration progress when introducing the policy. Derive
-initial node discoveries from each player's known edge endpoints and account
-for ships already at hidden locations or traveling along known routes. Do not
-grant knowledge merely because a waypoint exists globally or was previously
-fetched through the unrestricted API.
-
-Update navigation documentation to describe the enforced visibility policy.
-Verify cross-player isolation, public-star access, hidden-node lookup and target
-rejection, repeated and interrupted scan discoveries, independent node discovery,
-existing-progress migration, and client cache isolation and rebuilding.
-
-This task provides private waypoint discovery and the common foundation for
-other hidden locations. Generating or detecting new celestial objects, wormhole
-travel mechanics, discovery trading, team sharing, public-route promotion, and
-changes to route seeding are outside its scope.
+-   Preserve the first discovery across ships, devices, retries and action
+    cleanup. Grant hidden endpoints with a discovered edge. Allow a pilot
+    to know a location independently of any edge.
+-   Enforce visibility in REST, abilities, target validation, previews and
+    travel. Preserve internal world reads and authorized operator access.
+-   Keep existing routes, occupied waypoints and active jumps usable.
+    Discard untrusted browser rows and protect the shared public catalog.
+-   Complete the [two-pilot flight](../private-node-discoveries.md#the-flight-to-prove)
+    and attach verification results before closing this ticket.

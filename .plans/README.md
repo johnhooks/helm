@@ -15,6 +15,8 @@ Implemented locally: [Share Datacore across tabs with native IndexedDB](datacore
 
 Work has started on [Public star pages and ship logs](public-star-pages.md).
 
+The next milestone covers [private waypoint discoveries](private-node-discoveries.md).
+
 ## Active
 
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
@@ -41,6 +43,16 @@ Work has started on [Public star pages and ship logs](public-star-pages.md).
 
 ## Draft
 
+-   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p1`
+-   [nav-47-store-node-discoveries-per-pilot](tasks/nav-47-store-node-discoveries-per-pilot.md) - Store node discoveries per pilot. `navigation` `p1`
+-   [nav-48-record-endpoints-with-edge-discoveries](tasks/nav-48-record-endpoints-with-edge-discoveries.md) - Record endpoints with edge discoveries. `navigation` `p1`
+-   [nav-49-preserve-existing-waypoint-knowledge](tasks/nav-49-preserve-existing-waypoint-knowledge.md) - Preserve existing waypoint knowledge. `navigation` `p1`
+-   [nav-50-scope-node-reads-to-pilots](tasks/nav-50-scope-node-reads-to-pilots.md) - Scope node reads to pilots. `rest` `p1`
+-   [nav-51-authorize-player-navigation-targets](tasks/nav-51-authorize-player-navigation-targets.md) - Authorize player navigation targets. `navigation` `p1`
+-   [nav-52-isolate-private-nodes-in-datacore](tasks/nav-52-isolate-private-nodes-in-datacore.md) - Isolate private nodes in Datacore. `navigation` `p1`
+-   [nav-53-sync-private-nodes-with-routes](tasks/nav-53-sync-private-nodes-with-routes.md) - Sync private nodes with routes. `navigation` `p1`
+-   [nav-54-refresh-private-maps-across-tabs](tasks/nav-54-refresh-private-maps-across-tabs.md) - Refresh private maps across tabs. `navigation` `p2`
+-   [nav-55-verify-private-waypoint-discoveries](tasks/nav-55-verify-private-waypoint-discoveries.md) - Verify private waypoint discoveries. `testing` `p1`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
 -   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
@@ -63,7 +75,6 @@ Work has started on [Public star pages and ship logs](public-star-pages.md).
 -   [dev-04-inject-wordpress-database-connection](tasks/dev-04-inject-wordpress-database-connection.md) - Inject the WordPress database connection. `dev` `p2`
 -   [errors-01-review-helm-error-api](tasks/errors-01-review-helm-error-api.md) - Review HelmError display API. `dev` `p3`
 -   [issue-01-investigate-ship-systems-loadout-assert](tasks/issue-01-investigate-ship-systems-loadout-assert.md) - Investigate ship systems loadout assert. `ui` `p2`
--   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p2`
 -   [nav-13-add-scan-result-reconciler](tasks/nav-13-add-scan-result-reconciler.md) - Add a scan result reconciler. `navigation` `p2`
 -   [nav-16-show-active-scan-line](tasks/nav-16-show-active-scan-line.md) - Show active scan lines on the starfield. `navigation` `p2`
 -   [nav-20-investigate-route-animation-performance](tasks/nav-20-investigate-route-animation-performance.md) - Investigate route animation performance. `navigation` `p2`
