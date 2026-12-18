@@ -1,5 +1,9 @@
 # Native WordPress Discovery Layer
 
+See [Public star pages and ship logs](public-star-pages.md) for a related
+proposal that keeps every star public from the start and records a ship’s
+visit when it leaves.
+
 ## The Idea
 
 Stars are already WordPress custom post types. WordPress gives every post type three things for free: custom statuses, a comment system, and RSS feeds. Used together, they turn star discovery into a social experience with passive notifications — no custom tables, no push infrastructure, no notification service.
