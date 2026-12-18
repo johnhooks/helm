@@ -8,10 +8,9 @@ import { fetchAllEdges } from './fetch-edges';
 import {
 	META_CATALOG_DIGEST,
 	META_CATALOG_ORIGIN,
-	META_NODE_COUNT,
 	META_STAR_COUNT,
 	META_SYNCED_AT,
-	META_WAYPOINT_COUNT,
+	fetchDiscoveries,
 	readEdgeUpdate,
 	replaceNavigation,
 	syncNodes,
@@ -43,18 +42,16 @@ async function downloadCatalog(manifest: Manifest) {
  * Count this pilot's stored routes even if a previous sync saved a stale total.
  */
 export async function readNavigationCache(
-	dc: Pick<Datacore, 'getMeta' | 'countUserEdges'>
+	dc: Pick<Datacore, 'getMeta' | 'countUserEdges' | 'getNodeCounts'>
 ): Promise<SyncResult | null> {
-	const [syncedAt, origin, digest, nodes, stars, waypoints, edges] =
-		await Promise.all([
-			dc.getMeta(META_SYNCED_AT),
-			dc.getMeta(META_CATALOG_ORIGIN),
-			dc.getMeta(META_CATALOG_DIGEST),
-			dc.getMeta(META_NODE_COUNT),
-			dc.getMeta(META_STAR_COUNT),
-			dc.getMeta(META_WAYPOINT_COUNT),
-			dc.countUserEdges(),
-		]);
+	const [syncedAt, origin, digest, counts, stars, edges] = await Promise.all([
+		dc.getMeta(META_SYNCED_AT),
+		dc.getMeta(META_CATALOG_ORIGIN),
+		dc.getMeta(META_CATALOG_DIGEST),
+		dc.getNodeCounts(),
+		dc.getMeta(META_STAR_COUNT),
+		dc.countUserEdges(),
+	]);
 
 	if (!syncedAt) {
 		return null;
@@ -63,9 +60,8 @@ export async function readNavigationCache(
 		syncedAt,
 		origin,
 		digest,
-		nodes: Number(nodes),
+		...counts,
 		stars: Number(stars),
-		waypoints: Number(waypoints),
 		edges,
 	};
 }
@@ -91,7 +87,7 @@ async function loadSnapshot(
 		assertCurrent,
 	}: { force?: boolean; assertCurrent?: () => void } = {}
 ): Promise<SyncResult> {
-	const fallback = { scope: 'system' as const, assertCurrent };
+	const fallback = { assertCurrent };
 	const cached = await readNavigationCache(dc);
 
 	if (manifest) {
@@ -139,11 +135,12 @@ async function loadSnapshot(
 	}
 
 	const options = { ...fallback, origin: manifest.origin, reset };
-	const [catalog, edges] = await Promise.all([
+	const [catalog, edges, discoveries] = await Promise.all([
 		downloadCatalog(manifest),
 		reset || force
 			? fetchAllEdges()
 			: readEdgeUpdate(dc).then((result) => result.update),
+		fetchDiscoveries(),
 	]);
 	assertCurrent?.();
 	if (!catalog) {
@@ -152,8 +149,16 @@ async function loadSnapshot(
 			edges: edges ?? (await dc.getUserEdges()),
 		});
 	}
-	return replaceNavigation(dc, catalog, edges, {
-		...options,
-		digest: manifest.sha256,
-	});
+	return replaceNavigation(
+		dc,
+		{
+			nodes: [...catalog.nodes, ...discoveries.nodes],
+			stars: [...catalog.stars, ...discoveries.stars],
+		},
+		edges,
+		{
+			...options,
+			digest: manifest.sha256,
+		}
+	);
 }

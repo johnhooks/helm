@@ -3,8 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { ErrorCode, HelmError } from '@helm/errors';
 import { LinkRel } from '@helm/types';
 import type { ApiNodeResponse } from '@helm/types';
-
-const PER_PAGE = 500;
+import { fetchPages } from './fetch-pages';
 
 /**
  * Fetch all nodes (with embedded stars) from the REST API.
@@ -15,27 +14,23 @@ const PER_PAGE = 500;
  * @internal
  */
 export async function fetchAllNodes(
-	type?: 'system'
+	visibility?: 'hidden'
 ): Promise<ApiNodeResponse[]> {
-	const filter = type ? '&type=' + type : '';
-	const allNodes: ApiNodeResponse[] = [];
-	let page = 1;
-	let totalPages = 1;
-
+	const filter = visibility ? '&visibility=' + visibility : '';
 	try {
-		do {
-			const response = await apiFetch({
-				path: `/helm/v1/nodes?_embed=${LinkRel.Stars}&per_page=${PER_PAGE}&page=${page}${filter}`,
-				parse: false as const,
-			});
-
-			totalPages = Number(response.headers.get('X-WP-TotalPages')) || 1;
-
-			const nodes: ApiNodeResponse[] = await response.json();
-			allNodes.push(...nodes);
-
-			page++;
-		} while (page <= totalPages);
+		const allNodes = await fetchPages<ApiNodeResponse>(
+			(page, perPage) =>
+				`/helm/v1/nodes?_embed=${LinkRel.Stars}&per_page=${perPage}&page=${page}${filter}`
+		);
+		if (
+			visibility &&
+			allNodes.some((node) => node.visibility !== visibility)
+		) {
+			throw new Error(
+				'Unexpected visibility in private navigation data.'
+			);
+		}
+		return allNodes;
 	} catch (error) {
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
@@ -43,8 +38,6 @@ export async function fetchAllNodes(
 			error
 		);
 	}
-
-	return allNodes;
 }
 
 /**

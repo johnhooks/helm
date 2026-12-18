@@ -57,7 +57,12 @@ async function reopen(page: Page, userId: number) {
 
 async function serve(page: Page) {
 	const requests: string[] = [];
-	const state = { catalog: snapshot(page), edges: route, requests };
+	const state = {
+		catalog: snapshot(page),
+		edges: route,
+		requests,
+		discoveries: waypoints,
+	};
 	await page.route('**/helm/v1/star-catalog/*', async (r) => {
 		requests.push('catalog');
 		await r.fulfill({
@@ -80,15 +85,22 @@ async function serve(page: Page) {
 	});
 	await page.route('**/helm/v1/nodes*', async (r) => {
 		const ids = new URL(r.request().url()).searchParams.get('include');
-		const mode = new URL(r.request().url()).searchParams.get('type');
+		const mode = new URL(r.request().url()).searchParams.get('visibility');
 		requests.push(ids ?? mode ?? 'all');
+		const hidden = state.discoveries.map((row) => ({
+			...row,
+			visibility: 'hidden',
+		}));
+		if (mode === 'hidden') {
+			return r.fulfill({ json: hidden });
+		}
 		const nodes = ids
 			? waypoints.filter((node) =>
 					ids.split(',').includes(String(node.id))
 			  )
 			: [
 					{ ...makeApiNode(1), type: 'system' },
-					...(mode === 'system' ? [] : waypoints),
+					...hidden,
 					{ ...makeApiNode(4), type: 'system' },
 			  ];
 		await r.fulfill({ json: nodes });
@@ -114,17 +126,17 @@ test('Settings inspects local metadata and manual sync keeps the catalog reusabl
 	expect(s.requests).toEqual([]);
 	await reopen(page, 1);
 	await load(page, manifest);
-	expect(s.requests.splice(0)).toEqual(['HEAD']);
+	expect(s.requests.splice(0).sort()).toEqual(['HEAD', 'hidden']);
 
 	await page.evaluate(
 		(m) => window.helm.loadNavigation(window.helm.dc, m, { force: true }),
 		manifest
 	);
-	expect(s.requests.splice(0).sort()).toEqual(['GET', 'catalog']);
+	expect(s.requests.splice(0).sort()).toEqual(['GET', 'catalog', 'hidden']);
 	expect(await read()).toMatchObject({ digest: manifest.sha256, edges: 3 });
 	await reopen(page, 1);
 	await load(page, manifest);
-	expect(s.requests).toEqual(['HEAD']);
+	expect(s.requests.sort()).toEqual(['HEAD', 'hidden']);
 });
 
 test('cold and warm catalogs preserve a route through two waypoints across pilot changes', async ({
@@ -137,28 +149,35 @@ test('cold and warm catalogs preserve a route through two waypoints across pilot
 		edges: 3,
 		waypoints: 2,
 	});
-	expect(s.requests.sort()).toEqual(['2,3', 'GET', 'catalog']);
+	expect(s.requests.sort()).toEqual(['GET', 'catalog', 'hidden']);
 	s.requests.length = 0;
 	await reopen(page, 1);
 	await load(page, s.catalog.manifest);
-	expect(s.requests.splice(0)).toEqual(['HEAD']);
+	expect(s.requests.splice(0).sort()).toEqual(['HEAD', 'hidden']);
 	expect(
 		await page.evaluate(() => window.helm.dc.findKnownPath(2, 4))
 	).toMatchObject({ nodeIds: [2, 3, 4], edgeIds: [2, 3] });
 
 	await reopen(page, 2);
 	s.edges = [];
-	expect(await load(page, s.catalog.manifest)).toMatchObject({ edges: 0 });
-	expect(s.requests.splice(0)).toEqual(['GET']);
+	s.discoveries = [];
+	expect(await load(page, s.catalog.manifest)).toMatchObject({
+		edges: 0,
+		nodes: 2,
+		waypoints: 0,
+	});
+	expect(await page.evaluate(() => window.helm.dc.getNode(2))).toBeNull();
+	expect(s.requests.splice(0).sort()).toEqual(['GET', 'hidden']);
 	expect(
 		await page.evaluate(() => window.helm.dc.findKnownPath(1, 4))
 	).toMatchObject({ reachable: false });
 
 	await reopen(page, 1);
 	s.edges = route;
+	s.discoveries = waypoints;
 	s.catalog = snapshot(page, 10000);
 	await load(page, s.catalog.manifest);
-	expect(s.requests.sort()).toEqual(['HEAD', 'catalog']);
+	expect(s.requests.sort()).toEqual(['HEAD', 'catalog', 'hidden']);
 	expect(await page.evaluate(() => window.helm.dc.getNode(1))).toMatchObject({
 		x: 1,
 	});
@@ -169,8 +188,9 @@ test('cold and warm catalogs preserve a route through two waypoints across pilot
 	s.requests.length = 0;
 	s.catalog = snapshot(page, 10000, 'b');
 	s.edges = [];
+	s.discoveries = [];
 	await load(page, s.catalog.manifest);
-	expect(s.requests.sort()).toEqual(['GET', 'catalog']);
+	expect(s.requests.sort()).toEqual(['GET', 'catalog', 'hidden']);
 	expect(await page.evaluate(() => window.helm.dc.getNode(2))).toBeNull();
 	await reopen(page, 2);
 	expect(
@@ -186,11 +206,11 @@ test('upgrades a paged cache and repairs incomplete local rows despite matching 
 	expect(s.requests.sort()).toEqual(['GET', 'all']);
 	s.requests.length = 0;
 	await load(page, s.catalog.manifest);
-	expect(s.requests.sort()).toEqual(['HEAD', 'catalog']);
+	expect(s.requests.sort()).toEqual(['HEAD', 'catalog', 'hidden']);
 	s.requests.length = 0;
 	await page.evaluate(() => window.helm.dc.clearUserEdges());
 	await load(page, s.catalog.manifest);
-	expect(s.requests.splice(0)).toEqual(['HEAD', 'GET']);
+	expect(s.requests.splice(0).sort()).toEqual(['GET', 'HEAD', 'hidden']);
 	await page.evaluate(async (nodes) => {
 		const { dc } = window.helm;
 		const systems = await dc.getNodes([1, 4]);
@@ -198,7 +218,7 @@ test('upgrades a paged cache and repairs incomplete local rows despite matching 
 		await dc.insertNodes([...systems, nodes[0]]);
 	}, waypoints);
 	await load(page, s.catalog.manifest);
-	expect(s.requests).toEqual(['HEAD', '3']);
+	expect(s.requests.sort()).toEqual(['HEAD', 'hidden']);
 	expect(
 		await page.evaluate(() => window.helm.dc.findKnownPath(1, 4))
 	).toMatchObject({ nodeIds: [1, 2, 3, 4] });
@@ -289,8 +309,7 @@ for (const problem of [
 			waypoints: 2,
 		});
 		expect(s.requests.filter((r) => r === 'GET')).toHaveLength(1);
-		expect(s.requests).toContain('system');
-		expect(s.requests).toContain('2,3');
+		expect(s.requests).toContain('all');
 		expect(
 			await page.evaluate(() =>
 				window.helm.dc.getMeta('cache.catalog_digest')
@@ -298,3 +317,43 @@ for (const problem of [
 		).toBe('');
 	});
 }
+
+test('an isolated discovery refreshes on its own and a failed replacement keeps the previous graph', async ({
+	page,
+}) => {
+	const state = await serve(page);
+	const manifest = state.catalog.manifest;
+	await load(page, manifest);
+	const first = makeNode({ id: 5, type: 'waypoint' });
+	const next = makeNode({ id: 6, type: 'waypoint' });
+	state.requests.length = 0;
+	state.discoveries = [...waypoints, first];
+	expect(await load(page, manifest)).toMatchObject({
+		nodes: 5,
+		waypoints: 3,
+		edges: 3,
+	});
+	expect(state.requests.sort()).toEqual(['HEAD', 'hidden']);
+	expect(
+		await page.evaluate(() => window.helm.dc.findKnownPath(1, 5))
+	).toMatchObject({ reachable: false });
+	state.discoveries = [...waypoints, next];
+	await load(page, manifest);
+	expect(await page.evaluate(() => window.helm.dc.getNodes([5, 6]))).toEqual([
+		{ ...next, visibility: 'hidden' },
+	]);
+	state.discoveries = [waypoints[0]];
+	await expect(load(page, manifest)).rejects.toThrow(
+		'helm.cache.fetch_failed'
+	);
+	expect(
+		await page.evaluate(() => window.helm.dc.findKnownPath(1, 4))
+	).toMatchObject({ nodeIds: [1, 2, 3, 4] });
+	expect(await page.evaluate(() => window.helm.dc.getNode(6))).not.toBeNull();
+	state.discoveries = waypoints;
+	await page.evaluate(
+		(m) => window.helm.loadNavigation(window.helm.dc, m, { force: true }),
+		manifest
+	);
+	expect(await page.evaluate(() => window.helm.dc.getNode(6))).toBeNull();
+});

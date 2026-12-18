@@ -2,8 +2,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 import { ErrorCode, HelmError } from '@helm/errors';
 import type { UserEdge } from '@helm/types';
-
-const PER_PAGE = 500;
+import { fetchPages } from './fetch-pages';
 
 export interface EdgeFreshness {
 	count: number;
@@ -51,24 +50,10 @@ export async function fetchEdgeFreshness(): Promise<EdgeFreshness> {
  * @internal
  */
 export async function fetchAllEdges(): Promise<UserEdge[]> {
-	const allEdges: UserEdge[] = [];
-	let page = 1;
-	let totalPages = 1;
-
 	try {
-		do {
-			const response = await apiFetch({
-				path: `/helm/v1/edges?per_page=${PER_PAGE}&page=${page}`,
-				parse: false as const,
-			});
-
-			totalPages = Number(response.headers.get('X-WP-TotalPages')) || 1;
-
-			const edges: UserEdge[] = await response.json();
-			allEdges.push(...edges);
-
-			page++;
-		} while (page <= totalPages);
+		return await fetchPages<UserEdge>(
+			(page, perPage) => `/helm/v1/edges?per_page=${perPage}&page=${page}`
+		);
 	} catch (error) {
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
@@ -76,8 +61,6 @@ export async function fetchAllEdges(): Promise<UserEdge[]> {
 			error
 		);
 	}
-
-	return allEdges;
 }
 
 /**

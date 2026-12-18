@@ -60,7 +60,10 @@ function paginatedRoute(pages: Record<string, unknown>[][]) {
 	return (route: Route) => {
 		const url = new URL(route.request().url());
 		const page = Number(url.searchParams.get('page') ?? '1');
-		const body = pages[page - 1] ?? [];
+		const body =
+			url.searchParams.get('visibility') === 'hidden'
+				? []
+				: pages[page - 1] ?? [];
 
 		route.fulfill({
 			status: 200,
@@ -264,11 +267,14 @@ test.describe('Cache E2E', () => {
 		});
 
 		test('empty response — clears existing data', async ({ page }) => {
-			const seed = [makeApiNode(1, [makeStar({ id: 10, node_id: 1 })])];
+			const seed = [
+				makeApiNode(1, [makeStar({ id: 10, node_id: 1 })]),
+				makeApiNode(2),
+			];
 			await page.route(NODES_PATH, paginatedRoute([seed]));
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);
-			expect(await getNodeCount(page)).toBe(1);
+			expect(await getNodeCount(page)).toBe(2);
 			expect(await getEdgeCount(page)).toBe(1);
 
 			await page.unrouteAll();
@@ -318,23 +324,28 @@ test.describe('Cache E2E', () => {
 		});
 
 		test('sync replaces previous data', async ({ page }) => {
-			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(1)]]));
+			await page.route(
+				NODES_PATH,
+				paginatedRoute([[makeApiNode(1), makeApiNode(2)]])
+			);
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);
-			expect(await getNodeCount(page)).toBe(1);
+			expect(await getNodeCount(page)).toBe(2);
 			expect(await getEdgeCount(page)).toBe(1);
 
 			await page.unrouteAll();
 			await page.route(
 				NODES_PATH,
-				paginatedRoute([[makeApiNode(50), makeApiNode(51)]])
+				paginatedRoute([
+					[makeApiNode(50), makeApiNode(51), makeApiNode(52)],
+				])
 			);
 			await mockEdges(page, [
 				[makeEdge(50, 50, 51), makeEdge(51, 51, 52)],
 			]);
 			await runSync(page);
 
-			expect(await getNodeCount(page)).toBe(2);
+			expect(await getNodeCount(page)).toBe(3);
 			expect(await getEdgeCount(page)).toBe(2);
 
 			const oldNode = await page.evaluate(async () => {
@@ -357,7 +368,10 @@ test.describe('Cache E2E', () => {
 		});
 
 		test('synced_at meta is set after sync', async ({ page }) => {
-			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(1)]]));
+			await page.route(
+				NODES_PATH,
+				paginatedRoute([[makeApiNode(1), makeApiNode(2)]])
+			);
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);
 
@@ -378,10 +392,13 @@ test.describe('Cache E2E', () => {
 		test('server 500 — throws CacheFetchFailed, cache untouched', async ({
 			page,
 		}) => {
-			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(1)]]));
+			await page.route(
+				NODES_PATH,
+				paginatedRoute([[makeApiNode(1), makeApiNode(2)]])
+			);
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);
-			expect(await getNodeCount(page)).toBe(1);
+			expect(await getNodeCount(page)).toBe(2);
 			expect(await getEdgeCount(page)).toBe(1);
 
 			await page.unrouteAll();
@@ -411,7 +428,7 @@ test.describe('Cache E2E', () => {
 			expect(error!.message).toBe('helm.cache.fetch_failed');
 			expect(error!.isSafe).toBe(true);
 
-			expect(await getNodeCount(page)).toBe(1);
+			expect(await getNodeCount(page)).toBe(2);
 			expect(await getEdgeCount(page)).toBe(1);
 		});
 
@@ -521,10 +538,13 @@ test.describe('Cache E2E', () => {
 		test('error mid-pagination — throws CacheFetchFailed, cache untouched', async ({
 			page,
 		}) => {
-			await page.route(NODES_PATH, paginatedRoute([[makeApiNode(1)]]));
+			await page.route(
+				NODES_PATH,
+				paginatedRoute([[makeApiNode(1), makeApiNode(2)]])
+			);
 			await mockEdges(page, [[makeEdge(1, 1, 2)]]);
 			await runSync(page);
-			expect(await getNodeCount(page)).toBe(1);
+			expect(await getNodeCount(page)).toBe(2);
 			expect(await getEdgeCount(page)).toBe(1);
 
 			await page.unrouteAll();
@@ -566,7 +586,7 @@ test.describe('Cache E2E', () => {
 			expect(error).not.toBeNull();
 			expect(error!.message).toBe('helm.cache.fetch_failed');
 
-			expect(await getNodeCount(page)).toBe(1);
+			expect(await getNodeCount(page)).toBe(2);
 			expect(await getEdgeCount(page)).toBe(1);
 		});
 	});

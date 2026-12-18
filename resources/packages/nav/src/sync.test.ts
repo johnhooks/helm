@@ -74,7 +74,7 @@ function createDatacoreMock(): Datacore {
 }
 
 beforeEach(() => {
-	vi.mocked(fetchAllNodes).mockReset();
+	vi.mocked(fetchAllNodes).mockReset().mockResolvedValue([]);
 	vi.mocked(fetchNodesByIds).mockReset();
 	vi.mocked(fetchAllEdges).mockReset();
 	vi.mocked(fetchEdgesByIds).mockReset();
@@ -164,8 +164,20 @@ describe('syncUserEdgesByIds', () => {
 describe('syncNodes', () => {
 	it('clears and reloads nodes, stars, and user edges inside one transaction', async () => {
 		const dc = createDatacoreMock();
+		vi.mocked(dc.getNodeCounts).mockResolvedValue({
+			nodes: 2,
+			waypoints: 0,
+		});
 
 		vi.mocked(fetchAllNodes).mockResolvedValue([
+			{
+				id: 2,
+				type: 'system',
+				x: 20,
+				y: 0,
+				z: 0,
+				created_at: null,
+			},
 			{
 				id: 1,
 				type: 'system',
@@ -204,7 +216,7 @@ describe('syncNodes', () => {
 		]);
 
 		await expect(syncNodes(dc)).resolves.toEqual({
-			nodes: 1,
+			nodes: 2,
 			stars: 1,
 			waypoints: 0,
 			edges: 1,
@@ -216,6 +228,14 @@ describe('syncNodes', () => {
 		expect(dc.clearStars).toHaveBeenCalledTimes(1);
 		expect(dc.clearNodes).toHaveBeenCalledTimes(1);
 		expect(dc.insertNodes).toHaveBeenCalledWith([
+			{
+				id: 2,
+				type: 'system',
+				x: 20,
+				y: 0,
+				z: 0,
+				created_at: null,
+			},
 			{
 				id: 1,
 				type: 'system',
@@ -239,7 +259,7 @@ describe('syncNodes', () => {
 			'cache.synced_at',
 			'2026-04-21T12:00:00.000Z'
 		);
-		expect(dc.setMeta).toHaveBeenCalledWith('cache.node_count', '1');
+		expect(dc.setMeta).toHaveBeenCalledWith('cache.node_count', '2');
 		expect(dc.setMeta).toHaveBeenCalledWith('cache.star_count', '1');
 		expect(dc.setMeta).toHaveBeenCalledWith('cache.waypoint_count', '0');
 		expect(dc.setMeta).toHaveBeenCalledWith('cache.edge_count', '1');
@@ -281,7 +301,7 @@ describe('syncUserEdgesIfStale', () => {
 
 		expect(dc.clearUserEdges).toHaveBeenCalledOnce();
 		expect(dc.setMeta).toHaveBeenCalledWith('cache.edge_count', '0');
-		expect(fetchAllNodes).not.toHaveBeenCalled();
+		expect(fetchAllNodes).toHaveBeenCalledWith('hidden');
 	});
 
 	it.each([
@@ -342,7 +362,7 @@ describe('syncUserEdgesIfStale', () => {
 				discovered_at: '2026-04-22 00:00:00',
 			},
 		]);
-		vi.mocked(fetchNodesByIds).mockResolvedValue([
+		vi.mocked(dc.getNodes).mockResolvedValue([
 			{
 				id: 10,
 				type: 'system',
@@ -394,7 +414,7 @@ describe('syncUserEdgesIfStale', () => {
 				created_at: null,
 			},
 		]);
-		vi.mocked(fetchNodesByIds).mockResolvedValue([
+		vi.mocked(fetchAllNodes).mockResolvedValue([
 			{
 				id: 20,
 				type: 'waypoint',
@@ -406,6 +426,7 @@ describe('syncUserEdgesIfStale', () => {
 			{
 				id: 30,
 				type: 'system',
+				visibility: 'hidden',
 				x: 2,
 				y: 2,
 				z: 2,
@@ -420,7 +441,7 @@ describe('syncUserEdgesIfStale', () => {
 		});
 
 		expect(dc.clearUserEdges).toHaveBeenCalledTimes(1);
-		expect(fetchNodesByIds).toHaveBeenCalledWith([20, 30]);
+		expect(fetchAllNodes).toHaveBeenCalledWith('hidden');
 		expect(dc.insertNodes).toHaveBeenCalledWith([
 			{
 				id: 20,
@@ -433,6 +454,7 @@ describe('syncUserEdgesIfStale', () => {
 			{
 				id: 30,
 				type: 'system',
+				visibility: 'hidden',
 				x: 2,
 				y: 2,
 				z: 2,

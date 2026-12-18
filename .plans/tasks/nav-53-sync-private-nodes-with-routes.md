@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 depends_on:
@@ -39,3 +39,7 @@ together. Preserve existing Origin, pilot and stale-response checks.
 -   Switch account or Origin during a delayed response. Stale data cannot
     enter the new graph. Verify catalog replacement and fallback produce
     the same authorized node set.
+
+## Verification
+
+Passed 1,395 Vitest tests and 36 Chromium tests plus type checks and lint. Reviewed both REST contracts, shared paging and transaction boundaries. Tested an isolated discovery, same-count replacement, incomplete endpoints, recovery, fallback, pilot switches and stale responses.

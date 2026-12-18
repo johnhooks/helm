@@ -40,6 +40,9 @@ test('a discovery delivered to one Bridge updates the other Bridge and Settings'
 	let downloads = 0;
 	let title = 'Sol';
 	await context.route('**/helm/v1/nodes*', (route) => {
+		if (route.request().url().includes('visibility=hidden')) {
+			return route.fulfill({ json: [] });
+		}
 		downloads++;
 		return route.fulfill({
 			json: [1, 2].map((id) => ({
@@ -209,7 +212,9 @@ test('a targeted response cannot write discoveries after switching pilots', asyn
 }) => {
 	await page.route('**/helm/v1/nodes*', (route) =>
 		route.fulfill({
-			json: [1, 2].map((id) => ({ ...makeApiNode(id), type: 'system' })),
+			json: route.request().url().includes('visibility=hidden')
+				? []
+				: [1, 2].map((id) => ({ ...makeApiNode(id), type: 'system' })),
 		})
 	);
 	await page.route('**/helm/v1/edges*', async (route) => {
@@ -313,7 +318,9 @@ test('an outstanding graph read cannot restore routes after switching pilots', a
 async function mockEmptyGraph(context: BrowserContext) {
 	await context.route('**/helm/v1/nodes*', (route) =>
 		route.fulfill({
-			json: [1, 2].map((id) => ({ ...makeApiNode(id), type: 'system' })),
+			json: route.request().url().includes('visibility=hidden')
+				? []
+				: [1, 2].map((id) => ({ ...makeApiNode(id), type: 'system' })),
 		})
 	);
 	await context.route('**/helm/v1/edges*', (route) =>
@@ -348,6 +355,13 @@ test('a later discovery repairs a missed route across both Bridges and Settings'
 	const missed = { ...discovery.json[0], node_b_id: 3 };
 	const latest = { ...discovery.json[0], id: 2, node_a_id: 3 };
 	let repairs = 0;
+	await page.route('**/helm/v1/nodes*visibility=hidden*', (route) =>
+		route.fulfill({
+			json: [
+				{ ...makeApiNode(3), type: 'waypoint', visibility: 'hidden' },
+			],
+		})
+	);
 	await page.route('**/helm/v1/nodes*include=3*', (route) =>
 		route.fulfill({ json: [{ ...makeApiNode(3), type: 'waypoint' }] })
 	);

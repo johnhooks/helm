@@ -23,6 +23,9 @@ describe('getSyncResult resolver', () => {
 	it('reads local metadata without starting a map sync', async () => {
 		const dc = {
 			storage: 'indexeddb',
+			getNodeCounts: vi
+				.fn()
+				.mockResolvedValue({ nodes: 0, waypoints: 0 }),
 			getMeta: vi.fn().mockResolvedValue(null),
 			countUserEdges: vi.fn().mockResolvedValue(0),
 		};
