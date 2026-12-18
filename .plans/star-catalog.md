@@ -28,6 +28,31 @@ selection fell from 5.07 s to 2.97 s. Warm visits reused the entire sky.
 the remaining performance and recovery checks. [Issue 02](tasks/issue-02-catalog-without-persistent-object-cache.md)
 covers sites without a persistent object cache.
 
+## Known tradeoffs
+
+-   **Positional rows.** The decoder depends on column order, types,
+    units and null meanings. Swapping two numeric fields can silently
+    produce valid but incorrect data. Change the format version for any
+    incompatible change. Update the [wire contract](../docs/dev/star-catalog.md#file-and-manifest)
+    and [shared fixtures](../tests/_data/fixtures/star-catalog/) alongside
+    the PHP encoder and TypeScript decoder. Test rejection of unsupported versions.
+-   **Whole catalog updates.** Editing one star invalidates the server
+    manifest. If the resulting bytes change, each browser downloads and
+    replaces the entire shared sky on its next visit. The seeded catalog
+    is 371,171 bytes. Measure edit frequency and replacement costs on
+    larger skies in [nav-46](tasks/nav-46-verify-star-catalog-loading-and-recovery.md)
+    before considering partial updates. Pilot routes survive replacement.
+-   **Persistent object cache.** Sites using WordPress's default request
+    cache still load system pages over REST on a cold visit. Local
+    browser reuse still works. [Issue 02](tasks/issue-02-catalog-without-persistent-object-cache.md)
+    tracks whether another server storage option is worth maintaining.
+
+## Known issue
+
+[Issue 03](tasks/issue-03-preserve-catalog-when-opening-settings.md)
+tracks Settings replacing a valid Bridge catalog with paged REST data
+even when persistent caching is available.
+
 ## Delivery sequence
 
 1. [Measure cold startup and compare loading strategies](tasks/nav-39-investigate-progressive-star-map-loading.md).
