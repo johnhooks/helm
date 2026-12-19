@@ -65,6 +65,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `helm/list-ships`        | [`page`, `per_page`]                                 | The pilot’s ship ID and name in the `ships` list                                      |
 | `helm/inspect-ship`      | `ship_id`                                            | State, position, equipment, power, shields, recovery rates, core life and ranges |
+| `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
@@ -77,6 +78,12 @@ are the corresponding hourly recovery rates. `output_multiplier` includes
 the current power mode and fitted core. The two ranges are in light-years.
 Use `state.current_action_id` to look up an active order. Position is the
 last reached node and `equipment` identifies products by slot.
+
+`helm/configure-ship` accepts `efficiency`, `normal` or `overdrive` as
+`power_mode`. It preserves stored charge. Selecting the current mode
+leaves the ship unchanged. If a checkpoint is overdue, wait for the
+pending action update before changing modes. The response matches the
+Bridge ship endpoint. Inspect the ship again for effective rates.
 
 ### Exploration and resources
 

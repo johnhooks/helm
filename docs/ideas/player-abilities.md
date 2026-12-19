@@ -23,27 +23,12 @@ the Bridge.
 | --- | --- |
 | Add `helm/preview-route-scan` | Given this ship, target and retained work, how do power and discovery chance change over time? When might the ship run out of power? |
 | Extend `helm/scan-route` | Choose the same economy, normal or fast intensity used in the forecast. Keep normal as the default. |
-| Add `helm/configure-ship` | Change operating settings under the same restrictions as the Bridge, starting with power mode. |
 
 Use the existing route scan forecast for the current ship. Keep the
 local administrator's `helm/simulate-scan` for isolated experiments.
 Decide whether to support hypothetical modes and equipment in previews
 before promising comparisons. A preview should never change a setting,
 start an action or disclose a future roll.
-
-### Configure an owned ship
-
-Pair `helm/inspect-ship` with `helm/configure-ship`. Accept `ship_id` and
-only the settings the pilot wants to change. Initially support just
-`power_mode` with `efficiency`, `normal` or `overdrive`. Add each future
-setting to the ability schema once its gameplay rules are defined.
-
-Share a ShipLink service with the [Bridge's ship endpoint](../../src/Helm/Rest/ShipController.php).
-Reject empty updates, unknown settings and invalid values. Apply all
-requested settings in one transaction and leave omitted settings alone.
-Preserve stored charge and the existing checkpoint rules when switching
-power modes. Return the updated ship. Keep component swaps separate
-because they move inventory.
 
 ## Make the hold and loadout useful
 

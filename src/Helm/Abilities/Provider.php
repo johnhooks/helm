@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities;
 
 use Helm\Abilities\Player\CancelAction;
+use Helm\Abilities\Player\ConfigureShip;
 use Helm\Abilities\Player\ExploreSystem;
 use Helm\Abilities\Player\GetAction;
 use Helm\Abilities\Player\InspectShip;
@@ -40,6 +41,7 @@ final class Provider extends ServiceProvider
         GetAction::class,
         ListActions::class,
         CancelAction::class,
+        ConfigureShip::class,
         InspectSystem::class,
         ListProducts::class,
         GetProduct::class,

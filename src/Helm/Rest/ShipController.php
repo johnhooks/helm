@@ -7,21 +7,17 @@ namespace Helm\Rest;
 use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\Transaction;
-use Helm\Events\Contracts\EventDispatcher;
 use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
-use Helm\Lib\Date;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\Actions\Jump\DriveWatch;
-use Helm\ShipLink\Broadcasting\ShipStateUpdated;
 use Helm\ShipLink\Components\PowerMode;
-use Helm\ShipLink\Contracts\ActionRepository;
-use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Refit;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\Ship;
+use Helm\ShipLink\ShipConfiguration;
 use Helm\ShipLink\ShipFactory;
 use Helm\Ships\ShipPost;
 use RuntimeException;
@@ -46,9 +42,7 @@ final class ShipController
     public function __construct(
         private readonly ShipPermissions $permissions,
         private readonly ShipFactory $shipFactory,
-        private readonly ShipStateRepository $stateRepository,
-        private readonly EventDispatcher $events,
-        private readonly ActionRepository $actions,
+        private readonly ShipConfiguration $configuration,
         private readonly InventoryRepository $inventory,
         private readonly ProductRepository $products,
         private readonly Refit $refit,
@@ -139,7 +133,7 @@ final class ShipController
      */
     public function patch(WP_REST_Request $request)
     {
-        $body = $request->get_json_params();
+        $body = $request->get_json_params() ?? [];
 
         $unknown = array_diff(array_keys($body), self::PATCHABLE_FIELDS);
 
@@ -172,48 +166,13 @@ final class ShipController
         }
 
         try {
-            $error = Transaction::run(function () use ($shipPostId, $mode): ?WP_Error {
-                // Read charge and regen under the same lock as a core exchange.
-                $this->stateRepository->lockForUpdate($shipPostId);
-                $state = $this->stateRepository->find($shipPostId);
-                if ($state === null) {
-                    return ErrorCode::ShipNotFound->error(
-                        __('Ship not found.', 'helm'),
-                        ['status' => ErrorCode::ShipNotFound->httpStatus()]
-                    );
-                }
-                $action = $state->current_action_id === null ? null : $this->actions->find($state->current_action_id);
-                if ($mode !== $state->power_mode && $action !== null && !$action->status->isFinalState() && $action->deferred_until !== null && $action->deferred_until <= Date::now()) {
-                    return ErrorCode::ActionInProgress->error(__('Wait for the pending action update before changing power mode.', 'helm'), ['status' => 409]);
-                }
-                $ship = $this->shipFactory->build($shipPostId);
-                $now = Date::now();
-                $power = $ship->power()->getCurrentPower($now);
-                $ship->getState()->power_mode = $mode;
-                $state->power_mode = $mode;
-                $state->power_full_at = $ship->power()->calculatePowerFullAtForLevel($power, $now);
-                if (!$this->stateRepository->update($state)) {
-                    throw new RuntimeException('Failed to update power mode.');
-                }
-                $this->events->dispatch(new ShipStateUpdated($state));
-                return null;
-            });
-            if ($error !== null) {
-                return $error;
-            }
-        } catch (LockUnavailableException $error) {
-            return ErrorCode::ActionInProgress->error(
-                __('Ship busy. Try again.', 'helm'),
-                ['status' => ErrorCode::ActionInProgress->httpStatus()]
-            );
-        } catch (RuntimeException $error) {
-            return ErrorCode::ShipUpdateFailed->error(
-                __('Unable to update power mode. Refresh to try again.', 'helm'),
-                ['status' => ErrorCode::ShipUpdateFailed->httpStatus()]
-            );
+            $state = $this->configuration->setPowerMode($shipPostId, $mode);
+            return new WP_REST_Response((new ShipStateResource($state))->resolve());
+        } catch (HelmException $exception) {
+            $error = $exception->toWpError();
+            $error->add_data(['status' => $exception->errorCode->httpStatus()]);
+            return $error;
         }
-
-        return $this->show($request);
     }
 
     /** @param WP_REST_Request<array<string, mixed>> $request */

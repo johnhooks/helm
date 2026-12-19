@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Helm\ShipLink;
+
+use Helm\Core\ErrorCode;
+use Helm\Database\LockUnavailableException;
+use Helm\Database\Transaction;
+use Helm\Events\Contracts\EventDispatcher;
+use Helm\Exceptions\HelmException;
+use Helm\Lib\Date;
+use Helm\ShipLink\Broadcasting\ShipStateUpdated;
+use Helm\ShipLink\Components\PowerMode;
+use Helm\ShipLink\Contracts\ActionRepository;
+use Helm\ShipLink\Contracts\LoadoutFactory;
+use Helm\ShipLink\Contracts\ShipStateRepository;
+use Helm\ShipLink\Models\ShipState;
+use Helm\ShipLink\System\Power;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+
+final readonly class ShipConfiguration
+{
+    public function __construct(
+        private ShipStateRepository $states,
+        private ActionRepository $actions,
+        private LoadoutFactory $loadouts,
+        private EventDispatcher $events,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function setPowerMode(int $shipId, PowerMode $mode): ShipState
+    {
+        try {
+            return Transaction::run(function () use ($shipId, $mode): ShipState {
+                // Serialize with refits before reading the core's charge and regeneration rate.
+                $this->states->lockForUpdate($shipId);
+                $state = $this->states->find($shipId);
+                if ($state === null) {
+                    throw new HelmException(ErrorCode::ShipNotFound, __('Ship not found.', 'helm'));
+                }
+                if ($state->power_mode === $mode) {
+                    return $state;
+                }
+
+                $action = $state->current_action_id === null ? null : $this->actions->find($state->current_action_id);
+                $now = Date::now();
+                if (
+                    $action !== null && !$action->status->isFinalState()
+                    && $action->deferred_until !== null && $action->deferred_until <= $now
+                ) {
+                    throw new HelmException(
+                        ErrorCode::ActionInProgress,
+                        __('Wait for the pending action update before changing power mode.', 'helm')
+                    );
+                }
+
+                $power = new Power($state, $this->loadouts->build($shipId));
+                $charge = $power->getCurrentPower($now);
+                $state->power_mode = $mode;
+                $state->power_full_at = $power->calculatePowerFullAtForLevel($charge, $now);
+                if (!$this->states->update($state)) {
+                    throw new RuntimeException('Failed to update power mode.');
+                }
+                $this->events->dispatch(new ShipStateUpdated($state));
+                return $state;
+            });
+        } catch (HelmException $error) {
+            throw $error;
+        } catch (LockUnavailableException $error) {
+            throw new HelmException(ErrorCode::ActionInProgress, __('Ship busy. Try again.', 'helm'), $error);
+        } catch (RuntimeException $error) {
+            $this->logger->error('Failed to change power mode for ship {ship_id}', [
+                'ship_id' => $shipId,
+                'power_mode' => $mode->slug(),
+                'exception' => $error,
+            ]);
+            throw new HelmException(
+                ErrorCode::ShipUpdateFailed,
+                __('Unable to update power mode. Refresh to try again.', 'helm'),
+                $error
+            );
+        }
+    }
+}

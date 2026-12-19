@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p1
 depends_on:
@@ -29,3 +29,7 @@ settings individually when their rules are known.
 -   A pending overdue checkpoint prevents switching modes until it resolves. Failed writes leave the previous state intact.
 -   The Bridge observes an MCP change and a subsequent inspection reflects a Bridge change.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+32 focused WordPress tests passed with 205 assertions, including Bridge charge, pending checkpoint, rollback and event tests. PHPStan and PHPCS passed. Authenticated MCP advertised 19 tools. The owner changed all three modes through MCP and REST and read a Bridge change back. Invalid, empty and foreign updates failed safely.

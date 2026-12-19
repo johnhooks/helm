@@ -28,6 +28,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(ShipAccess::class);
         $this->container->singleton(ActionHistory::class);
         $this->container->singleton(ShipFactory::class);
+        $this->container->singleton(ShipConfiguration::class);
         $this->container->singleton(MethodInvoker::class);
         $this->container->singleton(ActionFactory::class);
         $this->container->singleton(JumpResolver::class, function (): JumpResolver {

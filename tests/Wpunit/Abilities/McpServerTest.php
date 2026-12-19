@@ -11,6 +11,28 @@ use WP_Error;
 /** @covers \Helm\Abilities\McpServer */
 class McpServerTest extends WPTestCase
 {
+    public function test_dedicated_server_lists_the_mcp_enabled_helm_abilities(): void
+    {
+        $adapter = new class {
+            public array $tools = [];
+
+            public function create_server(...$arguments): void
+            {
+                $this->tools = $arguments[9];
+            }
+        };
+        (new McpServer())->register($adapter);
+
+        $expected = [];
+        foreach (wp_get_abilities() as $ability) {
+            if ($ability->get_category() === 'helm' && ($ability->get_meta_item('mcp')['public'] ?? false)) {
+                $expected[] = $ability->get_name();
+            }
+        }
+        $this->assertContains('helm/configure-ship', $expected);
+        $this->assertEqualsCanonicalizing($expected, $adapter->tools);
+    }
+
     public function test_preserves_error_codes_causes_and_diagnostics(): void
     {
         $error = new WP_Error('helm.action.failed', 'Cannot submit.', ['status' => 409, 'ship_id' => 42]);

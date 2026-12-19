@@ -22,7 +22,7 @@ abilities and extends four. Each change includes its own MCP support.
 | Task | Scope | Requires |
 | --- | --- | --- |
 | [ABILITY-01](tasks/ability-01-expand-ship-system-readings.md) done | Extend `helm/inspect-ship` | None |
-| [ABILITY-02](tasks/ability-02-configure-owned-ship-settings.md) | Add `helm/configure-ship` | 01 |
+| [ABILITY-02](tasks/ability-02-configure-owned-ship-settings.md) done | Add `helm/configure-ship` | 01 |
 | [ABILITY-03](tasks/ability-03-preview-route-scan-costs.md) | Add `helm/preview-route-scan` | None |
 | [ABILITY-04](tasks/ability-04-select-route-scan-intensity.md) | Extend `helm/scan-route` | 03 |
 | [ABILITY-05](tasks/ability-05-complete-system-scan-quotes.md) | Extend `helm/system-discoveries` | None |
