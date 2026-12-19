@@ -21,7 +21,6 @@ the Bridge.
 
 | Proposal | Decision it supports |
 | --- | --- |
-| Add `helm/preview-route-scan` | Given this ship, target and retained work, how do power and discovery chance change over time? When might the ship run out of power? |
 | Extend `helm/scan-route` | Choose the same economy, normal or fast intensity used in the forecast. Keep normal as the default. |
 
 Use the existing route scan forecast for the current ship. Keep the

@@ -69,6 +69,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
+| `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast |
 | `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`]       | Queued route scan                                                                    |
 | `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges                                           |
 
@@ -84,6 +85,14 @@ last reached node and `equipment` identifies products by slot.
 leaves the ship unchanged. If a checkpoint is overdue, wait for the
 pending action update before changing modes. The response matches the
 Bridge ship endpoint. Inspect the ship again for effective rates.
+
+Use `helm/preview-route-scan` with the current ship and a visible target.
+The optional source must match the ship's location. Choose `economy`,
+`normal` (default) or `fast`. The forecast starts with `retained_work`
+and `work_per_hour`. Each point gives elapsed hours, charge in MJ, draw
+in MJ/hour and cumulative probability of the next discovery from 0 to 1.
+A null `stop_after_seconds` means no estimated depletion in 12 hours.
+A waypoint changes the next leg. Preview again after a discovery.
 
 ### Exploration and resources
 

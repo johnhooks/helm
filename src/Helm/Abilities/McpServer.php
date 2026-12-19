@@ -32,6 +32,7 @@ final class McpServer
                 'helm/simulate-scan', 'helm/plan-route', 'helm/list-known-edges', 'helm/scan-route', 'helm/jump', 'helm/get-action', 'helm/cancel-action',
                 'helm/system-discoveries', 'helm/survey-system', 'helm/mine-deposit', 'helm/salvage-wreck',
                 'helm/configure-ship',
+                'helm/preview-route-scan',
                 'helm/inspect-system', 'helm/list-products', 'helm/get-product',
             ],
             [],

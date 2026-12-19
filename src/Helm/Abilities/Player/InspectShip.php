@@ -6,10 +6,12 @@ namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\Schemas;
 use Helm\Abilities\Support\PlayerPermissions;
+use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipFactory;
+use WP_Error;
 
 final class InspectShip
 {
@@ -89,11 +91,14 @@ final class InspectShip
 
     /**
      * @param array<string, mixed> $input
-     * @return array<string, mixed>
+     * @return array<string, mixed>|WP_Error
      */
-    public function execute(array $input): array
+    public function execute(array $input): array|WP_Error
     {
-        $ship = $this->ships->build((int) $input['ship_id']);
+        $ship = $this->ships->existing((int) $input['ship_id']);
+        if ($ship === null) {
+            return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
+        }
         $nodeId = $ship->navigation()->getCurrentPosition();
         $node = $nodeId === null ? null : $this->nodes->get($ship->getOwnerId(), $nodeId)?->node;
         $loadout = $ship->getLoadout();

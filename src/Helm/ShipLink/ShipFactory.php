@@ -57,16 +57,34 @@ final class ShipFactory
     }
 
     /**
+     * Read an existing ship for inspection or preview without initializing missing state.
+     */
+    public function existing(int $shipPostId): ?Ship
+    {
+        $identity = $this->identity($shipPostId);
+        $state = $this->stateRepository->find($shipPostId);
+        if ($identity === null || $state === null) {
+            return null;
+        }
+
+        return $this->buildFromParts($identity, $state, $this->loadoutFactory->build($shipPostId));
+    }
+
+    private function identity(int $shipPostId): ?ShipIdentity
+    {
+        return $this->identityResolver !== null
+            ? ($this->identityResolver)($shipPostId)
+            : ShipPost::fromId($shipPostId);
+    }
+
+    /**
      * Build a Ship from a ship post ID.
      *
      * @throws InvalidArgumentException If ship post not found
      */
     public function build(int $shipPostId): Ship
     {
-        $identity = $this->identityResolver !== null
-            ? ($this->identityResolver)($shipPostId)
-            : ShipPost::fromId($shipPostId);
-
+        $identity = $this->identity($shipPostId);
         if ($identity === null) {
             throw new InvalidArgumentException("Ship not found: {$shipPostId}");
         }

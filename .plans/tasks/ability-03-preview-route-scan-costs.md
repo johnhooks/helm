@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 ---
@@ -27,3 +27,7 @@ power, draw and cumulative chance over the forecast horizon.
 -   Reject invalid sources, inaccessible targets and foreign ships. No preview spends power, saves an action, changes retained work or reveals a future roll.
 -   A normal player can preview while the local simulator remains administrator-only.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+72 focused WordPress tests passed with 1,050 assertions, including retained work and forecast parity. PHPStan and PHPCS passed. Three Tau Ceti forecasts matched point for point through the Bridge endpoint, authenticated MCP and Abilities REST. Fast depleted at 8,609 seconds on the test ship. The other modes reached the 12-hour horizon. Foreign access and stale origin failed.

@@ -14,10 +14,7 @@ use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Actions\ScanRoute\Preview;
 use Helm\ShipLink\ShipFactory;
 use Helm\ShipLink\ActionHistory;
-use Helm\ShipLink\Contracts\ShipStateRepository;
-use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\Resources\ActionResource;
-use Helm\Ships\ShipPost;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -43,8 +40,6 @@ final class ShipActionsController
         private readonly ShipFactory $ships,
         private readonly Preview $scanPreview,
         private readonly SystemScanPreview $systemScanPreview,
-        private readonly ShipStateRepository $states,
-        private readonly LoadoutFactory $loadouts,
     ) {
     }
 
@@ -149,13 +144,11 @@ final class ShipActionsController
     public function previewSystemScan(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $id = (int) $request->get_param('id');
-        $post = ShipPost::fromId($id);
-        $state = $this->states->find($id);
-        if ($post === null || $state === null) {
+        $ship = $this->ships->existing($id);
+        if ($ship === null) {
             return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
         }
         try {
-            $ship = $this->ships->buildFromParts($post, $state, $this->loadouts->build($id));
             $response = new WP_REST_Response($this->systemScanPreview->forShip($ship, [
                 'node_id' => $request->get_param('node_id'), 'focus' => $request->get_param('focus'),
             ]));
@@ -177,13 +170,10 @@ final class ShipActionsController
         }
         try {
             $id = (int) $request->get_param('id');
-            $post = ShipPost::fromId($id);
-            $state = $this->states->find($id);
-            if ($post === null || $state === null) {
+            $ship = $this->ships->existing($id);
+            if ($ship === null) {
                 return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
             }
-            // Read existing parts instead of build(), which may create missing state.
-            $ship = $this->ships->buildFromParts($post, $state, $this->loadouts->build($id));
             $preview = $this->scanPreview->forecast($ship, $params);
             $response = new WP_REST_Response($preview);
             $response->header('Cache-Control', 'no-store');

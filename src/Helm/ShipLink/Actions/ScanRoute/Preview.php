@@ -12,7 +12,7 @@ use Helm\ShipLink\Ship;
 /** Conditional forecast until the next discovery, without writes or random rolls.
  * @phpstan-type Point array{hours: float, power: float, chance: float, draw: float}
  * @phpstan-type Forecast array{
- *   distance_ly: float, initial_power: float, maximum_power: float, initial_draw: float,
+ *   distance_ly: float, retained_work: float, work_per_hour: float, initial_power: float, maximum_power: float, initial_draw: float,
  *   recharge_per_hour: float, stop_after_seconds: int|null, points: list<Point>
  * }
  */
@@ -45,6 +45,8 @@ final class Preview
         $this->validator->validate($action, $ship);
         $this->handler->handle($action, $ship);
         $state = RuntimeState::fromArray($action->runtime_state ?? []);
+        $retainedWork = $state->work;
+        $workPerHour = $state->workPerHour;
         $power = $ship->power();
         $initialPower = $power->getCurrentPower($now);
         $initialDraw = $state->powerPerHour;
@@ -106,6 +108,8 @@ final class Preview
         }
         return [
             'distance_ly' => $distance,
+            'retained_work' => $retainedWork,
+            'work_per_hour' => $workPerHour,
             'initial_power' => $initialPower,
             'maximum_power' => $capacity,
             'initial_draw' => $initialDraw,
