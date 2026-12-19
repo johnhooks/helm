@@ -1,0 +1,26 @@
+---
+status: draft
+area: navigation
+priority: p2
+---
+
+# Read private drive observations
+
+## Problem
+
+A pilot using MCP cannot review the drive activity already recorded for
+the ship in the Bridge.
+
+## Proposed solution
+
+Add `helm/list-observations` for an owned ship. Use the same bounded
+[DriveWatch history](../../src/Helm/ShipLink/Actions/Jump/DriveWatch.php)
+as the ship endpoint. Preserve its local node, observation time, ordering
+and retention rules.
+
+## Acceptance criteria
+
+-   An empty history and a recorded event match the Bridge. Repeated reads do not create fresh detections or consume observations.
+-   Only the observing pilot can read that history. Output omits the other pilot's identity, route, destination and private action details.
+-   The ability introduces no new detection mechanics or live ship tracking.
+-   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).

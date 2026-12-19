@@ -3,6 +3,8 @@
 This is the repo-native tracking document for current Helm implementation
 tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
+Planned: [Complete player abilities for WordPress and MCP](player-abilities.md).
+
 The [original discovery prototype](system-discoveries.md) is retained for historical reference.
 
 Completed locally: [Continuous system discovery](continuous-system-discovery.md), including the [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) and [multiplayer flight](continuous-system-discovery.md#day-100-flight).
@@ -45,6 +47,19 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
+-   [ability-01-expand-ship-system-readings](tasks/ability-01-expand-ship-system-readings.md) - Expose effective ship system readings. `dev` `p1`
+-   [ability-02-configure-owned-ship-settings](tasks/ability-02-configure-owned-ship-settings.md) - Configure an owned ship. `dev` `p1`
+-   [ability-03-preview-route-scan-costs](tasks/ability-03-preview-route-scan-costs.md) - Preview route scans with retained work. `navigation` `p1`
+-   [ability-04-select-route-scan-intensity](tasks/ability-04-select-route-scan-intensity.md) - Choose route scan intensity. `navigation` `p1`
+-   [ability-05-complete-system-scan-quotes](tasks/ability-05-complete-system-scan-quotes.md) - Expose retained system scan progress. `exploration` `p1`
+-   [ability-06-inspect-ship-cargo-hold](tasks/ability-06-inspect-ship-cargo-hold.md) - Inspect cargo and remaining capacity. `dev` `p2`
+-   [ability-07-inspect-loadout-and-spares](tasks/ability-07-inspect-loadout-and-spares.md) - Compare installed components and spares. `dev` `p2`
+-   [ability-08-swap-carried-ship-components](tasks/ability-08-swap-carried-ship-components.md) - Swap components from the hold. `dev` `p2`
+-   [ability-09-list-private-navigation-discoveries](tasks/ability-09-list-private-navigation-discoveries.md) - List private navigation discoveries. `navigation` `p2`
+-   [ability-10-search-visible-star-systems](tasks/ability-10-search-visible-star-systems.md) - Search visible stars by name or ID. `navigation` `p2`
+-   [ability-11-read-private-drive-observations](tasks/ability-11-read-private-drive-observations.md) - Read private drive observations. `navigation` `p2`
+-   [ability-12-preview-known-jump-routes](tasks/ability-12-preview-known-jump-routes.md) - Preview an explicit jump route. `navigation` `p2`
+-   [ability-13-verify-player-abilities-through-mcp](tasks/ability-13-verify-player-abilities-through-mcp.md) - Verify player abilities through MCP. `testing` `p1`
 -   [nav-56-share-star-selection-across-maps](tasks/nav-56-share-star-selection-across-maps.md) - Share star selection across maps. `navigation` `p2`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`

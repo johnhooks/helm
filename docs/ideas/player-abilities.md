@@ -1,6 +1,7 @@
 # Let pilots make informed decisions through MCP
 
-These are proposals. The [Abilities API reference](../dev/abilities.md#available-operations)
+The [player abilities milestone](../../.plans/player-abilities.md) tracks
+these proposals. The [Abilities API reference](../dev/abilities.md#available-operations)
 lists the tools pilots can use today. The [AI crew proposal](wp-abilities-api.md)
 explores a separate question of how much authority a pilot might delegate.
 
@@ -23,13 +24,27 @@ the Bridge.
 | Extend `helm/inspect-ship` | How quickly will power recover? What are my current shield strength and effective system rates? |
 | Add `helm/preview-route-scan` | Given this ship, target and retained work, how do power and discovery chance change over time? When might the ship run out of power? |
 | Extend `helm/scan-route` | Choose the same economy, normal or fast intensity used in the forecast. Keep normal as the default. |
-| Add `helm/set-power-mode` | Apply a chosen power mode under the same restrictions as the Bridge. |
+| Add `helm/configure-ship` | Change operating settings under the same restrictions as the Bridge, starting with power mode. |
 
 Use the existing route scan forecast for the current ship. Keep the
 local administrator's `helm/simulate-scan` for isolated experiments.
 Decide whether to support hypothetical modes and equipment in previews
 before promising comparisons. A preview should never change a setting,
 start an action or disclose a future roll.
+
+### Configure an owned ship
+
+Pair `helm/inspect-ship` with `helm/configure-ship`. Accept `ship_id` and
+only the settings the pilot wants to change. Initially support just
+`power_mode` with `efficiency`, `normal` or `overdrive`. Add each future
+setting to the ability schema once its gameplay rules are defined.
+
+Share a ShipLink service with the [Bridge's ship endpoint](../../src/Helm/Rest/ShipController.php).
+Reject empty updates, unknown settings and invalid values. Apply all
+requested settings in one transaction and leave omitted settings alone.
+Preserve stored charge and the existing checkpoint rules when switching
+power modes. Return the updated ship. Keep component swaps separate
+because they move inventory.
 
 ## Make the hold and loadout useful
 
@@ -49,16 +64,16 @@ before the pilot chooses again.
 | Proposal | Decision it supports |
 | --- | --- |
 | Add `helm/list-known-nodes` | Which waypoints and hidden systems have I discovered, including those with no known edge? |
-| Extend `helm/list-known-edges` | When did I discover each connection, and which locations does it join? |
+| Extend `helm/list-known-edges` | When did I discover each connection between the listed endpoints? |
 | Add `helm/search-stars` | Where is a visible star by name or catalog ID, even outside the nearby list? |
 | Add `helm/list-observations` | What drive activity did this ship observe, where and when? |
-| Extend `helm/plan-route` or add `helm/preview-jump` | Can this ship fly the proposed legs? Estimate elapsed time, power and core wear. |
-| Extend `helm/system-discoveries` or add `helm/preview-system-scan` | How much work remains for this focus, and can I sustain the scan? |
+| Add `helm/preview-jump` | Can this ship fly the proposed legs? Estimate elapsed time, power and core wear. |
+| Extend `helm/system-discoveries` | How much search effort did I keep, and can I sustain the next scan? |
 
 Keep connectivity separate from feasibility. A pilot may know a path
-that the ship cannot finish. Decide whether a jump preview should also
-accept an explicitly chosen route. For system scans, compare the existing
-focus quotes with the Bridge preview before adding a second read.
+that the ship cannot finish. Preview the exact edge list the pilot would
+submit to `helm/jump`. For system scans, add retained effort to the
+existing rate and endurance estimates. Keep future discoveries hidden.
 
 ## How to evaluate an addition
 
