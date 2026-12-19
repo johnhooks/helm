@@ -77,13 +77,22 @@ in place of the slash. For example, call `helm-inspect-ship` over MCP for
 | `helm/mine-deposit`       | `ship_id`, `node_id`, `discovery_key` [`quantity`] | Repeated mining cycles with a limit of 1 to 10 units per cycle (default 10) |
 | `helm/salvage-wreck`      | `ship_id`, `node_id`, `discovery_key`              | Repeated salvage cycles recovering one component at a time                  |
 
-Read `system-discoveries` for a known discovery key, even remotely. For
-deposits, `remaining_units` is the amount first observed and `current_units`
-is the reserve at read time. Zero confirms exhaustion. Missing means unknown.
-An exhausted deposit is rejected before the first charge. A competing
-pilot can still take the last ore during a paid cycle. Wreck observations
-can go stale. Recovery rechecks availability. The first `discovered_at`
-reflects when the scan checkpoint ended, even if the worker ran late.
+Call `system-discoveries` with any ship you own. Omit `node_id` for its
+current system or pass the original system's ID after departure. All
+your ships share your discoveries. Mining and salvage require a ship
+in the target system.
+
+For deposits, `remaining_units` is the amount first observed and
+`current_units` is the reserve at read time. Zero confirms exhaustion.
+An absent field means the reserve is unknown. A failed read returns
+`helm.system.exploration_read_failed`. An exhausted deposit is rejected
+before the first charge. A competing pilot can still take the last ore
+during a paid cycle.
+
+Wreck details describe the recorded module. Salvage updates the recovering
+pilot's wreck status. Other pilots keep their last observation until they
+attempt recovery. The original scan result and `discovered_at` stay fixed
+at the discovery checkpoint, even if the worker ran late.
 
 At the ship's current node, `focus: "survey"` charts planets and belts
 and finishes automatically. Once `survey_complete` is true the pilot

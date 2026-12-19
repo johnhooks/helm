@@ -21,7 +21,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Active
 
--   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Verify remote reserves through REST and MCP. `exploration` `p1`
 -   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Verify reserve refresh across Bridge sessions. `ui` `p1`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Keep both searches productive in one System Scan. `exploration` `p1`
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
@@ -104,6 +103,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Verify remote reserves through REST and MCP. `exploration` `p1`
 -   [scan-17-verify-concurrent-discovery-and-recovery](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) - Verify concurrent discovery, recovery and retries. `testing` `p1`
 -   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Track active supply separately from pilot knowledge. `exploration` `p1`
 -   [scan-24-limit-survey-reads-to-structural-keys](tasks/scan-24-limit-survey-reads-to-structural-keys.md) - Limit survey reads to structural keys. `exploration` `p2`

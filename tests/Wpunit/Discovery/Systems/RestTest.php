@@ -7,11 +7,14 @@ namespace Tests\Wpunit\Discovery\Systems;
 use Helm\Abilities\McpServer;
 use Helm\Abilities\Support\Schemas;
 use Helm\Database\Schema;
+use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
+use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Generation\ResourceType;
 use Helm\ShipLink\ActionFactory;
+use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionResolver;
 use Helm\ShipLink\ActionType;
 use lucatume\WPBrowser\TestCase\WPRestApiTestCase;
@@ -29,36 +32,92 @@ class RestTest extends WPRestApiTestCase
     public function test_known_deposit_reserves_are_current_but_observations_are_historical(): void
     {
         $this->tester->haveOrigin();
+        $this->tester->fakeEventDispatcher([ActionFactory::class, ActionResolver::class]);
         $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'LIVE_ORE']))->id;
+        $remote = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'REMOTE_ORE']))->id;
         $repo = helm(DiscoveryRepository::class);
         $service = helm(DiscoveryService::class);
         $ability = wp_get_ability('helm/system-discoveries');
         $ships = [];
-        for ($i = 0; $i < 3; $i++) {
+        foreach (['miner', 'observer', 'outsider'] as $role) {
             $pilot = self::factory()->user->create(['role' => 'subscriber']);
-            $ships[] = $this->tester->haveShip(['ownerId' => $pilot, 'node_id' => $node]);
+            $ships[$role] = $this->tester->haveShip(['ownerId' => $pilot, 'node_id' => $node]);
         }
+        $ships['remote'] = $this->tester->haveShip(['ownerId' => $ships['miner']->ownerId(), 'node_id' => $remote]);
         $repo->lockSystem($node);
-        $service->record($ships[0]->ownerId(), $node, new DepositCandidate('known', ResourceType::IronOre, 100));
-        $service->rediscover($ships[1]->ownerId(), $node, SearchKind::Resources, 'known');
-        foreach ([100, 70, 0] as $quantity) {
-            $repo->setRemainingUnits($node, 'known', $quantity);
-            foreach ($ships as $index => $ship) {
+        $service->record($ships['miner']->ownerId(), $node, new DepositCandidate('known', ResourceType::IronOre, 100));
+        $service->rediscover($ships['observer']->ownerId(), $node, SearchKind::Resources, 'known');
+        wp_set_current_user($ships['miner']->ownerId());
+        $this->assertRejectedWithoutCharge('helm/mine-deposit', $ships['remote']->postId(), ['node_id' => $node, 'discovery_key' => 'known']);
+        $mine = helm(ActionFactory::class)->create($ships['miner']->postId(), ActionType::Mine, [
+            'node_id' => $node, 'discovery_key' => 'known', 'quantity' => 10,
+        ]);
+        foreach ([0 => 100, 3 => 70, 10 => 0] as $cycles => $quantity) {
+            if ($cycles > 0) {
+                $due = Date::addSeconds($mine->deferred_until, ($cycles - 1) * $mine->result['cycle_seconds']);
+                $poll = Date::withTestNow($due, fn () => helm(ActionProcessor::class)->processReady());
+                $this->assertSame(1, $poll->processed);
+                $this->assertSame(100 - $quantity, helm(ActionRepository::class)->find($mine->id)->result['quantity']);
+            }
+            foreach ($ships as $role => $ship) {
                 wp_set_current_user($ship->ownerId());
                 $request = new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/exploration');
+                $request->set_param('node_id', $node);
                 $data = rest_do_request($request)->get_data();
-                $this->assertSame($data, $ability->execute(['ship_id' => $ship->postId()]));
-                if ($index === 2) {
+                $this->assertSame($data, $ability->execute(['ship_id' => $ship->postId(), 'node_id' => $node]));
+                $this->assertSame($node, $data['node_id']);
+                $this->assertSame($role === 'remote' ? $remote : $node, $data['current_node_id']);
+                if ($role === 'outsider') {
                     $this->assertSame([], $data['discoveries']);
                     continue;
                 }
+                $this->assertCount(1, $data['discoveries']);
                 $details = $data['discoveries'][0]['details'];
                 $this->assertSame(100, $details['remaining_units']);
                 $this->assertSame($quantity, $details['current_units']);
             }
         }
-        wp_set_current_user($ships[1]->ownerId());
-        $this->assertRejectedWithoutCharge('helm/mine-deposit', $ships[1]->postId(), ['node_id' => $node, 'discovery_key' => 'known']);
+        wp_set_current_user($ships['observer']->ownerId());
+        $this->assertRejectedWithoutCharge('helm/mine-deposit', $ships['observer']->postId(), ['node_id' => $node, 'discovery_key' => 'known']);
+    }
+
+    public function test_reserves_use_one_batch_and_distinguish_missing_stock_from_exhaustion(): void
+    {
+        $this->tester->haveOrigin();
+        $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'RESERVE_BATCH']))->id;
+        $ship = $this->tester->haveShip(['node_id' => $node]);
+        $pilot = $ship->ownerId();
+        wp_set_current_user($pilot);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->lockSystem($node);
+        foreach (['active', 'spent'] as $key) {
+            helm(DiscoveryService::class)->record($pilot, $node, new DepositCandidate($key, ResourceType::IronOre, 50));
+        }
+        $repo->setRemainingUnits($node, 'spent', 0);
+        $repo->remember($pilot, $node, new Observation('missing', DiscoveryKind::Deposit, 'Iron', ['remaining_units' => 50], Date::now()));
+        $before = $repo->known($pilot, $node);
+        $queries = 0;
+        $count = static function (string $sql) use (&$queries): string {
+            if (str_contains($sql, Schema::table(Schema::TABLE_RESOURCE_DEPOSITS))) {
+                $queries++;
+            }
+            return $sql;
+        };
+        add_filter('query', $count);
+        try {
+            $response = rest_do_request(new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/exploration'));
+        } finally {
+            remove_filter('query', $count);
+        }
+        $this->assertSame(200, $response->get_status());
+        $this->assertSame(1, $queries);
+        $data = $response->get_data();
+        $this->assertSame($data, wp_get_ability('helm/system-discoveries')->execute(['ship_id' => $ship->postId()]));
+        $details = array_column($data['discoveries'], 'details', 'key');
+        $this->assertSame(50, $details['active']['current_units']);
+        $this->assertSame(0, $details['spent']['current_units']);
+        $this->assertSame(['remaining_units' => 50], $details['missing']);
+        $this->assertEquals($before, $repo->known($pilot, $node));
     }
 
     /** @param array<string, mixed> $params */

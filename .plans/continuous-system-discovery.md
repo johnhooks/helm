@@ -10,8 +10,8 @@ See the [current rules](../docs/system-scanning.md) and the
 The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
 separates automated coverage, controlled fixtures and independent workers.
 
--   Verify remote reads and refresh across ships, accounts and open
-    browser sessions using real mining in **SCAN-18 and SCAN-19**.
+-   Verify reserve refresh across ships, accounts and open browser
+    sessions using real mining in **SCAN-19**.
 -   Compare the single-seed baseline with other systems and populations
     in **SCAN-20**. This can run alongside the multiplayer checks.
 -   Run the full flight below in **SCAN-21** before closing SCAN-10.
@@ -249,8 +249,10 @@ The contention fixture deliberately grants knowledge to the second pilot.
 The WordPress suite exercises both finds for one charge, cross-ship resume,
 claim conflicts, allocation rollback, 45 depleted deposits among 50 and
 private current quantities of 100, 70 and zero through REST and the
-registered ability. The quantity test sets reserves directly. The simulator
-also runs real mining and repeated scans across recharges. Storybook
+registered ability. [SCAN-18](tasks/scan-18-expose-known-deposit-reserves.md#verification)
+used ten mining cycles and verified the same values through authenticated
+MCP after both discovery ships jumped away. The simulator also runs
+real mining and repeated scans across recharges. Storybook
 covers draft, running, narrow and depleted cards. Bridge tests cover
 returning to a visible tab, unknown reserves and disabled mining at zero.
 
@@ -283,7 +285,7 @@ verified 18 forced overlaps in one system per pair. Two ships of one
 pilot retained both contributions without duplicate findings. Racing a
 scan against final extraction or salvage honored both commit orders.
 Injected failures and expired claims preserved charges and inventory.
-Remote reads, two browser sessions and economy trials across seeds remain.
+Two browser sessions and economy trials across seeds remain.
 Keep SCAN-10 open until SCAN-21 verifies the multiplayer flight.
 
 ### Local checks

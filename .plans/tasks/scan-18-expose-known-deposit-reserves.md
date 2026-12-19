@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 area: exploration
 priority: p1
 ---
@@ -33,11 +33,28 @@ Keep `remaining_units` historical.
 ## Verification
 
 [REST and ability tests](../../tests/Wpunit/Discovery/Systems/RestTest.php)
-compare two discoverers and an uninformed third pilot at 100, 70 and zero
-units. The test sets reserves directly. It also covers failed reads.
-[Authenticated MCP checks](../continuous-system-discovery.md#combined-scan-verification)
-covered depletion and rejected orders.
+resolve ten mining cycles and compare four ships across three pilots.
+They cover remote reads, rejection of remote mining before charging,
+one reserve query for multiple deposits, missing stock and read errors.
+The full Slic suite passed 1,169 tests with 12,373 assertions. PHPStan
+and PHPCS passed.
 
-Repeat with mining changing the reserve. Compare REST and authenticated
-MCP for both discoverers after departure and from another owned ship.
-Check the third pilot's response for leaked identities and quantities.
+On an isolated WordPress Origin at `5a6a54c`, two pilots discovered the
+same controlled 100-unit deposit and wreck through System Scan. Both
+ships jumped away on a seeded route. One pilot's second ship stayed
+behind to mine and salvage. A test clock advanced the actual checkpoints.
+
+Compared authenticated REST with both text and structured MCP results
+before departure, after departure, after three and ten mining cycles and
+after salvage. Both discoverers saw 100, 70 and zero current units from
+their own ships. Historical reserves stayed at 100. The third pilot's
+entire response stayed unchanged with no discoveries. Requests for any
+of the other ships returned REST 403 and an MCP permission error.
+
+Reads left observations, work, stock, cargo, ship state and scan results
+unchanged. Recovery updated only the salvager's wreck status. The
+original module, scan results and discovery times survived. Suppressing
+a reserve row omitted `current_units`. Injecting a query failure returned
+`helm.system.exploration_read_failed` through both transports without SQL
+details. [SCAN-19](scan-19-show-current-deposit-reserves.md) covers
+refreshing an open Bridge view.
