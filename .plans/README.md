@@ -57,12 +57,10 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
 -   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-22-playtest-active-ship-detection](tasks/scan-22-playtest-active-ship-detection.md) - Playtest active ship detection and passive warning. `dsp` `p2`
--   [scan-24-limit-survey-reads-to-structural-keys](tasks/scan-24-limit-survey-reads-to-structural-keys.md) - Limit survey reads to structural keys. `exploration` `p2`
 -   [scan-25-evaluate-paging-private-system-records](tasks/scan-25-evaluate-paging-private-system-records.md) - Evaluate paging private system records. `exploration` `p2`
 -   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
 -   [scan-11-fit-mining-batches-to-cargo-space](tasks/scan-11-fit-mining-batches-to-cargo-space.md) - Fit mining batches to available cargo space. `exploration` `p2`
 -   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Make scan drafts easy to review from the map. `ui` `p2`
--   [scan-12-reuse-survey-candidates-per-checkpoint](tasks/scan-12-reuse-survey-candidates-per-checkpoint.md) - Reuse survey candidates within each checkpoint. `exploration` `p3`
 -   [sim-01-save-and-resume-simulation-worlds](tasks/sim-01-save-and-resume-simulation-worlds.md) - Save and resume worlds for long-running simulation playtests. `simulation` `p2`
 -   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`
 -   [broadcast-10-order-rest-and-live-snapshots](tasks/broadcast-10-order-rest-and-live-snapshots.md) - Add record versions for REST and live snapshot ordering. `dev` `p2`
@@ -108,6 +106,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-24-limit-survey-reads-to-structural-keys](tasks/scan-24-limit-survey-reads-to-structural-keys.md) - Limit survey reads to structural keys. `exploration` `p2`
+-   [scan-12-reuse-survey-candidates-per-checkpoint](tasks/scan-12-reuse-survey-candidates-per-checkpoint.md) - Reuse survey candidates within each checkpoint. `exploration` `p3`
 -   [scan-23-look-up-recovery-targets-by-key](tasks/scan-23-look-up-recovery-targets-by-key.md) - Look up mining and salvage targets by discovery key. `exploration` `p2`
 -   [ui-07-open-records-from-focused-scans](tasks/ui-07-open-records-from-focused-scans.md) - Open system records from a past System Scan. `ui` `p3`
 -   [scan-16-resolve-continuous-focused-searches](tasks/scan-16-resolve-continuous-focused-searches.md) - Resolve repeated discoveries during one System Scan. `exploration` `p1`

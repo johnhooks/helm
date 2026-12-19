@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
-use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\ScanFocus;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Discovery\Systems\SystemSearch;
@@ -17,13 +16,13 @@ use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Contracts\ActionHandler;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use RuntimeException;
 
 final class Resolver implements ActionHandler
 {
     public function __construct(
         private readonly DiscoveryService $discoveries,
         private readonly DiscoveryRepository $repository,
-        private readonly SystemCatalog $catalog,
         private readonly SystemSearch $search,
         private readonly Rules $rules,
     ) {
@@ -58,7 +57,6 @@ final class Resolver implements ActionHandler
         $previous = Result::fromArray($action->result ?? []);
         $result = Result::fromArray([
             ...$quote,
-            ...($focus === ScanFocus::Survey ? $this->discoveries->surveyProgress($ship->getOwnerId(), $params->nodeId, true) : []),
             ...$findings,
             'spent_power' => $runtime->spent,
             'completed_cycles' => $runtime->completed,
@@ -111,16 +109,34 @@ final class Resolver implements ActionHandler
             ];
         }
 
-        $keys = array_column($this->repository->known($userId, $nodeId, true), 'key');
+        $coverage = $this->discoveries->surveyCoverage($userId, $nodeId);
         $new = [];
-        foreach ($this->catalog->candidates($nodeId) as $candidate) {
-            $threshold = $this->rules->threshold($candidate);
-            if ($work + 0.000001 < $threshold || in_array($candidate->key, $keys, true)) {
+        $duplicates = [];
+        foreach ($coverage->remaining() as $candidate) {
+            if ($work + 0.000001 < $this->rules->threshold($candidate)) {
                 continue;
             }
-            $observation = $this->discoveries->record($userId, $nodeId, $candidate, $end);
-            $new[] = $observation->toFinding();
+            $observation = $candidate->toObservation($end);
+            if ($this->repository->remember($userId, $nodeId, $observation)) {
+                $coverage->markKnown($candidate->key);
+                $new[] = $observation->toFinding();
+            } else {
+                $duplicates[] = $candidate->key;
+            }
         }
-        return ['discoveries' => $new, 'survey_work' => $work];
+
+        // A different ship may have committed after our snapshot. Confirm exact identities
+        // only for rows that already exist, without locking gaps for undiscovered bodies.
+        if ($duplicates !== []) {
+            $confirmed = $this->repository->knownKeys($userId, $nodeId, $duplicates, true);
+            if ($confirmed !== $duplicates) {
+                $conflicts = implode(', ', array_diff($duplicates, $confirmed));
+                throw new RuntimeException("Conflicting discovery keys {$conflicts} for pilot {$userId} at node {$nodeId}.");
+            }
+            foreach ($confirmed as $key) {
+                $coverage->markKnown($key);
+            }
+        }
+        return [...$coverage->progress(), 'survey_work' => $work, 'discoveries' => $new];
     }
 }

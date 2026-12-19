@@ -183,9 +183,9 @@ class SystemDiscoveryTest extends WPTestCase
         $discoveries = helm(DiscoveryService::class);
         $repository = helm(DiscoveryRepository::class);
         $before = $catalog->candidates($this->nodeId);
-        $coverage = $discoveries->surveyProgress(1, $this->nodeId);
+        $coverage = $discoveries->surveyCoverage(1, $this->nodeId)->progress();
         $this->assertGreaterThan(0, $coverage['survey_total']);
-        $this->assertFalse($discoveries->surveyComplete(1, $this->nodeId));
+        $this->assertFalse($discoveries->surveyCoverage(1, $this->nodeId)->complete());
 
         $ores = [];
         $modules = [];
@@ -220,8 +220,8 @@ class SystemDiscoveryTest extends WPTestCase
         $this->assertCount(3, array_unique($ores));
         $this->assertCount(3, array_unique($modules));
         $this->assertEquals($before, $catalog->candidates($this->nodeId));
-        $this->assertSame($coverage, $discoveries->surveyProgress(1, $this->nodeId));
-        $this->assertFalse($discoveries->surveyComplete(1, $this->nodeId));
+        $this->assertSame($coverage, $discoveries->surveyCoverage(1, $this->nodeId)->progress());
+        $this->assertFalse($discoveries->surveyCoverage(1, $this->nodeId)->complete());
         $this->assertSame([], $repository->known(2, $this->nodeId));
     }
 
@@ -242,6 +242,35 @@ class SystemDiscoveryTest extends WPTestCase
         $this->sim->stop($action->id);
     }
 
+    public function test_one_ordered_candidate_list_per_survey_checkpoint(): void
+    {
+        $container = Environment::create('survey-generation');
+        $node = $container->get(NodeRepository::class)->create(0, 0, 0, NodeType::System);
+        $bodies = helm(SystemCatalog::class)->candidates($this->nodeId);
+        $this->assertGreaterThan(1, count($bodies));
+        $calls = 0;
+        $catalog = $this->createMock(SystemCatalog::class);
+        $catalog->method('star')->willReturn(new Star('SOL', 'Sol', 'G2V', 0.0, 0.0, 0.0));
+        $catalog->method('candidates')->willReturnCallback(static function () use (&$calls, $bodies): array {
+            $calls++;
+            return $bodies;
+        });
+        $container->singleton(SystemCatalog::class, $catalog);
+        $sim = $container->get(Simulation::class);
+        $ship = $sim->createShipAtNode('Surveyor', 1, $node->id);
+        $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id]);
+        $this->assertSame(1, $calls);
+        $sim->runFor(300);
+        $this->assertSame(2, $calls);
+        $this->assertSame([], $action->result['discoveries']);
+        $container->get(DiscoveryRepository::class)->addScanWork(1, $node->id, 'survey', 20.0);
+        $sim->runFor(300);
+        $this->assertSame(3, $calls);
+        $this->assertSame(array_column($bodies, 'key'), array_column($action->result['discoveries'], 'key'));
+        $this->assertSame(count($bodies), $action->result['survey_discovered']);
+        $this->assertSame(ActionStatus::Fulfilled, $action->status);
+    }
+
     public function test_survey_coverage_counts_only_current_structure_known_by_the_pilot(): void
     {
         $ship = $this->sim->createShipAtNode('Coverage', 1, $this->nodeId);
@@ -254,7 +283,7 @@ class SystemDiscoveryTest extends WPTestCase
         $this->assertSame(1, $action->result['survey_discovered']);
         $this->assertSame(count($structure), $action->result['survey_total']);
         $this->assertSame([], $action->result['discoveries']);
-        $this->assertSame(0, helm(DiscoveryService::class)->surveyProgress(2, $this->nodeId)['survey_discovered']);
+        $this->assertSame(0, helm(DiscoveryService::class)->surveyCoverage(2, $this->nodeId)->progress()['survey_discovered']);
         $repository->addScanWork(1, $this->nodeId, 'survey', 20.0);
         $this->sim->runFor(300);
         $this->assertSame($action->result['survey_total'], $action->result['survey_discovered']);
@@ -763,14 +792,14 @@ class SystemDiscoveryTest extends WPTestCase
         $repo = helm(DiscoveryRepository::class);
         $service = helm(DiscoveryService::class);
         $repo->addScanWork(1, $this->nodeId, 'survey', 20.0);
-        $this->assertFalse($service->surveyComplete(1, $this->nodeId));
+        $this->assertFalse($service->surveyCoverage(1, $this->nodeId)->complete());
         $action = $this->queue($ship, ActionType::Survey);
         $this->sim->runFor(300);
         $this->assertSame(ActionStatus::Fulfilled, $action->status);
         $this->assertTrue($action->result['survey_complete']);
         $this->assertSame('survey_complete', $action->result['stop_reason']);
-        $this->assertTrue($service->surveyComplete(1, $this->nodeId));
-        $this->assertFalse($service->surveyComplete(2, $this->nodeId));
+        $this->assertTrue($service->surveyCoverage(1, $this->nodeId)->complete());
+        $this->assertFalse($service->surveyCoverage(2, $this->nodeId)->complete());
         $this->assertNotEmpty($action->result['discoveries']);
         foreach ($action->result['discoveries'] as $find) {
             $this->assertContains($find['kind'], ['planet', 'belt']);
@@ -794,13 +823,13 @@ class SystemDiscoveryTest extends WPTestCase
         $this->sim->runFor(300);
         $work = $first->result['survey_work'];
         $this->sim->stop($first->id);
-        $this->assertFalse(helm(DiscoveryService::class)->surveyComplete(1, $this->nodeId));
+        $this->assertFalse(helm(DiscoveryService::class)->surveyCoverage(1, $this->nodeId)->complete());
         $resumed = $this->queue($ship, ActionType::Survey);
         $this->assertEqualsWithDelta($work, $resumed->result['survey_work'], 0.000001);
         $this->sim->runFor(4 * 3600);
         $this->assertSame('survey_complete', $resumed->result['stop_reason']);
         $this->assertSame(ActionStatus::Fulfilled, $resumed->status);
-        $this->assertTrue(helm(DiscoveryService::class)->surveyComplete(1, $this->nodeId));
+        $this->assertTrue(helm(DiscoveryService::class)->surveyCoverage(1, $this->nodeId)->complete());
     }
 
     public function test_empty_structure_requires_a_checkpoint_before_becoming_charted(): void
@@ -812,7 +841,7 @@ class SystemDiscoveryTest extends WPTestCase
         $ship = $sim->createShipAtNode('Empty structure', 1, $node->id);
         $discoveries = $container->get(DiscoveryService::class);
         $coverage = ['survey_discovered' => 0, 'survey_total' => 0, 'survey_complete' => false];
-        $this->assertSame($coverage, $discoveries->surveyProgress(1, $node->id));
+        $this->assertSame($coverage, $discoveries->surveyCoverage(1, $node->id)->progress());
         $catalog = $container->get(SystemCatalog::class);
         $deposit = $catalog->focusedCandidate($node->id, SearchKind::Resources, 1);
         $repository = $container->get(DiscoveryRepository::class);
@@ -820,14 +849,14 @@ class SystemDiscoveryTest extends WPTestCase
             $repository->lockSystem($node->id);
             $discoveries->record(1, $node->id, $deposit);
         });
-        $this->assertSame($coverage, $discoveries->surveyProgress(1, $node->id));
-        $this->assertFalse($discoveries->surveyComplete(1, $node->id));
+        $this->assertSame($coverage, $discoveries->surveyCoverage(1, $node->id)->progress());
+        $this->assertFalse($discoveries->surveyCoverage(1, $node->id)->complete());
         $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id]);
         $sim->runFor(300);
         $this->assertSame(ActionStatus::Fulfilled, $action->status);
         $this->assertSame([], $action->result['discoveries']);
-        $this->assertTrue($discoveries->surveyComplete(1, $node->id));
-        $this->assertSame([...$coverage, 'survey_complete' => true], $discoveries->surveyProgress(1, $node->id));
+        $this->assertTrue($discoveries->surveyCoverage(1, $node->id)->complete());
+        $this->assertSame([...$coverage, 'survey_complete' => true], $discoveries->surveyCoverage(1, $node->id)->progress());
         $this->assertSame([$deposit->key], array_column($repository->known(1, $node->id), 'key'));
         $this->assertNull($repository->deposit($node->id, 'v1:deposit:1'));
     }

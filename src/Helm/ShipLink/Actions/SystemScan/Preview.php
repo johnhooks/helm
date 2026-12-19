@@ -8,8 +8,10 @@ use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\ScanFocus;
 use Helm\ShipLink\ActionType;
+use Helm\ShipLink\Actions\SystemOperationValidator;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use RuntimeException;
 
 /** Validate an ephemeral command and quote the current ship without creating an action. */
 final class Preview
@@ -17,6 +19,7 @@ final class Preview
     public function __construct(
         private readonly Validator $validator,
         private readonly Rules $rules,
+        private readonly SystemOperationValidator $systems,
         private readonly DiscoveryRepository $repository,
         private readonly DiscoveryService $discoveries,
     ) {
@@ -31,13 +34,20 @@ final class Preview
         $this->validator->validate($action, $ship);
         $command = Params::fromArray($action->params);
         $node = (int) $command->nodeId;
-        $work = $this->repository->scanWork($ship->getOwnerId(), $node, $command->focus->value);
+        try {
+            $work = $this->repository->scanWork($ship->getOwnerId(), $node, $command->focus->value);
+            $search = $command->focus === ScanFocus::System ? $this->discoveries->searchWork($ship->getOwnerId(), $node) : [];
+            $coverage = $this->discoveries->surveyCoverage($ship->getOwnerId(), $node);
+        } catch (RuntimeException $error) {
+            $this->systems->failTargetRead($ship, $error);
+        }
+
         return [
             ...$this->rules->quote($ship, $command->focus, $work),
-            ...($command->focus === ScanFocus::System ? $this->discoveries->searchWork($ship->getOwnerId(), $node) : []),
+            ...$search,
             'node_id' => $node,
             'focus' => $command->focus->value,
-            'survey_complete' => $this->discoveries->surveyComplete($ship->getOwnerId(), $node),
+            'survey_complete' => $coverage->complete(),
             'retained_work' => $work,
             'initial_power' => $ship->power()->getCurrentPower(),
             'maximum_power' => $ship->power()->getMaxPower(),

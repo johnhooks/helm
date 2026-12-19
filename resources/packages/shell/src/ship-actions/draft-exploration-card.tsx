@@ -63,13 +63,19 @@ export function DraftExplorationCard({
 		cause.message === ServerErrorCode.NavigationInvalidTarget
 			? cause
 			: null;
-	const refreshRecords = records.refresh;
+	const surveyConflict =
+		draft.type === 'survey' &&
+		focus === 'survey' &&
+		cause instanceof HelmError &&
+		cause.message === ServerErrorCode.SystemSurveyConflict
+			? cause
+			: null;
 	useEffect(() => {
-		// Another pilot can empty the deposit between the last read and Confirm.
-		if (draft.type === 'mine' && invalidTarget) {
-			refreshRecords();
+		// Refresh the draft after a competing action. Only the pilot can confirm it again.
+		if (surveyConflict || (draft.type === 'mine' && invalidTarget)) {
+			refresh();
 		}
-	}, [draft.type, invalidTarget, refreshRecords]);
+	}, [draft.type, invalidTarget, surveyConflict, refresh]);
 	return (
 		<DraftExplorationView
 			draft={draft}
@@ -83,7 +89,11 @@ export function DraftExplorationCard({
 			target={data?.discoveries.find((find) => find.key === key)}
 			loading={loading}
 			error={error}
-			createError={invalidTarget ?? createError}
+			createError={
+				surveyConflict && scanEstimate.preview?.survey_complete
+					? null
+					: surveyConflict ?? invalidTarget ?? createError
+			}
 			remote={ship.node_id !== draft.params.node_id}
 			busy={ship.current_action_id !== null}
 			submitting={submitting}

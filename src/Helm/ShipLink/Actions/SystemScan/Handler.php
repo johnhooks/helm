@@ -8,17 +8,21 @@ use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\ScanFocus;
+use Helm\Discovery\Systems\SurveyProgressChanged;
 use Helm\Lib\Date;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\ShipLink\Actions\SystemOperationValidator;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use RuntimeException;
 
 final class Handler implements ActionHandler
 {
     public function __construct(
         private readonly Rules $rules,
+        private readonly SystemOperationValidator $systems,
         private readonly DiscoveryRepository $discoveries,
         private readonly DiscoveryService $knowledge,
     ) {
@@ -32,11 +36,21 @@ final class Handler implements ActionHandler
         $params = Params::fromArray($action->params);
         $focus = $params->focus;
         $nodeId = (int) $ship->getState()->node_id;
-        $this->discoveries->lockSystem($nodeId);
-        $work = $this->discoveries->scanWork($ship->getOwnerId(), $nodeId, $focus->value, true);
-        $progress = $focus === ScanFocus::Survey
-            ? $this->knowledge->surveyProgress($ship->getOwnerId(), $nodeId, true)
-            : $this->knowledge->searchWork($ship->getOwnerId(), $nodeId, true);
+        try {
+            $this->discoveries->lockSystem($nodeId);
+            $work = $this->discoveries->scanWork($ship->getOwnerId(), $nodeId, $focus->value, true);
+            $progress = $focus === ScanFocus::Survey
+                ? $this->knowledge->surveyCoverage($ship->getOwnerId(), $nodeId, lockedWork: $work)->progress()
+                : $this->knowledge->searchWork($ship->getOwnerId(), $nodeId, true);
+        } catch (SurveyProgressChanged $error) {
+            throw new ActionException(
+                ErrorCode::SystemSurveyConflict,
+                __('Survey progress changed. Review the latest estimates before confirming again.', 'helm'),
+                $error,
+            );
+        } catch (RuntimeException $error) {
+            $this->systems->failTargetRead($ship, $error);
+        }
         if ($progress['survey_complete'] ?? false) {
             throw new ActionException(
                 ErrorCode::NavigationInvalidTarget,

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: exploration
 priority: p3
 ---
@@ -26,3 +26,16 @@ covers the separate cost of reading pilot knowledge.
     Verify one candidate generation per structural checkpoint.
 -   Preserve survey order and coverage for empty, partial and completed
     systems. Include the final body in the completing checkpoint.
+
+## Verification
+
+The [simulator regression](../../tests/Wpunit/Simulation/SystemDiscoveryTest.php)
+counts one catalog call at launch, one for the checkpoint with no finds
+and one for the completing checkpoint with multiple finds. It checks
+the generated order and includes the final body in the reported total.
+[SurveyCoverage](../../src/Helm/Discovery/Systems/SurveyCoverage.php)
+lives for one operation. No service retains the list between checkpoints.
+
+The [WordPress tests](../../tests/Wpunit/Discovery/Systems/SystemActionsTest.php)
+also cover partial knowledge, simultaneous finds and rollback. Empty
+systems require a powered checkpoint in WordPress and simulation.

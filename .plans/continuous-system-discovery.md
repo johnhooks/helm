@@ -20,11 +20,17 @@ separates automated coverage, controlled fixtures and independent workers.
 
 ## Discovery read costs
 
-Start with [SCAN-23](tasks/scan-23-look-up-recovery-targets-by-key.md)
-for recovery and [SCAN-24](tasks/scan-24-limit-survey-reads-to-structural-keys.md)
-for survey coverage. [SCAN-25](tasks/scan-25-evaluate-paging-private-system-records.md)
-evaluates smaller API responses after those changes. These follow-ups
-leave the original multiplayer flight and balance criteria unchanged.
+[SCAN-23](tasks/scan-23-look-up-recovery-targets-by-key.md) limits recovery
+to the selected observation. [SCAN-24](tasks/scan-24-limit-survey-reads-to-structural-keys.md)
+and [SCAN-12](tasks/scan-12-reuse-survey-candidates-per-checkpoint.md)
+use one ordered list of current bodies per structural checkpoint. Preview,
+launch and resolution normally read just the matching keys. System records
+reuse the list already loaded for the response.
+
+[SCAN-25](tasks/scan-25-evaluate-paging-private-system-records.md) remains
+open for evaluating smaller responses. The two-session survey check below
+covers the survey lock and observations. Independent workers, claim takeover
+and the multiplayer flight remain in SCAN-17 and SCAN-21.
 
 ### Local query checks
 
@@ -60,6 +66,27 @@ can cover index gaps. A [consistent read](https://dev.mysql.com/doc/refman/8.4/e
 can reuse a snapshot created before the system lock was acquired. Test
 both cases. Preserve atomic insert results and the existing checkpoint
 retry boundary.
+
+### Survey verification
+
+With 10,000 unrelated observations, each of preview, launch and resolution
+issued one key query for nine current bodies. MariaDB 11.8.3 selected
+`player_discovery` for all three. The full records request read observation
+JSON once. This measures SQL and coverage, not browser rendering time.
+
+Two repeatable-read sessions used the same pilot and different ships.
+The second took a snapshot before waiting on the node. With MariaDB
+snapshot isolation disabled for the test sessions, the second ship
+counted all nine committed bodies and claimed none. With it enabled,
+MariaDB rejected the stale work update. A fresh transaction saw the same
+nine bodies. Both runs preserved the first timestamps.
+
+In both modes, a stale launch returned HTTP 409 before reading any
+candidate keys. While the launch transaction remained open, another
+pilot recorded a first observation in a different system without waiting
+for rollback. See
+[SCAN-24](tasks/scan-24-limit-survey-reads-to-structural-keys.md#verification)
+for fixture limits and retry tests.
 
 ## The flight to prove
 

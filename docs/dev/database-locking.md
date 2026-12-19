@@ -48,6 +48,21 @@ update to the observation preserves its first discovery time. Mining checks
 the known deposit under lock before charging the first cycle. Mining and
 salvage check shared stock again when awarding cargo.
 
+Structural surveys read just the current planet and belt keys
+without a lock. A checkpoint holds the system node lock and adds retained
+work before awarding bodies. Only a successful first insert earns a
+Timeline entry. If the snapshot missed another ship's insert, confirm
+those duplicate keys in one current read and count them toward coverage.
+An inexact match under the database collation must never earn a body.
+
+At launch, compare positive locked survey work with the snapshot before
+checking coverage. If they differ, or MariaDB rejects the stale work read
+with error 1020, roll back and return HTTP 409 (`helm.system.survey_conflict`).
+The Bridge refreshes the estimates and waits for confirmation. Never lock
+all candidate keys to refresh coverage. Missing bodies can share an index
+gap with another pilot's first discovery. During resolution the existing
+worker retries a failed checkpoint with a fresh snapshot.
+
 For a counter that may have no row yet, use one atomic insert-or-increment on
 its unique key. For example, retained scan work is keyed by
 `(user_id, node_id, focus)`. Insert the earned work or add it to the existing

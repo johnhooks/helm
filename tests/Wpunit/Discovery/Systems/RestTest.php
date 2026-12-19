@@ -144,6 +144,105 @@ class RestTest extends WPRestApiTestCase
         ];
     }
 
+    /** @dataProvider surveyConflicts */
+    public function test_stale_survey_launch_rolls_back_before_reading_candidate_keys(bool $rejectRead): void
+    {
+        global $wpdb;
+        $this->tester->haveOrigin();
+        $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'PROTO_TEST']))->id;
+        $ship = $this->tester->haveShip(['node_id' => $node]);
+        wp_set_current_user($ship->ownerId());
+        $id = $ship->postId();
+        $params = ['node_id' => $node, 'focus' => 'survey'];
+        $request = new WP_REST_Request('POST', "/helm/v1/ships/{$id}/actions");
+        $request->set_param('type', 'survey');
+        $request->set_param('params', $params);
+        $states = helm(ShipStateRepository::class);
+        $actions = helm(ActionRepository::class);
+        $before = $states->find($id)->toArray();
+        $count = $actions->count();
+        $repository = helm(DiscoveryRepository::class);
+        $repository->addScanWork($ship->ownerId(), $node, 'survey', 0.25);
+        $work = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
+        $knowledge = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $keyReads = 0;
+        $stale = static function (string $sql) use ($work, $knowledge, $rejectRead, &$keyReads): string {
+            if (str_contains($sql, "FROM {$knowledge}")) {
+                $keyReads++;
+            }
+            if (str_starts_with($sql, "SELECT work FROM {$work} ")) {
+                if (!str_ends_with($sql, 'FOR UPDATE')) {
+                    return 'SELECT 0';
+                }
+                if ($rejectRead) {
+                    return "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1020, MESSAGE_TEXT = 'Record has changed since last read'";
+                }
+            }
+            return $sql;
+        };
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $stale);
+        try {
+            $response = rest_do_request($request);
+            $error = wp_get_ability('helm/survey-system')->execute(['ship_id' => $id, ...$params]);
+        } finally {
+            remove_filter('query', $stale);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame(409, $response->get_status());
+        $this->assertSame('helm.system.survey_conflict', $response->get_data()['code']);
+        $this->assertWPError($error);
+        $this->assertSame(409, $error->get_error_data()['status']);
+        $this->assertSame($response->get_data()['code'], $error->get_error_code());
+        $this->assertSame($response->get_data()['message'], $error->get_error_message());
+        $this->assertStringNotContainsString('Record has changed', $error->get_error_message());
+        $this->assertSame(0, $keyReads);
+        $this->assertSame($count, $actions->count());
+        $this->assertEquals($before, $states->find($id)->toArray());
+        $this->assertSame(0.25, $repository->scanWork($ship->ownerId(), $node, 'survey'));
+        $this->assertSame(201, rest_do_request($request)->get_status());
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function surveyConflicts(): array
+    {
+        return ['older snapshot' => [false], 'database rejected stale read' => [true]];
+    }
+
+    public function test_survey_key_read_failure_protects_preview_and_launch_without_charging(): void
+    {
+        global $wpdb;
+        $this->tester->haveOrigin();
+        $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'PROTO_TEST']))->id;
+        $ship = $this->tester->haveShip(['node_id' => $node]);
+        wp_set_current_user($ship->ownerId());
+        $id = $ship->postId();
+        $request = new WP_REST_Request('GET', "/helm/v1/ships/{$id}/actions/system-scan-preview");
+        $request->set_param('node_id', $node);
+        $request->set_param('focus', 'survey');
+        $states = helm(ShipStateRepository::class);
+        $before = $states->find($id)->toArray();
+        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $fail = static fn (string $sql): string => str_starts_with($sql, "SELECT discovery_key FROM {$table}")
+            ? "SIGNAL SQLSTATE 'HY000' SET MESSAGE_TEXT = 'Injected survey failure'" : $sql;
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $fail);
+        try {
+            $response = rest_do_request($request);
+            $error = wp_get_ability('helm/survey-system')->execute(['ship_id' => $id, 'node_id' => $node, 'focus' => 'survey']);
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame(500, $response->get_status());
+        $this->assertSame('helm.system.exploration_read_failed', $response->get_data()['code']);
+        $this->assertStringNotContainsString('Injected survey failure', wp_json_encode($response->get_data()));
+        $this->assertWPError($error);
+        $this->assertSame($response->get_data()['code'], $error->get_error_code());
+        $this->assertSame('Unable to load system records.', $error->get_error_message());
+        $this->assertEquals($before, $states->find($id)->toArray());
+    }
+
     public function test_failed_reserve_query_logs_context_and_returns_a_safe_error(): void
     {
         global $wpdb;
@@ -244,6 +343,27 @@ class RestTest extends WPRestApiTestCase
         }
         $this->assertCount(2, $data['scans']);
         $this->assertArrayNotHasKey('duration_seconds', $data['scans']['survey']);
+    }
+
+    public function test_empty_structure_needs_one_powered_checkpoint_and_cannot_be_charged_again(): void
+    {
+        $this->tester->haveOrigin();
+        $star = $this->tester->haveStar(['id' => 'EMPTY_6', 'spectralType' => 'B2V']);
+        $node = $this->tester->getNodeForStar($star)->id;
+        $ship = $this->tester->haveShip(['node_id' => $node]);
+        wp_set_current_user($ship->ownerId());
+        $params = ['node_id' => $node, 'focus' => 'survey'];
+        $action = helm(ActionFactory::class)->create($ship->postId(), ActionType::Survey, $params);
+        $this->assertSame(0, $action->result['survey_total']);
+        $this->assertFalse($action->result['survey_complete']);
+        $resolved = Date::withTestNow($action->deferred_until, fn () => helm(ActionResolver::class)->resolve($action->id));
+        $this->assertSame(1, $resolved->result['completed_cycles']);
+        $this->assertGreaterThan(0, $resolved->result['spent_power']);
+        $this->assertTrue($resolved->result['survey_complete']);
+        $this->assertSame([], $resolved->result['discoveries']);
+        $records = wp_get_ability('helm/system-discoveries')->execute(['ship_id' => $ship->postId(), 'node_id' => $node]);
+        $this->assertTrue($records['survey_complete']);
+        $this->assertRejectedWithoutCharge('helm/survey-system', $ship->postId(), $params);
     }
 
     public function test_survey_completion_is_private_and_does_not_reveal_hidden_points_of_interest(): void

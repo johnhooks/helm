@@ -35,6 +35,10 @@ the Abilities API with action type `survey` and `focus` set to `survey`
 (default) or `system`. A survey is optional. A known target is required for
 recovery.
 
+If another ship advances your survey during confirmation, the Bridge
+refreshes the estimates. The ship stays idle and spends no power. You can
+confirm again if there are still bodies to chart.
+
 One powered interval lasts five minutes. Only completed checkpoints count
 when the pilot stops early. If the ship runs out of power mid-interval, both
 searches earn the powered fraction. A find never stops the action. Recharging

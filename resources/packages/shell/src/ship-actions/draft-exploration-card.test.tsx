@@ -150,6 +150,33 @@ describe('System action drafts', () => {
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 		expect(screen.getByText(/already charted/)).toBeInTheDocument();
 	});
+	it('refreshes a stale survey once and waits for the pilot to confirm again', () => {
+		const view = render(<DraftExplorationCard draft={survey} />);
+		mocks.createError = HelmError.safe(
+			ErrorCode.ActionsCreateFailed,
+			'Unable to dispatch',
+			HelmError.from({
+				code: ServerErrorCode.SystemSurveyConflict,
+				message: 'Survey progress changed.',
+				data: { status: 409 },
+			})
+		);
+		mocks.loading = true;
+		view.rerender(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+		mocks.loading = false;
+		view.rerender(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByText('Survey progress changed.')).toBeVisible();
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+		expect(mocks.refresh).toHaveBeenCalledOnce();
+		expect(mocks.create).not.toHaveBeenCalled();
+		mocks.data!.survey_complete = true;
+		view.rerender(<DraftExplorationCard draft={survey} />);
+		expect(screen.getByText(/already charted/)).toBeVisible();
+		expect(screen.queryByText('Survey progress changed.')).toBeNull();
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+		expect(mocks.refresh).toHaveBeenCalledOnce();
+	});
 	it('blocks confirmation if another pilot empties the selected deposit', () => {
 		const draft = {
 			type: 'mine' as const,

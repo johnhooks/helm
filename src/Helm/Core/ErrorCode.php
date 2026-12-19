@@ -24,6 +24,7 @@ enum ErrorCode: string
 
     // System catalog errors
     case SystemNotFound = 'system.not_found';
+    case SystemSurveyConflict = 'system.survey_conflict';
     case SystemExplorationReadFailed = 'system.exploration_read_failed';
 
     // Action errors
@@ -135,6 +136,7 @@ enum ErrorCode: string
 
             // Conflict
             self::ActionInProgress,
+            self::SystemSurveyConflict,
             self::LoadoutConflict,
             self::LoadoutBusy,
             self::LoadoutUnavailable => 409,

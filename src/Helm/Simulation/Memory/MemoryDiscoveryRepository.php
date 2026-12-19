@@ -79,9 +79,19 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
     }
 
     /** @return list<Observation> */
-    public function known(int $userId, int $nodeId, bool $forUpdate = false): array
+    public function known(int $userId, int $nodeId): array
     {
         return array_values($this->observations[$userId][$nodeId] ?? []);
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return list<string>
+     */
+    public function knownKeys(int $userId, int $nodeId, array $keys, bool $forUpdate = false): array
+    {
+        $known = $this->observations[$userId][$nodeId] ?? [];
+        return array_values(array_filter($keys, static fn (string $key): bool => isset($known[$key])));
     }
 
     public function knownByKey(int $userId, int $nodeId, string $key): ?Observation

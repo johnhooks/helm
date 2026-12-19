@@ -94,6 +94,7 @@ final class SystemExploration
                 $systems[] = ['node_id' => $node, 'label' => $star->displayName()];
             }
         }
+        $coverage = $this->systemDiscoveries->surveyCoverage($userId, $nodeId, array_column($observations, 'key'));
         $scans = [];
         foreach (ScanFocus::cases() as $focus) {
             $work = $this->discoveries->scanWork($userId, $nodeId, $focus->value);
@@ -101,7 +102,7 @@ final class SystemExploration
         }
         return [
             'node_id' => $nodeId, 'current_node_id' => $current,
-            'survey_complete' => $this->systemDiscoveries->surveyComplete($userId, $nodeId),
+            'survey_complete' => $coverage->complete(),
             'discoveries' => $known, 'systems' => $systems,
             'scans' => $scans,
             'operations' => [

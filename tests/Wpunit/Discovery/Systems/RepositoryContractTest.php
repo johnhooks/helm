@@ -33,6 +33,11 @@ class RepositoryContractTest extends WPTestCase
         foreach ($adapters as [$repository, $service]) {
             $repository->remember(1, 7, $wreck);
             $original = $repository->known(1, 7)[0];
+            $keys = ['WRECK-1', 'missing', 'wreck-1 ', 'wreck-1'];
+            $this->assertSame([], $repository->knownKeys(1, 7, []));
+            $this->assertSame(['wreck-1'], $repository->knownKeys(1, 7, $keys));
+            $this->assertSame([], $repository->knownKeys(2, 7, $keys));
+            $this->assertSame([], $repository->knownKeys(1, 8, $keys));
             $this->assertEquals($original, $service->findKnownTarget(1, 7, 'wreck-1', DiscoveryKind::Wreck));
             $this->assertNull($service->findKnownTarget(2, 7, 'wreck-1', DiscoveryKind::Wreck));
             $this->assertNull($service->findKnownTarget(1, 8, 'wreck-1', DiscoveryKind::Wreck));

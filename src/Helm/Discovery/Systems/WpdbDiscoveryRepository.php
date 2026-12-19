@@ -14,6 +14,7 @@ use Helm\PostTypes\PostTypeRegistry;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use InvalidArgumentException;
 use JsonException;
+use mysqli;
 use RuntimeException;
 
 /**
@@ -30,18 +31,44 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
     }
 
     /** @return list<Observation> */
-    public function known(int $userId, int $nodeId, bool $forUpdate = false): array
+    public function known(int $userId, int $nodeId): array
     {
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
-        $lock = $forUpdate ? ' FOR UPDATE' : '';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT discovery_key, observation, discovered_at FROM {$table} WHERE user_id = %d AND node_id = %d ORDER BY id{$lock}",
+            "SELECT discovery_key, observation, discovered_at FROM {$table} WHERE user_id = %d AND node_id = %d ORDER BY id",
             $userId,
             $nodeId
         ), ARRAY_A);
         self::checkRead("read observations for pilot {$userId} at node {$nodeId}");
         return array_map(static fn (array $row) => self::decodeObservation($row, $userId, $nodeId), $rows);
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return list<string>
+     */
+    public function knownKeys(int $userId, int $nodeId, array $keys, bool $forUpdate = false): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+
+        global $wpdb;
+        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $placeholders = implode(', ', array_fill(0, count($keys), '%s'));
+        $lock = $forUpdate ? ' FOR UPDATE' : '';
+        $matches = $wpdb->get_col($wpdb->prepare(
+            "SELECT discovery_key FROM {$table}
+             WHERE user_id = %d AND node_id = %d AND discovery_key IN ({$placeholders}){$lock}",
+            $userId,
+            $nodeId,
+            ...$keys,
+        ));
+        self::checkRead("read survey keys for pilot {$userId} at node {$nodeId}");
+
+        // WordPress collations can match keys that differ by case or trailing spaces.
+        return array_values(array_intersect($keys, $matches));
     }
 
     public function knownByKey(int $userId, int $nodeId, string $key): ?Observation
@@ -89,6 +116,13 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             $nodeId,
             $focus
         ));
+        // With snapshot isolation, MariaDB can reject the locking read itself (ER_CHECKREAD).
+        if (
+            $forUpdate && $focus === ScanFocus::Survey->value && $wpdb->last_error !== ''
+            && $wpdb->dbh instanceof mysqli && $wpdb->dbh->errno === 1020
+        ) {
+            throw new SurveyProgressChanged("Survey work changed for pilot {$userId} at node {$nodeId}: {$wpdb->last_error}");
+        }
         self::checkRead("read {$focus} work for pilot {$userId} at node {$nodeId}");
         return (float) $work;
     }

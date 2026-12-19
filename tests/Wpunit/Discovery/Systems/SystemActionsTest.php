@@ -46,6 +46,7 @@ use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
 use RuntimeException;
 use wpdb;
+use WP_REST_Request;
 
 /** @property WpunitTester $tester */
 class SystemActionsTest extends WPTestCase
@@ -206,6 +207,160 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame($resolved->result['survey_total'], $resolved->result['survey_discovered']);
         $stored = helm(ActionRepository::class)->find($action->id);
         $this->assertSame($resolved->result['survey_discovered'], $stored->result['survey_discovered']);
+    }
+
+    public function test_survey_reads_one_batch_of_current_keys_and_reuses_full_system_records(): void
+    {
+        $node = $this->nodeId;
+        $owner = $this->ship->ownerId();
+        $shipId = $this->ship->postId();
+        wp_set_current_user($owner);
+        $repo = helm(DiscoveryRepository::class);
+        $bodies = helm(SystemCatalog::class)->candidates($node);
+        $this->assertGreaterThan(1, count($bodies));
+        $repo->lockSystem($node);
+        $repo->remember($owner, $node, new Observation('old:planet', DiscoveryKind::Planet, 'Historical', [], Date::now()));
+        $repo->remember($owner, $node, $bodies[0]->toObservation(Date::now()));
+        $repo->remember($owner + 1, $node, $bodies[1]->toObservation(Date::now()));
+        $repo->addScanWork($owner, $node, 'survey', 20.0);
+        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $reads = [];
+        $trace = static function (string $sql) use (&$reads, $table): string {
+            if (str_starts_with($sql, 'SELECT discovery_key') && str_contains($sql, "FROM {$table}")) {
+                $reads[] = $sql;
+            }
+            return $sql;
+        };
+        add_filter('query', $trace);
+        try {
+            $preview = new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/actions/system-scan-preview");
+            $preview->set_param('node_id', $node);
+            $preview->set_param('focus', 'survey');
+            $this->assertFalse(rest_do_request($preview)->get_data()['survey_complete']);
+            $this->assertCount(1, $reads);
+            $queued = $this->queue($this->ship, ActionType::Survey);
+            $this->assertSame(1, $queued->result['survey_discovered']);
+            $this->assertCount(2, $reads);
+            Date::setTestNow($queued->deferred_until);
+            $resolved = helm(ActionResolver::class)->resolve($queued->id);
+            $this->assertCount(3, $reads);
+            $this->assertSame(array_slice(array_column($bodies, 'key'), 1), array_column($resolved->result['discoveries'], 'key'));
+            $this->assertSame(count($bodies), $resolved->result['survey_discovered']);
+            $this->assertTrue($resolved->result['survey_complete']);
+            foreach ($reads as $sql) {
+                $this->assertStringStartsWith('SELECT discovery_key FROM', $sql);
+                $this->assertStringContainsString('discovery_key IN (', $sql);
+                $this->assertStringNotContainsString('FOR UPDATE', $sql);
+            }
+
+            $reads = [];
+            $records = rest_do_request(new WP_REST_Request('GET', "/helm/v1/ships/{$shipId}/exploration"))->get_data();
+            $this->assertTrue($records['survey_complete']);
+            $this->assertCount(count($bodies) + 1, $records['discoveries']);
+            $this->assertCount(1, $reads);
+            $this->assertStringContainsString('observation', $reads[0]);
+        } finally {
+            remove_filter('query', $trace);
+        }
+    }
+
+    public function test_survey_counts_a_concurrent_discovery_without_claiming_it_again(): void
+    {
+        $node = $this->nodeId;
+        $owner = $this->ship->ownerId();
+        $repo = helm(DiscoveryRepository::class);
+        $queued = $this->queue($this->ship, ActionType::Survey);
+        $bodies = helm(SystemCatalog::class)->candidates($node);
+        $repo->lockSystem($node);
+        $repo->addScanWork($owner, $node, 'survey', 20.0);
+        $original = $bodies[0]->toObservation(Date::now());
+        $repo->remember($owner, $node, $original);
+
+        // Model the snapshot taken before a competing survey committed under the node lock.
+        $snapshot = static fn (string $sql): string =>
+            str_starts_with($sql, 'SELECT discovery_key FROM') && !str_ends_with($sql, 'FOR UPDATE')
+                ? $sql . ' AND 1 = 0' : $sql;
+        Date::setTestNow($queued->deferred_until);
+        add_filter('query', $snapshot);
+        try {
+            $resolved = helm(ActionResolver::class)->resolve($queued->id);
+        } finally {
+            remove_filter('query', $snapshot);
+        }
+        $this->assertSame(ActionStatus::Fulfilled, $resolved->status);
+        $this->assertSame(count($bodies), $resolved->result['survey_discovered']);
+        $this->assertSame(array_slice(array_column($bodies, 'key'), 1), array_column($resolved->result['discoveries'], 'key'));
+        $this->assertEquals($original->discoveredAt, $repo->knownByKey($owner, $node, $original->key)->discoveredAt);
+    }
+
+    public function test_a_colliding_key_cannot_claim_a_body_or_spend_more_survey_power(): void
+    {
+        $node = $this->nodeId;
+        $owner = $this->ship->ownerId();
+        $repo = helm(DiscoveryRepository::class);
+        $body = helm(SystemCatalog::class)->candidates($node)[0];
+        $repo->lockSystem($node);
+        $repo->remember($owner, $node, new Observation($body->key . ' ', DiscoveryKind::Planet, 'Old key', [], Date::now()));
+        $repo->addScanWork($owner, $node, 'survey', 20.0);
+        $queued = $this->queue($this->ship, ActionType::Survey);
+        $this->assertSame(0, $queued->result['survey_discovered']);
+        Date::setTestNow($queued->deferred_until);
+        $this->assertSame(1, helm(ActionProcessor::class)->processReady()->retried);
+        $this->assertEquals($queued->result, helm(ActionRepository::class)->find($queued->id)->result);
+        $this->assertSame(20.0, $repo->scanWork($owner, $node, 'survey'));
+        $this->assertNull($repo->knownByKey($owner, $node, $body->key));
+    }
+
+    /** @dataProvider surveyInterruptions */
+    public function test_retry_replays_the_original_survey_checkpoint_once(bool $staleWork): void
+    {
+        global $wpdb;
+        $node = $this->nodeId;
+        $owner = $this->ship->ownerId();
+        $repo = helm(DiscoveryRepository::class);
+        $repo->addScanWork($owner, $node, 'survey', 20.0);
+        $queued = $this->queue($this->ship, ActionType::Survey);
+        $worker = helm(ActionProcessor::class);
+        Date::setTestNow($queued->deferred_until);
+        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $inserts = 0;
+        $work = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
+        $interrupt = static function (string $sql) use ($table, $work, $staleWork, &$inserts): string {
+            if ($staleWork && str_starts_with($sql, "INSERT INTO {$work} ")) {
+                return "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1020, MESSAGE_TEXT = 'Record has changed since last read'";
+            }
+            if (!$staleWork && str_starts_with($sql, "INSERT INTO {$table} ") && ++$inserts === 2) {
+                return "SIGNAL SQLSTATE 'HY000' SET MESSAGE_TEXT = 'Failed second body'";
+            }
+            return $sql;
+        };
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $interrupt);
+        try {
+            $this->assertSame(1, $worker->processReady()->retried);
+        } finally {
+            remove_filter('query', $interrupt);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame([], $repo->known($owner, $node));
+        $this->assertSame(20.0, $repo->scanWork($owner, $node, 'survey'));
+        Date::advanceTestNow(60);
+        $this->assertSame(1, $worker->processReady()->processed);
+        $stored = helm(ActionRepository::class)->find($queued->id);
+        $this->assertSame(ActionStatus::Fulfilled, $stored->status);
+        $this->assertSame(1, $stored->result['completed_cycles']);
+        $this->assertSame($queued->deferred_until->getTimestamp(), $stored->deferred_until->getTimestamp());
+        $this->assertCount($stored->result['survey_total'], $stored->result['discoveries']);
+        $this->assertSame(array_column($stored->result['discoveries'], 'key'), array_column($repo->known($owner, $node), 'key'));
+        foreach ($repo->known($owner, $node) as $observation) {
+            $this->assertSame($queued->deferred_until->getTimestamp(), $observation->discoveredAt->getTimestamp());
+        }
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function surveyInterruptions(): array
+    {
+        return ['stale scan work' => [true], 'failed second body' => [false]];
     }
 
     /** @dataProvider recoveryTargets */
@@ -505,6 +660,18 @@ class SystemActionsTest extends WPTestCase
         };
         $this->overlapInserts(Schema::TABLE_DERELICTS, fn () => $create(1), fn () => $create(2));
         $this->assertNotSame($ships[1], $ships[2]);
+    }
+
+    public function test_surveying_unknown_bodies_does_not_block_another_systems_first_discovery(): void
+    {
+        $repo = helm(DiscoveryRepository::class);
+        $bodies = helm(SystemCatalog::class)->candidates($this->nodeId);
+        $pilot = random_int(1000000, 2000000);
+        $survey = function (int $node) use ($repo, $bodies, $pilot): void {
+            $this->assertSame([], $repo->knownKeys($pilot + $node, $node, array_column($bodies, 'key')));
+            $this->assertTrue($repo->remember($pilot + $node, $node, $bodies[0]->toObservation(Date::now())));
+        };
+        $this->overlapInserts(Schema::TABLE_SYSTEM_KNOWLEDGE, fn () => $survey(1), fn () => $survey(2));
     }
 
     public function test_first_observations_in_unrelated_systems_can_overlap(): void

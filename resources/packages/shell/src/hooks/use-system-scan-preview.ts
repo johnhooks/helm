@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 import { ErrorCode, HelmError, log } from '@helm/core';
 import { SystemExplorationApiContext } from './system-exploration-api';
@@ -11,6 +11,7 @@ export function useSystemScanPreview(
 ) {
 	const { fetchPreview } = useContext(SystemExplorationApiContext);
 	const [revision, setRevision] = useState(0);
+	const retry = useCallback(() => setRevision((value) => value + 1), []);
 	const [state, setState] = useState<{
 		key: string;
 		preview?: SystemScanPreview;
@@ -57,6 +58,6 @@ export function useSystemScanPreview(
 		loading: params !== null && !current,
 		error: current?.error?.detail,
 		failure: current?.error,
-		retry: () => setRevision((value) => value + 1),
+		retry,
 	};
 }

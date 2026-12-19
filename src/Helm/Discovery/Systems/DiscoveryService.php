@@ -9,7 +9,6 @@ use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
-use Helm\Discovery\Systems\Generation\SurveyCandidate;
 use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -38,12 +37,11 @@ final class DiscoveryService
     public function record(
         int $userId,
         int $nodeId,
-        SurveyCandidate|DepositCandidate|WreckCandidate $candidate,
+        DepositCandidate|WreckCandidate $candidate,
         ?DateTimeImmutable $discoveredAt = null,
     ): Observation {
         $discoveredAt ??= Date::now();
         $observation = match (true) {
-            $candidate instanceof SurveyCandidate => $candidate->toObservation($discoveredAt),
             $candidate instanceof DepositCandidate => $this->materializeDeposit($nodeId, $candidate->key, $discoveredAt, $candidate),
             $candidate instanceof WreckCandidate => $this->materializeWreck($nodeId, $candidate->key, $discoveredAt, $candidate),
         };
@@ -86,26 +84,34 @@ final class DiscoveryService
         ];
     }
 
-    /** Even an empty system needs a checkpoint before it is confirmed charted. */
-    public function surveyComplete(int $userId, int $nodeId, bool $forUpdate = false): bool
-    {
-        return $this->surveyProgress($userId, $nodeId, $forUpdate)['survey_complete'];
-    }
-
     /**
-     * Structural coverage for this pilot, including earlier surveys.
-     * @return array{survey_discovered: int, survey_total: int, survey_complete: bool}
+     * Use the observations already loaded for system records, or look up only the current bodies.
+     *
+     * @param list<string>|null $knownKeys
      */
-    public function surveyProgress(int $userId, int $nodeId, bool $forUpdate = false): array
-    {
-        $keys = array_column($this->catalog->candidates($nodeId), 'key');
-        $known = array_column($this->repository->known($userId, $nodeId, $forUpdate), 'key');
-        $discovered = count(array_intersect($keys, $known));
-        $complete = $keys !== []
-            ? $discovered === count($keys)
-            : $this->catalog->star($nodeId) !== null
-                && $this->repository->scanWork($userId, $nodeId, ScanFocus::Survey->value, $forUpdate) > 0.0;
-        return ['survey_discovered' => $discovered, 'survey_total' => count($keys), 'survey_complete' => $complete];
+    public function surveyCoverage(
+        int $userId,
+        int $nodeId,
+        ?array $knownKeys = null,
+        ?float $lockedWork = null,
+    ): SurveyCoverage {
+        // A stale launch must not lock missing candidate keys to refresh its snapshot.
+        if (
+            $lockedWork !== null && $lockedWork > 0.0
+            && $this->repository->scanWork($userId, $nodeId, ScanFocus::Survey->value) !== $lockedWork
+        ) {
+            throw new SurveyProgressChanged("Survey work changed for pilot {$userId} at node {$nodeId}.");
+        }
+
+        $candidates = $this->catalog->candidates($nodeId);
+        if ($candidates === []) {
+            // An empty system still requires a powered checkpoint.
+            $work = $lockedWork ?? $this->repository->scanWork($userId, $nodeId, ScanFocus::Survey->value);
+            return new SurveyCoverage([], [], $work > 0.0 && $this->catalog->star($nodeId) !== null);
+        }
+
+        $knownKeys ??= $this->repository->knownKeys($userId, $nodeId, array_column($candidates, 'key'));
+        return new SurveyCoverage($candidates, $knownKeys);
     }
 
     public function findKnownTarget(int $userId, int $nodeId, string $key, DiscoveryKind $kind): ?Observation

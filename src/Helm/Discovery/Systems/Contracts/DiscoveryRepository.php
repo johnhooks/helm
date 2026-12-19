@@ -19,11 +19,16 @@ use Helm\Discovery\Systems\SearchProgress;
  */
 interface DiscoveryRepository
 {
+    /** @return list<Observation> */
+    public function known(int $userId, int $nodeId): array;
+
     /**
-     * Use forUpdate after lockSystem to see the latest committed survey progress.
-     * @return list<Observation>
+     * Return exact matches in candidate order. Use a current read only under the system lock.
+     *
+     * @param list<string> $keys
+     * @return list<string>
      */
-    public function known(int $userId, int $nodeId, bool $forUpdate = false): array;
+    public function knownKeys(int $userId, int $nodeId, array $keys, bool $forUpdate = false): array;
 
     public function knownByKey(int $userId, int $nodeId, string $key): ?Observation;
 

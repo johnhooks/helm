@@ -65,7 +65,7 @@ final class SystemOperationValidator
     }
 
     /**
-     * Translate read failures only on submission. The worker must be able to retry them.
+     * Translate read failures only for previews and submissions. The worker must be able to retry them.
      */
     public function failTargetRead(Ship $ship, RuntimeException $error): never
     {
