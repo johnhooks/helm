@@ -65,5 +65,5 @@ deposit discovery. A new pilot skipped spent targets without losing work.
     history in Storybook at desktop and narrow widths.
 -   WordPress passed 1,175 tests with 12,481 assertions, including structural
     surveys, route scans and a new three-day sparse-system regression.
-    Vitest passed 1,405 tests. PHPStan and PHPCS passed. Live Origin
-    checks on a fresh product catalog remain in SCAN-21.
+    Vitest passed 1,405 tests. PHPStan and PHPCS passed. [SCAN-21](../continuous-system-discovery.md#day-100-flight)
+    verified a fresh Origin and the sustained ACU fit.

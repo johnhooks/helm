@@ -5,7 +5,7 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 The [original discovery prototype](system-discoveries.md) is retained for historical reference.
 
-The [combined System Scan](continuous-system-discovery.md) is implemented locally. The [initial balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) are complete. The [multiplayer flight](continuous-system-discovery.md#day-100-flight) passed. SCAN-10 awaits final review.
+Completed locally: [Continuous system discovery](continuous-system-discovery.md), including the [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) and [multiplayer flight](continuous-system-discovery.md#day-100-flight).
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
@@ -21,7 +21,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Active
 
--   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Keep both searches productive in one System Scan. `exploration` `p1`
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
 -   [shiplog-03-select-one-story-per-visit](tasks/shiplog-03-select-one-story-per-visit.md) - Select one story per visit. `simulation` `p1`
 -   [shiplog-05-publish-delayed-departure-comments](tasks/shiplog-05-publish-delayed-departure-comments.md) - Publish delayed departure comments. `dev` `p1`
@@ -102,6 +101,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Keep both searches productive in one System Scan. `exploration` `p1`
 -   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
 -   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Show saved discovery readings in the Bridge. `ui` `p1`

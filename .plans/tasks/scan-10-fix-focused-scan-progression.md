@@ -1,31 +1,32 @@
 ---
-status: active
+status: done
 area: exploration
 priority: p1
 ---
 
-# Fix focused scan progression after the first discovery
+# Keep System Scan productive after the first discovery
 
 Umbrella for [continuous system discovery](../continuous-system-discovery.md).
 The milestone tracks SCAN-13 through SCAN-21 and the multiplayer flight.
 
 ## Problem
 
-In the original [Sol playtest](../../tests/_data/scenarios/system-scan-playtests/README.md), a VRS Mk I in normal mode finds the only ore pocket after 2 hours. It then spends another 21 hours 25 minutes scanning until power depletion with no possible second finding. Salvage has the same bug after the first wreck. Restarting either search retains the growing power cost.
+In the original [Sol playtest](../../tests/_data/scenarios/system-scan-playtests/README.md)
+a VRS Mk I found the only ore pocket in two hours. The pilot could then
+spend over 21 more hours scanning with no chance of another find. The
+same limit applied to wrecks. Restarting retained the rising power cost.
 
-The original [scan formula](../../docs/system-scanning.md) increases draw with accumulated work. The original [generator](../../src/Helm/Discovery/Systems/Generation/CandidateGenerator.php) supplies exactly one candidate per focus at a fixed threshold. Changing draw alone can only change how long the empty search lasts.
+## Solution
 
-## Proposed solution
+One [System Scan](../../docs/system-scanning.md) advances Prospecting and
+Wreck hunting for a single power draw. Pilots keep their progress in
+each system when they stop or run out of power. A sustained scan can run
+until manually stopped. System Survey still ends when the chart is complete.
 
-Use the [day 100 scenario](../../docs/ideas/system-discoveries.md#arriving-on-day-100)
-to verify a single System Scan that advances two searches for one charge. Keep individual rewards
-finite. A successful search can reveal an active find unknown to this pilot
-or generate a new shared object. An empty system must still offer a path to
-the next find. Keep structural survey completion unchanged.
-
-Separate pilot effort from system generation and shared depletion. Preserve
-private discovery history and show each pilot their latest saved reading. Evaluate generation weights and power costs through playtests
-before choosing balance values.
+Each search can reveal an active shared target unknown to the pilot or
+generate another finite one. Mining and salvage change the shared supply
+and the acting pilot's saved reading. Travel leaves observations intact.
+The Timeline preserves each original finding.
 
 ## Acceptance criteria
 
@@ -43,3 +44,18 @@ before choosing balance values.
     sensors, seeds, population levels and system richness. Include the
     existing `matrix` and `repeat-focus` playtests. Check that accumulated
     power costs leave continued exploration practical.
+
+## Verification
+
+-   [Active supply](scan-15-track-active-system-supply.md#verification)
+    and the [day 100 flight](../continuous-system-discovery.md#day-100-flight)
+    cover both possible first finds, the empty pool, the 100-unit example
+    and a generated deposit. A third pilot continued searching without
+    learning of the exhausted target.
+-   [Independent workers](scan-17-verify-concurrent-discovery-and-recovery.md#verification)
+    and the flight covered locking, rollback, lease expiry and single
+    ownership. No depleted deposit or stripped wreck was replenished.
+-   The [balance trials](../../tests/_data/scenarios/system-scan-playtests/balance.md)
+    compared costs, yields and competition across 90 systems. The
+    [closing replay](../continuous-system-discovery.md#closing-replay)
+    checked the original failure case with the selected settings.

@@ -1,19 +1,20 @@
 # Continuous system discovery
 
-Active on `feat/continuous-system-discovery` under
+Completed locally on `feat/continuous-system-discovery` under
 [SCAN-10](tasks/scan-10-fix-focused-scan-progression.md).
 See the [current rules](../docs/system-scanning.md) and the
 [original proposal](../docs/ideas/system-discoveries.md#continuing-discovery-in-an-old-system).
 
-## Remaining work
+## Outcome
 
-The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
-separates automated coverage, controlled fixtures and independent workers.
+[SCAN-13 through SCAN-21](#delivery-and-effort) are complete. The
+[closing replay](#closing-replay) found ten deposits and a wreck on
+one charge with the original VRS setup. The [day 100 flight](#day-100-flight)
+verified saved readings, depletion, new supply and independent recovery.
 
-[SCAN-20](tasks/scan-20-balance-continued-system-searches.md#verification)
-compared sensor tuning across 90 systems. [SCAN-21](#day-100-flight)
-verified the multiplayer flight. Review the evidence against SCAN-10
-before closing the milestone.
+The [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md)
+cover simulated check-in patterns. Whether players enjoy waiting across
+multiple charges remains a playtest question.
 
 ## Discovery read costs
 
@@ -148,8 +149,8 @@ playtests and unattended real-time waits are outside the estimate.
 
 Keep the [two exploration actions](../docs/system-scanning.md#in-system-scan-lineup).
 Use the existing action, confirmation, stop control and timeline. The
-Bridge and abilities offer a finite survey and a continuous scan. The
-latter retains independent study and thresholds for deposits and wrecks.
+Bridge and abilities offer a finite survey and a continuous scan. Each
+search keeps its own work and thresholds for deposits and wrecks.
 Only the shared depth drives power cost. Keep the pilot's original
 observations in the Timeline and show dated readings in system records.
 
@@ -158,18 +159,18 @@ is a separate proposal. Operational contacts, passive warnings and
 achievements are outside this milestone. A pilot-configured safety reserve
 is a possible later change. It must never silently restart an idle ship.
 
-## Decisions to test
+## Balance decisions
 
-How often should a find reveal existing supply versus create new supply?
-Compare sparse and rich systems under different player counts. Measure
-whether extra pilots create too much ore or equipment. The example density
-ranges in the proposal are hypotheses. Avoid rewarding an unused alternate
-account with a guaranteed new deposit.
+Each active target unknown to the pilot has the same weight as the
+option to create a new one. More pilots can compete for the same supply.
+In the 12-hour ACU trial, 100% of solo pilots recovered a component,
+compared with 39% in groups of ten.
 
-Measure the provisional draw cap at 24 hours of shared depth, the eighteen
-study hours for an ordinary first wreck and the longer later intervals.
-Check ACU endurance and whether frequent deposits sustain interest between
-wreck finds. Route scanning and navigation costs stay unchanged.
+In a system with ordinary richness, the first deposit takes two hours
+of mineral work and the first wreck takes eighteen hours of wreck work.
+The shared depth multiplier stops growing at 24 hours. Sensor and core
+choices affect elapsed time and power draw. See the [current rules](../docs/system-scanning.md)
+and [core comparison](../tests/_data/scenarios/system-scan-playtests/balance.md#core-choices).
 
 ## Boundaries
 
@@ -390,3 +391,23 @@ warned about a 518 KiB chunk. Live browser checks used the local server
 without persistent object caching. Seed choices and forced checkpoints
 test specific outcomes. Use the [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md)
 to compare their frequency.
+
+## Closing replay
+
+Ran all five [simulation playtests](../tests/_data/scenarios/system-scan-playtests/README.md)
+with seed `system-discovery-review`. In the 18-case matrix all nine
+structural surveys completed. All nine Standard core searches found
+multiple targets before power depletion. VRS in Normal mode made its
+first find at 1h 40m. It found ten deposits and one wreck for 334.054 MJ
+of gross draw over 23h 25m, including power supplied by recharge.
+
+In `repeat-focus`, the pilot stopped at the first deposit and finished
+charting Sol. The resumed scan found nine more deposits and a wreck.
+After recharging, a manual restart found four more deposits. The contention
+case split 15 units of ore into ten and five, and awarded the single
+module once. The two competitors had seeded knowledge in that case.
+The [flight](#day-100-flight) exercised independent discoveries.
+
+A full charge still does not guarantee a find. Five of 2,430 scans in
+the balance trials ended without one. All five were third ACU charges.
+The pilot keeps the work toward the next discovery.
