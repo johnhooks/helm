@@ -121,6 +121,33 @@ class SystemActionsTest extends WPTestCase
         $this->assertEquals([$due, $due], array_column($repo->known($owner, $this->nodeId), 'discoveredAt'));
     }
 
+    public function test_two_ships_share_search_work_and_cross_each_threshold_once(): void
+    {
+        $owner = $this->ship->ownerId();
+        $other = $this->tester->haveShip(['ownerId' => $owner, 'node_id' => $this->nodeId]);
+        $repo = helm(DiscoveryRepository::class);
+        foreach (SearchKind::cases() as $kind) {
+            $repo->saveProgress($owner, $this->nodeId, $kind, new SearchProgress(nextWork: 0.01));
+        }
+        $first = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
+        $second = $this->queue($other, ActionType::Survey, ['focus' => 'system']);
+        Date::setTestNow($first->deferred_until);
+        $this->assertSame(2, helm(ActionProcessor::class)->processReady()->processed);
+
+        $actions = helm(ActionRepository::class);
+        $finds = $actions->find($first->id)->result['discoveries'];
+        $this->assertSame(['deposit', 'wreck'], array_column($finds, 'kind'));
+        $this->assertSame(array_column($finds, 'key'), array_column($repo->known($owner, $this->nodeId), 'key'));
+        $this->assertSame([], $actions->find($second->id)->result['discoveries']);
+        foreach (SearchKind::cases() as $kind) {
+            $progress = $repo->progress($owner, $this->nodeId, $kind);
+            $rate = $kind === SearchKind::Resources ? 'resource_rate' : 'salvage_rate';
+            $expected = ($first->result[$rate] + $second->result[$rate]) * $first->result['cycle_seconds'] / 3600;
+            $this->assertEqualsWithDelta($expected, $progress->work, 1e-9);
+            $this->assertSame(1, $progress->finds);
+        }
+    }
+
     public function test_an_old_system_offers_only_active_unknown_supply_and_rolls_back_allocation(): void
     {
         $node = $this->nodeId;
@@ -737,7 +764,12 @@ class SystemActionsTest extends WPTestCase
         global $wpdb;
         $work = helm(DiscoveryRepository::class);
         $owner = $this->ship->ownerId();
-        $work->saveProgress($owner, $this->nodeId, SearchKind::Salvage, new SearchProgress(nextWork: 0.01));
+        $catalog = helm(SystemCatalog::class);
+        $deposit = $catalog->focusedCandidate($this->nodeId, SearchKind::Resources, 1);
+        $wreck = $catalog->focusedCandidate($this->nodeId, SearchKind::Salvage, 1);
+        foreach (SearchKind::cases() as $kind) {
+            $work->saveProgress($owner, $this->nodeId, $kind, new SearchProgress(nextWork: 0.01));
+        }
         $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
         Date::setTestNow($action->deferred_until);
         $processor = helm(ActionProcessor::class);
@@ -770,6 +802,9 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame(Date::toString($action->deferred_until), Date::toString($pending->deferred_until));
         $this->assertEquals($action->result, $pending->result);
         $this->assertSame(0.0, $work->scanWork($owner, $this->nodeId, 'resources'));
+        $this->assertSame(0.0, $work->scanWork($owner, $this->nodeId, 'salvage'));
+        $this->assertNull($work->deposit($this->nodeId, $deposit->key));
+        $this->assertNull($work->wreck($this->nodeId, $wreck->key));
         $this->assertSame($postsBefore, $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}"));
         $this->assertSame($itemsBefore, $wpdb->get_var("SELECT COUNT(*) FROM {$inventory}"));
         $this->assertSame([], $work->known($owner, $this->nodeId));
@@ -781,10 +816,12 @@ class SystemActionsTest extends WPTestCase
         $result = $actions->find($action->id)->result;
         $hours = $action->result['cycle_seconds'] / 3600;
         $this->assertSame(1, $result['completed_cycles']);
-        $this->assertSame(['wreck'], array_column($result['discoveries'], 'kind'));
-        $this->assertCount(1, $work->known($owner, $this->nodeId));
+        $this->assertSame(['deposit', 'wreck'], array_column($result['discoveries'], 'kind'));
+        $this->assertSame([$deposit->key, $wreck->key], array_column($result['discoveries'], 'key'));
+        $this->assertSame([$deposit->key, $wreck->key], array_column($work->known($owner, $this->nodeId), 'key'));
         $this->assertEqualsWithDelta($action->result['power_per_hour'] * $hours, $result['spent_power'], 1e-9);
-        $this->assertEqualsWithDelta($action->result['resource_rate'] * $hours, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'), 1e-9);
+        $this->assertEqualsWithDelta($action->result['resource_rate'] * $hours, $work->scanWork($owner, $this->nodeId, 'resources'), 1e-9);
+        $this->assertEqualsWithDelta($action->result['salvage_rate'] * $hours, $work->scanWork($owner, $this->nodeId, 'salvage'), 1e-9);
     }
 
     /** @return array<string, array{int, bool}> */
@@ -855,6 +892,60 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame(10, $actions->find($first->id)->result['quantity']);
         $this->assertSame(5, $actions->find($second->id)->result['quantity']);
         $this->assertSame(0, (int) $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+    }
+
+    public function test_reclaimed_salvage_rolls_back_a_failed_observation_and_transfers_the_module_once(): void
+    {
+        global $wpdb;
+        $owner = $this->ship->ownerId();
+        $repo = helm(DiscoveryRepository::class);
+        $repo->lockSystem($this->nodeId);
+        $wreck = helm(DiscoveryService::class)->record($owner, $this->nodeId, new WreckCandidate('wreck', 'acu_mk1'));
+        $wreckId = $wreck->details['ship_id'];
+        $inventory = helm(InventoryRepository::class);
+        $item = $inventory->findAtLocation(0, LocationType::Ship, $wreckId)[0];
+        $action = $this->queue($this->ship, ActionType::Salvage, ['discovery_key' => $wreck->key]);
+        Date::setTestNow($action->deferred_until);
+        $actions = helm(ActionRepository::class);
+        $expired = $actions->claimReady(1)->actions[0];
+        Date::advanceTestNow(Action::LEASE_SECONDS + 1);
+
+        // This write follows both the inventory transfer and the change to stripped.
+        $target = 'UPDATE ' . Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE) . ' SET ';
+        $interrupt = static fn (string $sql): string =>
+            str_starts_with(str_replace('`', '', $sql), $target)
+                ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1205, MESSAGE_TEXT = 'Injected observation failure'"
+                : $sql;
+        $processor = helm(ActionProcessor::class);
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $interrupt);
+        try {
+            $this->assertSame(1, $processor->processReady(1)->retried);
+        } finally {
+            remove_filter('query', $interrupt);
+            $wpdb->suppress_errors($previous);
+        }
+
+        $pending = $actions->find($action->id);
+        $this->assertFalse($actions->releaseForRetry($expired, Date::now()));
+        $this->assertEquals($action->result, $pending->result);
+        $this->assertSame('salvageable', $repo->wreck($this->nodeId, $wreck->key)['status']);
+        $this->assertSame($item->id, $inventory->findAtLocation(0, LocationType::Ship, $wreckId)[0]->id);
+        $this->assertSame([], $inventory->findAllCargoAtLocation($owner, LocationType::Ship, $this->ship->postId()));
+        $this->assertSame(0, $processor->processReady()->total());
+
+        Date::setTestNow($pending->retry_at);
+        $this->assertSame(1, $processor->processReady()->processed);
+        $this->assertSame(0, $processor->processReady()->total());
+        $saved = $actions->find($action->id);
+        $this->assertSame(ActionStatus::Fulfilled, $saved->status);
+        $this->assertSame(1, $saved->result['completed_cycles']);
+        $this->assertEquals($action->result['spent_power'], $saved->result['spent_power']);
+        $this->assertSame([$item->id], array_column($saved->result['items'], 'inventory_id'));
+        $cargo = $inventory->findAllCargoAtLocation($owner, LocationType::Ship, $this->ship->postId());
+        $this->assertSame([$item->id], array_column($cargo, 'id'));
+        $this->assertSame('stripped', $repo->knownByKey($owner, $this->nodeId, $wreck->key)->details['status']);
+        $this->assertSame('stripped', $repo->wreck($this->nodeId, $wreck->key)['status']);
     }
 
     public function test_reclaimed_miner_cannot_repeat_cargo_or_release_the_new_lease(): void

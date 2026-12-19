@@ -10,8 +10,6 @@ See the [current rules](../docs/system-scanning.md) and the
 The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
 separates automated coverage, controlled fixtures and independent workers.
 
--   Exercise simultaneous discoveries, final extraction and claim
-    takeover with independent workers in **SCAN-17**.
 -   Verify remote reads and refresh across ships, accounts and open
     browser sessions using real mining in **SCAN-18 and SCAN-19**.
 -   Compare the single-seed baseline with other systems and populations
@@ -29,8 +27,9 @@ reuse the list already loaded for the response.
 
 [SCAN-25](tasks/scan-25-evaluate-paging-private-system-records.md) remains
 open for evaluating smaller responses. The two-session survey check below
-covers the survey lock and observations. Independent workers, claim takeover
-and the multiplayer flight remain in SCAN-17 and SCAN-21.
+covers the survey lock and observations. [SCAN-17](tasks/scan-17-verify-concurrent-discovery-and-recovery.md#verification)
+covers independent workers and claim takeover. The multiplayer flight
+remains in SCAN-21.
 
 ### Local query checks
 
@@ -278,8 +277,13 @@ observations in different systems. The two-session WordPress test reproduced
 a lock timeout before removing the locking lookup for a missing wreck.
 An injected timeout during wreck registration verified that the worker
 rolled back the ship and module, then recorded one find on retry.
-The same-system worker races in SCAN-17 remain open, along with two browser
-sessions on a rebuilt development stack and economy trials across seeds.
+
+[SCAN-17](tasks/scan-17-verify-concurrent-discovery-and-recovery.md#verification)
+verified 18 forced overlaps in one system per pair. Two ships of one
+pilot retained both contributions without duplicate findings. Racing a
+scan against final extraction or salvage honored both commit orders.
+Injected failures and expired claims preserved charges and inventory.
+Remote reads, two browser sessions and economy trials across seeds remain.
 Keep SCAN-10 open until SCAN-21 verifies the multiplayer flight.
 
 ### Local checks

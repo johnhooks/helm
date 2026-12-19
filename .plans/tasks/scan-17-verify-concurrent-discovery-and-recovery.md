@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 area: testing
 priority: p1
 depends_on:
@@ -38,7 +38,44 @@ in unrelated systems and rollback after an injected wreck registration
 timeout. The retry recorded one discovery. These cases used seeded
 targets or a forced failure.
 
-Run independent workers against two first finds in the same system,
-including two ships owned by one pilot. Race discovery against the last
-extraction and the last salvage transfer. Repeat the failed checkpoint
-after claim takeover and compare ownership, charges and retained work.
+### Independent workers
+
+Ran separate WordPress CLI processes on MariaDB 10.6.20 under repeatable
+read. Each called [ActionProcessor::processReady(1)](../../src/Helm/ShipLink/ActionProcessor.php).
+Aligned deadlines with the test clock, paused the first worker before
+checkpoint commit and checked the second connection's pending `FOR UPDATE`
+in the process list before releasing the first. Repeated six cases three
+times each in separate systems. All 18 overlaps completed without retries.
+
+| Competing actions | Observed result |
+| --- | --- |
+| First scans by different pilots | Both snapshots saw empty supply. Each kind received distinct generation indices 1 and 2. Each pilot recorded only their two finds. |
+| First scans by two ships of one pilot | Both ships contributed five minutes of work and paid for one interval each. The pilot crossed each threshold once and knew one deposit and one wreck. |
+| Discovery before final mining or salvage | The scanner recorded seven units or the original sensor. The other ship took exactly those units or that inventory instance. The observation remained historical. |
+| Final mining or salvage before discovery | The scanner rechecked the spent target under lock and generated a new one in the same checkpoint. The pilot learned nothing about the spent target. |
+
+First finds used thresholds of 0.01 study hours. Recovery races used
+pilot IDs whose seeded choice selected the shared target. These fixtures
+exercise specific orderings and do not measure their frequency in play.
+
+### Failed writes and lease expiry
+
+Injected a database error during wreck registration after the deposit
+write, and separately while saving completed mining and salvage actions
+after inventory changed. Repeated each with the original process paused
+after rollback but before recording its retry. A replacement claimed the
+action 301 seconds later on the test clock and encountered the same fault.
+The old worker could not overwrite the replacement's retry.
+
+Before retry, the failed checkpoint left no new observations, allocated
+indices, work or cargo. The retry ran 60 seconds after failure. A delayed
+scan caught up two due intervals after takeover, charged for exactly those
+intervals and allocated index 1 once per kind. Recovery delivered seven
+units for 2 MJ or the original module for 3 MJ once, including after takeover.
+
+The [WordPress regressions](../../tests/Wpunit/Discovery/Systems/SystemActionsTest.php)
+retain checks for shared pilot progress, deterministic keys on retry,
+rollback after transfer and final ownership. The [simulation tests](../../tests/Wpunit/Simulation/SystemDiscoveryTest.php)
+process competing actions sequentially. The independent process barriers
+and clock controls above were disposable fixtures. The full Slic suite
+passed 1,168 tests with 12,316 assertions. PHPStan and PHPCS passed.
