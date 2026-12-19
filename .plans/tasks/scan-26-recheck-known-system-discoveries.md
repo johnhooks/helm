@@ -12,9 +12,9 @@ depends_on:
 
 [Saved readings](../../docs/system-scanning.md#private-observations-and-concurrency)
 can age while other pilots mine or salvage. A returning pilot already knows
-the coordinates. Attempting recovery just to learn that a site is empty is
-particularly costly for salvage. A rejected mining order also leaves the
-old reading in place.
+the coordinates. Rejected mining and salvage orders cost no power but
+leave the old reading in place. Checking each site by attempting recovery
+can leave the pilot repeatedly choosing the same spent target.
 
 ## Proposed solution
 

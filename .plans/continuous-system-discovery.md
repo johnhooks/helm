@@ -341,9 +341,10 @@ with a separate seed and derives the generated quantity from the first find.
 ### Supply, interruption and retries
 
 -   A controlled two-module wreck let Mira recover the VRS and stop.
-    Elias found the remaining ACU and took it. Mira's stale salvage order
-    spent one prepaid 3 MJ cycle and recorded the wreck as stripped.
-    No second copy appeared. [SCAN-26](tasks/scan-26-recheck-known-system-discoveries.md)
+    Elias found the remaining ACU and took it. The original flight exposed
+    a 3 MJ charge for Mira's stale salvage order. The [launch regression](../tests/Wpunit/Discovery/Systems/RestTest.php)
+    now checks that an already stripped wreck costs nothing and leaves
+    the saved reading unchanged. [SCAN-26](tasks/scan-26-recheck-known-system-discoveries.md)
     considers cheaper rechecks. Normal generated wrecks carry one module.
 -   After clearing the five remaining historical reserves, both availability
     lists were empty. With wreck work placed near its threshold, Nova found

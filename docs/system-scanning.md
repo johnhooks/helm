@@ -411,10 +411,12 @@ Concurrent scanning does not create an exclusive claim:
 -   Action retries cannot repeat discoveries, charges, or rewards.
 
 Unknown reserves and confirmed zero both disable mining. A saved positive
-reading allows a draft. The server checks the deposit before charging and
-rejects an exhausted target. A rejected draft cannot be confirmed again.
-A competing pilot can still take the last ore or module during a paid cycle.
-Recovery checks the shared pool before awarding cargo.
+reading or a salvageable wreck allows a draft. Before charging for the first
+cycle, the server checks the known target and rejects an exhausted deposit
+or a wreck with no available module. A rejected draft cannot be confirmed
+again. The saved reading stays unchanged. A competing pilot can still
+take the last ore or module during a paid cycle. Recovery checks the
+shared pool again before awarding cargo.
 
 ## Initial interface
 

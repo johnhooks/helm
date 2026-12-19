@@ -612,7 +612,7 @@ class SystemDiscoveryTest extends WPTestCase
         $repeat = $this->runAction($ship, ActionType::Survey, ['focus' => 'system']);
         $this->assertSame([], $repeat->result['discoveries']);
         $this->assertSame(0, $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
-        $this->assertSame([], $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1'])->result['items']);
+        $this->assertSalvageRejectedWithoutCharge($ship);
     }
 
     public function test_busy_ship_unknown_discovery_wrong_node_and_extra_params_are_rejected(): void
@@ -660,9 +660,31 @@ class SystemDiscoveryTest extends WPTestCase
         $wreck = helm(DiscoveryRepository::class)->wreck($this->nodeId, 'v1:wreck:1');
         $state = helm(ShipStateRepository::class)->find($wreck['ship_post_id']);
         $state->node_id = $this->tester->haveSimulationNode(1.0)->id;
-        $action = $this->runAction($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
-        $this->assertSame([], $action->result['items']);
+        $this->assertSalvageRejectedWithoutCharge($ship);
         $this->assertCount(1, helm(InventoryRepository::class)->findAtLocation(0, LocationType::Ship, $wreck['ship_post_id']));
+    }
+
+    public function test_empty_wreck_rejects_salvage_even_if_still_marked_salvageable(): void
+    {
+        $ship = $this->sim->createShipAtNode('Empty wreck', 1, $this->nodeId);
+        $this->surveyAll($ship);
+        $wreck = helm(DiscoveryRepository::class)->wreck($this->nodeId, 'v1:wreck:1');
+        $inventory = helm(InventoryRepository::class);
+        $module = $inventory->findAtLocation(0, LocationType::Ship, $wreck['ship_post_id'])[0];
+        $this->assertTrue($inventory->delete($module->id));
+        $this->assertSalvageRejectedWithoutCharge($ship);
+    }
+
+    private function assertSalvageRejectedWithoutCharge(Ship $ship): void
+    {
+        $before = $this->sim->getShip($ship->getId())->getState()->toArray();
+        try {
+            $this->queue($ship, ActionType::Salvage, ['discovery_key' => 'v1:wreck:1']);
+            $this->fail('Unavailable wreck accepted.');
+        } catch (ActionException $error) {
+            $this->assertSame(ErrorCode::NavigationInvalidTarget, $error->errorCode);
+        }
+        $this->assertEquals($before, $this->sim->getShip($ship->getId())->getState()->toArray());
     }
 
     public function test_ore_volume_and_loose_modules_share_the_same_cargo_capacity(): void

@@ -10,6 +10,7 @@ use Helm\Database\Schema;
 use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
+use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Generation\ResourceType;
@@ -133,6 +134,45 @@ class RestTest extends WPRestApiTestCase
         $this->assertEquals($before, $repo->known($pilot, $node));
     }
 
+    public function test_another_pilot_stripping_a_wreck_prevents_the_first_salvage_charge(): void
+    {
+        $this->tester->haveOrigin();
+        $this->tester->fakeEventDispatcher([ActionFactory::class, ActionResolver::class]);
+        $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'STALE_WRECK']))->id;
+        $owner = self::factory()->user->create(['role' => 'subscriber']);
+        $observer = self::factory()->user->create(['role' => 'subscriber']);
+        $first = $this->tester->haveShip(['ownerId' => $owner, 'node_id' => $node]);
+        $second = $this->tester->haveShip(['ownerId' => $observer, 'node_id' => $node]);
+        $repo = helm(DiscoveryRepository::class);
+        $repo->lockSystem($node);
+        $service = helm(DiscoveryService::class);
+        $service->record($owner, $node, new WreckCandidate('wreck', 'acu_mk1'));
+        $saved = $service->rediscover($observer, $node, SearchKind::Salvage, 'wreck');
+        $this->assertSame('salvageable', $saved->details['status']);
+
+        $params = ['node_id' => $node, 'discovery_key' => 'wreck'];
+        wp_set_current_user($owner);
+        $action = helm(ActionFactory::class)->create($first->postId(), ActionType::Salvage, $params);
+        Date::setTestNow($action->deferred_until);
+        $resolved = helm(ActionResolver::class)->resolve($action->id);
+        $this->assertCount(1, $resolved->result['items']);
+
+        wp_set_current_user($observer);
+        $shipId = $second->postId();
+        $before = helm(ShipStateRepository::class)->find($shipId)->toArray();
+        $count = helm(ActionRepository::class)->count();
+        $request = new WP_REST_Request('POST', "/helm/v1/ships/{$shipId}/actions");
+        $request->set_param('type', 'salvage');
+        $request->set_param('params', $params);
+        $response = rest_do_request($request);
+        $this->assertSame(422, $response->get_status());
+        $this->assertSame('helm.navigation.invalid_target', $response->get_data()['code']);
+        $this->assertEquals($before, helm(ShipStateRepository::class)->find($shipId)->toArray());
+        $this->assertSame($count, helm(ActionRepository::class)->count());
+        $this->assertRejectedWithoutCharge('helm/salvage-wreck', $shipId, $params);
+        $this->assertEquals($saved, $repo->knownByKey($observer, $node, 'wreck'));
+    }
+
     /** @param array<string, mixed> $params */
     private function assertRejectedWithoutCharge(string $ability, int $shipId, array $params): void
     {
@@ -156,14 +196,18 @@ class RestTest extends WPRestApiTestCase
         $ship = $this->tester->haveShip(['node_id' => $node]);
         wp_set_current_user($ship->ownerId());
         $shipId = $ship->postId();
-        $params = ['node_id' => $node, 'discovery_key' => 'ore'];
-        if ($source === Schema::TABLE_RESOURCE_DEPOSITS) {
-            $repository = helm(DiscoveryRepository::class);
-            $repository->lockSystem($node);
-            helm(DiscoveryService::class)->record($ship->ownerId(), $node, new DepositCandidate('ore', ResourceType::IronOre, 100));
+        $salvage = $ability === 'helm/salvage-wreck';
+        $key = $salvage ? 'wreck' : 'ore';
+        $params = ['node_id' => $node, 'discovery_key' => $key];
+        if ($source !== Schema::TABLE_SYSTEM_KNOWLEDGE) {
+            helm(DiscoveryRepository::class)->lockSystem($node);
+            $candidate = $salvage
+                ? new WreckCandidate($key, 'acu_mk1')
+                : new DepositCandidate($key, ResourceType::IronOre, 100);
+            helm(DiscoveryService::class)->record($ship->ownerId(), $node, $candidate);
         }
         $request = new WP_REST_Request('POST', "/helm/v1/ships/{$shipId}/actions");
-        $request->set_param('type', 'mine');
+        $request->set_param('type', $salvage ? 'salvage' : 'mine');
         $request->set_param('params', $params);
         $logs = $this->tester->fakeLogging();
         $states = helm(ShipStateRepository::class);
@@ -196,15 +240,15 @@ class RestTest extends WPRestApiTestCase
         $this->assertSame($count, $actions->count());
         $failures = array_filter($logs->getRecords(), static fn ($log) => ($log->context['event'] ?? '') === 'system.target_read_failed');
         $this->assertCount(2, $failures);
-        $operation = $source === Schema::TABLE_RESOURCE_DEPOSITS
-            ? "read {$source} target ore at node {$node}"
-            : "read observation ore for pilot {$ship->ownerId()} at node {$node}";
+        $operation = $source === Schema::TABLE_SYSTEM_KNOWLEDGE
+            ? "read observation {$key} for pilot {$ship->ownerId()} at node {$node}"
+            : "read {$source} target {$key} at node {$node}";
         foreach ($failures as $failure) {
             $this->assertSame($shipId, $failure->context['ship_id']);
             $this->assertSame($ship->ownerId(), $failure->context['user_id']);
             $this->assertStringContainsString("{$operation}: Injected target failure", $failure->context['exception']->getMessage());
         }
-        $this->assertRejectedWithoutCharge('helm/mine-deposit', $shipId, ['node_id' => $node, 'discovery_key' => 'unknown']);
+        $this->assertRejectedWithoutCharge($ability, $shipId, ['node_id' => $node, 'discovery_key' => 'unknown']);
     }
 
     /** @return array<string, array{string, string}> */
@@ -212,7 +256,9 @@ class RestTest extends WPRestApiTestCase
     {
         return [
             'private observation' => [Schema::TABLE_SYSTEM_KNOWLEDGE, 'helm/salvage-wreck'],
+            'private deposit observation' => [Schema::TABLE_SYSTEM_KNOWLEDGE, 'helm/mine-deposit'],
             'locked deposit' => [Schema::TABLE_RESOURCE_DEPOSITS, 'helm/mine-deposit'],
+            'locked wreck' => [Schema::TABLE_DERELICTS, 'helm/salvage-wreck'],
         ];
     }
 

@@ -99,13 +99,13 @@ Treat missing readings as unknown. The former `current_units` field is removed.
 `last_observed_at` starts at `discovered_at`. Both timestamps are UTC.
 Only the pilot's own mining and salvage observations advance the timestamp.
 A failed read returns
-`helm.system.exploration_read_failed`. An exhausted deposit is rejected
-before the first charge. A competing pilot can still take the last ore
-during a paid cycle.
+`helm.system.exploration_read_failed`. An exhausted deposit or an unavailable
+wreck is rejected before the first charge. A competing pilot can still
+take the last ore or module during a paid cycle.
 
 Wreck details describe the recorded module. Salvage updates the recovering
-pilot's wreck status. Other pilots keep their last observation until they
-attempt recovery. The original scan result and `discovered_at` stay fixed
+pilot's wreck status at the checkpoint. A rejected order leaves the
+saved reading unchanged. The original scan result and `discovered_at` stay fixed
 at the discovery checkpoint, even if the worker ran late.
 
 At the ship's current node, `focus: "survey"` charts planets and belts
