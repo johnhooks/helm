@@ -10,8 +10,8 @@ See the [current rules](../docs/system-scanning.md) and the
 The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
 separates automated coverage, controlled fixtures and independent workers.
 
--   Rebuild the development stack and exercise simultaneous discoveries,
-    final extraction and claim takeover in **SCAN-15 and SCAN-17**.
+-   Exercise simultaneous discoveries, final extraction and claim
+    takeover with independent workers in **SCAN-17**.
 -   Verify remote reads and refresh across ships, accounts and open
     browser sessions using real mining in **SCAN-18 and SCAN-19**.
 -   Compare the single-seed baseline with other systems and populations
@@ -269,6 +269,8 @@ with no retries. In the last two runs one hold was full. A separate query
 listed five active deposits while another connection held a deposit in
 a different system. These are small fixtures with seeded knowledge.
 
+On a clean development stack, [SCAN-15](tasks/scan-15-track-active-system-supply.md#verification)
+verified matching deposit and wreck availability in WordPress and simulation.
 With 100,000 deposits in one system and five active, MariaDB 10.6 used
 `available_deposits` and read five deposit rows. Independent connections
 also verified overlapping deposit creation, wreck creation and first

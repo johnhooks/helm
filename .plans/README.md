@@ -22,7 +22,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 ## Active
 
 -   [scan-17-verify-concurrent-discovery-and-recovery](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) - Verify concurrent discovery, recovery and retries. `testing` `p1`
--   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Verify active supply on a clean development stack. `exploration` `p1`
 -   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Verify remote reserves through REST and MCP. `exploration` `p1`
 -   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Verify reserve refresh across Bridge sessions. `ui` `p1`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Keep both searches productive in one System Scan. `exploration` `p1`
@@ -106,6 +105,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Track active supply separately from pilot knowledge. `exploration` `p1`
 -   [scan-24-limit-survey-reads-to-structural-keys](tasks/scan-24-limit-survey-reads-to-structural-keys.md) - Limit survey reads to structural keys. `exploration` `p2`
 -   [scan-12-reuse-survey-candidates-per-checkpoint](tasks/scan-12-reuse-survey-candidates-per-checkpoint.md) - Reuse survey candidates within each checkpoint. `exploration` `p3`
 -   [scan-23-look-up-recovery-targets-by-key](tasks/scan-23-look-up-recovery-targets-by-key.md) - Look up mining and salvage targets by discovery key. `exploration` `p2`

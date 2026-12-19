@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Discovery\Systems;
 
-use Helm\Lib\Date;
+use Helm\Database\Contracts\Transactions;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
+use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Discovery\Systems\Observation;
+use Helm\Discovery\Systems\SearchKind;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
+use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
 use Helm\Products\Contracts\ProductRepository;
@@ -20,6 +25,75 @@ use Tests\Support\WpunitTester;
 /** @property WpunitTester $tester */
 class RepositoryContractTest extends WPTestCase
 {
+    public function test_salvage_search_offers_only_unknown_wrecks_with_equipment_left(): void
+    {
+        $this->tester->haveOrigin();
+        foreach ([helm()->getContainer(), Environment::create('active-wrecks')] as $container) {
+            $node = $container->get(NodeRepository::class)->create(0, 0, 0, NodeType::System)->id;
+            $repo = $container->get(DiscoveryRepository::class);
+            $service = $container->get(DiscoveryService::class);
+            $inventory = $container->get(InventoryRepository::class);
+            $kind = SearchKind::Salvage;
+            $repo->lockSystem($node);
+            $service->record(1, $node, new WreckCandidate('intact', 'acu_mk1'));
+            $wreck = $service->record(1, $node, new WreckCandidate('partial', 'acu_mk1'));
+            $ship = $wreck->details['ship_id'];
+
+            // Generated wrecks start with one fitted sensor. Add a spare to exercise partial recovery.
+            $sensor = $inventory->findAtLocation(0, LocationType::Ship, $ship)[0];
+            $product = $container->get(ProductRepository::class)->findBySlug('vrs_mk1');
+            $blueprint = new DerelictBlueprint('Derelict', $product);
+            $spare = $blueprint->module($ship, $node, 'partial');
+            $spare->slot = null;
+            $this->assertNotFalse($inventory->insert($spare));
+            $this->assertTrue($inventory->transfer($sensor, 1, LocationType::Ship, 101));
+            $this->assertSame([], $repo->availableKeys(1, $node, $kind));
+            $this->assertSame(['intact', 'partial'], $repo->availableKeys(2, $node, $kind));
+            $shared = $service->rediscover(2, $node, $kind, 'partial');
+            $this->assertSame($ship, $shared->details['ship_id']);
+            $this->assertSame($product->label, $shared->details['module']);
+            $this->assertNotSame($wreck->details['module'], $shared->details['module']);
+            $this->assertSame(['intact'], $repo->availableKeys(2, $node, $kind));
+
+            $last = $inventory->findAtLocation(0, LocationType::Ship, $ship)[0];
+            $this->assertTrue($inventory->transfer($last, 2, LocationType::Ship, 102));
+            $this->assertSame(['intact'], $repo->availableKeys(3, $node, $kind));
+            $repo->setWreckStatus($node, 'partial', 'stripped');
+            $this->assertSame(['intact'], $repo->availableKeys(3, $node, $kind));
+            $this->assertNull($service->rediscover(3, $node, $kind, 'partial'));
+            $this->assertSame([], $repo->known(3, $node));
+            $this->assertEquals($shared, $repo->knownByKey(2, $node, 'partial'));
+        }
+    }
+
+    public function test_aborted_wreck_allocation_preserves_independent_system_and_search_sequences(): void
+    {
+        $this->tester->haveOrigin();
+        foreach ([helm()->getContainer(), Environment::create('supply-rollback')] as $container) {
+            $nodes = $container->get(NodeRepository::class);
+            $node = $nodes->create(0, 0, 0, NodeType::System)->id;
+            $other = $nodes->create(1, 0, 0, NodeType::System)->id;
+            $repo = $container->get(DiscoveryRepository::class);
+            $service = $container->get(DiscoveryService::class);
+            $transactions = $container->get(Transactions::class);
+            $repo->lockSystem($node);
+            $this->assertSame(1, $repo->allocateIndex($node, SearchKind::Salvage));
+            $transactions->begin();
+            try {
+                $this->assertSame(2, $repo->allocateIndex($node, SearchKind::Salvage));
+                $service->record(1, $node, new WreckCandidate('wreck-2', 'acu_mk1'));
+            } finally {
+                $transactions->rollback();
+            }
+            $this->assertNull($repo->wreck($node, 'wreck-2'));
+            $this->assertSame([], $repo->known(1, $node));
+            $this->assertSame(2, $repo->allocateIndex($node, SearchKind::Salvage));
+            $this->assertSame(1, $repo->allocateIndex($node, SearchKind::Resources));
+            $repo->lockSystem($other);
+            $this->assertSame(1, $repo->allocateIndex($other, SearchKind::Salvage));
+        }
+    }
+
     public function test_recovery_requires_the_exact_private_observation_in_both_repositories(): void
     {
         $this->tester->haveOrigin();

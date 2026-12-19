@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 area: exploration
 priority: p1
 depends_on:
@@ -32,11 +32,27 @@ existing system lock. Preserve exhausted records for prior discoverers.
 
 ## Verification
 
-Both repositories support active supply and per-system allocation. The
-[database checks](../continuous-system-discovery.md#combined-scan-verification)
-cover a 45-of-50 depleted history, rollback and a 100,000-deposit query
-that read only five active rows. Fresh Slic installations passed.
+Rebuilt an isolated development stack from an empty database at `a7429eb`
+with WordPress 7.2, PHP 8.5.13 and MariaDB 10.6.20. Schema and stack checks
+passed with 4,060 stars and one starter ship. No migration was needed.
 
-Rebuild the local Helm Stack from a clean database. Verify the same
-available targets in WordPress and the simulator for partly salvaged,
-stripped and already known wrecks. Record the results before closing.
+WordPress and simulation offered the same five deposits out of 50 to a
+new pilot and none to the pilot who knew all five. Both returned the same
+wreck identity with the remaining VRS Mk I after removing its original
+sensor. Generated wrecks have one module, so this fixture added a spare.
+After the last transfer the wreck disappeared from new searches even
+before its status changed to stripped. Earlier observations survived.
+
+Added 99,950 depleted deposits to the WordPress fixture. Ten pilot IDs
+each crossed a controlled resource threshold in `SystemSearch::advance()`.
+Each trial rolled back to the same starting state. Seven selected active
+deposits and three generated a new deposit. None selected spent ore.
+MariaDB `ANALYZE` on the captured query showed a range scan of five actual
+rows on `available_deposits` and a `player_discovery` lookup for each.
+These were sequential checkpoints. [SCAN-17](scan-17-verify-concurrent-discovery-and-recovery.md)
+covers independent workers.
+
+The [repository tests](../../tests/Wpunit/Discovery/Systems/RepositoryContractTest.php)
+cover salvage availability, rollback and independent sequences in both
+adapters. The full Slic suite passed 1,166 tests with 12,277 assertions.
+PHPStan and PHPCS passed.
