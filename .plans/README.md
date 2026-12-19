@@ -5,7 +5,7 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 The [original discovery prototype](system-discoveries.md) is retained for historical reference.
 
-The [combined System Scan](continuous-system-discovery.md) is implemented locally. The [initial balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) are complete. The [multiplayer flight](continuous-system-discovery.md#remaining-work) remains open.
+The [combined System Scan](continuous-system-discovery.md) is implemented locally. The [initial balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) are complete. The [multiplayer flight](continuous-system-discovery.md#day-100-flight) passed. SCAN-10 awaits final review.
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
@@ -51,7 +51,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
 -   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
--   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-22-playtest-active-ship-detection](tasks/scan-22-playtest-active-ship-detection.md) - Playtest active ship detection and passive warning. `dsp` `p2`
 -   [scan-26-recheck-known-system-discoveries](tasks/scan-26-recheck-known-system-discoveries.md) - Recheck known sites with a local sensor command. `exploration` `p2`
 -   [scan-25-evaluate-paging-private-system-records](tasks/scan-25-evaluate-paging-private-system-records.md) - Evaluate paging private system records. `exploration` `p2`
@@ -103,6 +102,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
 -   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Show saved discovery readings in the Bridge. `ui` `p1`
 -   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Verify remote reserves through REST and MCP. `exploration` `p1`

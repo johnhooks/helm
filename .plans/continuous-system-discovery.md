@@ -11,8 +11,9 @@ The combined scan is implemented in `871bcd8`. The [verification record](#combin
 separates automated coverage, controlled fixtures and independent workers.
 
 [SCAN-20](tasks/scan-20-balance-continued-system-searches.md#verification)
-compared sensor tuning across 90 systems. Run the full flight below
-in **SCAN-21** before closing SCAN-10.
+compared sensor tuning across 90 systems. [SCAN-21](#day-100-flight)
+verified the multiplayer flight. Review the evidence against SCAN-10
+before closing the milestone.
 
 ## Discovery read costs
 
@@ -26,8 +27,8 @@ reuse the list already loaded for the response.
 [SCAN-25](tasks/scan-25-evaluate-paging-private-system-records.md) remains
 open for evaluating smaller responses. The two-session survey check below
 covers the survey lock and observations. [SCAN-17](tasks/scan-17-verify-concurrent-discovery-and-recovery.md#verification)
-covers independent workers and claim takeover. The multiplayer flight
-remains in SCAN-21.
+covers independent workers and claim takeover. The [multiplayer flight](#day-100-flight)
+adds a two-worker check with the current scan rates.
 
 ### Local query checks
 
@@ -93,8 +94,8 @@ Elias arrives with no knowledge of them. His first successful mineral
 search can reveal one of those five or uncover a new deposit. Nobody
 has to work through the 45 depleted deposits.
 
-Use a controlled 100-unit deposit for the following arithmetic. Ordinary
-deposits start with 30–80 units. Repeat the flight with a generated
+Use a separate controlled 100-unit deposit unknown to both pilots.
+Ordinary deposits start with 30–80 units. Repeat the flight with a generated
 deposit and adjust the expected amounts to match.
 
 Elias finds the 100-unit deposit. Mira cannot see it until her
@@ -165,7 +166,7 @@ whether extra pilots create too much ore or equipment. The example density
 ranges in the proposal are hypotheses. Avoid rewarding an unused alternate
 account with a guaranteed new deposit.
 
-Measure the provisional draw cap at 24 hours of shared depth, the eight
+Measure the provisional draw cap at 24 hours of shared depth, the eighteen
 study hours for an ordinary first wreck and the longer later intervals.
 Check ACU endurance and whether frequent deposits sustain interest between
 wreck finds. Route scanning and navigation costs stay unchanged.
@@ -207,7 +208,7 @@ rule. The [balance trials](../tests/_data/scenarios/system-scan-playtests/balanc
 
 `bin/test-wpunit --filter='SystemActionsTest|SystemDiscoveryTest'` passed
 57 existing tests with 485 assertions. These establish the baseline only.
-The day 100 flight and concurrency checks remain pending.
+See the later [flight](#day-100-flight) for multiplayer results.
 
 ### SCAN-14 generation checks
 
@@ -280,8 +281,7 @@ verified 18 forced overlaps in one system per pair. A test fixture using
 two ships for one pilot retained both contributions without duplicate findings. Racing a
 scan against final extraction or salvage honored both commit orders.
 Injected failures and expired claims preserved charges and inventory.
-Two browser sessions and economy trials across seeds remain.
-Keep SCAN-10 open until SCAN-21 verifies the multiplayer flight.
+The [flight](#day-100-flight) adds independent browser sessions.
 
 ### Local checks
 
@@ -294,3 +294,99 @@ Keep SCAN-10 open until SCAN-21 verifies the multiplayer flight.
     exercised Confirm, a simulated checkpoint and Stop on the draft.
 -   PHPStan, PHPCS, TypeScript, JavaScript lint and the production build
     passed. Webpack reported an asset size warning for a 518 KiB chunk.
+
+## Day 100 flight
+
+[SCAN-21](tasks/scan-21-verify-day-100-discovery.md) ran on a disposable
+WordPress 7.2 Origin with PHP 8.5 and MariaDB 10.6. The Origin used a fresh
+product catalog and seed `scan21-verification`. Three subscriber accounts
+had one ship each. An accelerated game clock drove the normal action queue.
+The fixture supplied a known Sol to Proxima Centauri route. Both directions
+used jump actions. The clock did not advance the browser's countdown.
+
+### Late arrival and private readings
+
+Mira started with 50 observations dated 99 days earlier. We set 45 deposits
+to zero. The availability query returned exactly five keys. Nova's first
+success in sparse Sol came after 2h 40m and generated a 49-unit pocket.
+Nova mined all 49. In the [simulator](../tests/Wpunit/Simulation/SystemDiscoveryTest.php),
+the late arrival instead found an existing pocket with seven units left.
+Neither pilot had to discover spent deposits first.
+
+We then added a separate 100-unit deposit. Elias found it with a normal
+System Scan. Mira's list still contained 50 entries until her own scan
+found the same pocket. Elias jumped away, Mira mined three ten-unit cycles
+and stopped, Elias returned, then Mira mined the rest.
+
+| Reading in Sol | Mira | Elias | Nova |
+| --- | --- | --- | --- |
+| After independent discovery | 100 | 100 | Unknown |
+| After mining 30 while Elias was away | 70 | 100 | Unknown |
+| After return and final extraction | 0 | 100 | Unknown |
+
+Two Chromium sessions showed the dated 70 and zero readings alongside
+Mira's original 100. Elias kept the same timestamp and 100. Remote mining
+was disabled. Both Timeline entries retained 100. A stale local mining
+order failed before charging. Signing in as Nova in Mira's browser context
+showed Nova's own exhausted 49-unit pocket. Nova never saw the shared one.
+
+Authenticated MCP and ship REST reads agreed on the observation lists.
+In Proxima Centauri, ordinary scans independently found the same generated
+66-unit pocket. The miner saw 36 and then zero. The visitor kept 66
+away and back. The generated repeat used the APIs. The browser checks
+used the controlled example. The simulator regression runs both variants
+with a separate seed and derives the generated quantity from the first find.
+
+### Supply, interruption and retries
+
+-   A controlled two-module wreck let Mira recover the VRS and stop.
+    Elias found the remaining ACU and took it. Mira's stale salvage order
+    spent one prepaid 3 MJ cycle and recorded the wreck as stripped.
+    No second copy appeared. [SCAN-26](tasks/scan-26-recheck-known-system-discoveries.md)
+    considers cheaper rechecks. Normal generated wrecks carry one module.
+-   After clearing the five remaining historical reserves, both availability
+    lists were empty. With wreck work placed near its threshold, Nova found
+    a new wreck, stopped, resumed and found a new 67-unit deposit. Both
+    work totals increased. Nova recovered the new DSC. The old wreck
+    stayed stripped and the controlled deposit stayed empty. The structural
+    survey completed and a repeat order was rejected.
+-   Two workers processed different pilots at one deadline. We placed
+    both searches near their thresholds and held the first transaction
+    until the second attempted the system lock. Each pilot recorded a
+    distinct deposit and wreck at five minutes. Both ships ran out of
+    power and remained idle a day later. Restarting one manually advanced
+    both retained totals from 23.540 to 23.623 hours.
+-   An injected database lock timeout on the observation write rolled
+    back an inventory transfer. The same module stayed aboard the wreck.
+    The scheduled retry transferred it once for 3 MJ. The next queue
+    pass did no work. See [SCAN-17](tasks/scan-17-verify-concurrent-discovery-and-recovery.md#verification)
+    for lease takeover and both recovery race orderings.
+-   With spare modules supplied to the hold and fitted through the refit
+    service, ACU and Rapid quoted 48.4 MJ/h at full depth in Normal mode.
+    Endurance in Efficiency mode ran 576 checkpoints over 48 game hours
+    at 2.5 MJ/h until stopped. A separate restart and stop in the Bridge
+    produced the same manual stop reason through MCP.
+
+### Visibility and limits
+
+Anonymous and other-pilot REST requests failed with 401 and 403 respectively.
+MCP denied another pilot's records and action. The catalog snapshot
+contained 4,060 stars in 3,873 systems. The public presence query counted
+three player ships in Sol and excluded wrecks. Six delayed ship logs and
+the public comments feed mentioned activity without target keys, module
+names or ore readings. We invoked the publisher after its delay and did
+not wait for a real hourly schedule.
+
+Keep operator diagnostics private. The local MCP adapter logged the
+submitted key on rejection. Helm's retry log identified the pilot, system
+and wreck involved in the injected failure. Keep debug files outside
+public paths. This check covered the fixture's responses and log entries,
+not every possible narrative or hosting configuration.
+
+The clean WordPress suite passed 1,178 tests with 12,524 assertions.
+Vitest passed 1,405 tests and Playwright passed 59. PHPStan, project
+lint, type checking and the production build passed. Webpack still
+warned about a 518 KiB chunk. Live browser checks used the local server
+without persistent object caching. Seed choices and forced checkpoints
+test specific outcomes. Use the [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md)
+to compare their frequency.

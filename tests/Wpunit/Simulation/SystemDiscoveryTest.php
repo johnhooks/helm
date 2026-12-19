@@ -24,6 +24,8 @@ use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
 use Helm\Lib\Date;
+use Helm\Navigation\Contracts\EdgeRepository;
+use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NodeType;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\ActionException;
@@ -79,6 +81,79 @@ class SystemDiscoveryTest extends WPTestCase
         $this->sim->runFor(3 * 3600);
         $this->assertStringStartsWith('v1:deposit:', $fresh->result['discoveries'][0]['key']);
         $this->assertSame(0, $repo->deposit($node, $find['key'])['remaining_units']);
+    }
+
+    /** @dataProvider sharedDeposits */
+    public function test_returning_pilot_keeps_their_reading_after_another_ship_mines(bool $generated): void
+    {
+        $repo = helm(DiscoveryRepository::class);
+        $home = $this->nodeId;
+        $away = $this->tester->haveSimulationNode(1.0)->id;
+        // In this Sol seed pilots 7 and 8 select the shared deposit when one is available.
+        $visitor = $this->sim->createShipAtNode('Elias', 7, $home);
+        $miner = $this->sim->createShipAtNode('Mira', 8, $home);
+        $edge = helm(EdgeRepository::class)->create($home, $away, 1.0);
+        helm(UserEdgeRepository::class)->upsert($visitor->getOwnerId(), $edge->id);
+        if (!$generated) {
+            $repo->ensureDeposit($home, 'shared-ore', ResourceType::IronOre->value, 100);
+        }
+
+        $scans = [];
+        foreach ([$visitor, $miner] as $ship) {
+            $this->assertSame([], $this->sim->knownDiscoveries($ship->getId()));
+            $scan = $this->queue($ship, ActionType::Survey, ['focus' => 'system']);
+            $this->sim->runFor(3 * HOUR_IN_SECONDS);
+            $scans[] = $this->sim->stop($scan->id);
+        }
+        $original = $this->sim->knownDiscoveries($visitor->getId())[0];
+        $key = $original['key'];
+        $units = $original['details']['remaining_units'];
+        $this->assertSame($key, $this->sim->knownDiscoveries($miner->getId())[0]['key']);
+        if ($generated) {
+            $this->assertStringStartsWith('v1:deposit:', $key);
+            $this->assertGreaterThan(30, $units);
+        } else {
+            $this->assertSame('shared-ore', $key);
+            $this->assertSame(100, $units);
+        }
+
+        $this->jump($visitor, $home, $away, $edge->id);
+        $mine = $this->queue($miner, ActionType::Mine, ['discovery_key' => $key]);
+        $this->sim->runFor(3 * MINUTE_IN_SECONDS);
+        $this->sim->stop($mine->id);
+        $this->assertSame($units - 30, $repo->deposit($home, $key)['remaining_units']);
+        $reading = $repo->knownByKey($miner->getOwnerId(), $home, $key);
+        $this->assertSame($units - 30, $reading->details['last_observed_units']);
+        $this->assertSame($original, $repo->knownByKey($visitor->getOwnerId(), $home, $key)->toArray());
+
+        $this->jump($visitor, $away, $home, $edge->id);
+        $this->assertSame([$original], $this->sim->knownDiscoveries($visitor->getId()));
+        $this->runAction($miner, ActionType::Mine, ['discovery_key' => $key]);
+        $this->assertSame(0, $repo->deposit($home, $key)['remaining_units']);
+        $final = $repo->knownByKey($miner->getOwnerId(), $home, $key);
+        $this->assertSame(0, $final->details['last_observed_units']);
+        $this->assertGreaterThan($reading->lastObservedAt, $final->lastObservedAt);
+        $this->assertSame([$original], $this->sim->knownDiscoveries($visitor->getId()));
+        $this->assertSame([], $repo->known(9, $home));
+        foreach ($scans as $scan) {
+            $find = $this->sim->findAction($scan->id)->result['discoveries'][0];
+            $this->assertSame($units, $find['details']['remaining_units']);
+            $this->assertArrayNotHasKey('last_observed_units', $find['details']);
+        }
+    }
+
+    public static function sharedDeposits(): array
+    {
+        return ['controlled 100 units' => [false], 'generated deposit' => [true]];
+    }
+
+    private function jump(Ship $ship, int $from, int $to, int $edge): void
+    {
+        $jump = $this->sim->dispatch($ship->getId(), ActionType::Jump, [
+            'from_node_id' => $from, 'target_node_id' => $to, 'route' => [$edge],
+        ]);
+        $this->sim->advanceUntilIdle();
+        $this->assertSame(ActionStatus::Fulfilled, $jump->status);
     }
 
     public function test_repeated_scanning_keeps_finding_new_targets_after_a_recharge(): void

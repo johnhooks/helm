@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: testing
 priority: p1
 depends_on:
@@ -18,16 +18,36 @@ A short single-pilot simulation cannot establish whether a later arrival
 can find useful resources, whether each pilot retains independent readings,
 or whether retries preserve the shared economy.
 
-## Proposed solution
+## Flight plan
 
 Run the [milestone flight](../continuous-system-discovery.md#the-flight-to-prove)
 on a clean Origin and in the simulator. Use controlled historical supply
-for the day 100 case and repeat a smaller version through ordinary scans
-and recovery. Document the results in the milestone.
+for the day 100 case. Separate the five remaining deposits from the
+100-unit example so Mira can discover a target she does not already know.
+Repeat with an ordinary generated deposit, using its actual starting
+quantity. Give each pilot one ship. Document fixture shortcuts separately
+from the normal action path in the milestone.
 
 ## Acceptance criteria
 
--   Demonstrate 45 depleted deposits out of 50, an all-depleted system, a first-time pilot, a returning pilot and a third pilot with no knowledge. Repeat for stripped and partly salvaged wrecks.
--   Verify private results and dated ore readings through the Bridge, REST and authenticated MCP calls. Include another system, account changes and two open sessions. Check the public catalog and logs for unintended disclosure.
--   Exercise simultaneous finds, manual stop, no automatic restart after power loss, returning to the system, full depletion, repeat recovery and rollback. Confirm the structural survey still completes and depleted stock never returns.
--   Run the relevant WordPress, simulation, browser and static checks and build using [helm-test](../../.agents/skills/helm-test/SKILL.md). Record fixture limits and outstanding risks before closing SCAN-10.
+-   Start with 45 of 50 deposits depleted. Include a new arrival, a
+    returning pilot and a third pilot without the shared discovery.
+    Check an exhausted system, a partially salvaged two-module fixture
+    and a stripped wreck. Generated wrecks carry one module.
+-   Compare dated records at home, away and on return with the original
+    Timeline finds. Check the Bridge, REST and authenticated MCP, account
+    changes, two open sessions, the public catalog and logs.
+-   Verify simultaneous finds, repeat recovery, rollback and survey
+    completion. Check both searches retain work after manual stops and
+    power loss. Confirm no automatic restart or replenishment. Stop
+    sustained scans manually.
+-   Run the WordPress, simulation, browser and static checks and build
+    using [helm-test](../../.agents/skills/helm-test/SKILL.md). Record
+    fixture limits and outstanding risks before closing SCAN-10.
+
+## Verification
+
+The [flight report](../continuous-system-discovery.md#day-100-flight)
+records the results and limits. The [simulation regression](../../tests/Wpunit/Simulation/SystemDiscoveryTest.php)
+covers independent discovery, travel, extraction and retained readings
+for both controlled and generated deposits.
