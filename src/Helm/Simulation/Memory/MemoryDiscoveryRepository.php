@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Helm\Simulation\Memory;
 
-use DateTimeImmutable;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
-use Helm\Inventory\Contracts\InventoryRepository;
-use Helm\Inventory\LocationType;
+use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SalvageEligibility;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Discovery\Systems\SearchProgress;
-use Helm\Lib\Date;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use RuntimeException;
@@ -21,7 +20,6 @@ use RuntimeException;
  * Private knowledge and shared consumption isolated to one simulation container.
  * @phpstan-import-type Deposit from DiscoveryRepository
  * @phpstan-import-type Wreck from DiscoveryRepository
- * @phpstan-import-type Observation from DiscoveryRepository
  */
 final class MemoryDiscoveryRepository implements DiscoveryRepository, TransactionalStore
 {
@@ -84,6 +82,11 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
     public function known(int $userId, int $nodeId, bool $forUpdate = false): array
     {
         return array_values($this->observations[$userId][$nodeId] ?? []);
+    }
+
+    public function knownByKey(int $userId, int $nodeId, string $key): ?Observation
+    {
+        return $this->observations[$userId][$nodeId][$key] ?? null;
     }
 
     public function knownSystemIds(int $userId): array
@@ -161,27 +164,28 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
         return $reserves;
     }
 
-    /** @param Observation $observation */
-    public function remember(int $userId, int $nodeId, array $observation, ?DateTimeImmutable $discoveredAt = null): bool
+    public function remember(int $userId, int $nodeId, Observation $observation): bool
     {
-        $key = $observation['key'];
+        $key = $observation->key;
         if (isset($this->observations[$userId][$nodeId][$key])) {
             return false;
         }
-        $this->observations[$userId][$nodeId][$key] = [
-            ...$observation,
-            'discovered_at' => Date::toString($discoveredAt ?? Date::now()),
-        ];
+        $this->observations[$userId][$nodeId][$key] = $observation;
         return true;
     }
 
-    /** @param Observation $observation */
-    public function updateObservation(int $userId, int $nodeId, array $observation): void
+    public function updateObservation(int $userId, int $nodeId, Observation $observation): void
     {
-        $key = $observation['key'];
-        $existing = $this->observations[$userId][$nodeId][$key] ?? null;
+        $key = $observation->key;
+        $existing = $this->knownByKey($userId, $nodeId, $key);
         if ($existing !== null) {
-            $this->observations[$userId][$nodeId][$key] = [...$observation, 'discovered_at' => $existing['discovered_at']];
+            $this->observations[$userId][$nodeId][$key] = new Observation(
+                $key,
+                $observation->kind,
+                $observation->label,
+                $observation->details,
+                $existing->discoveredAt,
+            );
         }
     }
 

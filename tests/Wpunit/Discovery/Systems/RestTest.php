@@ -6,6 +6,7 @@ namespace Tests\Wpunit\Discovery\Systems;
 
 use Helm\Abilities\McpServer;
 use Helm\Abilities\Support\Schemas;
+use Helm\Database\Schema;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
 use Helm\Discovery\Systems\SearchKind;
@@ -72,6 +73,75 @@ class RestTest extends WPRestApiTestCase
         $this->assertSame('helm.navigation.invalid_target', $error->get_error_code());
         $this->assertEquals($before, $states->find($shipId)->toArray());
         $this->assertSame($count, $actions->count());
+    }
+
+    /** @dataProvider failedTargetReads */
+    public function test_failed_target_lookup_rolls_back_submission_and_reports_a_server_error(string $source, string $ability): void
+    {
+        global $wpdb;
+        $this->tester->haveOrigin();
+        $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'FAILED_TARGET']))->id;
+        $ship = $this->tester->haveShip(['node_id' => $node]);
+        wp_set_current_user($ship->ownerId());
+        $shipId = $ship->postId();
+        $params = ['node_id' => $node, 'discovery_key' => 'ore'];
+        if ($source === Schema::TABLE_RESOURCE_DEPOSITS) {
+            $repository = helm(DiscoveryRepository::class);
+            $repository->lockSystem($node);
+            helm(DiscoveryService::class)->record($ship->ownerId(), $node, new DepositCandidate('ore', ResourceType::IronOre, 100));
+        }
+        $request = new WP_REST_Request('POST', "/helm/v1/ships/{$shipId}/actions");
+        $request->set_param('type', 'mine');
+        $request->set_param('params', $params);
+        $logs = $this->tester->fakeLogging();
+        $states = helm(ShipStateRepository::class);
+        $before = $states->find($shipId)->toArray();
+        $actions = helm(ActionRepository::class);
+        $count = $actions->count();
+        $table = Schema::table($source);
+        $fail = static fn (string $sql): string => str_contains($sql, "FROM {$table}")
+            ? "SIGNAL SQLSTATE 'HY000' SET MESSAGE_TEXT = 'Injected target failure'"
+            : $sql;
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $fail);
+        try {
+            $response = rest_do_request($request);
+            $error = wp_get_ability($ability)->execute(['ship_id' => $shipId, ...$params]);
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame(500, $response->get_status());
+        $this->assertSame('helm.system.exploration_read_failed', $response->get_data()['code']);
+        $this->assertStringNotContainsString('Injected target failure', wp_json_encode($response->get_data()));
+        $this->assertWPError($error);
+        $this->assertSame($response->get_data()['code'], $error->get_error_code());
+        $this->assertSame(500, $error->get_error_data()['status']);
+        $this->assertSame('Unable to load system records.', $error->get_error_message());
+        $toolError = (new McpServer())->formatError($error, [], str_replace('/', '-', $ability));
+        $this->assertStringNotContainsString('Injected target failure', $toolError->get_error_message());
+        $this->assertEquals($before, $states->find($shipId)->toArray());
+        $this->assertSame($count, $actions->count());
+        $failures = array_filter($logs->getRecords(), static fn ($log) => ($log->context['event'] ?? '') === 'system.target_read_failed');
+        $this->assertCount(2, $failures);
+        $operation = $source === Schema::TABLE_RESOURCE_DEPOSITS
+            ? "read {$source} target ore at node {$node}"
+            : "read observation ore for pilot {$ship->ownerId()} at node {$node}";
+        foreach ($failures as $failure) {
+            $this->assertSame($shipId, $failure->context['ship_id']);
+            $this->assertSame($ship->ownerId(), $failure->context['user_id']);
+            $this->assertStringContainsString("{$operation}: Injected target failure", $failure->context['exception']->getMessage());
+        }
+        $this->assertRejectedWithoutCharge('helm/mine-deposit', $shipId, ['node_id' => $node, 'discovery_key' => 'unknown']);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function failedTargetReads(): array
+    {
+        return [
+            'private observation' => [Schema::TABLE_SYSTEM_KNOWLEDGE, 'helm/salvage-wreck'],
+            'locked deposit' => [Schema::TABLE_RESOURCE_DEPOSITS, 'helm/mine-deposit'],
+        ];
     }
 
     public function test_failed_reserve_query_logs_context_and_returns_a_safe_error(): void

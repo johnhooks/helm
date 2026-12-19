@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace Helm\Discovery\Systems;
 
-use DateTimeImmutable;
-use Helm\Discovery\Systems\Generation\DerelictBlueprint;
 use Helm\Database\Schema;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\Generation\DerelictBlueprint;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
-use Helm\ShipLink\Contracts\ShipStateRepository;
-use Helm\PostTypes\PostTypeRegistry;
 use Helm\Lib\Date;
+use Helm\PostTypes\PostTypeRegistry;
+use Helm\ShipLink\Contracts\ShipStateRepository;
+use InvalidArgumentException;
+use JsonException;
 use RuntimeException;
 
 /**
  * Private observations and the narrowly typed shared state behind actionable finds.
  * @phpstan-import-type Deposit from DiscoveryRepository
  * @phpstan-import-type Wreck from DiscoveryRepository
- * @phpstan-import-type Observation from DiscoveryRepository
  */
 final class WpdbDiscoveryRepository implements DiscoveryRepository
 {
@@ -36,16 +36,46 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
         $lock = $forUpdate ? ' FOR UPDATE' : '';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT observation, discovered_at FROM {$table} WHERE user_id = %d AND node_id = %d ORDER BY id{$lock}",
+            "SELECT discovery_key, observation, discovered_at FROM {$table} WHERE user_id = %d AND node_id = %d ORDER BY id{$lock}",
             $userId,
             $nodeId
         ), ARRAY_A);
         self::checkRead("read observations for pilot {$userId} at node {$nodeId}");
-        return array_map(static function (array $row): array {
-            /** @var Observation $observation Persisted backend-produced observation. */
-            $observation = json_decode($row['observation'], true, 512, JSON_THROW_ON_ERROR);
-            return [...$observation, 'discovered_at' => (string) $row['discovered_at']];
-        }, $rows);
+        return array_map(static fn (array $row) => self::decodeObservation($row, $userId, $nodeId), $rows);
+    }
+
+    public function knownByKey(int $userId, int $nodeId, string $key): ?Observation
+    {
+        global $wpdb;
+        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT discovery_key, observation, discovered_at FROM {$table}
+             WHERE user_id = %d AND node_id = %d AND discovery_key = %s",
+            $userId,
+            $nodeId,
+            $key,
+        ), ARRAY_A);
+        self::checkRead("read observation {$key} for pilot {$userId} at node {$nodeId}");
+        // The database collation can match a different case or ignore trailing spaces.
+        if ($row === null || $row['discovery_key'] !== $key) {
+            return null;
+        }
+        return self::decodeObservation($row, $userId, $nodeId);
+    }
+
+    /** @param array<string, string> $row */
+    private static function decodeObservation(array $row, int $userId, int $nodeId): Observation
+    {
+        $key = $row['discovery_key'];
+        try {
+            $data = json_decode($row['observation'], true, 512, JSON_THROW_ON_ERROR);
+            if (($data['key'] ?? null) !== $key) {
+                throw new InvalidArgumentException('Stored observation does not match its discovery key.');
+            }
+            return Observation::fromArray([...$data, 'discovered_at' => $row['discovered_at']]);
+        } catch (JsonException | InvalidArgumentException $error) {
+            throw new RuntimeException("Invalid observation {$key} for pilot {$userId} at node {$nodeId}.", previous: $error);
+        }
     }
 
     public function scanWork(int $userId, int $nodeId, string $focus, bool $forUpdate = false): float
@@ -209,8 +239,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         return $reserves;
     }
 
-    /** @param Observation $observation */
-    public function remember(int $userId, int $nodeId, array $observation, ?DateTimeImmutable $discoveredAt = null): bool
+    public function remember(int $userId, int $nodeId, Observation $observation): bool
     {
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
@@ -219,23 +248,21 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
              VALUES (%d,%d,%s,%s,%s) ON DUPLICATE KEY UPDATE id = id",
             $userId,
             $nodeId,
-            $observation['key'],
-            wp_json_encode($observation),
-            Date::toString($discoveredAt ?? Date::now())
+            $observation->key,
+            wp_json_encode($observation->toFinding()),
+            Date::toString($observation->discoveredAt)
         ));
-        self::check($result, "record {$observation['key']} for pilot {$userId} at node {$nodeId}");
+        self::check($result, "record {$observation->key} for pilot {$userId} at node {$nodeId}");
         return $result === 1;
     }
 
-    /** @param Observation $observation */
-    public function updateObservation(int $userId, int $nodeId, array $observation): void
+    public function updateObservation(int $userId, int $nodeId, Observation $observation): void
     {
         global $wpdb;
-        $key = $observation['key'];
-        unset($observation['discovered_at']);
+        $key = $observation->key;
         $result = $wpdb->update(
             Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE),
-            ['observation' => wp_json_encode($observation)],
+            ['observation' => wp_json_encode($observation->toFinding())],
             ['user_id' => $userId, 'node_id' => $nodeId, 'discovery_key' => $key]
         );
         self::check($result, "update {$key} for pilot {$userId} at node {$nodeId}");

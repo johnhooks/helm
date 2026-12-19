@@ -8,6 +8,7 @@ use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
 use Helm\ShipLink\Actions\AcquisitionCycle;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\SalvageEligibility;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -43,7 +44,7 @@ final class Resolver implements ActionHandler
             throw new ActionException(ErrorCode::NavigationInvalidTarget, __('The ship is no longer at the discovery’s system.', 'helm'));
         }
         $key = $params->discoveryKey ?? '';
-        $observation = $this->systems->knownTarget($ship, $key, 'wreck');
+        $observation = $this->systems->knownTarget($ship, $key, DiscoveryKind::Wreck);
         $result = Result::fromArray($action->result ?? []);
         $result->completedCycles = ($result->completedCycles ?? 0) + 1;
         $nodeId = (int) $ship->getState()->node_id;
@@ -54,7 +55,7 @@ final class Resolver implements ActionHandler
         $wreckId = (int) $wreck['ship_post_id'];
         // Recheck explicit eligibility against the current ship snapshot.
         if (!$this->salvageEligibility->allows($wreck, $nodeId)) {
-            $observation['details']['status'] = $wreck['status'] === 'stripped' ? 'stripped' : 'unavailable';
+            $observation = $observation->withWreckStatus($wreck['status'] === 'stripped' ? 'stripped' : 'unavailable');
             $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
             $result->items ??= [];
             $result->message = __('No salvage remains.', 'helm');
@@ -65,7 +66,7 @@ final class Resolver implements ActionHandler
         $item = $this->inventory->findAtLocation(0, LocationType::Ship, $wreckId, true)[0] ?? null;
         if ($item === null) {
             $this->repository->setWreckStatus($nodeId, $key, 'stripped');
-            $observation['details']['status'] = 'stripped';
+            $observation = $observation->withWreckStatus('stripped');
             $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
             $result->items ??= [];
             $result->message = __('No salvage remains.', 'helm');
@@ -92,8 +93,7 @@ final class Resolver implements ActionHandler
         $remaining = $this->inventory->findAtLocation(0, LocationType::Ship, $wreckId, true);
         $status = $remaining === [] ? 'stripped' : 'salvageable';
         $this->repository->setWreckStatus($nodeId, $key, $status);
-        $observation['details']['status'] = $status;
-        $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
+        $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation->withWreckStatus($status));
         $result->items = [...($result->items ?? []), ['inventory_id' => $item->id, 'product_id' => $product->id, 'label' => $product->label]];
         $result->wreckShipId = $wreckId;
         $action->result = $result->toArray();

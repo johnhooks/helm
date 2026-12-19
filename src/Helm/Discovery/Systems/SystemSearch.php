@@ -13,8 +13,6 @@ use RuntimeException;
 
 /**
  * Advance one search under the action transaction's system lock.
- *
- * @phpstan-import-type Observation from DiscoveryRepository
  */
 final readonly class SystemSearch
 {
@@ -61,10 +59,8 @@ final readonly class SystemSearch
     /**
      * Every active unknown target and one new find have equal weight.
      * Spent targets never cost a pilot a discovery.
-     *
-     * @return Observation
      */
-    private function find(int $userId, int $nodeId, SearchKind $kind, SeededRandom $random, DateTimeImmutable $at): array
+    private function find(int $userId, int $nodeId, SearchKind $kind, SeededRandom $random, DateTimeImmutable $at): Observation
     {
         $keys = $this->repository->availableKeys($userId, $nodeId, $kind);
         while ($keys !== []) {

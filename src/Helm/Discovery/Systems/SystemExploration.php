@@ -73,12 +73,15 @@ final class SystemExploration
         if ($this->nodes->get($userId, $nodeId) === null) {
             return ErrorCode::NodeNotFound->error(__('Node not found.', 'helm'), ['status' => ErrorCode::NodeNotFound->httpStatus()]);
         }
-        $known = $this->discoveries->known($userId, $nodeId);
+        $observations = $this->discoveries->known($userId, $nodeId);
         $reserves = $this->discoveries->reserves($userId, $nodeId);
-        foreach ($known as $index => $find) {
-            if (isset($reserves[$find['key']])) {
-                $known[$index]['details']['current_units'] = $reserves[$find['key']];
+        $known = [];
+        foreach ($observations as $observation) {
+            $find = $observation->toArray();
+            if (isset($reserves[$observation->key])) {
+                $find['details']['current_units'] = $reserves[$observation->key];
             }
+            $known[] = $find;
         }
         $nodes = $this->discoveries->knownSystemIds($userId);
         if ($current !== null) {

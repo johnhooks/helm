@@ -6,6 +6,7 @@ namespace Tests\Wpunit\Simulation;
 
 use Helm\Database\Contracts\Transactions;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\Generation\CandidateGenerator;
@@ -13,6 +14,7 @@ use Helm\Discovery\Systems\Generation\SurveyCandidate;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
 use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Generation\ResourceType;
+use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Discovery\Systems\SearchProgress;
 use Helm\Inventory\Contracts\InventoryRepository;
@@ -64,7 +66,7 @@ class SystemDiscoveryTest extends WPTestCase
         $this->runAction($pilot, ActionType::Mine, ['discovery_key' => $find['key']]);
         $this->assertSame(0, $repo->reserves(1, $node)[$find['key']]);
         $this->assertSame(0, $repo->reserves(2, $node)[$find['key']]);
-        $this->assertSame(7, $repo->known(2, $node)[0]['details']['remaining_units']);
+        $this->assertSame(7, $repo->known(2, $node)[0]->details['remaining_units']);
         $this->assertSame([], $repo->reserves(3, $node));
         foreach ($repo->availableKeys(3, $node, SearchKind::Resources) as $key) {
             $repo->setRemainingUnits($node, $key, 0);
@@ -196,8 +198,8 @@ class SystemDiscoveryTest extends WPTestCase
                 $repository->lockSystem($this->nodeId);
                 $ore = $discoveries->record(1, $this->nodeId, $deposit);
                 $derelict = $discoveries->record(1, $this->nodeId, $wreck);
-                $this->assertSame(['resource', 'initial_units', 'remaining_units'], array_keys($ore['details']));
-                $this->assertSame(['ship_id', 'status', 'module'], array_keys($derelict['details']));
+                $this->assertSame(['resource', 'initial_units', 'remaining_units'], array_keys($ore->details));
+                $this->assertSame(['ship_id', 'status', 'module'], array_keys($derelict->details));
             });
 
             $mine = $this->runAction($ship, ActionType::Mine, ['discovery_key' => $deposit->key]);
@@ -246,8 +248,8 @@ class SystemDiscoveryTest extends WPTestCase
         $catalog = helm(SystemCatalog::class)->candidates($this->nodeId);
         $structure = array_values(array_filter($catalog, static fn ($candidate): bool => $candidate instanceof SurveyCandidate));
         $repository = helm(DiscoveryRepository::class);
-        $repository->remember(1, $this->nodeId, $structure[0]->toObservation());
-        $repository->remember(1, $this->nodeId, ['key' => 'old:planet', 'kind' => 'planet', 'label' => 'Historical', 'details' => []]);
+        $repository->remember(1, $this->nodeId, $structure[0]->toObservation(Date::now()));
+        $repository->remember(1, $this->nodeId, new Observation('old:planet', DiscoveryKind::Planet, 'Historical', [], Date::now()));
         $action = $this->queue($ship, ActionType::Survey);
         $this->assertSame(1, $action->result['survey_discovered']);
         $this->assertSame(count($structure), $action->result['survey_total']);
@@ -275,7 +277,7 @@ class SystemDiscoveryTest extends WPTestCase
     {
         $ship = $this->sim->createShipAtNode('Historical records', 1, $this->nodeId);
         for ($i = 0; $i < 30; $i++) {
-            helm(DiscoveryRepository::class)->remember(1, $this->nodeId, ['key' => 'historical:' . $i, 'kind' => 'planet', 'label' => 'Old observation', 'details' => []]);
+            helm(DiscoveryRepository::class)->remember(1, $this->nodeId, new Observation('historical:' . $i, DiscoveryKind::Planet, 'Old observation', [], Date::now()));
         }
         $first = $this->runAction($ship, ActionType::Survey);
         $this->assertSame([], $first->result['discoveries']);
@@ -538,7 +540,7 @@ class SystemDiscoveryTest extends WPTestCase
         $this->sim->runFor(3600);
         $this->assertSame(ActionStatus::Partial, $action->status);
         $this->assertSame('power_depleted', $action->result['stop_reason']);
-        $this->assertSame([Date::toString($action->deferred_until)], array_column($repo->known(1, $this->nodeId), 'discovered_at'));
+        $this->assertEquals([$action->deferred_until->setMicrosecond(0)], array_column($repo->known(1, $this->nodeId), 'discoveredAt'));
         $this->assertLessThan(0.2, $action->result['survey_work']);
         foreach (['resource', 'salvage'] as $study) {
             $hours = $action->result[$study . '_work'] / $action->result[$study . '_rate'];

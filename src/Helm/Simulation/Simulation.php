@@ -14,6 +14,7 @@ use Helm\Inventory\LocationType;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
+use Helm\Discovery\Systems\Observation;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
@@ -131,7 +132,8 @@ final class Simulation
     public function knownDiscoveries(int $shipId): array
     {
         $ship = $this->getShip($shipId);
-        return $this->discoveries->known($ship->getOwnerId(), (int) $ship->getState()->node_id);
+        $known = $this->discoveries->known($ship->getOwnerId(), (int) $ship->getState()->node_id);
+        return array_map(static fn (Observation $observation) => $observation->toArray(), $known);
     }
 
     /** @return array<Item> */

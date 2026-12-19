@@ -13,12 +13,12 @@ use Helm\Discovery\Systems\Generation\SurveyCandidate;
 use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
+use Helm\Lib\Date;
 use Helm\Products\Contracts\ProductRepository;
 use RuntimeException;
 
 /**
  * Record private system observations and look up known targets using explicit identities.
- * @phpstan-import-type Observation from DiscoveryRepository
  */
 final class DiscoveryService
 {
@@ -34,29 +34,26 @@ final class DiscoveryService
     /**
      * Record a server-selected finding. Caller holds the system lock in its transaction.
      * Wreck candidates must have a newly allocated index. Use rediscover() for existing targets.
-     *
-     * @return Observation
      */
     public function record(
         int $userId,
         int $nodeId,
         SurveyCandidate|DepositCandidate|WreckCandidate $candidate,
         ?DateTimeImmutable $discoveredAt = null,
-    ): array {
+    ): Observation {
+        $discoveredAt ??= Date::now();
         $observation = match (true) {
-            $candidate instanceof SurveyCandidate => $candidate->toObservation(),
-            $candidate instanceof DepositCandidate => $this->materializeDeposit($nodeId, $candidate->key, $candidate),
-            $candidate instanceof WreckCandidate => $this->materializeWreck($nodeId, $candidate->key, $candidate),
+            $candidate instanceof SurveyCandidate => $candidate->toObservation($discoveredAt),
+            $candidate instanceof DepositCandidate => $this->materializeDeposit($nodeId, $candidate->key, $discoveredAt, $candidate),
+            $candidate instanceof WreckCandidate => $this->materializeWreck($nodeId, $candidate->key, $discoveredAt, $candidate),
         };
-        $this->repository->remember($userId, $nodeId, $observation, $discoveredAt);
+        $this->repository->remember($userId, $nodeId, $observation);
         return $observation;
     }
 
     /**
      * The initial candidate list may predate a competing recovery or another
      * scan by this pilot. Recheck supply under lock and grant knowledge once.
-     *
-     * @return Observation|null
      */
     public function rediscover(
         int $userId,
@@ -64,16 +61,17 @@ final class DiscoveryService
         SearchKind $kind,
         string $key,
         ?DateTimeImmutable $discoveredAt = null,
-    ): ?array {
+    ): ?Observation {
+        $discoveredAt ??= Date::now();
         $observation = match ($kind) {
-            SearchKind::Resources => $this->materializeDeposit($nodeId, $key),
-            SearchKind::Salvage => $this->materializeWreck($nodeId, $key),
+            SearchKind::Resources => $this->materializeDeposit($nodeId, $key, $discoveredAt),
+            SearchKind::Salvage => $this->materializeWreck($nodeId, $key, $discoveredAt),
         };
         $available = match ($kind) {
-            SearchKind::Resources => $observation['details']['remaining_units'] > 0,
-            SearchKind::Salvage => isset($observation['details']['module']),
+            SearchKind::Resources => $observation->details['remaining_units'] > 0,
+            SearchKind::Salvage => isset($observation->details['module']),
         };
-        if (!$available || !$this->repository->remember($userId, $nodeId, $observation, $discoveredAt)) {
+        if (!$available || !$this->repository->remember($userId, $nodeId, $observation)) {
             return null;
         }
         return $observation;
@@ -110,20 +108,21 @@ final class DiscoveryService
         return ['survey_discovered' => $discovered, 'survey_total' => count($keys), 'survey_complete' => $complete];
     }
 
-    /** @return Observation|null */
-    public function findKnownTarget(int $userId, int $nodeId, string $key, string $kind): ?array
+    public function findKnownTarget(int $userId, int $nodeId, string $key, DiscoveryKind $kind): ?Observation
     {
-        foreach ($this->repository->known($userId, $nodeId) as $find) {
-            if ($find['key'] === $key && $find['kind'] === $kind) {
-                return $find;
-            }
+        $find = $this->repository->knownByKey($userId, $nodeId, $key);
+        if ($find === null || $find->key !== $key || $find->kind !== $kind) {
+            return null;
         }
-        return null;
+        return $find;
     }
 
-    /** @return Observation */
-    private function materializeDeposit(int $nodeId, string $key, ?DepositCandidate $candidate = null): array
-    {
+    private function materializeDeposit(
+        int $nodeId,
+        string $key,
+        DateTimeImmutable $discoveredAt,
+        ?DepositCandidate $candidate = null,
+    ): Observation {
         $deposit = $candidate === null
             ? $this->repository->deposit($nodeId, $key, true)
             : $this->repository->ensureDeposit($nodeId, $key, $candidate->resource->value, $candidate->initialUnits);
@@ -132,21 +131,25 @@ final class DiscoveryService
         }
 
         // Persisted pools remain authoritative when generation or balance changes.
-        return [
-            'key' => $key,
-            'kind' => 'deposit',
-            'label' => ucwords(str_replace('_', ' ', $deposit['resource_slug'])) . ' pocket',
-            'details' => [
+        return new Observation(
+            key: $key,
+            kind: DiscoveryKind::Deposit,
+            label: ucwords(str_replace('_', ' ', $deposit['resource_slug'])) . ' pocket',
+            details: [
                 'resource' => $deposit['resource_slug'],
                 'initial_units' => $deposit['initial_units'],
                 'remaining_units' => $deposit['remaining_units'],
             ],
-        ];
+            discoveredAt: $discoveredAt,
+        );
     }
 
-    /** @return Observation */
-    private function materializeWreck(int $nodeId, string $key, ?WreckCandidate $candidate = null): array
-    {
+    private function materializeWreck(
+        int $nodeId,
+        string $key,
+        DateTimeImmutable $discoveredAt,
+        ?WreckCandidate $candidate = null,
+    ): Observation {
         if ($candidate !== null) {
             $product = $this->products->findBySlug($candidate->moduleSlug);
             if ($product === null) {
@@ -176,11 +179,12 @@ final class DiscoveryService
             }
         }
 
-        return [
-            'key' => $key,
-            'kind' => 'wreck',
-            'label' => $candidate->label ?? WreckCandidate::LABEL,
-            'details' => $details,
-        ];
+        return new Observation(
+            key: $key,
+            kind: DiscoveryKind::Wreck,
+            label: $candidate->label ?? WreckCandidate::LABEL,
+            details: $details,
+            discoveredAt: $discoveredAt,
+        );
     }
 }

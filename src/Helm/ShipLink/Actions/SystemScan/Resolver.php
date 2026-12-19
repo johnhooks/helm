@@ -104,7 +104,10 @@ final class Resolver implements ActionHandler
                 'survey_work' => $work,
                 'resource_work' => $resources['work'],
                 'salvage_work' => $salvage['work'],
-                'discoveries' => array_values(array_filter([$resources['discovery'], $salvage['discovery']])),
+                'discoveries' => array_values(array_filter([
+                    $resources['discovery']?->toFinding(),
+                    $salvage['discovery']?->toFinding(),
+                ])),
             ];
         }
 
@@ -116,7 +119,7 @@ final class Resolver implements ActionHandler
                 continue;
             }
             $observation = $this->discoveries->record($userId, $nodeId, $candidate, $end);
-            $new[] = $observation;
+            $new[] = $observation->toFinding();
         }
         return ['discoveries' => $new, 'survey_work' => $work];
     }

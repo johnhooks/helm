@@ -6,17 +6,22 @@ namespace Helm\ShipLink\Actions;
 
 use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
-use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Discovery\Systems\Observation;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 
-/** @phpstan-import-type Observation from DiscoveryRepository */
 final class SystemOperationValidator
 {
-    public function __construct(private readonly SystemCatalog $catalog, private readonly DiscoveryService $discoveries)
-    {
+    public function __construct(
+        private readonly SystemCatalog $catalog,
+        private readonly DiscoveryService $discoveries,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
     /** @param list<string> $allowed */
@@ -35,8 +40,7 @@ final class SystemOperationValidator
         }
     }
 
-    /** @return Observation */
-    public function knownTarget(Ship $ship, string $key, string $kind): array
+    public function knownTarget(Ship $ship, string $key, DiscoveryKind $kind): Observation
     {
         $find = $this->discoveries->findKnownTarget($ship->getOwnerId(), (int) $ship->getState()->node_id, $key, $kind);
         if ($find === null) {
@@ -45,12 +49,33 @@ final class SystemOperationValidator
         return $find;
     }
 
-    public function validateKnownTarget(Action $action, Ship $ship, string $kind): void
+    public function validateKnownTarget(Action $action, Ship $ship, DiscoveryKind $kind): void
     {
         $key = $action->params['discovery_key'] ?? null;
         if (!is_string($key) || $key === '') {
             throw new ActionException(ErrorCode::NavigationMissingTarget, __('Select a known discovery.', 'helm'));
         }
-        $this->knownTarget($ship, $key, $kind);
+        try {
+            $this->knownTarget($ship, $key, $kind);
+        } catch (ActionException $error) {
+            throw $error;
+        } catch (RuntimeException $error) {
+            $this->failTargetRead($ship, $error);
+        }
+    }
+
+    /**
+     * Translate read failures only on submission. The worker must be able to retry them.
+     */
+    public function failTargetRead(Ship $ship, RuntimeException $error): never
+    {
+        $this->logger->error('Operation {event} failed', [
+            'event' => 'system.target_read_failed',
+            'ship_id' => $ship->getId(),
+            'node_id' => $ship->getState()->node_id,
+            'user_id' => $ship->getOwnerId(),
+            'exception' => $error,
+        ]);
+        throw new ActionException(ErrorCode::SystemExplorationReadFailed, __('Unable to load system records.', 'helm'), $error);
     }
 }

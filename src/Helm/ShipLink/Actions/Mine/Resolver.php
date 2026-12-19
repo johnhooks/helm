@@ -8,6 +8,7 @@ use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
 use Helm\ShipLink\Actions\AcquisitionCycle;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Generation\ResourceType;
 use Helm\Inventory\LocationType;
 use Helm\Logistics\CargoSpace;
@@ -40,7 +41,7 @@ final class Resolver implements ActionHandler
             throw new ActionException(ErrorCode::NavigationInvalidTarget, __('The ship is no longer at the discovery’s system.', 'helm'));
         }
         $key = $params->discoveryKey ?? '';
-        $this->systems->knownTarget($ship, $key, 'deposit');
+        $this->systems->knownTarget($ship, $key, DiscoveryKind::Deposit);
         $result = Result::fromArray($action->result ?? []);
         $result->completedCycles = ($result->completedCycles ?? 0) + 1;
         $nodeId = (int) $ship->getState()->node_id;

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Helm\Discovery\Systems\Generation;
 
-use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use DateTimeImmutable;
+use Helm\Discovery\Systems\DiscoveryKind;
+use Helm\Discovery\Systems\Observation;
 use Helm\Generation\Generated\AsteroidBelt;
 use Helm\Generation\Generated\Planet;
 
 /**
  * A structural body in survey order.
- *
- * @phpstan-import-type Observation from DiscoveryRepository
  */
 final readonly class SurveyCandidate
 {
@@ -25,10 +25,8 @@ final readonly class SurveyCandidate
 
     /**
      * Only structural facts are visible after a survey.
-     *
-     * @return Observation
      */
-    public function toObservation(): array
+    public function toObservation(DateTimeImmutable $discoveredAt): Observation
     {
         $body = $this->body;
         if ($body instanceof Planet) {
@@ -44,11 +42,12 @@ final readonly class SurveyCandidate
             ];
         }
 
-        return [
-            'key' => $this->key,
-            'kind' => $body instanceof Planet ? 'planet' : 'belt',
-            'label' => $this->label,
-            'details' => $details,
-        ];
+        return new Observation(
+            key: $this->key,
+            kind: $body instanceof Planet ? DiscoveryKind::Planet : DiscoveryKind::Belt,
+            label: $this->label,
+            details: $details,
+            discoveredAt: $discoveredAt,
+        );
     }
 }

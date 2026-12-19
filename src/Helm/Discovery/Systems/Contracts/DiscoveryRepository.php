@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Discovery\Systems\Contracts;
 
-use DateTimeImmutable;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
+use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Discovery\Systems\SearchProgress;
 
@@ -14,7 +14,6 @@ use Helm\Discovery\Systems\SearchProgress;
  * Database row IDs and timestamps are not part of shared target snapshots.
  *
  * @phpstan-type Deposit array{node_id: int, discovery_key: string, resource_slug: string, initial_units: int, remaining_units: int}
- * @phpstan-type Observation array{key: string, kind: string, label: string, details: array<string, mixed>, discovered_at?: string}
  * @phpstan-type WreckShip array{owner_id: int, node_id: int|null, current_action_id: int|null}
  * @phpstan-type Wreck array{node_id: int, discovery_key: string, ship_post_id: int, status: string, ship: WreckShip|null}
  */
@@ -25,6 +24,8 @@ interface DiscoveryRepository
      * @return list<Observation>
      */
     public function known(int $userId, int $nodeId, bool $forUpdate = false): array;
+
+    public function knownByKey(int $userId, int $nodeId, string $key): ?Observation;
 
     /** @return list<int> */
     public function knownSystemIds(int $userId): array;
@@ -53,12 +54,11 @@ interface DiscoveryRepository
 
     /**
      * Record a first observation atomically. Return false when already known.
-     * @param Observation $observation
      */
-    public function remember(int $userId, int $nodeId, array $observation, ?DateTimeImmutable $discoveredAt = null): bool;
+    public function remember(int $userId, int $nodeId, Observation $observation): bool;
 
-    /** @param Observation $observation Existing knowledge, retaining the first discovery time. */
-    public function updateObservation(int $userId, int $nodeId, array $observation): void;
+    /** Update existing knowledge, retaining the first discovery time. */
+    public function updateObservation(int $userId, int $nodeId, Observation $observation): void;
 
     /** @return Deposit|null */
     public function deposit(int $nodeId, string $key, bool $lock = false): ?array;

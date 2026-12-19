@@ -9,10 +9,12 @@ use Helm\Database\Schema;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Database\Contracts\Transactions;
+use Helm\Discovery\Systems\DiscoveryKind;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
 use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Generation\ResourceType;
+use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SearchProgress;
 use Helm\Discovery\Systems\SearchKind;
 use Helm\Inventory\Contracts\InventoryRepository;
@@ -84,6 +86,9 @@ class SystemActionsTest extends WPTestCase
         $result = $action->result;
         $this->assertSame(ActionStatus::Running, $action->status);
         $this->assertSame(['deposit', 'wreck'], array_column($result['discoveries'], 'kind'));
+        foreach ($result['discoveries'] as $finding) {
+            $this->assertArrayNotHasKey('discovered_at', $finding);
+        }
         $this->assertEqualsWithDelta($quote['power_per_hour'] / 12, $result['spent_power'], 1e-9);
         $this->assertEqualsWithDelta($quote['resource_rate'] / 12, $result['resource_work'], 1e-9);
         $this->assertEqualsWithDelta($quote['salvage_rate'] / 12, $result['salvage_work'], 1e-9);
@@ -109,10 +114,10 @@ class SystemActionsTest extends WPTestCase
             $repo->saveProgress($owner, $this->nodeId, $kind, new SearchProgress(nextWork: 0.01));
         }
         $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
-        $due = Date::toString($action->deferred_until);
+        $due = $action->deferred_until->setMicrosecond(0);
         Date::setTestNow(Date::addSeconds($action->deferred_until, 7200));
         helm(ActionResolver::class)->resolve($action->id);
-        $this->assertSame([$due, $due], array_column($repo->known($owner, $this->nodeId), 'discovered_at'));
+        $this->assertEquals([$due, $due], array_column($repo->known($owner, $this->nodeId), 'discoveredAt'));
     }
 
     public function test_an_old_system_offers_only_active_unknown_supply_and_rolls_back_allocation(): void
@@ -130,7 +135,7 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame(['ore-46', 'ore-47', 'ore-48', 'ore-49', 'ore-50'], $repo->availableKeys(2, $node, $kind));
         $this->assertSame([], $repo->reserves(2, $node));
         $observation = $service->rediscover(2, $node, $kind, 'ore-49');
-        $this->assertSame(5, $observation['details']['remaining_units']);
+        $this->assertSame(5, $observation->details['remaining_units']);
         $this->assertCount(4, $repo->availableKeys(2, $node, $kind));
         $this->assertNull($service->rediscover(2, $node, $kind, 'ore-49'));
         $repo->setRemainingUnits($node, 'ore-48', 0);
@@ -203,6 +208,42 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame($resolved->result['survey_discovered'], $stored->result['survey_discovered']);
     }
 
+    /** @dataProvider recoveryTargets */
+    public function test_recovery_reads_only_the_selected_observation(ActionType $type, string $key): void
+    {
+        global $wpdb;
+        $this->surveyAll($this->ship);
+        // Valid JSON, but not an observation. A full history read would fail to decode it.
+        $this->assertNotFalse($wpdb->insert(Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE), [
+            'user_id' => $this->ship->ownerId(),
+            'node_id' => $this->nodeId,
+            'discovery_key' => 'unrelated',
+            'observation' => 'null',
+        ]));
+        $action = $this->runAction($this->ship, $type, ['discovery_key' => $key]);
+        $this->assertSame(1, $action->result['completed_cycles']);
+        if ($type === ActionType::Mine) {
+            $this->assertSame(10, $action->result['quantity']);
+        } else {
+            $this->assertCount(1, $action->result['items']);
+        }
+        $service = helm(DiscoveryService::class);
+        $owner = $this->ship->ownerId();
+        $this->assertNull($service->findKnownTarget($owner, $this->nodeId, 'absent', DiscoveryKind::Deposit));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("Invalid observation unrelated for pilot {$owner} at node {$this->nodeId}");
+        $service->findKnownTarget($owner, $this->nodeId, 'unrelated', DiscoveryKind::Deposit);
+    }
+
+    /** @return array<string, array{ActionType, string}> */
+    public static function recoveryTargets(): array
+    {
+        return [
+            'deposit' => [ActionType::Mine, 'v1:deposit:1'],
+            'wreck' => [ActionType::Salvage, 'v1:wreck:1'],
+        ];
+    }
+
     public function test_survey_progress_is_private_and_rewards_are_not_reserved(): void
     {
         $this->surveyAll($this->ship);
@@ -213,9 +254,9 @@ class SystemActionsTest extends WPTestCase
         $this->surveyAll($other);
         $second = helm(DiscoveryRepository::class)->known(999, $this->nodeId);
         $this->assertSame(array_column($first, 'key'), array_column($second, 'key'));
-        $wrecks = array_values(array_filter($first, fn ($find) => $find['kind'] === 'wreck'));
-        $otherWrecks = array_values(array_filter($second, fn ($find) => $find['kind'] === 'wreck'));
-        $this->assertSame($wrecks[0]['details']['ship_id'], $otherWrecks[0]['details']['ship_id']);
+        $wrecks = array_values(array_filter($first, fn (Observation $find) => $find->kind === DiscoveryKind::Wreck));
+        $otherWrecks = array_values(array_filter($second, fn (Observation $find) => $find->kind === DiscoveryKind::Wreck));
+        $this->assertSame($wrecks[0]->details['ship_id'], $otherWrecks[0]->details['ship_id']);
     }
 
     public function test_two_pilots_share_final_units_without_replenishment_or_repeat_rewards(): void
@@ -271,13 +312,13 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame($before->meta['origin_ref'], $after->meta['origin_ref']);
         // The other player's historical observation is not silently refreshed.
         $known = helm(DiscoveryRepository::class)->known(999, $this->nodeId);
-        $observation = array_values(array_filter($known, fn ($find) => $find['kind'] === 'wreck'))[0];
-        $this->assertSame('salvageable', $observation['details']['status']);
+        $observation = array_values(array_filter($known, fn (Observation $find) => $find->kind === DiscoveryKind::Wreck))[0];
+        $this->assertSame('salvageable', $observation->details['status']);
         $empty = helm(ActionResolver::class)->resolve($second->id);
         $this->assertSame([], $empty->result['items']);
         $known = helm(DiscoveryRepository::class)->known(999, $this->nodeId);
-        $observation = array_values(array_filter($known, fn ($find) => $find['kind'] === 'wreck'))[0];
-        $this->assertSame('stripped', $observation['details']['status']);
+        $observation = array_values(array_filter($known, fn (Observation $find) => $find->kind === DiscoveryKind::Wreck))[0];
+        $this->assertSame('stripped', $observation->details['status']);
     }
 
     public function test_full_cargo_rolls_back_reward_and_leaves_wreck_available(): void
@@ -443,7 +484,7 @@ class SystemActionsTest extends WPTestCase
         $create = function (int $node) use ($service, $pilot): void {
             $candidate = new DepositCandidate('first', ResourceType::IronOre, 20);
             $find = $service->record($pilot + $node, $node, $candidate);
-            $this->assertSame(20, $find['details']['remaining_units']);
+            $this->assertSame(20, $find->details['remaining_units']);
         };
         $this->overlapInserts(Schema::TABLE_RESOURCE_DEPOSITS, fn () => $create(1), fn () => $create(2));
     }
@@ -457,9 +498,9 @@ class SystemActionsTest extends WPTestCase
         $create = function (int $node) use ($service, $repository, $pilot, &$ships): void {
             $find = $service->record($pilot + $node, $node, new WreckCandidate('first', 'acu_mk1'));
             $wreck = $repository->wreck($node, 'first');
-            $this->assertSame('salvageable', $find['details']['status']);
-            $this->assertSame($wreck['ship_post_id'], $find['details']['ship_id']);
-            $this->assertArrayHasKey('module', $find['details']);
+            $this->assertSame('salvageable', $find->details['status']);
+            $this->assertSame($wreck['ship_post_id'], $find->details['ship_id']);
+            $this->assertArrayHasKey('module', $find->details);
             $ships[$node] = $wreck['ship_post_id'];
         };
         $this->overlapInserts(Schema::TABLE_DERELICTS, fn () => $create(1), fn () => $create(2));
@@ -474,7 +515,7 @@ class SystemActionsTest extends WPTestCase
         $discover = function (int $node) use ($repo, $service, $pilot): void {
             $repo->ensureDeposit($node, 'ore', 'iron_ore', 20);
             $find = $service->rediscover($pilot + $node, $node, SearchKind::Resources, 'ore');
-            $this->assertSame(20, $find['details']['remaining_units']);
+            $this->assertSame(20, $find->details['remaining_units']);
             $this->assertCount(1, $repo->known($pilot + $node, $node));
         };
         $this->overlapInserts(Schema::TABLE_SYSTEM_KNOWLEDGE, fn () => $discover(1), fn () => $discover(2));
