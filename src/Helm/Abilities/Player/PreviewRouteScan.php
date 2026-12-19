@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\PlayerPermissions;
+use Helm\Abilities\Support\Schemas;
 use Helm\Core\ErrorCode;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Actions\ScanRoute\Params;
@@ -23,7 +24,6 @@ final readonly class PreviewRouteScan
 
     public function register(): void
     {
-        $id = ['type' => 'integer', 'minimum' => 1];
         $point = ['hours', 'power', 'chance', 'draw'];
         $properties = [
             'distance_ly' => ['type' => 'number'],
@@ -47,17 +47,7 @@ final readonly class PreviewRouteScan
             'label' => __('Preview a route scan', 'helm'),
             'description' => __('Forecast a scan without starting it. Points give elapsed hours, power in MJ, draw in MJ/hour and cumulative chance of a discovery from 0 to 1. A null stop time means power lasts through the 12-hour forecast.', 'helm'),
             'category' => 'helm',
-            'input_schema' => [
-                'type' => 'object',
-                'properties' => [
-                    'ship_id' => $id,
-                    'target_node_id' => $id,
-                    'source_node_id' => $id,
-                    'intensity' => ['type' => 'string', 'enum' => ['economy', 'normal', 'fast'], 'default' => 'normal'],
-                ],
-                'required' => ['ship_id', 'target_node_id'],
-                'additionalProperties' => false,
-            ],
+            'input_schema' => Schemas::routeScanInput(),
             'output_schema' => [
                 'type' => 'object',
                 'properties' => $properties,

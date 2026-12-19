@@ -4,9 +4,26 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Support;
 
-/** Shared output shapes used by multiple abilities. */
+/** Shared schemas used by multiple abilities. */
 final class Schemas
 {
+    /** @return array<string, mixed> */
+    public static function routeScanInput(): array
+    {
+        $id = ['type' => 'integer', 'minimum' => 1];
+        return [
+            'type' => 'object',
+            'properties' => [
+                'ship_id' => $id,
+                'target_node_id' => $id,
+                'source_node_id' => $id,
+                'intensity' => ['type' => 'string', 'enum' => ['economy', 'normal', 'fast'], 'default' => 'normal'],
+            ],
+            'required' => ['ship_id', 'target_node_id'],
+            'additionalProperties' => false,
+        ];
+    }
+
     /**
      * @param array<string, mixed> $item
      * @return array<string, mixed>

@@ -11,23 +11,9 @@ explores a separate question of how much authority a pilot might delegate.
 > work did I keep? Would another power mode or a spare navigation computer
 > give me a better chance on the next attempt?
 
-A pilot can already inspect the ship, read the last action and order
-another scan. The missing step is comparing options before spending power
-or changing equipment. Start there. A useful MCP client should be able to
-explain its recommendation using the same information a pilot sees on
-the Bridge.
-
-## Start with power and scans
-
-| Proposal | Decision it supports |
-| --- | --- |
-| Extend `helm/scan-route` | Choose the same economy, normal or fast intensity used in the forecast. Keep normal as the default. |
-
-Use the existing route scan forecast for the current ship. Keep the
-local administrator's `helm/simulate-scan` for isolated experiments.
-Decide whether to support hypothetical modes and equipment in previews
-before promising comparisons. A preview should never change a setting,
-start an action or disclose a future roll.
+Pilots can inspect the ship, forecast route scans and change power mode.
+Use the current loadout for forecasts. Comparing hypothetical equipment
+without installing it first remains an open question.
 
 ## Make the hold and loadout useful
 

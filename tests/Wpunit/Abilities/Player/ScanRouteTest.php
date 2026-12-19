@@ -55,12 +55,30 @@ class ScanRouteTest extends WPTestCase
         $this->assertWPError($ability->execute($input));
     }
 
+    public function test_submission_uses_the_previewed_intensity_and_history_keeps_the_choice(): void
+    {
+        $input = ['ship_id' => $this->ship->postId(), 'target_node_id' => $this->target];
+        foreach ([null, 'normal', 'economy', 'fast'] as $intensity) {
+            $params = $intensity === null ? $input : $input + ['intensity' => $intensity];
+            $forecast = wp_get_ability('helm/preview-route-scan')->execute($input + ['intensity' => $intensity ?? 'normal']);
+            $action = wp_get_ability('helm/scan-route')->execute($params);
+            $stored = helm(ActionRepository::class)->find($action['id']);
+            $this->assertEquals($forecast['initial_draw'], $stored->runtime_state['powerPerHour']);
+            $this->assertEquals($forecast['work_per_hour'], $stored->runtime_state['workPerHour']);
+            $lookup = ['action_id' => $action['id']];
+            $history = wp_get_ability('helm/get-action')->execute($lookup);
+            $this->assertSame($intensity ?? 'normal', $history['params']['intensity'] ?? 'normal');
+            $this->assertIsArray(wp_get_ability('helm/cancel-action')->execute($lookup));
+        }
+    }
+
     public function test_validates_inputs_before_creating_an_action(): void
     {
         $ability = wp_get_ability('helm/scan-route');
         foreach (
             [
             [],
+            ['ship_id' => $this->ship->postId(), 'target_node_id' => $this->target, 'intensity' => 'boost'],
             ['ship_id' => -1, 'target_node_id' => $this->target],
             ['ship_id' => $this->ship->postId(), 'target_node_id' => $this->target, 'runtime_state' => []],
             ] as $input

@@ -70,7 +70,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
 | `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast |
-| `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`]       | Queued route scan                                                                    |
+| `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                    |
 | `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges                                           |
 
 `helm/inspect-ship` reports current `power` in MJ and `shields` in shield
@@ -93,6 +93,11 @@ and `work_per_hour`. Each point gives elapsed hours, charge in MJ, draw
 in MJ/hour and cumulative probability of the next discovery from 0 to 1.
 A null `stop_after_seconds` means no estimated depletion in 12 hours.
 A waypoint changes the next leg. Preview again after a discovery.
+
+`helm/scan-route` accepts the same inputs as the preview. Omit intensity
+for normal operation. Submission always checks the latest ship and target.
+After a power failure, a retry from the same origin toward the same target
+keeps work on the current leg. A manual stop clears that work.
 
 ### Exploration and resources
 
