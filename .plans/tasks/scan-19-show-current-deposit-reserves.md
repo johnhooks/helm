@@ -13,7 +13,7 @@ Part of [continuous system discovery](../continuous-system-discovery.md).
 ## Problem
 
 [System discoveries](../../resources/packages/bridge/src/components/system-discoveries.tsx)
-currently uses the recorded quantity to decide whether mining is available.
+previously used the recorded quantity to decide whether mining is available.
 Another pilot can empty the deposit without changing this pilot's action history.
 
 ## Proposed solution
@@ -31,3 +31,14 @@ available as history. Refresh a visible record with active deposits every minute
 -   Verify local and remote reads, reopening the view and returning to a background tab. Document the expected refresh delay and test another pilot mining while the record stays open.
 -   Show exhaustion and prevent a new mining order for a known empty deposit. Keep location, idle and server-side availability checks authoritative.
 -   Keep a late response from replacing another pilot's or system's view. Verify the Timeline still shows what happened during the original scan.
+
+## Verification
+
+The [Bridge checks](../continuous-system-discovery.md#combined-scan-verification)
+cover returning to a stale draft, rejection before charging, visible
+refresh, unknown quantities and exhaustion. [UI-07](ui-07-open-records-from-focused-scans.md)
+verified remote history with a simulated ship and records response.
+
+Keep a remote record visible while a second pilot mines in another
+session. Check the one-minute refresh, reopening, switching accounts
+during a pending read and the original Timeline observation.

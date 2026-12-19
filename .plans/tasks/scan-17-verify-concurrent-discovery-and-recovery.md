@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 area: testing
 priority: p1
 depends_on:
@@ -29,3 +29,16 @@ coverage for the actual checkpoints and final inventory.
 -   Race a discovery with the last extraction and with recovery of the last module. Whichever commits first determines availability. Never award an item twice.
 -   Inject a failed write and retry the same checkpoint. Repeat after a claim takeover. Verify charges, work, generated identities, cargo and action results agree.
 -   Document observed database behavior separately from the simulator's sequential contention scenario.
+
+## Verification
+
+The [worker checks](../continuous-system-discovery.md#combined-scan-verification)
+covered two salvage actions competing for one module, independent inserts
+in unrelated systems and rollback after an injected wreck registration
+timeout. The retry recorded one discovery. These cases used seeded
+targets or a forced failure.
+
+Run independent workers against two first finds in the same system,
+including two ships owned by one pilot. Race discovery against the last
+extraction and the last salvage transfer. Repeat the failed checkpoint
+after claim takeover and compare ownership, charges and retained work.

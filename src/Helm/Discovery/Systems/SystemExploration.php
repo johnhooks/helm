@@ -11,10 +11,13 @@ use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\Actions\Mine\Rules as MineRules;
 use Helm\ShipLink\Actions\Salvage\Rules as SalvageRules;
 use Helm\ShipLink\Actions\SystemScan\Rules as ScanRules;
+use Helm\ShipLink\Ship;
 use Helm\ShipLink\ShipFactory;
 use Helm\Ships\ShipPost;
 use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\UserNodeRepository;
+use Psr\Log\LoggerInterface;
+use Throwable;
 use WP_Error;
 
 /** Private discoveries and current operation quotes for an authorized ship. */
@@ -31,6 +34,7 @@ final class SystemExploration
         private readonly MineRules $mineRules,
         private readonly SalvageRules $salvageRules,
         private readonly ScanRules $scanRules,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -38,14 +42,34 @@ final class SystemExploration
     public function forShip(int $shipId, ?int $nodeId = null): array|WP_Error
     {
         $userId = get_current_user_id();
-        $identity = ShipPost::fromId($shipId);
-        $state = $this->states->find($shipId);
-        if ($identity === null || $state === null) {
-            return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
+        try {
+            $identity = ShipPost::fromId($shipId);
+            $state = $this->states->find($shipId);
+            if ($identity === null || $state === null) {
+                return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
+            }
+            $nodeId ??= (int) $state->node_id;
+            $ship = $this->ships->buildFromParts($identity, $state, $this->loadouts->build($shipId));
+            return $this->records($ship, $userId, $nodeId);
+        } catch (Throwable $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'system.exploration_read_failed',
+                'ship_id' => $shipId,
+                'node_id' => $nodeId,
+                'user_id' => $userId,
+                'exception' => $error,
+            ]);
+            return ErrorCode::SystemExplorationReadFailed->error(
+                __('Unable to load system records.', 'helm'),
+                ['status' => ErrorCode::SystemExplorationReadFailed->httpStatus()],
+            );
         }
-        $ship = $this->ships->buildFromParts($identity, $state, $this->loadouts->build($shipId));
-        $current = $state->node_id;
-        $nodeId ??= (int) $current;
+    }
+
+    /** @return array<string, mixed>|WP_Error */
+    private function records(Ship $ship, int $userId, int $nodeId): array|WP_Error
+    {
+        $current = $ship->getState()->node_id;
         if ($this->nodes->get($userId, $nodeId) === null) {
             return ErrorCode::NodeNotFound->error(__('Node not found.', 'helm'), ['status' => ErrorCode::NodeNotFound->httpStatus()]);
         }

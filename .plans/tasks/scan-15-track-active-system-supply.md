@@ -29,3 +29,14 @@ existing system lock. Preserve exhausted records for prior discoverers.
 -   Check a much larger depleted history. Show that a checkpoint can select eligible supply without loading the full history or replaying earlier generation. Record the query plan or equivalent evidence.
 -   Keep allocation independent across systems and focuses. A rollback leaves no new supply or observation. Existing finds retain their identity and condition.
 -   Verify clean schema installation and matching simulation behavior. Rebuild the local development stack for schema changes without adding migration logic.
+
+## Verification
+
+Both repositories support active supply and per-system allocation. The
+[database checks](../continuous-system-discovery.md#combined-scan-verification)
+cover a 45-of-50 depleted history, rollback and a 100,000-deposit query
+that read only five active rows. Fresh Slic installations passed.
+
+Rebuild the local Helm Stack from a clean database. Verify the same
+available targets in WordPress and the simulator for partly salvaged,
+stripped and already known wrecks. Record the results before closing.

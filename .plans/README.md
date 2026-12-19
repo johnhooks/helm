@@ -3,9 +3,9 @@
 This is the repo-native tracking document for current Helm implementation
 tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
-Implemented locally: [System discoveries and recovery](system-discoveries.md).
+The [original discovery prototype](system-discoveries.md) is retained for historical reference.
 
-The [combined System Scan](continuous-system-discovery.md) is implemented locally. Multiplayer verification and balance remain open.
+The [combined System Scan](continuous-system-discovery.md) is implemented locally. [Multiplayer checks and balance trials](continuous-system-discovery.md#remaining-work) remain open.
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
@@ -21,9 +21,10 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Active
 
--   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Track active supply separately from pilot knowledge. `exploration` `p1`
--   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Expose current reserves for known deposits. `exploration` `p1`
--   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Show System Scan and current reserves in the Bridge. `ui` `p1`
+-   [scan-17-verify-concurrent-discovery-and-recovery](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) - Verify concurrent discovery, recovery and retries. `testing` `p1`
+-   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Verify active supply on a clean development stack. `exploration` `p1`
+-   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Verify remote reserves through REST and MCP. `exploration` `p1`
+-   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Verify reserve refresh across Bridge sessions. `ui` `p1`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Keep both searches productive in one System Scan. `exploration` `p1`
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
 -   [shiplog-03-select-one-story-per-visit](tasks/shiplog-03-select-one-story-per-visit.md) - Select one story per visit. `simulation` `p1`
@@ -40,6 +41,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Ready
 
+-   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
 -   [actions-06-store-private-action-state](tasks/actions-06-store-private-action-state.md) - Store private runtime state on actions. `dev` `p1`
 -   [broadcast-04-handle-stale-event-cursors](tasks/broadcast-04-handle-stale-event-cursors.md) - Handle stale broadcast cursors. `dev` `p1`
 -   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Add a time-scale constant for manual testing. `dev` `p2`
@@ -53,14 +55,14 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
 -   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
--   [scan-17-verify-concurrent-discovery-and-recovery](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) - Verify concurrent discoveries and recovery. `testing` `p1`
--   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
 -   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-22-playtest-active-ship-detection](tasks/scan-22-playtest-active-ship-detection.md) - Playtest active ship detection and passive warning. `dsp` `p2`
+-   [scan-23-look-up-recovery-targets-by-key](tasks/scan-23-look-up-recovery-targets-by-key.md) - Look up mining and salvage targets by discovery key. `exploration` `p2`
+-   [scan-24-limit-survey-reads-to-structural-keys](tasks/scan-24-limit-survey-reads-to-structural-keys.md) - Limit survey reads to structural keys. `exploration` `p2`
+-   [scan-25-evaluate-paging-private-system-records](tasks/scan-25-evaluate-paging-private-system-records.md) - Evaluate paging private system records. `exploration` `p2`
 -   [scan-09-include-confirmed-planets-in-surveys](tasks/scan-09-include-confirmed-planets-in-surveys.md) - Include confirmed catalog planets in system surveys. `exploration` `p2`
 -   [scan-11-fit-mining-batches-to-cargo-space](tasks/scan-11-fit-mining-batches-to-cargo-space.md) - Fit mining batches to available cargo space. `exploration` `p2`
--   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Reveal scan drafts in the sidebar. `ui` `p2`
--   [ui-07-open-records-from-focused-scans](tasks/ui-07-open-records-from-focused-scans.md) - Open system records from focused scans. `ui` `p3`
+-   [ui-06-reveal-scan-drafts-in-sidebar](tasks/ui-06-reveal-scan-drafts-in-sidebar.md) - Make scan drafts easy to review from the map. `ui` `p2`
 -   [scan-12-reuse-survey-candidates-per-checkpoint](tasks/scan-12-reuse-survey-candidates-per-checkpoint.md) - Reuse survey candidates within each checkpoint. `exploration` `p3`
 -   [sim-01-save-and-resume-simulation-worlds](tasks/sim-01-save-and-resume-simulation-worlds.md) - Save and resume worlds for long-running simulation playtests. `simulation` `p2`
 -   [broadcast-12-publish-consistent-ship-state-snapshots](tasks/broadcast-12-publish-consistent-ship-state-snapshots.md) - Publish ship snapshots from consistent authoritative state. `dev` `p1`
@@ -107,6 +109,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [ui-07-open-records-from-focused-scans](tasks/ui-07-open-records-from-focused-scans.md) - Open system records from a past System Scan. `ui` `p3`
 -   [scan-16-resolve-continuous-focused-searches](tasks/scan-16-resolve-continuous-focused-searches.md) - Resolve repeated discoveries during one System Scan. `exploration` `p1`
 -   [scan-14-generate-repeatable-system-finds](tasks/scan-14-generate-repeatable-system-finds.md) - Generate repeatable deposits and wrecks on demand. `exploration` `p1`
 -   [scan-13-define-focused-search-progression](tasks/scan-13-define-focused-search-progression.md) - Define how focused searches progress. `exploration` `p1`

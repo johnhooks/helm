@@ -64,7 +64,9 @@ Peregrine has a DR-705 Boost drive. The core can only run it at 73%. Mira can pr
 
 ## Status
 
-**This is a work in progress.** You can chart routes, jump between stars, survey systems and refit a ship. We're still tuning power consumption, scan times and the relative merits of bringing a better navigation computer.
+**This is a work in progress.** You can chart routes, jump between stars, survey systems and refit a ship. A [System Scan](docs/system-scanning.md) searches for ore and wrecks together until you stop it or run out of power. You can mine a deposit or salvage equipment, but another pilot who finds the same site can get there first.
+
+We're still tuning power consumption, scan times and the relative merits of bringing a better navigation computer.
 
 If this sounds interesting to you — if the phrase "space economy MMO on WordPress" makes you smile instead of wince — pull up a chair. The devoted are always accepting pull requests.
 

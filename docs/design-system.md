@@ -493,10 +493,14 @@ One history entry represents one attempt. A checkpoint updates that entry.
 | Route scan      | Compare the next check’s chance and cost with projected power. The inner arc times the check and the outer arc tracks the longer sweep. On a power stop, show the leg’s work percentage separately from chance. Expand for raw work, missed sweeps and the known path. |
 | Jump            | Show the next stop, leg and arrival timing. Sum actual core life changes per recorded phase. Keep the route available after interruption.                                                                                                                              |
 | System survey   | Distinguish new bodies this run from total system coverage. Open system records with the action ID to highlight these discoveries.                                                                                                                                     |
-| Resource search | Count deposits and sum observed units only when every reserve reading is available. Expand to identify individual sites.                                                                                                                                               |
-| Wreck search    | Count wrecks and observed modules. Keep names and the observed condition in the findings.                                                                                                                                                                              |
+| System scan     | Show deposit and wreck counts, mineral and wreck study hours and one active draw. Expand for the original observations. Open system records for current reserves and recovery.                                                                                         |
 | Mining          | Show recovered units, resource and observed units left. Cargo capacity and power can both stop recovery.                                                                                                                                                               |
 | Salvage         | Keep acquired gear visible on a partial result or failure. Expand for module names.                                                                                                                                                                                    |
+
+Open records at the scanned system even after travel. Highlight only the
+finds from the selected action. Keep remote recovery disabled. In records,
+show the current ore count alongside the original observation. A missing
+reading means unknown. Zero means the deposit is exhausted.
 
 Group history by local end date. Measure duration from creation to the
 recorded checkpoint when it falls within the action interval, otherwise to

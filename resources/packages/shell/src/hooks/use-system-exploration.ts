@@ -7,6 +7,21 @@ import { SystemExplorationApiContext } from './system-exploration-api';
 import { acquireSystemRecords } from './system-record-requests';
 import type { SystemExploration } from '@helm/actions';
 
+// Keep historical observations usable while a failed reserve read is retried.
+function withoutReserves(data: SystemExploration): SystemExploration {
+	return {
+		...data,
+		discoveries: data.discoveries.map((find) => {
+			if (find.kind !== 'deposit') {
+				return find;
+			}
+			const details = { ...find.details };
+			delete details.current_units;
+			return { ...find, details };
+		}),
+	};
+}
+
 /**
  * Read private records and server quotes; discard replies for an old ship or system.
  */
@@ -95,6 +110,12 @@ export function useSystemExploration(
 						node_id: nodeId,
 						error: failure,
 					});
+					setSnapshot((previous) =>
+						previous?.shipId === shipId &&
+						previous.data.node_id === nodeId
+							? { shipId, data: withoutReserves(previous.data) }
+							: previous
+					);
 					setError(failure);
 				}
 			} finally {

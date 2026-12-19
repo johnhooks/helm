@@ -2,8 +2,64 @@
 
 Active on `feat/continuous-system-discovery` under
 [SCAN-10](tasks/scan-10-fix-focused-scan-progression.md).
-Start from the [playable prototype](system-discoveries.md) and the
-[continuing discovery proposal](../docs/ideas/system-discoveries.md#continuing-discovery-in-an-old-system).
+See the [current rules](../docs/system-scanning.md) and the
+[original proposal](../docs/ideas/system-discoveries.md#continuing-discovery-in-an-old-system).
+
+## Remaining work
+
+The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
+separates automated coverage, controlled fixtures and independent workers.
+
+-   Rebuild the development stack and exercise simultaneous discoveries,
+    final extraction and claim takeover in **SCAN-15 and SCAN-17**.
+-   Verify remote reads and refresh across ships, accounts and open
+    browser sessions using real mining in **SCAN-18 and SCAN-19**.
+-   Compare the single-seed baseline with other systems and populations
+    in **SCAN-20**. This can run alongside the multiplayer checks.
+-   Run the full flight below in **SCAN-21** before closing SCAN-10.
+
+## Discovery read costs
+
+Start with [SCAN-23](tasks/scan-23-look-up-recovery-targets-by-key.md)
+for recovery and [SCAN-24](tasks/scan-24-limit-survey-reads-to-structural-keys.md)
+for survey coverage. [SCAN-25](tasks/scan-25-evaluate-paging-private-system-records.md)
+evaluates smaller API responses after those changes. These follow-ups
+leave the original multiplayer flight and balance criteria unchanged.
+
+### Local query checks
+
+A disposable MariaDB 10.6.27 instance used the [knowledge table](../src/Helm/Database/Schema.php)
+with InnoDB and `utf8mb4_unicode_ci`. One pilot had 10,000 deposits and
+five planets in one system. A second pilot had 10,000 deposits there.
+[ANALYZE](https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/analyze-statement)
+gave the following results for this distribution.
+
+| Read | Observed behavior |
+| --- | --- |
+| Current full list ordered by ID | Examined 20,005 rows and returned 10,005 observations for decoding. |
+| Pilot, node and exact key | Used the unique `player_discovery` index. One matching row or none. |
+| Six candidate keys, one missing | Returned five keys using only the index. No observation JSON needed. |
+| Eleven IDs after skipping 9,900 | Offset and cursor returned the same IDs. The session recorded 9,910 previous-index reads with offset and 10 with the cursor. |
+
+The [composite index](https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html)
+already supports both targeted queries. An uppercase input matched a
+lowercase key under this collation. Keep exact identity checks in PHP.
+The paging comparison selected IDs only. It does not measure a full
+WordPress response, reserve joins or browser rendering.
+
+### Concurrency check
+
+Under repeatable read, one session selected two absent structural keys
+for pilot 3 at node 9 with `FOR UPDATE`. A second session inserting the
+first observation for pilot 4 at node 10 hit error 1205 with a one-second
+wait limit. The insert succeeded when the first query used a plain read.
+This tests a proposed query in isolation.
+
+[InnoDB locking reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html)
+can cover index gaps. A [consistent read](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
+can reuse a snapshot created before the system lock was acquired. Test
+both cases. Preserve atomic insert results and the existing checkpoint
+retry boundary.
 
 ## The flight to prove
 
@@ -12,7 +68,11 @@ Elias arrives with no knowledge of them. His first successful mineral
 search can reveal one of those five or uncover a new deposit. Nobody
 has to work through the 45 depleted deposits.
 
-Elias uncovers a new deposit of 100 units. Mira cannot see it until her
+Use a controlled 100-unit deposit for the following arithmetic. Ordinary
+deposits start with 30–80 units. Repeat the flight with a generated
+deposit and adjust the expected amounts to match.
+
+Elias finds the 100-unit deposit. Mira cannot see it until her
 own search finds it. Elias leaves Sol. Mira mines 30 units. Both pilots
 can now read 70 remaining in the Bridge and through MCP. Neither learns
 who mined it. Their earlier scan results still describe the original find.
@@ -105,11 +165,11 @@ The experiment ran in the detached simulator. The running game is unchanged.
 A separate calculation using the product rates and five-minute intervals
 matched the recorded study and gross energy within 0.001 for all 18 focused
 cases. The [worked examples](../docs/system-scanning.md#a-search-across-charges)
-use the proposed cap, with controlled thresholds for repeatability. Across
+use the current cap, with controlled thresholds for repeatability. Across
 three sensors, three cores, three modes and two focuses, the smallest net
 draw at the cap was 1.858 MJ/h. The least productive configuration still
 earned 2.195 study hours on a full 100 MJ charge at depth. Some intervals
-therefore need multiple charges. These are projections pending SCAN-16.
+therefore need multiple charges. These projections predate the combined scan in SCAN-16.
 
 As a supply check, start with zero deposits. Give each arriving pilot
 exactly one successful search and assume no extraction. From each possible

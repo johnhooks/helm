@@ -1,10 +1,10 @@
 # Add system discovery and recovery
 
-Status: integrated locally with production and memory repository implementations.
-The first discovery and recovery loop is ready for playtesting. Gameplay balance
-can evolve on top of the shared action rules and repository contracts.
-
-The next milestone is [continuous system discovery](continuous-system-discovery.md).
+[Continuous system discovery](continuous-system-discovery.md) supersedes this
+prototype. The decisions and playtests below describe the original single
+deposit, single wreck and separate search controls. See [system scanning](../docs/system-scanning.md)
+for the current rules and [the playable loop](../docs/dev/system-discovery-prototype.md)
+for a walkthrough.
 
 ## Playable loop
 

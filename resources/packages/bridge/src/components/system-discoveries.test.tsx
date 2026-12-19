@@ -88,6 +88,31 @@ describe('System records', () => {
 		).toBeVisible();
 		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
 	});
+	it('keeps the first observation but hides stale reserves until a refresh succeeds', async () => {
+		render(<SystemDiscoveries nodeId={7} />);
+		expect(
+			await screen.findByText('3 units remaining · 10 observed')
+		).toBeVisible();
+
+		mocks.fetch.mockRejectedValueOnce({
+			code: 'helm.system.exploration_read_failed',
+			message: 'Unable to load system records.',
+			data: { status: 500 },
+		});
+		fireEvent(document, new Event('visibilitychange'));
+		expect(await screen.findByRole('alert')).toBeVisible();
+		expect(
+			screen.getByText('Reserves unavailable · 10 observed')
+		).toBeVisible();
+		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
+
+		fireEvent(document, new Event('visibilitychange'));
+		expect(
+			await screen.findByText('3 units remaining · 10 observed')
+		).toBeVisible();
+		expect(screen.getByRole('button', { name: /Mine/ })).toBeEnabled();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
 	it('distinguishes a missing reserve from an empty one', async () => {
 		mocks.fetch.mockResolvedValue({
 			...snapshot,

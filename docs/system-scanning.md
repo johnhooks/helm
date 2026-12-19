@@ -88,14 +88,14 @@ missing forever. Never generate a ship to satisfy a progress threshold.
 
 ## The gameplay loop
 
-Arrive, survey the system, discover an opportunity, and act on it. Start with a
-resource deposit that can be mined. Record planets and other major bodies even
-before they have detailed gameplay attached to them.
+On arrival you can chart the system, start searching immediately or recover
+a known find. Opening **System records** from an older Timeline entry shows
+the scanned system and highlights that scan's finds. You can check reserves
+from elsewhere. Return to the system to mine or salvage.
 
-Discovery should have value beyond revealing another map marker. A finding might
-provide mineable material, recoverable equipment, useful information, or a reason
-to investigate further. Finding something does not claim it or guarantee that its
-rewards will still be available when the pilot returns.
+Discovery grants knowledge. Another pilot can take the last ore or module
+before you arrive. If every known site is empty, another scan can still
+uncover new sites.
 
 ## Three kinds of state
 
@@ -115,9 +115,9 @@ catalog information remains distinct from private scan findings.
 
 ## Content layers
 
-Determine the broad categories up front so the generator can grow coherently.
-These are content layers, not a requirement for four separate scan actions or
-four serial processing phases.
+The playable loop covers planets, belts, ore deposits and abandoned survey
+ships. The table includes possible extensions. Each row describes content
+that could appear through the existing actions.
 
 | Layer                | Possible contents                                                               | What gives systems variety                                     |
 | -------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -131,38 +131,26 @@ gas cloud could be part of the system's structure, while a small concentrated
 pocket could require deeper searching. The initial catalog should define those
 cases explicitly.
 
-### Structure first, then points of interest
+### Survey and search progress independently
 
-Think of surveying as peeling an onion. The first pass identifies major bodies
-and records their basic arrangement. Continued searching uncovers less obvious
-opportunities within the system.
+System Survey charts planets and belts. More bodies take more work to
+chart. Completing the survey leaves System Scan available. There is no
+point at which the system runs out of discoveries.
 
-The initial structural survey should be relatively predictable. A starting model
-is linear survey effort, with more planets and belts requiring more cataloguing
-work. Finding a planet at this level means learning that it exists and where it
-orbits. Detailed planetary analysis can remain a separate activity.
-
-Deeper searches should have uneven returns. Some systems have several worthwhile
-points of interest; others have little to offer. More planets do not necessarily
-mean more hidden rewards. Keep two characteristics distinct:
-
--   **System complexity** determines how much work the structural survey requires.
--   **System character** influences the kinds and abundance of opportunities.
-
-For example, a sparse system might contain an excellent wreck. A crowded system
-might offer little beyond its major bodies. A resource-rich system might contain
-concentrated deposits, lost cargo, or abandoned extraction equipment.
-
-The exact transition remains open. Decide whether all major bodies must be
-catalogued before points of interest can appear, or whether that is the usual
-progression with occasional earlier finds. Likewise, decide whether a survey can
-ever declare a system thoroughly searched or only reach diminishing returns.
+System Scan uses a separate richness value for each search. A system with
+few planets can still yield frequent wrecks. Changing sensors changes how
+quickly the two studies advance. It leaves the contents of a shared find
+intact.
 
 ## Resources and abundance
 
-Abundance needs explicit meanings before we tune it. The generator currently
-uses small resource values described as richness or deposit size. Those values
-are not yet a complete reserves-and-extraction model.
+A newly generated deposit contains 30–80 units of iron, copper or nickel
+ore. The [find generator](../src/Helm/Discovery/Systems/Generation/CandidateGenerator.php)
+chooses among the three ores with equal weight. System richness affects
+how often a search succeeds. Planet and belt resource values do not
+determine the ore, size or mining yield of these deposits.
+
+A future resource profile could vary these properties independently.
 
 | Metric             | Meaning                                                 |
 | ------------------ | ------------------------------------------------------- |
@@ -183,30 +171,24 @@ fields and weights before implementing a broad abundance model.
 
 The existing catalog includes ores, gases, ices, organics, and crystals. See
 [economy resources](economy-resources.md) for resource families and mining ideas.
-For the first playable slice, select one resource and a concrete unit and quantity
-model. A full refining, manufacturing, and trading economy is not required.
+Only the three ores above appear in mineable deposits today.
 
 ### Consumption policies
 
-The seed describes starting conditions. It must never restore extracted resources
-when someone scans or regenerates a system again.
-
-Different object types may have different consumption rules:
-
--   A cargo stash or equipment cache can be completely recovered and disappear
-    from the pool of available rewards.
--   A wreck can remain a known location after its useful salvage has been removed.
--   An asteroid belt remains a structural landmark after its deposits become poor.
-
-The older economy design proposes belts with diminishing yields that never fully
-exhaust. Recent discovery examples use finite, exhaustible deposits. Resolve how
-those policies fit together before implementing shared resource quantities. Do not
-silently apply one depletion rule to every kind of object.
+Mining reduces a shared finite reserve. An exhausted deposit stays in
+its discoverers' records with zero units and leaves the discovery pool.
+Stripped wrecks also leave the discovery pool. Another pilot's old wreck
+report can still list the recovered module. Surveyed belts remain visible.
+The older proposal for belts with diminishing yields remains open.
 
 ## Wrecks, infrastructure, and anomalies
 
-These are candidate discoveries to organize, not a commitment to implement every
-category in the first release.
+A newly generated wreck is an unowned survey ship carrying one used
+ACU, DSC or VRS Mk I sensor. Salvage transfers the existing module. A
+scan records what the pilot saw, so an old report can still show a
+module another pilot has since taken.
+
+The following possibilities extend that starting set.
 
 | Candidate                         | Possible information or payoff                                    |
 | --------------------------------- | ----------------------------------------------------------------- |
@@ -223,8 +205,8 @@ alien wreckage, mining platforms, and activity in resource-rich systems. These
 are longer-term possibilities, not prerequisites for mining the first deposit.
 
 Distinguish seeded historical objects from things created by gameplay. An old
-abandoned wreck may be part of starting contents. A ship destroyed during play
-creates a new wreck through a world event. Existing, constructed, or active
+abandoned wreck may be part of starting contents. A future ship destruction event
+could create a wreck from the equipment that survives. Existing, constructed, or active
 stations need authoritative world records and their own service or ownership
 rules. A discovery does not manufacture an active station.
 
@@ -294,9 +276,9 @@ the effort needed for another opportunity.
 Divide base effort by richness and multiply by the interval factor.
 After a find, add the next interval to the **previous threshold** so
 excess work carries forward. Keep the pilot's find count separate from
-the world's generation index. Derive the interval and selection draws
-independently from the versioned seed, system, focus, pilot and opportunity
-number. Changing ships, restarting or retrying gives no new draw.
+the world's generation index. The system seed, search kind, pilot and
+find count determine the next interval and selection draw. Changing
+ships, restarting or retrying gives no new draw.
 Keep future thresholds and selection draws on the server.
 
 For example, with a second factor of 1.5, a VRS Mk I at normal Epoch-S
@@ -392,7 +374,7 @@ The Timeline keeps the quantity observed at discovery. System records
 include that observation in `details.remaining_units` and add the current
 shared quantity in `details.current_units`
 when a pilot reads a known deposit, even after departure. If one pilot
-mines 30 of 100 units, every pilot who discovered it can see 70 remaining.
+mines 30 of 80 units, every pilot who discovered it can see 50 remaining.
 The miner's identity stays private. Pilots who never discovered the deposit
 cannot read it or learn about it through an aggregate count.
 
@@ -447,20 +429,19 @@ star cache. Presentation must not generate or expose undiscovered bodies.
     another player's private findings prematurely. Credit is not resource ownership.
 -   **Information trading.** Players may eventually share or sell recorded scan data.
     That transfers knowledge, not a claim on an object's remaining rewards.
--   **Further content.** Salvage, alien activity, detailed planetary work, unusual
+-   **Further content.** Alien activity, detailed planetary work, unusual
     astronomy, and dynamic events can build on the discovery records.
 
 ## What exists today
 
-The current generator produces planets, including confirmed catalog planets, and
-asteroid belts deterministically. Resources are selected from type-specific pools
-with rarity weights. Belt density influences generated resource values.
+The structural generator produces planets and belts deterministically.
+[SCAN-09](../.plans/tasks/scan-09-include-confirmed-planets-in-surveys.md)
+tracks confirmed catalog planets missing from some surveys. The separate
+find generator supplies deposits and wrecks on demand.
 
-Resource enums and products define categories, rarity, volume, and baseline
-properties. Wreck and anomaly types and data structures also exist. However, the
-ordinary system generator explicitly leaves stations deliberately placed and
-anomalies event-driven. Sol has authored contents. Generating seeded historical
-points of interest would require a deliberate extension of those policies.
+Sol has authored planets and belts. Its deposits and wrecks follow the
+same search rules as other systems. Scanning does not generate stations,
+anomalies or encounters with other pilots.
 
 The broader [world generation document](generation.md) sketches generated
 stations and anomalies and a resource-presence model. Those sketches do not fully

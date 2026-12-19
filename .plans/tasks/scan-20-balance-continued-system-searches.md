@@ -1,5 +1,5 @@
 ---
-status: draft
+status: ready
 area: simulation
 priority: p2
 depends_on:
@@ -31,3 +31,10 @@ draw, supply and the chance of finding an existing object.
 -   Report time and energy to first and later finds, unsuccessful search time, active supply, material and components introduced and recovered per pilot-hour.
 -   Show that other pilots can compete for discoveries and that a growing population does not guarantee a fresh reward per account. Compare searching deeper with travelling elsewhere.
 -   Record the chosen values, evidence, limitations and unresolved balance questions. Keep structural surveys and route scans covered by regression tests.
+
+## Starting point
+
+The [combined scan baseline](../continuous-system-discovery.md#combined-scan-verification)
+covers the three sensors and power modes in one seeded Sol. The contention
+case grants the second pilot knowledge. Start with independent discoveries
+across multiple seeds before drawing conclusions about population effects.

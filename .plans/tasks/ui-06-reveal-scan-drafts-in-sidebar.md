@@ -4,12 +4,27 @@ area: ui
 priority: p2
 ---
 
-# Reveal scan drafts in the sidebar
+# Make scan drafts easy to review from the map
 
 ## Problem
 
-With the bridge sidebar collapsed, choosing a system scan from the star menu closes the menu and creates a draft in the hidden ship log. The pilot gets no visible confirmation or way to start the scan until they reopen the sidebar. Recovery drafts already reopen it.
+The original report concerned a collapsed sidebar. The Bridge now shows
+a [Review link](../../resources/packages/bridge/src/components/flight-link.tsx)
+to the Timeline. A pilot who selects a scan needs to see that an order
+is waiting for confirmation when the menu closes.
 
 ## Proposed solution
 
-Reveal the draft and its confirmation controls when the pilot chooses a structural, resource or salvage scan. Exercise each menu choice with the sidebar collapsed and verify the ship remains idle until confirmation.
+Check System Survey and System Scan from the star menu and the local
+records dialog. Make the pending draft and the route to its controls
+clear on both wide and narrow screens. Keep the existing Review link if
+it already meets those needs.
+
+## Acceptance criteria
+
+-   With an idle ship, choose each action before the system is charted.
+    After charting, only System Scan remains available.
+-   Verify Review opens the correct Timeline draft with its forecast,
+    Confirm and Cancel. Check keyboard access after the menu closes.
+-   Cancel leaves the ship idle and spends no power. Confirm starts the
+    selected action once.

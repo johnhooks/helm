@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Discovery\Systems;
 
+use Helm\Abilities\McpServer;
 use Helm\Abilities\Support\Schemas;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Generation\DepositCandidate;
@@ -90,6 +91,7 @@ class RestTest extends WPRestApiTestCase
         add_filter('query', $fail);
         try {
             $response = rest_do_request($request);
+            $error = wp_get_ability('helm/system-discoveries')->execute(['ship_id' => $ship->postId()]);
         } finally {
             remove_filter('query', $fail);
             $wpdb->suppress_errors($previous);
@@ -97,12 +99,23 @@ class RestTest extends WPRestApiTestCase
         $this->assertSame(500, $response->get_status());
         $this->assertSame('helm.system.exploration_read_failed', $response->get_data()['code']);
         $this->assertStringNotContainsString('Injected reserve failure', wp_json_encode($response->get_data()));
-        $context = $logs->getRecords()[0]->context;
-        $this->assertSame('system.exploration_read_failed', $context['event']);
-        $this->assertSame($ship->postId(), $context['ship_id']);
-        $this->assertSame($node, $context['node_id']);
-        $this->assertSame($ship->ownerId(), $context['user_id']);
-        $this->assertStringContainsString("read reserves for pilot {$ship->ownerId()} at node {$node}: Injected reserve failure", $context['exception']->getMessage());
+
+        $this->assertWPError($error);
+        $this->assertSame($response->get_data()['code'], $error->get_error_code());
+        $this->assertSame('Unable to load system records.', $error->get_error_message());
+        $this->assertSame(['status' => 500], $error->get_error_data());
+        $toolError = (new McpServer())->formatError($error, [], 'helm-system-discoveries');
+        $this->assertStringNotContainsString('Injected reserve failure', $toolError->get_error_message());
+
+        $this->assertCount(2, $logs->getRecords());
+        foreach ($logs->getRecords() as $record) {
+            $context = $record->context;
+            $this->assertSame('system.exploration_read_failed', $context['event']);
+            $this->assertSame($ship->postId(), $context['ship_id']);
+            $this->assertSame($node, $context['node_id']);
+            $this->assertSame($ship->ownerId(), $context['user_id']);
+            $this->assertStringContainsString("read reserves for pilot {$ship->ownerId()} at node {$node}: Injected reserve failure", $context['exception']->getMessage());
+        }
     }
 
     public function test_discoveries_endpoint_requires_ownership_and_does_not_reveal_another_pilots_knowledge(): void
