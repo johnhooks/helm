@@ -5,7 +5,7 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 Implemented locally: [System discoveries and recovery](system-discoveries.md).
 
-Planned milestone [Continuous system discovery](continuous-system-discovery.md).
+Work has started on [continuous system discovery](continuous-system-discovery.md).
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
@@ -21,6 +21,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Active
 
+-   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
 -   [shiplog-02-identify-newly-charted-passages](tasks/shiplog-02-identify-newly-charted-passages.md) - Identify newly charted passages. `navigation` `p1`
 -   [shiplog-03-select-one-story-per-visit](tasks/shiplog-03-select-one-story-per-visit.md) - Select one story per visit. `simulation` `p1`
 -   [shiplog-05-publish-delayed-departure-comments](tasks/shiplog-05-publish-delayed-departure-comments.md) - Publish delayed departure comments. `dev` `p1`
@@ -49,8 +50,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
 -   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
 -   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
--   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Fix focused scan progression after the first discovery. `exploration` `p1`
--   [scan-13-define-focused-search-progression](tasks/scan-13-define-focused-search-progression.md) - Define how focused searches progress. `exploration` `p1`
 -   [scan-14-generate-repeatable-system-finds](tasks/scan-14-generate-repeatable-system-finds.md) - Generate repeatable deposits and wrecks on demand. `exploration` `p1`
 -   [scan-15-track-active-system-supply](tasks/scan-15-track-active-system-supply.md) - Track active supply separately from pilot knowledge. `exploration` `p1`
 -   [scan-16-resolve-continuous-focused-searches](tasks/scan-16-resolve-continuous-focused-searches.md) - Resolve repeated discoveries during focused scans. `exploration` `p1`
@@ -109,6 +108,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-13-define-focused-search-progression](tasks/scan-13-define-focused-search-progression.md) - Define how focused searches progress. `exploration` `p1`
 -   [nav-11-enforce-waypoint-visibility](tasks/nav-11-enforce-waypoint-visibility.md) - Add private node discoveries. `navigation` `p1`
 -   [nav-55-verify-private-waypoint-discoveries](tasks/nav-55-verify-private-waypoint-discoveries.md) - Verify private waypoint discoveries. `testing` `p1`
 -   [nav-54-refresh-private-maps-across-tabs](tasks/nav-54-refresh-private-maps-across-tabs.md) - Refresh private maps across tabs. `navigation` `p2`

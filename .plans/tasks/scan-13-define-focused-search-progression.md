@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: exploration
 priority: p1
 ---
@@ -28,3 +28,11 @@ Record the chosen rules and example outcomes in the
 -   Specify what persists at a checkpoint, what carries past a find and how switching ships, changing focus, stopping or losing power affects it.
 -   Show a second find and a late find with feasible equipment. Include an empty checkpoint and a power failure. Avoid a permanent power barrier and free rerolls on restart.
 -   Define how sensors, system richness, existing supply and elapsed effort influence the result. Mark provisional balance values for SCAN-20.
+
+## Outcome
+
+The [playtest rules](../../docs/system-scanning.md#focused-search-progression)
+use retained work, bounded seeded intervals, a choice among eligible active
+finds and one new find, and a provisional draw cap at 24 study hours.
+The [design checks](../continuous-system-discovery.md#scan-13-design-checks)
+compare energy and supply outcomes. Implementation starts with SCAN-14.

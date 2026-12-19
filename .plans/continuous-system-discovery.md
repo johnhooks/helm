@@ -1,6 +1,6 @@
 # Keep resource and salvage searches productive
 
-Planned on `feat/continuous-system-discovery` under
+Active on `feat/continuous-system-discovery` under
 [SCAN-10](tasks/scan-10-fix-focused-scan-progression.md).
 Start from the [playable prototype](system-discoveries.md) and the
 [continuing discovery proposal](../docs/ideas/system-discoveries.md#continuing-discovery-in-an-old-system).
@@ -56,7 +56,8 @@ playtests and unattended real-time waits are outside the estimate.
 | Balance and multiplayer verification | [SCAN-20](tasks/scan-20-balance-continued-system-searches.md), [SCAN-21](tasks/scan-21-verify-day-100-discovery.md) | 2–4 |
 | **Total** | **Nine tasks** | **9–15** |
 
-Start with SCAN-13. The first playable checkpoint is SCAN-16, when a
+SCAN-13 defined the [initial rules](../docs/system-scanning.md#focused-search-progression).
+The first playable checkpoint is SCAN-16, when a
 resumed search can make a second find. SCAN-18 can use the existing
 deposit records independently of the new generator. Close SCAN-10 after
 SCAN-21 records the results of the flight above.
@@ -84,7 +85,31 @@ service and a redesign of the system map are outside this milestone.
 
 ## Verification record
 
-Pending. Record the fixtures, seeds, measured results, test commands,
-live checks and remaining limitations here as work lands. Distinguish a
-seeded day-100 fixture from ordinary play and an interleaved simulation
-from real database concurrency.
+### SCAN-13 design checks
+
+Ran the [matrix playtest](../tests/_data/scenarios/system-scan-playtests/README.md)
+on the local stack with seed `system-discovery-review`. Sol, VRS Mk I,
+normal Epoch-S, 100 MJ produced one deposit at 2h and exhausted power
+during the 23h 25m checkpoint at 23.405 study hours and 334.054 MJ gross.
+The experiment ran in the detached simulator. The running game is unchanged.
+
+A separate calculation using the product rates and five-minute intervals
+matched the recorded study and gross energy within 0.001 for all 18 focused
+cases. The [worked examples](../docs/system-scanning.md#a-search-across-charges)
+use the proposed cap, with controlled thresholds for repeatability. Across
+three sensors, three cores, three modes and two focuses, the smallest net
+draw at the cap was 1.858 MJ/h. The least productive configuration still
+earned 2.195 study hours on a full 100 MJ charge at depth. Some intervals
+therefore need multiple charges. These are projections pending SCAN-16.
+
+As a supply check, start with zero deposits. Give each arriving pilot
+exactly one successful search and assume no extraction. From each possible
+active count U, move a fraction 1 / (U + 1) of its probability to U + 1
+and keep the rest at U. The expected total is 3.88 deposits after 10
+pilots and 13.50 after 100. Always reusing existing supply leaves one,
+while always generating gives one per pilot. This isolates the selection
+rule. SCAN-20 still needs to measure repeat searching and actual depletion.
+
+`bin/test-wpunit --filter='SystemActionsTest|SystemDiscoveryTest'` passed
+57 existing tests with 485 assertions. These establish the baseline only.
+The day 100 flight and concurrency checks remain pending.

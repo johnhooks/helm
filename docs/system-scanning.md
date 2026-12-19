@@ -15,6 +15,8 @@ The [continuing discovery proposal](ideas/system-discoveries.md#continuing-disco
 and [SCAN-10](../.plans/tasks/scan-10-fix-focused-scan-progression.md) describe
 the next iteration. Live quantities for known deposits and continued generation
 of new finds are proposed changes.
+See [focused search progression](#focused-search-progression) for the
+rules selected for the first playtest.
 
 ## Sensor roles and scan focuses
 
@@ -256,16 +258,127 @@ Preserve world changes separately from generation. Algorithm changes must not
 accidentally resurrect consumed rewards or invalidate existing discoveries.
 Replenishment, new arrivals, and temporary events need explicit rules later.
 
-## Survey effort and selective searching
+## Focused search progression
 
-The focus rates and continuous lifecycle above replace the earlier one-shot
-survey experiment. More time builds effort, while deeper thresholds produce
-less frequent findings and rising draw limits sustainable depth. Do not copy
-route acquisition probabilities, retuning or range difficulty into static system
-surveying: the shared parts are action scheduling and energy accounting.
+[SCAN-13](../.plans/tasks/scan-13-define-focused-search-progression.md)
+selects the following rules for implementation and playtesting. The current
+game still has one deposit and one wreck per system. These changes apply
+only to resource and salvage searches. Structural surveys still complete
+and route scans keep their existing rules.
 
-Searching and recovery are distinct. More detailed target examination, rare
-resources and player-specific variation in detection thresholds remain open.
+### Earn the next find
+
+Each five-minute checkpoint adds work at the sensor's focus rate times
+core output. The pilot keeps total study and the next discovery threshold
+per system and focus. Crossing that threshold earns one useful find.
+Between finds, every powered interval brings the pilot closer.
+
+Use a bounded, seeded interval. A fixed interval makes every return
+predictable. Independent rolls each checkpoint allow arbitrarily long dry
+spells. A seeded interval gives varied pacing while keeping a limit on
+the effort needed for another opportunity.
+
+| Provisional input | First playtest |
+| --- | --- |
+| Base effort | 2 study hours for resources, 3 for salvage |
+| System richness | 0.75 sparse, 1 ordinary, 1.25 rich, fixed per system and focus |
+| First interval factor | 1 |
+| Later interval factor | 1, 1.5 or 2 with equal weight |
+
+Divide base effort by richness and multiply by the interval factor.
+After a find, add the next interval to the **previous threshold** so
+excess work carries forward. Keep the pilot's find count separate from
+the world's generation index. Derive the interval and selection draws
+independently from the versioned seed, system, focus, pilot and opportunity
+number. Changing ships, restarting or retrying gives no new draw.
+Keep future thresholds and selection draws on the server.
+
+For example, with a second factor of 1.5, a VRS Mk I at normal Epoch-S
+output reaches the first and second deposits at 2h and 5h in an ordinary
+system. In a rich system the same checkpoints fall at 1h 40m and 4h.
+A DSC Mk I in the ordinary system reaches them at 1h 30m and 3h 35m.
+Times round up to the next checkpoint. Richness affects search frequency.
+Composition, quantity and equipment quality can vary independently.
+
+### Choose what the pilot finds
+
+At the earned checkpoint, consider active objects of this focus that
+the pilot has yet to discover. A partially mined deposit or a wreck with
+recoverable equipment still qualifies. Give each eligible object one equal
+chance alongside one chance to generate a new object. With U eligible
+objects the probability of creating new supply is 1 / (U + 1).
+
+| World at the checkpoint | Outcome |
+| --- | --- |
+| Fresh system | Generate the first object. |
+| Pilot knows every active object | Generate another object. A known find cannot pay out again as a discovery. |
+| New pilot on day 100, 45 of 50 deposits exhausted | Five existing options and one new option. The 45 empty deposits cost no work. |
+| Every deposit depleted or every wreck stripped | Generate a new object for the selected focus. Old stock stays exhausted. |
+
+Always creating supply would give every new pilot a fresh reward. Always
+reusing active supply would force a new arrival through every partly mined
+deposit. The weighted choice lets pilots compete for existing finds while
+keeping new discoveries possible. A deposit with one unit left currently
+gets the same weight as a full one. Check that tradeoff in SCAN-20.
+
+Use a stable order for eligible objects under the system lock. Recheck
+availability when committing the find. A prior extraction can change the
+eligible set, never the work owed. Only creating a new object allocates
+a world identity. Record the private discovery, any new supply, work,
+power and action result atomically. A rolled-back attempt earns nothing
+twice. Finding an object grants knowledge. Recovery still requires a
+separate action and competes for shared contents.
+
+### Keep long searches affordable
+
+Keep the current depth penalty up to 24 study hours. Then hold the draw
+at twice the configured starting rate. Restarting preserves depth.
+
+```text
+draw in MJ/h = base sensor draw × output² × 2^(min(total study, 24) / 24)
+```
+
+For VRS Mk I, Epoch-S, normal mode, 100 MJ and 10 MJ/h recharge, the
+following are hours of powered search from a full charge. Each column
+starts at the stated study depth. The model recalculates draw at each
+checkpoint and credits only the powered part of the last interval.
+
+| Rule | Fresh | 24 study hours | 72 study hours | 120 study hours |
+| --- | ---: | ---: | ---: | ---: |
+| Current exponential draw | 23.41 | 8.01 | 1.40 | 0.32 |
+| Flat starting draw | Sustained | Sustained | Sustained | Sustained |
+| Proposed cap at twice starting draw | 23.41 | 10.00 | 10.00 | 10.00 |
+
+Flat draw exactly matches this ship's recharge. The cap keeps the first
+power failure and makes later searches viable. At depth the scanner uses
+20 MJ/h, so the battery loses 10 MJ/h. In this example the pilot can
+keep finding deposits over multiple charges.
+
+### A search across charges
+
+Use the ordinary system and VRS configuration above. For this worked
+example fix every later interval factor at 1.5. Thresholds are 2, 5, 8
+and so on. These are controlled inputs for checking the arithmetic.
+
+| Checkpoint | Result |
+| --- | --- |
+| 5 minutes | 0.0833 study hours, no find, no new supply. |
+| 2 hours | First find, 99.44 MJ left. |
+| 5 hours | Second find, 96.27 MJ left. |
+| 23h 25m checkpoint | Power failed partway through the interval. Eight finds, 23.4054 study hours retained, next threshold 26. |
+| Full recharge, then 2h 40m scanning | Ninth find at 26.0720 total study hours. The extra 0.0720 counts toward 29. |
+| Later full charge starting at 72 study hours | The 25th find arrives two hours later at 74, with 80 MJ remaining. |
+
+Manual stop preserves completed checkpoints and discards the unfinished
+interval. Power failure credits the affordable fraction, including any
+threshold crossed. Use the committed interval's rates even if processing
+runs late. Apply new equipment or power settings to future intervals.
+Switching focus parks the old progress. Another ship owned by the pilot
+continues that same focus under the same system lock.
+
+All interval factors, richness values, selection weights and the power
+cap are provisional. [SCAN-20](../.plans/tasks/scan-20-balance-continued-system-searches.md)
+will compare actual yields, energy costs and supply across populations.
 
 ## Private observations and concurrency
 
