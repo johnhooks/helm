@@ -380,7 +380,13 @@ export const CompactCard: Story = {
 				>
 					<Readout label="Hops" value="3" tone="sky" size="sm" />
 					<Readout label="Done" value="2" tone="sky" size="sm" />
-					<Readout label="ETA" value="8h" tone="gold" size="sm" />
+					<Readout
+						label="ETA"
+						value={8}
+						unit="HR"
+						tone="gold"
+						size="sm"
+					/>
 				</div>
 			</div>
 		</Panel>

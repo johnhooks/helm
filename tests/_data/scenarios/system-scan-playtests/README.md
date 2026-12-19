@@ -40,6 +40,19 @@ operations. Travel and the economy are outside these experiments.
 
 ## Combined System Scan
 
+The [balance report](balance.md) compares two tuning passes against the
+[90-seed baseline](baseline.md). To replay weekly check-ins and interrupted
+searches, run the standalone `balance` case with one or more Origin seeds.
+It defaults to `system-discovery-review` and runs separately from `all`.
+Use `cores` for a seven-day comparison of ten fits with daily check-ins.
+Each fit gets a fresh copy of the same system. The output includes starts,
+time to the first discovery of each kind in minutes, and weekly totals.
+
+```bash
+lando wp eval-file /app/wp-content/plugins/helm/tests/_data/scenarios/system-scan-playtests/run.php balance scan-20-0 scan-20-2 --use-include
+lando wp eval-file /app/wp-content/plugins/helm/tests/_data/scenarios/system-scan-playtests/run.php cores scan-20-0 scan-20-2 --use-include
+```
+
 In Sol with seed `system-discovery-review`, these are the results of
 one uninterrupted scan from a full 100 MJ charge, in normal mode. Elapsed
 time is the checkpoint that reported power depletion. Gross draw includes
@@ -53,9 +66,8 @@ the energy the core supplied during the scan.
 
 In the repeat run the first pilot stopped after one deposit, surveyed
 the system and resumed. The next run yielded nine more deposits and one
-wreck. After ten idle hours another scan yielded four deposits and one
+wreck. After ten idle hours another scan yielded four deposits and no
 wreck. This is a single seed with no other pilot extracting supply.
-The ACU's early power loss merits more testing across system types.
 
 ## Historical baseline before combined scans
 

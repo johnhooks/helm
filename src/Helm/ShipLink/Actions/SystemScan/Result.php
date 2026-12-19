@@ -13,6 +13,8 @@ final class Result
      */
     public function __construct(
         public ?bool $continuous = null,
+        public ?bool $sustained = null,
+        public ?int $enduranceSeconds = null,
         public ?int $cycleSeconds = null,
         public ?float $workPerHour = null,
         public ?float $powerPerHour = null,
@@ -37,6 +39,8 @@ final class Result
     {
         return new self(
             continuous: isset($result['continuous']) ? (bool) $result['continuous'] : null,
+            sustained: isset($result['sustained']) ? (bool) $result['sustained'] : null,
+            enduranceSeconds: isset($result['endurance_seconds']) ? (int) $result['endurance_seconds'] : null,
             cycleSeconds: isset($result['cycle_seconds']) ? (int) $result['cycle_seconds'] : null,
             workPerHour: isset($result['work_per_hour']) ? (float) $result['work_per_hour'] : null,
             powerPerHour: isset($result['power_per_hour']) ? (float) $result['power_per_hour'] : null,
@@ -53,8 +57,8 @@ final class Result
             surveyDiscovered: isset($result['survey_discovered']) ? (int) $result['survey_discovered'] : null,
             surveyTotal: isset($result['survey_total']) ? (int) $result['survey_total'] : null,
             extra: array_diff_key($result, array_flip([
-                'survey_discovered', 'survey_total', 'survey_complete', 'continuous',
-                'cycle_seconds', 'work_per_hour', 'power_per_hour', 'survey_work',
+                'survey_discovered', 'survey_total', 'survey_complete', 'continuous', 'sustained',
+                'endurance_seconds', 'cycle_seconds', 'work_per_hour', 'power_per_hour', 'survey_work',
                 'resource_rate', 'salvage_rate', 'resource_work', 'salvage_work',
                 'spent_power', 'completed_cycles', 'discoveries', 'stop_reason',
             ])),
@@ -66,6 +70,8 @@ final class Result
     {
         return array_merge($this->extra, array_filter([
             'continuous' => $this->continuous,
+            'sustained' => $this->sustained,
+            'endurance_seconds' => $this->enduranceSeconds,
             'cycle_seconds' => $this->cycleSeconds,
             'work_per_hour' => $this->workPerHour,
             'power_per_hour' => $this->powerPerHour,

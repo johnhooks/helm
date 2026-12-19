@@ -140,7 +140,13 @@ export const Draft: Story = {
 					tone="sky"
 					size="sm"
 				/>
-				<Readout label="ETA" value="4d 2h" tone="sky" size="sm" />
+				<Readout
+					label="ETA"
+					value={98}
+					unit="HR"
+					tone="sky"
+					size="sm"
+				/>
 				<Readout
 					label="Draw"
 					value={120}
@@ -215,7 +221,13 @@ export const JumpDraft: Story = {
 					tone="sky"
 					size="sm"
 				/>
-				<Readout label="ETA" value="4d 2h" tone="sky" size="sm" />
+				<Readout
+					label="ETA"
+					value={98}
+					unit="HR"
+					tone="sky"
+					size="sm"
+				/>
 				<Readout
 					label="Draw"
 					value={120}
@@ -311,7 +323,13 @@ export const Timeline: Story = {
 						tone="sky"
 						size="sm"
 					/>
-					<Readout label="ETA" value="4d 2h" tone="sky" size="sm" />
+					<Readout
+						label="ETA"
+						value={98}
+						unit="HR"
+						tone="sky"
+						size="sm"
+					/>
 				</div>
 			</LogCard>
 

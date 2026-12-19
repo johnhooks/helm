@@ -176,7 +176,8 @@ export const JumpProgress: Story = {
 							/>
 							<Readout
 								label="ETA"
-								value="4h 32m"
+								value={4.53}
+								unit="HR"
 								tone="sky"
 								size="sm"
 							/>

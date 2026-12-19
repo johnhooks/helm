@@ -31,6 +31,13 @@ function outcome(action: Operation) {
 		return __('Pending', 'helm');
 	}
 	if (isActive(action)) {
+		if (
+			action.result &&
+			'sustained' in action.result &&
+			action.result.sustained
+		) {
+			return __('Sustained scan', 'helm');
+		}
 		return action.type === 'survey'
 			? __('Scanning', 'helm')
 			: __('Recovering', 'helm');
@@ -70,10 +77,12 @@ export function ActionFrame({
 	stopping,
 	stopError,
 	readings,
+	readingInstrument,
 	detailsLabel,
 	children,
 }: ExplorationCardProps<'survey' | 'mine' | 'salvage'> & {
 	readings: FlightReading[];
+	readingInstrument?: ReactNode;
 	detailsLabel?: string;
 	children?: ReactNode;
 }) {
@@ -141,6 +150,7 @@ export function ActionFrame({
 			warning={warning}
 			power={flightPower(action.result?.spent_power)}
 			readings={metrics}
+			readingInstrument={readingInstrument}
 			timing={
 				active && (
 					<ActionTiming

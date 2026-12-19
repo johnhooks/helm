@@ -113,21 +113,24 @@ export type FlightReading = Pick<
 >;
 
 export interface FlightReadingsProps {
+	children?: ReactNode;
 	readings: FlightReading[];
 	tone?: LcarsTone;
 	size?: ReadoutProps['size'];
 }
 
 export function FlightReadings({
+	children,
 	readings,
 	tone = 'ice',
 	size = 'sm',
 }: FlightReadingsProps) {
-	if (!readings.length) {
+	if (!readings.length && !children) {
 		return null;
 	}
 	return (
 		<div className="helm-flight-readings">
+			{children}
 			{readings.map((reading, index) => (
 				<Readout
 					key={reading.label}
@@ -149,6 +152,7 @@ export interface FlightEntryProps extends InstrumentProps {
 	duration?: string;
 	power?: string;
 	readings?: FlightReading[];
+	readingInstrument?: ReactNode;
 	/**
 	 * Optional non-interactive illustration beside the readings.
 	 */
@@ -208,6 +212,7 @@ export function FlightEntry({
 	duration,
 	power,
 	readings = [],
+	readingInstrument,
 	visual,
 	timing,
 	controls,
@@ -248,7 +253,9 @@ export function FlightEntry({
 					readings={readings}
 					tone={tone}
 					size={instrument.active ? 'md' : 'sm'}
-				/>
+				>
+					{readingInstrument}
+				</FlightReadings>
 				{expandable && (
 					<button
 						type="button"

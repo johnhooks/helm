@@ -10,6 +10,7 @@ use Helm\ShipLink\Components\PowerMode;
 use Helm\ShipLink\Contracts\PowerSystem;
 use Helm\ShipLink\Loadout;
 use Helm\ShipLink\Models\ShipState;
+use LogicException;
 
 /**
  * Power system implementation.
@@ -86,6 +87,28 @@ final class Power implements PowerSystem
     public function getOutputMultiplier(): float
     {
         return ($this->loadout->core()->product()->mult_a ?? 0.0) * $this->state->power_mode->outputMultiplier();
+    }
+
+    public function getSustainedScanEfficiency(): ?float
+    {
+        if ($this->getPowerMode() !== PowerMode::Efficiency) {
+            return null;
+        }
+
+        $efficiency = $this->loadout->core()->product()->mult_c;
+        if ($efficiency !== null && $efficiency <= 0.0) {
+            throw new LogicException('Sustained scan efficiency must be positive.');
+        }
+        return $efficiency;
+    }
+
+    public function getScanDepthMultiplier(): float
+    {
+        $multiplier = $this->loadout->core()->product()->mult_d;
+        if ($multiplier === null || $multiplier < 1.0) {
+            throw new LogicException('Missing or invalid scan depth multiplier. Check the core catalog.');
+        }
+        return $multiplier;
     }
 
     public function getPowerMode(): PowerMode

@@ -64,6 +64,10 @@ class ProductSeederTest extends WPTestCase
         $this->assertSame(10.0, $epochS->rate);
         $this->assertSame(1.0, $epochS->mult_a);
         $this->assertSame(1.0, $epochS->mult_b);
+        $this->assertNull($epochS->mult_c);
+        $this->assertSame(2.0, $epochS->mult_d);
+        $this->assertSame(2.5, $this->repository->findBySlug('epoch_e')?->mult_c);
+        $this->assertSame(2.5, $this->repository->findBySlug('epoch_r')?->mult_d);
 
         // Verify a drive product
         $dr505 = $this->repository->findBySlug('dr_505');

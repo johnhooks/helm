@@ -10,9 +10,9 @@ See the [current rules](../docs/system-scanning.md) and the
 The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
 separates automated coverage, controlled fixtures and independent workers.
 
--   Compare the single-seed baseline with other systems and populations
-    in **SCAN-20**. This can run alongside the multiplayer checks.
--   Run the full flight below in **SCAN-21** before closing SCAN-10.
+[SCAN-20](tasks/scan-20-balance-continued-system-searches.md#verification)
+compared sensor tuning across 90 systems. Run the full flight below
+in **SCAN-21** before closing SCAN-10.
 
 ## Discovery read costs
 
@@ -203,7 +203,7 @@ active count U, move a fraction 1 / (U + 1) of its probability to U + 1
 and keep the rest at U. The expected total is 3.88 deposits after 10
 pilots and 13.50 after 100. Always reusing existing supply leaves one,
 while always generating gives one per pilot. This isolates the selection
-rule. SCAN-20 still needs to measure repeat searching and actual depletion.
+rule. The [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) measured repeat searching and actual depletion.
 
 `bin/test-wpunit --filter='SystemActionsTest|SystemDiscoveryTest'` passed
 57 existing tests with 485 assertions. These establish the baseline only.
@@ -220,7 +220,7 @@ A separate sample walked indices 10,000 down to 1 for each focus in Sol
 with seed `system-discovery-review`. All 20,000 keys were distinct. Deposits
 included 3,373 iron, 3,332 nickel and 3,295 copper pockets, covering every
 quantity from 30 to 80 units. Wrecks carried 3,402 DSC, 3,312 VRS and
-3,286 ACU Mk I sensors. SCAN-20 will evaluate the balance.
+3,286 ACU Mk I sensors. SCAN-20 retained these generation weights.
 
 The [simulation](../tests/Wpunit/Simulation/SystemDiscoveryTest.php)
 recorded generated finds directly under the system lock, then mined all

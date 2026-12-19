@@ -5,7 +5,7 @@ tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
 The [original discovery prototype](system-discoveries.md) is retained for historical reference.
 
-The [combined System Scan](continuous-system-discovery.md) is implemented locally. [Multiplayer checks and balance trials](continuous-system-discovery.md#remaining-work) remain open.
+The [combined System Scan](continuous-system-discovery.md) is implemented locally. The [initial balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md) are complete. The [multiplayer flight](continuous-system-discovery.md#remaining-work) remains open.
 
 Core implemented locally: [Add optional WebSocket broadcasting](websocket-broadcasting.md).
 
@@ -37,7 +37,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Ready
 
--   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
 -   [actions-06-store-private-action-state](tasks/actions-06-store-private-action-state.md) - Store private runtime state on actions. `dev` `p1`
 -   [broadcast-04-handle-stale-event-cursors](tasks/broadcast-04-handle-stale-event-cursors.md) - Handle stale broadcast cursors. `dev` `p1`
 -   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Add a time-scale constant for manual testing. `dev` `p2`
@@ -104,6 +103,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`
 -   [scan-19-show-current-deposit-reserves](tasks/scan-19-show-current-deposit-reserves.md) - Show saved discovery readings in the Bridge. `ui` `p1`
 -   [scan-18-expose-known-deposit-reserves](tasks/scan-18-expose-known-deposit-reserves.md) - Verify remote reserves through REST and MCP. `exploration` `p1`
 -   [scan-17-verify-concurrent-discovery-and-recovery](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) - Verify concurrent discovery, recovery and retries. `testing` `p1`

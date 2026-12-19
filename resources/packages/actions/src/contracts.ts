@@ -130,6 +130,8 @@ interface JumpContract {
 export type SystemScanFocus = 'survey' | 'system';
 
 interface SearchRates {
+	sustained?: boolean;
+	endurance_seconds?: number;
 	resource_rate?: number;
 	salvage_rate?: number;
 }
@@ -158,6 +160,8 @@ export interface SystemDiscovery {
 	details: Record<string, string | number>;
 	discovered_at?: string;
 	last_observed_at?: string;
+	// Elapsed time in this scan, only on action findings.
+	elapsed_seconds?: number;
 }
 
 interface OperationAccounting extends ActionResultError {

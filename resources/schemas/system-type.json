@@ -113,6 +113,27 @@
         "null"
       ],
       "description": "Multiplier C (meaning varies by component type)."
+    },
+    "mult_d": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Multiplier D (meaning varies by component type)."
+    },
+    "mult_e": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Multiplier E (meaning varies by component type)."
+    },
+    "mult_f": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Multiplier F (meaning varies by component type)."
     }
   },
   "additionalProperties": false

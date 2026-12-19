@@ -7,6 +7,7 @@ import {
 	SystemGrid,
 } from '@helm/ui';
 import { useRef, useState } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
 import { partKey, readouts, slots } from './performance';
 import type { Slot, Fit, Part } from './performance';
 import './ship-loadout.css';
@@ -268,6 +269,24 @@ export function LoadoutDetails({
 							};
 						})}
 					/>
+					{slot === 'core' &&
+						typeof candidate.mult_d === 'number' && (
+							<p className="fit-note">
+								{typeof candidate.mult_c === 'number'
+									? __(
+											'In Efficiency mode this core can run a System Scan without draining the battery.',
+											'helm'
+									  )
+									: sprintf(
+											/* translators: %s is the maximum multiplier on the initial power draw. */
+											__(
+												'At full depth a System Scan draws %s× its starting power.',
+												'helm'
+											),
+											candidate.mult_d
+									  )}
+							</p>
+						)}
 					{options.length === 1 && (
 						<p className="fit-note">
 							No compatible spares in cargo.

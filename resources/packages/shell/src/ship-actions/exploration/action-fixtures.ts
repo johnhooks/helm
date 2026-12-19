@@ -65,20 +65,24 @@ export function scanAction(
 			...(focus === 'survey'
 				? { survey_discovered: 2, survey_total: 6 }
 				: {
-						resource_rate: 1.3,
-						salvage_rate: 0.8,
-						resource_work: 14.3,
-						salvage_work: 8.8,
+						resource_rate: 0.7,
+						salvage_rate: 3.5,
+						endurance_seconds: 33000,
+						resource_work: 7.7,
+						salvage_work: 38.5,
 				  }),
 			cycle_seconds: 300,
 			work_per_hour: focus === 'system' ? 1 : 1.3,
-			power_per_hour: 12.4,
+			power_per_hour: focus === 'system' ? 16.95 : 12.4,
 			survey_work: focus === 'system' ? 11 : 2.6,
 			spent_power: 23.6,
 			completed_cycles: 24,
 			discoveries: {
 				survey: [planet, belt],
-				system: [deposit, wreck],
+				system: [
+					{ ...deposit, elapsed_seconds: 2100 },
+					{ ...wreck, elapsed_seconds: 6000 },
+				],
 			}[focus],
 		},
 		...extra,
@@ -137,7 +141,11 @@ export function preview(focus: SystemScanFocus = 'survey'): SystemScanPreview {
 		cycle_seconds: 300,
 		work_per_hour: focus === 'system' ? 1 : 1.3,
 		...(focus === 'system'
-			? { resource_rate: 1.3, salvage_rate: 0.8 }
+			? {
+					resource_rate: 0.7,
+					salvage_rate: 3.5,
+					endurance_seconds: 28800,
+			  }
 			: {}),
 		power_per_hour: focus === 'system' ? 16.5 : 10.2,
 		initial_power: 64,

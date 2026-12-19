@@ -110,6 +110,17 @@ async function preview() {
 	fireEvent.click(screen.getByRole('radio', { name: /DR-705/ }));
 }
 
+it('shows the sustained search capability when previewing an Endurance core', async () => {
+	const spare = item(presets.Survey.core, 9);
+	bridge.spares = [{ ...spare, slot: null }];
+	api.mockResolvedValueOnce(bridge);
+	render(<LiveLoadout />);
+	fireEvent.click(await screen.findByRole('button', { name: /^Warp core,/ }));
+	expect(screen.queryByText(/without draining/)).not.toBeInTheDocument();
+	fireEvent.click(screen.getByRole('radio', { name: /Epoch-E/ }));
+	expect(screen.getByText(/without draining/)).toBeVisible();
+});
+
 it('previews real hold contents and only updates the bridge after both items are confirmed', async () => {
 	api.mockResolvedValueOnce(cargoFor(bridge));
 	await dispatch(store).loadCargo(17);

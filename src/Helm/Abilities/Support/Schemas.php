@@ -46,6 +46,8 @@ final class Schemas
             'properties' => [
                 'continuous' => ['type' => 'boolean'], 'cycle_seconds' => ['type' => 'integer'],
                 'work_per_hour' => ['type' => 'number'], 'power_per_hour' => ['type' => 'number'],
+                'endurance_seconds' => ['type' => 'integer', 'description' => 'Estimated time to battery depletion at the current settings.'],
+                'sustained' => ['type' => 'boolean', 'description' => 'The core regulates System Scan output to stay within recharge at any search depth.'],
                 'resource_rate' => ['type' => 'number'], 'salvage_rate' => ['type' => 'number'],
             ],
             'required' => ['continuous', 'cycle_seconds', 'work_per_hour', 'power_per_hour'],

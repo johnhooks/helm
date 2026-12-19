@@ -376,6 +376,11 @@ For pilots who want to understand the spec sheets.
 | **Output (mult_a)**      | How much raw power the core provides to all systems. Drives, sensors, and shields all scale with this number.             |
 | **Consumption (mult_b)** | How fast jumps wear the core down. Lower is better. Multiplied against distance and strain to determine HP cost per jump. |
 
+For System Scan, `mult_c` enables sustained operation in Efficiency mode.
+Epoch-E divides the requested draw by 2.5 and slows the scan when needed to
+stay within recharge. At 24 study hours, `mult_d` caps the depth multiplier
+at 2 for Endurance and Standard or 2.5 for Rapid.
+
 ### Drives
 
 | Stat                                 | What it means                                                                                                                      |
@@ -394,11 +399,15 @@ For pilots who want to understand the spec sheets.
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sustain**                       | Comfort range in light-years. Scans within this range have no strain penalty.                                                                                                                      |
 | **Chance**                        | Base detection probability per scan at optimal range. The ceiling before strain reduces it.                                                                                                        |
-| **Survey (mult_a)**               | Time multiplier for scan completion. Lower is faster.                                                                                                                                              |
+| **Duration (mult_a)**             | Legacy timing for sensor diagnostics.                                                                                                                                                              |
 | **Core resonance split (mult_d)** | Crossover mechanic. Fraction of scan power cost redirected from capacitor to core HP damage. 1.0 = all cost becomes core damage. Only present on Epoch Sensor 2.                                   |
 | **Draw**                          | Continuous power consumption.                                                                                                                                                                      |
 | **Active / Passive**              | DSP affinity for active scans (you ping) vs passive detection (you listen). Higher means better results for that mode.                                                                             |
 | **Pulse / Continuous Gain**       | Matched filter effectiveness against different emission types. Pulse gain helps detect drive spools and active scans. Continuous gain helps detect mining, shield regen, and sustained operations. |
+
+System Survey uses `mult_b` for study per hour. System Scan uses `mult_c`
+for mineral study and `mult_e` for wreck study. Both use `mult_f` for
+base power draw in MJ/h. Route scans use `rate` for base draw.
 
 ### Shields
 
@@ -424,13 +433,13 @@ Generic stat columns on the product table. Each component type uses a subset —
 | Column     | Core                 | Drive                   | Sensor               | Shield             | Nav        |
 | ---------- | -------------------- | ----------------------- | -------------------- | ------------------ | ---------- |
 | `hp`       | structural integrity | -                       | -                    | -                  | -          |
-| `rate`     | power regen          | -                       | -                    | shield regen       | -          |
-| `sustain`  | -                    | comfort range           | comfort range        | -                  | -          |
+| `rate`     | power regen          | -                       | route draw           | shield regen       | -          |
+| `range`    | -                    | comfort range           | route range          | -                  | -          |
 | `capacity` | -                    | -                       | -                    | shield capacity    | -          |
 | `chance`   | -                    | -                       | detection chance     | -                  | -          |
-| `mult_a`   | output               | consumption             | survey duration      | -                  | skill      |
-| `mult_b`   | cost                 | core damage             | -                    | -                  | efficiency |
-| `mult_c`   | -                    | amplitude               | -                    | -                  | -          |
-| `mult_d`   | -                    | transit shield fraction | core resonance split | sensor range bonus | -          |
-| `mult_e`   | -                    | -                       | -                    | -                  | -          |
-| `mult_f`   | -                    | -                       | -                    | -                  | -          |
+| `mult_a`   | output               | consumption             | legacy duration      | -                  | skill      |
+| `mult_b`   | cost                 | core damage             | survey work          | -                  | efficiency |
+| `mult_c`   | scan efficiency      | amplitude               | resource work        | -                  | -          |
+| `mult_d`   | deep scan draw       | transit shield fraction | core resonance split | sensor range bonus | -          |
+| `mult_e`   | -                    | -                       | salvage work         | -                  | -          |
+| `mult_f`   | -                    | -                       | system draw          | -                  | -          |

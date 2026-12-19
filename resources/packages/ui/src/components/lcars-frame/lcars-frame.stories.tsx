@@ -97,7 +97,7 @@ const navigationTabs: LcarsTab[] = [
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 				<Readout label="Destination" value="Tau Ceti" tone="sky" />
 				<Readout label="Distance" value={11.9} unit="LY" tone="sky" />
-				<Readout label="ETA" value="4h 32m" tone="sky" />
+				<Readout label="ETA" value={4.53} unit="HR" tone="sky" />
 			</div>
 		),
 	},
@@ -346,7 +346,8 @@ export const AllTones: Story = {
 							content: (
 								<Readout
 									label="Shields"
-									value="100%"
+									value={100}
+									unit="%"
 									tone="orange"
 									size="sm"
 								/>
@@ -557,7 +558,7 @@ const systemsOverviewTabs: LcarsTab[] = [
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 				<Readout label="Destination" value="Tau Ceti" tone="sky" />
 				<Readout label="Distance" value={11.9} unit="LY" tone="sky" />
-				<Readout label="ETA" value="4h 32m" tone="sky" />
+				<Readout label="ETA" value={4.53} unit="HR" tone="sky" />
 			</div>
 		),
 	},

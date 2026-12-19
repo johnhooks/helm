@@ -7,6 +7,11 @@ import {
 } from '@helm/actions';
 import type { FlightReading } from '@helm/ui';
 import { ActionFrame, type ExplorationCardProps } from './action-frame';
+import {
+	SearchChannels,
+	DiscoveryHistory,
+	enduranceReading,
+} from './search-channels';
 import { Findings } from './findings';
 
 export function SystemScanCard(props: ExplorationCardProps<'survey'>) {
@@ -15,7 +20,8 @@ export function SystemScanCard(props: ExplorationCardProps<'survey'>) {
 	const result = action.result;
 	const readings: FlightReading[] = [];
 	const draw = result?.power_per_hour;
-	if (isActive(action) && draw !== undefined) {
+	const active = isActive(action);
+	if (active && draw !== undefined) {
 		readings.push({
 			label: __('Draw', 'helm'),
 			value: formatScanPower(draw),
@@ -43,6 +49,23 @@ export function SystemScanCard(props: ExplorationCardProps<'survey'>) {
 	}
 	const finds = result?.discoveries;
 	const counts = finds && systemFindCounts(finds);
+	if (
+		active &&
+		result &&
+		(result.sustained || result.endurance_seconds !== undefined)
+	) {
+		const sinceCheck = Math.max(
+			0,
+			(result.cycle_seconds ?? 0) - props.remaining
+		);
+		readings.push({
+			label: __('Est. endurance', 'helm'),
+			...(props.remaining > 0
+				? enduranceReading(result, sinceCheck)
+				: { value: '—' }),
+			tone: 'ice',
+		});
+	}
 	return (
 		<ActionFrame
 			{...props}
@@ -57,23 +80,27 @@ export function SystemScanCard(props: ExplorationCardProps<'survey'>) {
 					value: counts?.wrecks ?? '—',
 					tone: 'teal',
 				},
-				{
-					label: __('Mineral study', 'helm'),
-					value: result?.resource_work?.toFixed(2) ?? '—',
-					unit: 'H',
-					tone: 'gold',
-				},
-				{
-					label: __('Wreck study', 'helm'),
-					value: result?.salvage_work?.toFixed(2) ?? '—',
-					unit: 'H',
-					tone: 'teal',
-				},
 				...readings,
 			]}
+			readingInstrument={
+				active &&
+				result && (
+					<SearchChannels
+						scan={result}
+						active={
+							action.status === 'running' && props.remaining > 0
+						}
+					/>
+				)
+			}
 			detailsLabel={__('Findings', 'helm')}
 		>
-			{finds && finds.length > 0 && <Findings finds={finds} />}
+			{finds && finds.length > 0 && (
+				<>
+					<DiscoveryHistory action={action} />
+					<Findings finds={finds} />
+				</>
+			)}
 		</ActionFrame>
 	);
 }

@@ -224,3 +224,7 @@ export {
 	type FlightSummaryProps,
 	type FlightReading,
 } from './components/flight-log/flight-log';
+export {
+	SignalRates,
+	EventTracks,
+} from './components/signal-tracks/signal-tracks';

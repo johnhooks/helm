@@ -41,11 +41,11 @@ final readonly class SystemSearch
             $seed = $this->origin->systemSeed($star->id) . ":search:{$kind->value}";
             $richness = (new SeededRandom($seed))->pick([0.75, 1.0, 1.25]);
             if ($next === 0.0) {
-                $next = ($kind === SearchKind::Resources ? 2.0 : 8.0) / $richness;
+                $next = ($kind === SearchKind::Resources ? 2.0 : 18.0) / $richness;
             }
             if ($work + 0.000001 >= $next) {
                 $random = new SeededRandom("{$seed}:{$userId}:{$finds}");
-                $gap = $kind === SearchKind::Resources ? [2, 3, 4] : [12, 18, 24];
+                $gap = $kind === SearchKind::Resources ? [2, 3, 4] : [24, 30, 36];
                 $next += $random->pick($gap) / $richness;
                 $discovery = $this->find($userId, $nodeId, $kind, $random, $at);
                 $finds++;

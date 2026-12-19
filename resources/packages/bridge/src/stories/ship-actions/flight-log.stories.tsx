@@ -4,6 +4,9 @@ import { RealActionStory } from '../../../../shell/src/ship-actions/story-fixtur
 import { runningScan } from '../../../../shell/src/ship-actions/scan/scan-fixtures';
 import { runningJump } from '../../../../shell/src/ship-actions/jump/jump-fixtures';
 import {
+	deposit,
+	wreck,
+	preview,
 	scanAction,
 	miningAction,
 	salvageAction,
@@ -26,7 +29,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function Log({ jump = false }: { jump?: boolean }) {
+function Log({
+	jump = false,
+	search,
+}: {
+	jump?: boolean;
+	search?: 'running' | 'draft';
+}) {
 	const scan = runningScan();
 	const transit = runningJump();
 	const at = (minutes: number) =>
@@ -168,12 +177,50 @@ function Log({ jump = false }: { jump?: boolean }) {
 		1540,
 		480
 	);
+	const active = scanAction('system');
+	const searchAction = scanAction('system', {
+		created_at: at(510),
+		updated_at: at(0),
+		result: {
+			...active.result,
+			completed_cycles: 102,
+			power_per_hour: 20.45,
+			spent_power: 154,
+			endurance_seconds: 9922,
+			discoveries: [
+				{ ...deposit, elapsed_seconds: 8400 },
+				{ ...wreck, elapsed_seconds: 15300 },
+				{
+					...deposit,
+					key: 'deposit:2',
+					label: 'Copper seam',
+					elapsed_seconds: 20400,
+				},
+			],
+		},
+	});
+	const routeAction = jump ? transit : scan;
+	const current = search ? searchAction : routeAction;
 	return (
 		<div style={{ maxWidth: 960, margin: 'auto' }}>
 			<RealActionStory
 				scenario={{
-					kind: jump ? 'jump' : 'scan_route',
-					action: jump ? transit : scan,
+					kind: current.type,
+					action: search === 'draft' ? undefined : current,
+					draft:
+						search === 'draft'
+							? { type: 'survey', params: searchAction.params }
+							: undefined,
+					snapshots: search === 'draft' ? [searchAction] : undefined,
+					systemApi: {
+						fetchPreview: async () => ({
+							...preview('system'),
+							retained_work: 0,
+							initial_power: 100,
+							power_per_hour: 16,
+							endurance_seconds: 40522,
+						}),
+					},
 					history,
 					records: systemRecords(),
 				}}
@@ -191,3 +238,6 @@ function Log({ jump = false }: { jump?: boolean }) {
 
 export const Retry: Story = { render: () => <Log /> };
 export const InTransit: Story = { render: () => <Log jump /> };
+
+export const SystemScan: Story = { render: () => <Log search="running" /> };
+export const PlanSystemScan: Story = { render: () => <Log search="draft" /> };

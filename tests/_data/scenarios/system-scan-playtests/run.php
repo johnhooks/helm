@@ -22,10 +22,10 @@ use Helm\Stars\Star;
 use WP_CLI;
 
 /** Scratch gameplay scenarios. Only the detached memory world is mutated. */
-function world(): array
+function world(string $seed = 'system-discovery-review'): array
 {
     Date::setTestNow('2300-01-01 00:00:00');
-    $container = Environment::create('system-discovery-review');
+    $container = Environment::create($seed);
     $sim = $container->get(Simulation::class);
     $node = $container->get(NodeRepository::class)->create(0, 0, 0, NodeType::System);
     $sim->setSystem($node->id, new Star('SOL', 'Sol', 'G2V', 0, 0, 0));
@@ -126,9 +126,9 @@ function expedition(): array
     return $runs;
 }
 
-function repeatFocus(): array
+function repeatFocus(string $seed = 'system-discovery-review'): array
 {
-    [, $sim, $node] = world();
+    [, $sim, $node] = world($seed);
     $ship = $sim->createShipAtNode('Repeat scanner', 1, $node);
     $first = scan($sim, $ship, 'system', until: 'deposit');
     $between = scan($sim, $ship, 'survey', true);
@@ -139,6 +139,66 @@ function repeatFocus(): array
     $recharged = round($ship->power()->getCurrentPower(), 3);
     $third = scan($sim, $ship, 'system', true);
     return compact('first', 'between', 'repeat', 'afterExhaustion', 'recharged', 'third');
+}
+
+/** Run each fit in a separate world so identical pilots never share a target. */
+function searchWeek(string $seed, string $sensor, string $core, PowerMode $mode, int $hours): array
+{
+    [, $sim, $node] = world($seed);
+    $ship = $sim->createShipAtNode('Explorer', 1, $node);
+    $sim->fit($ship->getId(), 'sensor', $sensor);
+    $sim->fit($ship->getId(), 'core', $core);
+    $ship->getState()->power_mode = $mode;
+    $start = Date::now()->getTimestamp();
+    $action = null;
+    $starts = 0;
+    for ($elapsed = 0; $elapsed < 7 * 24; $elapsed += $hours) {
+        if ($action === null || $action->status->isFinalState()) {
+            $action = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node, 'focus' => 'system']);
+            $starts++;
+        }
+        $sim->runFor($hours * HOUR_IN_SECONDS);
+        if ($action->status->isFinalState() && ($action->result['stop_reason'] ?? null) !== 'power_depleted') {
+            WP_CLI::error("Unexpected scan stop for {$sensor} and {$core} in {$seed}.");
+        }
+    }
+    $finds = $sim->knownDiscoveries($ship->getId());
+    $first = [];
+    foreach ($finds as $find) {
+        $first[$find['kind']] ??= (Date::fromString($find['discovered_at'])->getTimestamp() - $start) / 60;
+    }
+    return [
+        'sensor' => $sensor,
+        'core' => $core,
+        'mode' => $mode->slug(),
+        'check_in_hours' => $hours,
+        'starts' => $starts,
+        'first_minutes' => $first,
+        'by_kind' => array_count_values(array_column($finds, 'kind')),
+    ];
+}
+
+function balance(string $seed): array
+{
+    $weekly = [];
+    foreach (['vrs_mk1', 'dsc_mk1', 'acu_mk1'] as $sensor) {
+        foreach ([12, 24] as $hours) {
+            $weekly[] = searchWeek($seed, $sensor, 'epoch_s', PowerMode::Normal, $hours);
+        }
+    }
+    return ['seed' => $seed, 'weekly' => $weekly, 'repeat-focus' => repeatFocus($seed)];
+}
+
+function cores(string $seed): array
+{
+    $weekly = [];
+    foreach (['acu_mk1', 'dsc_mk1', 'vrs_mk1'] as $sensor) {
+        $weekly[] = searchWeek($seed, $sensor, 'epoch_e', PowerMode::Efficiency, 24);
+        $weekly[] = searchWeek($seed, $sensor, 'epoch_s', PowerMode::Normal, 24);
+        $weekly[] = searchWeek($seed, $sensor, 'epoch_r', PowerMode::Normal, 24);
+    }
+    $weekly[] = searchWeek($seed, 'acu_mk1', 'epoch_r', PowerMode::Overdrive, 24);
+    return ['seed' => $seed, 'weekly' => $weekly];
 }
 
 function contention(): array
@@ -191,8 +251,13 @@ function nearFullHold(): array
 
 $scenarios = ['matrix' => matrix(...), 'expedition' => expedition(...), 'repeat-focus' => repeatFocus(...), 'contention' => contention(...), 'near-full-hold' => nearFullHold(...)];
 $selected = $args[0] ?? 'all';
+if ($selected === 'balance' || $selected === 'cores') {
+    $seeds = array_slice($args, 1) ?: ['system-discovery-review'];
+    $playtest = $selected === 'cores' ? cores(...) : balance(...);
+    $scenarios[$selected] = static fn (): array => array_map($playtest, $seeds);
+}
 if ($selected !== 'all' && !isset($scenarios[$selected])) {
-    WP_CLI::error('Choose all, matrix, expedition, repeat-focus, contention, or near-full-hold.');
+    WP_CLI::error('Choose all, matrix, expedition, repeat-focus, contention, near-full-hold, balance, or cores.');
 }
 $previous = Date::getTestNow();
 try {

@@ -23,7 +23,7 @@ for other ships.
 | -------- | ---------------: | -----------------: | ----------------: | ---------------: |
 | VRS Mk I |          **1.3** |                1.0 |               1.0 |          10 MJ/h |
 | DSC Mk I |              1.0 |            **1.4** |               0.7 |          10 MJ/h |
-| ACU Mk I |              0.9 |                0.7 |           **1.5** |          16 MJ/h |
+| ACU Mk I |              0.9 |                0.7 |           **3.5** |          16 MJ/h |
 
 The two actions use the same sensors. VRS charts fastest. DSC favors
 deposits. ACU favors wrecks and draws more power. Changing sensors affects
@@ -49,15 +49,22 @@ future option. There is no safety reserve in this version.
 survey work/hour = survey rate × core output
 survey draw = base sensor draw × output² × 2^(survey work / 24)
 
-scan depth/hour = core output
-resource work/hour = resource rate × core output
-salvage work/hour = salvage rate × core output
-scan draw = base sensor draw × output² × 2^(min(scan depth, 24) / 24)
+requested draw = base sensor draw × output² × depth multiplier^(min(scan depth, 24) / 24)
+scan depth/hour = effective output
+resource work/hour = resource rate × effective output
+salvage work/hour = salvage rate × effective output
 
 energy change = (recharge/hour − draw) × powered hours
 ```
 
-Output includes operating mode. The current interval uses its committed
+Output includes operating mode. Normally the scan draws the requested
+power and uses the full output. Epoch-E in Efficiency mode divides the
+request by 2.5. If that still exceeds recharge, it draws exactly the
+recharge rate and scales output by `sqrt(recharge / reduced request)`.
+This keeps both searches running until the pilot stops or changes mode.
+System Survey and route scans use their existing power rules.
+
+The current interval uses its committed
 rates, draw, recharge and starting energy. Changes take effect at the next
 checkpoint. Late processing credits idle recharge after the logical stop.
 The pilot retains depth and search work in each system across power
@@ -66,7 +73,7 @@ failures and manual stops. A new action lists only its own findings.
 The first structural object requires one survey study hour. Each subsequent
 object costs another quarter hour. An empty system requires one checkpoint.
 System Scan advances two independent searches with one draw. The first
-deposit and wreck in an ordinary system need two and eight study hours
+deposit and wreck in an ordinary system need two and eighteen study hours
 respectively. See [progression](#focused-search-progression) for later finds.
 
 ### Future ship detection and PvP
@@ -271,14 +278,14 @@ predictable. Independent rolls each checkpoint allow arbitrarily long dry
 spells. A seeded interval gives varied pacing while keeping a limit on
 the effort needed for another opportunity.
 
-| Provisional input     | First playtest                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Base effort           | 2 study hours for deposits, 8 for wrecks                                           |
-| System richness       | 0.75 sparse, 1 ordinary, 1.25 rich, fixed per system and focus                     |
-| First interval factor | 1                                                                                  |
-| Later interval factor | Deposits use 1, 1.5 or 2. Wrecks use 1.5, 2.25 or 3. Each choice has equal weight. |
+| Search   | First find in study hours | Additional study hours per later find |
+| -------- | ------------------------: | ------------------------------------: |
+| Deposit  |                         2 |                             2, 3 or 4 |
+| Wreck    |                        18 |                          24, 30 or 36 |
 
-Divide base effort by richness and multiply by the interval factor.
+Each later interval has three equally likely values. Divide each interval,
+including the first, by the system's richness for that search. Sparse
+systems use 0.75, ordinary systems 1 and rich systems 1.25.
 After a find, add the next interval to the **previous threshold** so
 excess work carries forward. Keep the pilot's find count separate from
 the world's generation index. The system seed, search kind, pilot and
@@ -286,12 +293,17 @@ find count determine the next interval and selection draw. Restarting
 or retrying gives no new draw.
 Keep future thresholds and selection draws on the server.
 
-For example, with a second factor of 1.5, a VRS Mk I at normal Epoch-S
+For example, with a second interval of three study hours, a VRS Mk I at normal Epoch-S
 output reaches the first and second deposits at 2h and 5h in an ordinary
 system. In a rich system the same checkpoints fall at 1h 40m and 4h.
 A DSC Mk I in the ordinary system reaches them at 1h 30m and 3h 35m.
 Times round up to the next checkpoint. Richness affects search frequency.
 Composition, quantity and equipment quality can vary independently.
+
+In an ordinary system the ACU reaches its first wreck in 5h 10m at normal
+output. The VRS takes 18h. A DSC runs out of power before reaching it and
+can finish the search on a later charge. The [balance trials](../tests/_data/scenarios/system-scan-playtests/balance.md)
+compare these choices over a week.
 
 ### Choose what the pilot finds
 
@@ -324,12 +336,10 @@ separate action and competes for shared contents.
 
 ### Keep long searches affordable
 
-Keep the current depth penalty up to 24 study hours. Then hold the draw
-at twice the configured starting rate. Restarting preserves depth.
-
-```text
-draw in MJ/h = base sensor draw × output² × 2^(min(scan depth, 24) / 24)
-```
+The depth penalty stops increasing after 24 study hours. At that point
+Epoch-E and Epoch-S request twice the starting draw and Epoch-R requests
+2.5 times the starting draw. Endurance regulates the request in Efficiency
+mode even at maximum depth. Restarting preserves depth.
 
 For VRS Mk I, Epoch-S, normal mode, 100 MJ and 10 MJ/h recharge, the
 following are hours of powered search from a full charge. Each column
@@ -349,8 +359,8 @@ keep finding deposits over multiple charges.
 
 ### A search across charges
 
-Count only deposits in an ordinary system with the VRS configuration above. For this worked
-example fix every later interval factor at 1.5. Thresholds are 2, 5, 8
+Count only deposits in an ordinary system with the VRS configuration above.
+For this example each later interval costs three study hours. Thresholds are 2, 5, 8
 and so on. These are controlled inputs for checking the arithmetic.
 
 | Checkpoint                                   | Result                                                                                                   |
@@ -461,6 +471,12 @@ have no implemented generation model.
 ### Presentation scope
 
 The Bridge uses its existing map, draft, Timeline and records dialog. The
-scan ring tracks the next checkpoint. The Timeline reports findings from this
-action and cumulative study in both searches. Expand it to read the original
-observations. Open system records for dated readings and recovery controls.
+scan ring tracks the next checkpoint. Prospecting and Wreck hunting show
+effective search speed relative to a VRS Mk I on Epoch-S at normal power.
+Each bar marks 1×. Length represents speed, with no prediction of the next find.
+
+The endurance estimate assumes the same settings, accounts for rising draw
+and recharge at each checkpoint, and includes a partial final cycle.
+A regulated scan shows “No drain”. Expand Findings for this attempt’s
+discovery times and original observations. Untimed entries keep the list
+alone. Open system records for dated readings and recovery controls.

@@ -18,7 +18,7 @@ use Helm\StellarWP\Models\ModelPropertyDefinition;
  * Generic stat columns - each component type uses a subset:
  * | Type   | rate  | range   | capacity | chance  | mult_a   | mult_b      | mult_c    | mult_d              | mult_e | mult_f |
  * |--------|-------|---------|----------|---------|----------|-------------|-----------|---------------------|--------|--------|
- * | core   | regen | -       | (hp)     | -       | output   | cost        | -         | -                   | -      | -      |
+ * | core   | regen | -       | (hp)     | -       | output   | cost        | sustained scan efficiency | deep scan draw | -      | -      |
  * | drive  | -     | sustain | -        | -       | speed    | consumption | amplitude | transit shield frac  | -      | -      |
  * | sensor | draw  | range   | -        | success | legacy duration | survey work | resource work | core resonance split | salvage work | system draw |
  * | shield | regen | -       | capacity | -       | -        | -           | -         | sensor range bonus   | -      | -      |

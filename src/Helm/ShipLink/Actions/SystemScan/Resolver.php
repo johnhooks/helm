@@ -53,7 +53,7 @@ final class Resolver implements ActionHandler
         $findings = $this->advanceScan($ship, $focus, $runtime, $hours, $end);
         $runtime->spent += $runtime->powerPerHour * $hours;
         $runtime->completed++;
-        $quote = $this->rules->quote($ship, $focus, $findings['survey_work']);
+        $quote = $this->rules->quote($ship, $focus, $findings['survey_work'], $level);
         $previous = Result::fromArray($action->result ?? []);
         $result = Result::fromArray([
             ...$quote,
@@ -98,14 +98,20 @@ final class Resolver implements ActionHandler
         if ($focus === ScanFocus::System) {
             $resources = $this->search->advance($userId, $nodeId, SearchKind::Resources, $runtime->resourceRate * $hours, $end);
             $salvage = $this->search->advance($userId, $nodeId, SearchKind::Salvage, $runtime->salvageRate * $hours, $end);
+            $finds = [];
+            foreach ([$resources['discovery'], $salvage['discovery']] as $discovery) {
+                if ($discovery !== null) {
+                    $finds[] = [
+                        ...$discovery->toFinding(),
+                        'elapsed_seconds' => $runtime->completed * $runtime->cycleSeconds + (int) ceil($hours * 3600),
+                    ];
+                }
+            }
             return [
                 'survey_work' => $work,
                 'resource_work' => $resources['work'],
                 'salvage_work' => $salvage['work'],
-                'discoveries' => array_values(array_filter([
-                    $resources['discovery']?->toFinding(),
-                    $salvage['discovery']?->toFinding(),
-                ])),
+                'discoveries' => $finds,
             ];
         }
 

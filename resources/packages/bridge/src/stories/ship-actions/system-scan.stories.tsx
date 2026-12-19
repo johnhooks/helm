@@ -5,11 +5,20 @@ import {
 	Lifecycle,
 	Snapshot,
 	scanAction,
+	preview,
 	failure,
 } from './story-fixtures';
 
 const focus = 'system' as const;
 const action = scanAction(focus);
+const sustainedRates = {
+	sustained: true,
+	endurance_seconds: undefined,
+	work_per_hour: 0.442,
+	resource_rate: 0.309,
+	salvage_rate: 1.547,
+	power_per_hour: 2.5,
+};
 const meta = {
 	title: 'Ship Actions/System Scan',
 	parameters: {
@@ -36,7 +45,39 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Draft: Story = { render: () => <Lifecycle focus={focus} /> };
+export const SustainedPreview: Story = {
+	render: () => (
+		<DraftExplorationView
+			draft={{ type: 'survey', params: { node_id: 1, focus } }}
+			systemName="Sol"
+			scan={{
+				...preview(focus),
+				...sustainedRates,
+				retained_work: 24,
+				recharge_per_hour: 2.5,
+			}}
+			onCancel={() => {}}
+			onConfirm={() => {}}
+		/>
+	),
+};
 export const Running: Story = { render: () => <Snapshot action={action} /> };
+export const Sustained: Story = {
+	render: () => (
+		<Snapshot
+			action={scanAction(focus, {
+				result: {
+					...action.result,
+					...sustainedRates,
+					survey_work: 24.884,
+					resource_work: 17.419,
+					salvage_work: 87.094,
+					spent_power: 5,
+				},
+			})}
+		/>
+	),
+};
 export const BeforeFirstFinding: Story = {
 	render: () => (
 		<Snapshot

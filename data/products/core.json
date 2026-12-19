@@ -10,7 +10,9 @@
       "footprint": 20,
       "rate": 5.0,
       "mult_a": 0.9,
-      "mult_b": 0.75
+      "mult_b": 0.75,
+      "mult_c": 2.5,
+      "mult_d": 2.0
     },
     {
       "slug": "epoch_s",
@@ -21,7 +23,8 @@
       "footprint": 25,
       "rate": 10.0,
       "mult_a": 1.0,
-      "mult_b": 1.0
+      "mult_b": 1.0,
+      "mult_d": 2.0
     },
     {
       "slug": "epoch_r",
@@ -32,7 +35,8 @@
       "footprint": 35,
       "rate": 20.0,
       "mult_a": 1.1,
-      "mult_b": 1.5
+      "mult_b": 1.5,
+      "mult_d": 2.5
     }
   ]
 }

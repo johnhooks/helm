@@ -42,7 +42,7 @@
                 "node_id": 1,
                 "focus": "system"
             },
-            "run_for_seconds": 28800
+            "run_for_seconds": 43200
         },
         {
             "ship": "pilot",

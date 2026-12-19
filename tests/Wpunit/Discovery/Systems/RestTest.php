@@ -493,7 +493,7 @@ class RestTest extends WPRestApiTestCase
         $this->assertEquals(4.0, $preview['retained_work']);
         $this->assertEquals(100.0, $preview['initial_power']);
         $action = helm(ActionFactory::class)->create($ship->postId(), ActionType::Survey, ['node_id' => $node, 'focus' => 'system']);
-        foreach (['continuous', 'cycle_seconds', 'work_per_hour', 'power_per_hour', 'resource_rate', 'salvage_rate', 'resource_work', 'salvage_work'] as $field) {
+        foreach (['continuous', 'sustained', 'endurance_seconds', 'cycle_seconds', 'work_per_hour', 'power_per_hour', 'resource_rate', 'salvage_rate', 'resource_work', 'salvage_work'] as $field) {
             $this->assertSame($preview[$field], $action->result[$field]);
         }
     }

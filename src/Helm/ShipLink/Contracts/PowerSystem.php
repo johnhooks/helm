@@ -64,6 +64,16 @@ interface PowerSystem
     public function getOutputMultiplier(): float;
 
     /**
+     * Return the draw divisor for a regulated System Scan, or null for unrestricted output.
+     */
+    public function getSustainedScanEfficiency(): ?float;
+
+    /**
+     * Multiplier on System Scan draw at maximum search depth.
+     */
+    public function getScanDepthMultiplier(): float;
+
+    /**
      * Get current power mode.
      */
     public function getPowerMode(): PowerMode;

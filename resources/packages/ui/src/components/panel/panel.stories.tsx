@@ -520,7 +520,12 @@ export const NavigationConsole: Story = {
 							unit="LY"
 							tone="sky"
 						/>
-						<Readout label="ETA" value="4h 32m" tone="sky" />
+						<Readout
+							label="ETA"
+							value={4.53}
+							unit="HR"
+							tone="sky"
+						/>
 					</div>
 				</Panel>
 

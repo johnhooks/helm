@@ -84,6 +84,13 @@ Call `system-discoveries` with your ship ID. Omit `node_id` for your
 current system or pass the original system's ID after departure. Mining
 and salvage require your ship to be in the target system.
 
+For System Scan, the quote and action result report `sustained`. When true,
+recharge covers the scan while the ship stays in Efficiency mode. The
+quoted resource and salvage rates include any reduction in output.
+For a finite scan, `endurance_seconds` estimates the time to battery
+depletion from the quoted checkpoint at the current settings. System Scan
+action findings include `elapsed_seconds` from the start of that attempt.
+
 Local and remote reads return the same private observations. For deposits,
 `details.initial_units` is the starting size and `details.remaining_units` is
 the amount first observed. Use `details.last_observed_units` after mining,

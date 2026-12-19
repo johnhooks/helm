@@ -1073,7 +1073,13 @@ const ActiveLog = () => (
 						tone="sky"
 						size="sm"
 					/>
-					<Readout label="ETA" value="4d 2h" tone="sky" size="sm" />
+					<Readout
+						label="ETA"
+						value={98}
+						unit="HR"
+						tone="sky"
+						size="sm"
+					/>
 				</div>
 				<ProgressBar value={18} tone="sky" size="sm" />
 			</div>
@@ -1280,7 +1286,8 @@ export const DraftJump: Story = {
 							/>
 							<Readout
 								label="ETA"
-								value="4d 2h"
+								value={98}
+								unit="HR"
 								tone="sky"
 								size="sm"
 							/>
@@ -1364,7 +1371,8 @@ export const DraftScan: Story = {
 						>
 							<Readout
 								label="Duration"
-								value="1h 12m"
+								value={1.2}
+								unit="HR"
 								tone="lilac"
 								size="sm"
 							/>

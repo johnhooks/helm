@@ -35,9 +35,19 @@
                 "type": "number",
                 "minimum": 0,
                 "description": "Jump cost multiplier. Lower = more efficient."
+              },
+              "mult_c": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Optional sustained System Scan efficiency. In Efficiency mode divide draw by this factor and limit scan output to available regeneration."
+              },
+              "mult_d": {
+                "type": "number",
+                "minimum": 1,
+                "description": "System Scan power multiplier at maximum depth, before any sustained scan regulation."
               }
             },
-            "required": ["hp", "rate", "mult_a", "mult_b"]
+            "required": ["hp", "rate", "mult_a", "mult_b", "mult_d"]
           }
         ]
       }

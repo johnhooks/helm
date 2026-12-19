@@ -16,6 +16,9 @@ use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Generation\ResourceType;
 use Helm\Discovery\Systems\Observation;
 use Helm\Discovery\Systems\SearchKind;
+use Helm\Discovery\Systems\ScanFocus;
+use Helm\ShipLink\Actions\SystemScan\Rules as ScanRules;
+use RuntimeException;
 use Helm\Discovery\Systems\SearchProgress;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -311,6 +314,119 @@ class SystemDiscoveryTest extends WPTestCase
         $first = $this->runAction($ship, ActionType::Survey);
         $this->assertSame([], $first->result['discoveries']);
         $this->surveyAll($ship);
+    }
+
+    public function test_endurance_sustains_both_searches_until_the_pilot_changes_mode(): void
+    {
+        $ship = $this->sim->createShipAtNode('Salvager', 1, $this->nodeId);
+        $this->sim->fit($ship->getId(), 'core', 'epoch_e');
+        $this->sim->fit($ship->getId(), 'sensor', 'acu_mk1');
+        $ship->getState()->power_mode = PowerMode::Efficiency;
+        $scan = $this->queue($ship, ActionType::Survey, ['focus' => 'system']);
+        $this->assertTrue($scan->result['sustained']);
+        $this->assertArrayNotHasKey('endurance_seconds', $scan->result);
+        $startRate = $scan->result['salvage_rate'];
+
+        $this->sim->runFor(3 * DAY_IN_SECONDS);
+        $result = $scan->result;
+        $this->assertSame(ActionStatus::Running, $scan->status);
+        $this->assertGreaterThan(24.0, $result['survey_work']);
+        $this->assertLessThan($startRate, $result['salvage_rate']);
+        $this->assertEqualsWithDelta($result['survey_work'] * 3.5, $result['salvage_work'], 1e-8);
+        $this->assertEqualsWithDelta($result['survey_work'] * 0.7, $result['resource_work'], 1e-8);
+        $this->assertContains('wreck', array_column($result['discoveries'], 'kind'));
+        $this->assertContains('deposit', array_column($result['discoveries'], 'kind'));
+        $this->assertSame(2.5, $result['power_per_hour']);
+        $this->assertSame(100.0, $this->sim->getShip($ship->getId())->power()->getCurrentPower());
+
+        $ship->getState()->power_mode = PowerMode::Normal;
+        $this->sim->runFor(300);
+        $this->assertFalse($scan->result['sustained']);
+        $this->assertEqualsWithDelta($result['salvage_work'] + $result['salvage_rate'] / 12, $scan->result['salvage_work'], 1e-8);
+        $this->sim->advanceUntilIdle();
+        $this->assertSame('power_depleted', $scan->result['stop_reason']);
+    }
+
+    public function test_scan_endurance_matches_depletion_including_the_partial_last_check(): void
+    {
+        $ship = $this->sim->createShipAtNode('Explorer', 1, $this->nodeId);
+        $scan = $this->queue($ship, ActionType::Survey, ['focus' => 'system']);
+        $start = Date::now()->getTimestamp();
+        $estimate = $scan->result['endurance_seconds'];
+        $this->sim->runFor(3600);
+        $this->assertEqualsWithDelta($estimate - 3600, $scan->result['endurance_seconds'], 1);
+        $this->sim->advanceUntilIdle();
+        $this->assertSame('power_depleted', $scan->result['stop_reason']);
+        $this->assertEqualsWithDelta($estimate, $scan->deferred_until->getTimestamp() - $start, 1);
+    }
+
+    public function test_advance_until_idle_can_finish_a_scan_immediately_after_leaving_efficiency_mode(): void
+    {
+        $ship = $this->sim->createShipAtNode('Prospector', 1, $this->nodeId);
+        $this->sim->fit($ship->getId(), 'core', 'epoch_e');
+        $ship->getState()->power_mode = PowerMode::Efficiency;
+        $scan = $this->queue($ship, ActionType::Survey, ['focus' => 'system']);
+        $this->assertTrue($scan->result['sustained']);
+
+        $ship->getState()->power_mode = PowerMode::Normal;
+        $this->sim->advanceUntilIdle();
+
+        $this->assertSame(ActionStatus::Partial, $scan->status);
+        $this->assertSame('power_depleted', $scan->result['stop_reason']);
+    }
+
+    public function test_sustained_scan_requires_a_simulation_horizon(): void
+    {
+        $ship = $this->sim->createShipAtNode('Prospector', 1, $this->nodeId);
+        $this->sim->fit($ship->getId(), 'core', 'epoch_e');
+        $ship->getState()->power_mode = PowerMode::Efficiency;
+        $this->queue($ship, ActionType::Survey, ['focus' => 'system']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Use runFor()');
+        $this->sim->advanceUntilIdle();
+    }
+
+    public function test_rapid_increases_deep_scan_draw_without_changing_structural_surveys(): void
+    {
+        $ship = $this->sim->createShipAtNode('Rapid', 1, $this->nodeId);
+        $this->sim->fit($ship->getId(), 'core', 'epoch_r');
+        $this->sim->fit($ship->getId(), 'sensor', 'acu_mk1');
+        $ship = $this->sim->getShip($ship->getId());
+        $rules = new ScanRules();
+        $fresh = $rules->quote($ship, ScanFocus::System);
+        $deep = $rules->quote($ship, ScanFocus::System, 48);
+        $survey = $rules->quote($ship, ScanFocus::Survey, 24);
+        $this->assertFalse($fresh['sustained']);
+        $this->assertEqualsWithDelta(3.85, $fresh['salvage_rate'], 1e-9);
+        $this->assertEqualsWithDelta(2.5 * $fresh['power_per_hour'], $deep['power_per_hour'], 1e-9);
+        $this->assertEqualsWithDelta(2 * $fresh['power_per_hour'], $survey['power_per_hour'], 1e-9);
+    }
+
+    public function test_sparse_system_rewards_salvage_specialization_and_retains_unfinished_searches(): void
+    {
+        // Sparse in both searches. Give each sensor the same pilot and an untouched Sol.
+        $wrecks = [];
+        foreach (['vrs_mk1', 'acu_mk1'] as $sensor) {
+            $sim = $this->tester->haveSimulation('scan-20-2');
+            $node = $this->tester->haveSimulationNode(0.0)->id;
+            $sim->setSystem($node, new Star('SOL', 'Sol', 'G2V', 0.0, 0.0, 0.0));
+            $ship = $sim->createShipAtNode('Explorer', 1, $node);
+            $sim->fit($ship->getId(), 'sensor', $sensor);
+            for ($day = 1; $day <= 3; $day++) {
+                $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node, 'focus' => 'system']);
+                $sim->runFor(DAY_IN_SECONDS);
+                $this->assertSame('power_depleted', $scan->result['stop_reason']);
+                $counts = array_count_values(array_column($sim->knownDiscoveries($ship->getId()), 'kind'));
+                $this->assertArrayHasKey('deposit', $counts);
+                $wrecks[$sensor][$day] = $counts['wreck'] ?? 0;
+            }
+        }
+
+        $this->assertSame(0, $wrecks['vrs_mk1'][1]);
+        $this->assertGreaterThan(0, $wrecks['vrs_mk1'][2]);
+        $this->assertGreaterThan(0, $wrecks['acu_mk1'][1]);
+        $this->assertGreaterThan($wrecks['vrs_mk1'][3], $wrecks['acu_mk1'][3]);
     }
 
     public function test_each_focus_has_a_different_winning_module_in_actual_actions(): void

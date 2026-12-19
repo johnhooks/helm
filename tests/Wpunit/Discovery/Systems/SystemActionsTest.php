@@ -89,6 +89,7 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame(['deposit', 'wreck'], array_column($result['discoveries'], 'kind'));
         foreach ($result['discoveries'] as $finding) {
             $this->assertArrayNotHasKey('discovered_at', $finding);
+            $this->assertSame(300, $finding['elapsed_seconds']);
         }
         $this->assertEqualsWithDelta($quote['power_per_hour'] / 12, $result['spent_power'], 1e-9);
         $this->assertEqualsWithDelta($quote['resource_rate'] / 12, $result['resource_work'], 1e-9);

@@ -30,6 +30,19 @@ describe('System action presentation', () => {
 				{...props}
 				action={{
 					...action,
+					result: { ...action.result, sustained: true },
+				}}
+			/>
+		);
+		expect(screen.getByText('Sustained scan')).toBeVisible();
+		expect(
+			screen.getByText('No drain').closest('dl')
+		).not.toHaveTextContent(/HR|MIN|SEC/);
+		rerender(
+			<SystemScanCard
+				{...props}
+				action={{
+					...action,
 					status: 'partial',
 					result: {
 						...action.result,
@@ -67,6 +80,8 @@ describe('System action presentation', () => {
 		fireEvent.click(screen.getByRole('button', { name: /^Findings/ }));
 		expect(screen.getAllByText('Nickel ore pocket')).toHaveLength(1);
 		expect(screen.getAllByText('Iron pocket')).toHaveLength(1);
+		// The added discovery is undated. Do not invent a time for it.
+		expect(screen.queryByRole('figure')).toBeNull();
 	});
 
 	it('keeps survey bodies out of the card and opens records through its callback', () => {
@@ -137,17 +152,29 @@ describe('System action presentation', () => {
 	});
 });
 
-it('shows both studies and mixed discoveries on a single scan', () => {
+it('shows search speed and plots actual findings only on expansion', () => {
 	render(<SystemScanCard {...props} action={scanAction('system')} />);
 	expect(screen.getByText('Deposits').closest('dl')).toHaveTextContent('1');
 	expect(screen.getByText('Wrecks').closest('dl')).toHaveTextContent('1');
-	expect(screen.getByText('Mineral study').closest('dl')).toHaveTextContent(
-		'14.30'
+	expect(screen.getByText('Prospecting').closest('dl')).toHaveTextContent(
+		'0.7'
 	);
-	expect(screen.getByText('Wreck study').closest('dl')).toHaveTextContent(
-		'8.80'
+	expect(screen.getByText('Wreck hunting').closest('dl')).toHaveTextContent(
+		'3.5'
 	);
+	const endurance = screen.getByText('Est. endurance').closest('dl');
+	expect(endurance?.querySelector('dt')).toHaveTextContent('HR');
+	expect(endurance?.querySelector('dd')).toHaveTextContent(/^9\.1$/);
+	expect(screen.queryByText(/study/i)).not.toBeInTheDocument();
+	expect(screen.queryByRole('figure')).toBeNull();
 	fireEvent.click(screen.getByRole('button', { name: /^Findings/ }));
+	expect(
+		screen.getByRole('figure', {
+			name: 'Findings by time since scan start',
+		})
+	).toBeVisible();
+	expect(screen.getByText('+35m')).toBeVisible();
+	expect(screen.getByText('+1h 40m')).toBeVisible();
 	expect(screen.getByText(/ACU Mk I/)).toBeVisible();
 	expect(screen.getByText(/45 units observed/)).toBeVisible();
 });

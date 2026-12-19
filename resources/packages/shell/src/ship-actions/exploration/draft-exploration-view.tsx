@@ -1,3 +1,4 @@
+import { SearchChannels, enduranceReading } from './search-channels';
 import { explorationDisplay } from './display';
 import type { HelmError } from '@helm/errors';
 import {
@@ -156,64 +157,65 @@ export function DraftExplorationView({
 					<>
 						{scan.continuous && (
 							<p className="helm-exploration-card__muted">
-								{__(
-									'Searches for deposits and wrecks until you stop or power runs out. Both searches keep their progress.',
-									'helm'
-								)}
+								{scan.sustained
+									? __(
+											'The core sustains this scan in Efficiency mode. Search speed falls with depth.',
+											'helm'
+									  )
+									: __(
+											'Search for deposits and wrecks until you stop or power runs out. Both searches keep their progress.',
+											'helm'
+									  )}
 							</p>
 						)}
-						<SystemGrid columns={scan.continuous ? 2 : 3} gap="sm">
-							{scan.continuous ? (
-								<>
+						<div className="helm-exploration-card__estimates">
+							{scan.continuous && <SearchChannels scan={scan} />}
+							<SystemGrid columns={3} gap="sm">
+								{!scan.continuous && (
 									<SystemCell>
 										<Readout
-											label={__('Mineral rate', 'helm')}
-											value={scan.resource_rate ?? '—'}
+											label={__('Rate', 'helm')}
+											value={scan.work_per_hour}
 											unit="/HR"
 											size="sm"
-											tone="gold"
+											tone={tone}
 										/>
 									</SystemCell>
-									<SystemCell>
-										<Readout
-											label={__('Wreck rate', 'helm')}
-											value={scan.salvage_rate ?? '—'}
-											unit="/HR"
-											size="sm"
-											tone="teal"
-										/>
-									</SystemCell>
-								</>
-							) : (
+								)}
 								<SystemCell>
 									<Readout
-										label={__('Rate', 'helm')}
-										value={scan.work_per_hour}
-										unit="/HR"
+										label={__('Draw', 'helm')}
+										value={formatScanPower(
+											scan.power_per_hour
+										)}
+										unit="MJ/HR"
 										size="sm"
-										tone={tone}
+										tone="gold"
 									/>
 								</SystemCell>
-							)}
-							<SystemCell>
-								<Readout
-									label={__('Draw', 'helm')}
-									value={formatScanPower(scan.power_per_hour)}
-									unit="MJ/HR"
-									size="sm"
-									tone="gold"
-								/>
-							</SystemCell>
-							<SystemCell>
-								<Readout
-									label={__('Energy', 'helm')}
-									value={formatScanPower(scan.initial_power)}
-									unit="MJ"
-									size="sm"
-									tone="gold"
-								/>
-							</SystemCell>
-						</SystemGrid>
+								<SystemCell>
+									<Readout
+										label={__('Energy', 'helm')}
+										value={formatScanPower(
+											scan.initial_power
+										)}
+										unit="MJ"
+										size="sm"
+										tone="gold"
+									/>
+								</SystemCell>
+								{scan.continuous && (
+									<SystemCell>
+										<Readout
+											label={__('Est. endurance', 'helm')}
+											{...enduranceReading(scan)}
+											size="sm"
+											tone="ice"
+										/>
+									</SystemCell>
+								)}
+							</SystemGrid>
+						</div>
 					</>
 				)}
 				{operation && (

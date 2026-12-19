@@ -209,6 +209,17 @@ final class Simulation
                 break;
             }
 
+            foreach ($memoryRepo->findDeferredUntil($next) as $action) {
+                // The committed interval can still be sustained after a power mode change.
+                if (
+                    $action->type === ActionType::Survey
+                    && ($action->result['sustained'] ?? false) === true
+                    && $this->getShip($action->ship_post_id)->power()->getSustainedScanEfficiency() !== null
+                ) {
+                    throw new RuntimeException('A sustained System Scan has no end time. Use runFor() or stop the scan before advancing until idle.');
+                }
+            }
+
             $result = $this->advanceToNextCheckpoint();
             $totalProcessed += $result->processed;
             $totalFailed += $result->failed;

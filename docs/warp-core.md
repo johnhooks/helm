@@ -62,6 +62,17 @@ Same core, different tuning. The suffix tells you what the engineers optimized f
 
 _Starting values, subject to balancing._
 
+### Choosing a core for System Scan
+
+Epoch-E in Efficiency mode can sustain a search on recharge alone. Pair
+it with ACU for wrecks or DSC for deposits. The scanner slows as the
+search deepens. Stop the scan to recover a find.
+
+Epoch-R gives the quickest first look. Overdrive speeds up the search
+and drains the battery sooner. At full depth Rapid requests 2.5 times
+the initial draw. Standard and Endurance request twice the initial draw.
+See the [seven-day comparison](../tests/_data/scenarios/system-scan-playtests/balance.md#core-choices).
+
 ### Example: Two Pilots
 
 **Epoch-R Explorer**

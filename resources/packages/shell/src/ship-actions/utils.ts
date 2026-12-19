@@ -5,6 +5,16 @@ export function formatTime(iso: string): string {
 	return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+export function durationReading(seconds: number) {
+	if (seconds < 60) {
+		return { value: Math.ceil(seconds), unit: 'SEC' };
+	}
+	if (seconds < 3600) {
+		return { value: seconds / 60, unit: 'MIN', precision: 1 };
+	}
+	return { value: seconds / 3600, unit: 'HR', precision: 1 };
+}
+
 export function getRemainingSeconds(deferredUntil: string | null): number {
 	if (!deferredUntil) {
 		return 0;

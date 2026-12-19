@@ -82,7 +82,9 @@ $action = $sim->findAction($actionId);   // Look up an action
 $sim->seedGraph('tests/_data/catalog/graph.json');  // Load star catalog
 ```
 
-`advanceUntilIdle()` finds the next `deferred_until` among pending and waiting running actions, advances to it, and repeats until no scheduled work remains. It completes all phases of each dispatched action. Dispatch subsequent scan or jump actions separately. Use `advanceToNextCheckpoint()` to inspect discoveries and ship positions between phases; overdue checkpoints still use the shared processor’s catch-up behavior.
+`advanceUntilIdle()` finds the next `deferred_until` among pending and waiting running actions, advances to it, and repeats until no scheduled work remains. Dispatch subsequent scan or jump actions separately. Use `advanceToNextCheckpoint()` to inspect discoveries and ship positions between phases. Overdue checkpoints still use the shared processor’s catch-up behavior.
+
+A sustained System Scan has no scheduled end. Use `runFor()` to simulate a fixed duration and stop the scan before calling `advanceUntilIdle()`. The latter throws if it encounters a sustained scan.
 
 ## CLI Commands
 

@@ -2,20 +2,8 @@ import { __ } from '@wordpress/i18n';
 import { FlightReadings, RouteItinerary } from '@helm/ui';
 import type { FlightReading, RouteItineraryProps } from '@helm/ui';
 import type { ShipAction } from '@helm/actions';
+import { durationReading } from '../utils';
 import { getScanWaypointCount } from './utils';
-
-function peakReading(seconds: number) {
-	if (seconds <= 0) {
-		return { value: __('At peak', 'helm') };
-	}
-	if (seconds < 60) {
-		return { value: Math.ceil(seconds), unit: 'SEC' };
-	}
-	if (seconds < 3600) {
-		return { value: seconds / 60, unit: 'MIN', precision: 1 };
-	}
-	return { value: seconds / 3600, unit: 'HR', precision: 1 };
-}
 
 export function legWorkReading(action: ShipAction<'scan_route'>) {
 	const progress = action.result?.progress;
@@ -65,7 +53,9 @@ export function scanDetails(
 	if (typeof peak === 'number' && Number.isFinite(peak)) {
 		rows.push({
 			label: __('Sweep crest', 'helm'),
-			...peakReading(peak),
+			...(peak > 0
+				? durationReading(peak)
+				: { value: __('At peak', 'helm') }),
 		});
 	}
 	if (!rows.length && !itinerary) {

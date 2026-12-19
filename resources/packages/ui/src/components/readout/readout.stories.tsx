@@ -260,7 +260,7 @@ export const NavigationPanel: Story = {
 			<div style={{ display: 'flex', gap: 28 }}>
 				<Readout label="Distance" value={11.9} unit="LY" tone="sky" />
 				<Readout label="Jumps" value={3} max={3} tone="sky" />
-				<Readout label="ETA" value="4h 32m" tone="sky" />
+				<Readout label="ETA" value={4.53} unit="HR" tone="sky" />
 			</div>
 		</div>
 	),

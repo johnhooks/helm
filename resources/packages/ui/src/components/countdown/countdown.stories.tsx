@@ -447,7 +447,7 @@ export const UsingReadout: Story = {
 						gap: 12,
 					}}
 				>
-					<Readout label="ETA" value="4h 32m" tone="sky" />
+					<Readout label="ETA" value={4.53} unit="HR" tone="sky" />
 					<Readout label="Progress" value={67} unit="%" tone="sky" />
 					<Readout
 						label="Distance"

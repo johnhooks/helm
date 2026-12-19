@@ -94,6 +94,7 @@ beforeEach(() => {
 			system: {
 				resource_rate: 1.4,
 				salvage_rate: 1.5,
+				endurance_seconds: 930,
 				continuous: true,
 				cycle_seconds: 300,
 				power_per_hour: 24,
@@ -134,6 +135,29 @@ describe('System action drafts', () => {
 			'MJ/HR'
 		);
 		expect(screen.getByText('System scan · Sol')).toBeInTheDocument();
+		const estimate = screen.getByText('Est. endurance').closest('dl');
+		expect(estimate?.querySelector('dt')).toHaveTextContent('MIN');
+		expect(estimate?.querySelector('dd')).toHaveTextContent(/^15\.5$/);
+		expect(screen.getByText('Prospecting').closest('dl')).toHaveTextContent(
+			'1.4'
+		);
+		expect(
+			screen.getByText('Wreck hunting').closest('dl')
+		).toHaveTextContent('1.5');
+	});
+	it('explains sustained scans only when the preview confirms regulation', () => {
+		mocks.data!.scans.system.sustained = true;
+		render(
+			<DraftExplorationCard
+				draft={{
+					type: 'survey',
+					params: { node_id: 7, focus: 'system' },
+				}}
+			/>
+		);
+		expect(screen.getByText(/core sustains this scan/)).toBeVisible();
+		expect(screen.getByText('No drain')).toBeVisible();
+		expect(screen.queryByText(/power runs out/)).not.toBeInTheDocument();
 	});
 	it('disables submission until estimates load and allows retry after a read error', () => {
 		mocks.error = 'Unable to load system records.';

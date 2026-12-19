@@ -21,7 +21,7 @@ energy investment rather than creating an equipment gate.
 | -------- | --------------------: | ----------------: | ------------------: | -----------------: | -------------: |
 | DSC Mk I |                  7 ly |               1.0 |             **1.4** |                0.7 |            60% |
 | VRS Mk I |                  5 ly |           **1.3** |                 1.0 |                1.0 |            70% |
-| ACU Mk I |                  3 ly |               0.9 |                 0.7 |            **1.5** |            85% |
+| ACU Mk I |                  3 ly |               0.9 |                 0.7 |            **3.5** |            85% |
 
 Study rates are before core output. Route accuracy belongs to the route acquisition
 model, not a flat system discovery chance. These are initial balance values.

@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import type { SystemDiscovery } from '@helm/actions';
-import { Disclosure } from '@helm/ui';
+import { Disclosure, formatTime } from '@helm/ui';
 import type { ReactNode } from 'react';
 
 function Finding({ find }: { find: SystemDiscovery }) {
@@ -45,8 +45,13 @@ function Finding({ find }: { find: SystemDiscovery }) {
 		);
 	}
 	return (
-		<li>
-			<strong>{find.label}</strong>
+		<li className={find.kind === 'wreck' ? 'helm-tone--teal' : undefined}>
+			<strong>
+				{find.label}{' '}
+				{find.elapsed_seconds !== undefined && (
+					<small>+{formatTime(find.elapsed_seconds)}</small>
+				)}
+			</strong>
 			{observation && <small>{observation}</small>}
 		</li>
 	);

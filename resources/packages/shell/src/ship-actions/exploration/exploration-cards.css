@@ -14,7 +14,7 @@
 }
 .helm-exploration-card__muted {
 	color: var(--helm-ui-color-muted);
-	font-size: 11px;
+	font-size: 12px;
 }
 .helm-exploration-card__findings {
 	list-style: none;
@@ -37,4 +37,38 @@
 	display: block;
 	color: var(--helm-ui-color-muted);
 	font-size: 11px;
+}
+
+.helm-search-channels {
+	flex: 2 0 min(270px, 100%);
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+.helm-search-channels small {
+	display: block;
+	color: var(--helm-ui-color-muted);
+	font-size: 11px;
+	margin-top: 6px;
+}
+
+.helm-exploration-card__estimates {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px 32px;
+	align-items: center;
+}
+.helm-exploration-card__estimates > .helm-system-grid {
+	flex: 1 0 min(300px, 100%);
+	min-width: 0;
+}
+.helm-exploration-card__estimates:has(.helm-search-channels) > .helm-system-grid {
+	grid-template-columns: 1fr 1fr 1.4fr;
+}
+.helm-exploration-card__findings strong small {
+	display: inline;
+	margin-inline-start: 6px;
+	font-weight: 400;
+}
+.helm-exploration-card__estimates .helm-system-cell {
+	grid-template-columns: 1fr;
 }
