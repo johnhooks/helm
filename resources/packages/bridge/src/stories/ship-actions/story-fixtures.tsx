@@ -48,19 +48,6 @@ export function Snapshot({
 	remaining?: number;
 }) {
 	const records = systemRecords();
-	if (
-		action.result &&
-		'discoveries' in action.result &&
-		action.result.discoveries
-	) {
-		const byKey = new Map(
-			records.discoveries.map((find) => [find.key, find])
-		);
-		for (const find of action.result.discoveries) {
-			byKey.set(find.key, find);
-		}
-		records.discoveries = [...byKey.values()];
-	}
 	return (
 		<RealActionStory
 			renderSystemRecords={(nodeId, onDraft, actionId) => (
@@ -152,7 +139,9 @@ function lifecycleSnapshots(
 				completed_cycles: 0,
 				discoveries: [],
 				spent_power: 0,
-				...(structural ? { survey_discovered: 0 } : {}),
+				...(structural
+					? { survey_discovered: 0 }
+					: { resource_work: 11.7, salvage_work: 7.2 }),
 			},
 		}),
 		running,
@@ -195,7 +184,10 @@ export function Lifecycle({
 	}));
 	const records = systemRecords();
 	if (kind !== 'survey') {
-		records.discoveries.push(deposit, wreck);
+		records.discoveries.push(
+			{ ...deposit, details: { ...deposit.details, current_units: 35 } },
+			wreck
+		);
 	}
 	return (
 		<RealActionStory

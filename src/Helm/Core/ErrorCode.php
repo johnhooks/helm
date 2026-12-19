@@ -24,6 +24,7 @@ enum ErrorCode: string
 
     // System catalog errors
     case SystemNotFound = 'system.not_found';
+    case SystemExplorationReadFailed = 'system.exploration_read_failed';
 
     // Action errors
     case ActionNotFound = 'action.not_found';
@@ -142,6 +143,7 @@ enum ErrorCode: string
             self::BroadcastUnavailable => 503,
 
             // Server error
+            self::SystemExplorationReadFailed,
             self::NavigationEdgeReadFailed,
             self::StarCatalogInvalid,
             self::ShipUpdateFailed,

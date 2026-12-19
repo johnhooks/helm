@@ -19,6 +19,7 @@ use Helm\ShipLink\Models\Action;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use RuntimeException;
 use Tests\Support\WpunitTester;
+use wpdb;
 
 /**
  * @property WpunitTester $tester
@@ -79,6 +80,47 @@ class ActionQueueTest extends WPTestCase
         Date::advanceTestNow(30);
         $this->assertTrue($this->actions->claim($actions[0]->id));
         $this->assertSame([$actions[1]->id], array_column($this->actions->claimReady(5)->actions, 'id'));
+    }
+
+    public function test_claim_does_not_block_another_worker_moving_a_locked_row_to_running(): void
+    {
+        global $wpdb;
+        $original = $wpdb;
+        $source = Schema::table(Schema::TABLE_SHIP_ACTIONS);
+        $worker = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $other = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        // Prefix DDL with a comment so WPTestCase does not rewrite it to a temporary table.
+        $worker->set_prefix('queue_' . bin2hex(random_bytes(6)) . '_');
+        $table = $worker->prefix . Schema::TABLE_SHIP_ACTIONS;
+        $moved = false;
+        $overlap = static function (string $sql) use ($table, $other, &$moved): string {
+            if (str_starts_with($sql, "UPDATE `{$table}` SET status")) {
+                // The second worker already owns row 1. It needs a new idx_ready entry.
+                $moved = $other->query("UPDATE {$table} SET status = 'running', processing_at = NOW() WHERE id = 1");
+                $other->query('COMMIT');
+            }
+            return $sql;
+        };
+        try {
+            $wpdb = $worker;
+            $this->assertNotFalse($worker->query("/* Shared across test connections */ CREATE TABLE {$table} LIKE {$source}"));
+            $this->assertNotFalse($worker->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ'));
+            $this->assertNotFalse($other->query('SET SESSION innodb_lock_wait_timeout = 1'));
+            $this->insert(['type' => ActionType::Salvage]);
+            $second = $this->insert(['type' => ActionType::Salvage, 'ship_post_id' => $this->shipId + 1]);
+            $this->assertNotFalse($other->query('START TRANSACTION'));
+            $this->assertSame('1', $other->get_var("SELECT id FROM {$table} WHERE id = 1 FOR UPDATE"));
+            add_filter('query', $overlap);
+            $claims = $this->actions->claimReady(1);
+            $this->assertSame([$second->id], array_column($claims->actions, 'id'));
+            $this->assertSame(1, $moved, $other->last_error);
+        } finally {
+            remove_filter('query', $overlap);
+            $wpdb = $original;
+            $other->close();
+            $worker->query("/* Shared across test connections */ DROP TABLE IF EXISTS {$table}");
+            $worker->close();
+        }
     }
 
     public function test_poll_stops_at_its_claim_budget(): void

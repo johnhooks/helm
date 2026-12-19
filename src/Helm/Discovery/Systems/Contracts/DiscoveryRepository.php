@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Helm\Discovery\Systems\Contracts;
 
+use DateTimeImmutable;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
+use Helm\Discovery\Systems\SearchKind;
+use Helm\Discovery\Systems\SearchProgress;
 
 /**
  * Private observations and shared consumption state. Writes run in an action transaction.
@@ -34,14 +37,37 @@ interface DiscoveryRepository
     /** Atomically accumulate work and return the new total within the caller's transaction. */
     public function addScanWork(int $userId, int $nodeId, string $focus, float $gain): float;
 
-    /** @param Observation $observation */
-    public function remember(int $userId, int $nodeId, array $observation): void;
+    /** Read the pilot's private threshold under the system lock. */
+    public function progress(int $userId, int $nodeId, SearchKind $kind): SearchProgress;
+
+    public function saveProgress(int $userId, int $nodeId, SearchKind $kind, SearchProgress $progress): void;
+
+    /** Allocate only when creating a find inside the locked transaction. */
+    public function allocateIndex(int $nodeId, SearchKind $kind): int;
+
+    /** @return list<string> Snapshot of eligible keys. Recheck the chosen target under lock. */
+    public function availableKeys(int $userId, int $nodeId, SearchKind $kind): array;
+
+    /** @return array<string, int> Current reserves for known deposits only. */
+    public function reserves(int $userId, int $nodeId): array;
+
+    /**
+     * Record a first observation atomically. Return false when already known.
+     * @param Observation $observation
+     */
+    public function remember(int $userId, int $nodeId, array $observation, ?DateTimeImmutable $discoveredAt = null): bool;
+
+    /** @param Observation $observation Existing knowledge, retaining the first discovery time. */
+    public function updateObservation(int $userId, int $nodeId, array $observation): void;
 
     /** @return Deposit|null */
     public function deposit(int $nodeId, string $key, bool $lock = false): ?array;
 
-    /** Caller holds the system lock in its transaction before first materialization. */
-    public function createDeposit(int $nodeId, string $key, string $resource, int $units): void;
+    /**
+     * Ensure a deposit exists under the system lock. Never refill existing stock.
+     * @return Deposit
+     */
+    public function ensureDeposit(int $nodeId, string $key, string $resource, int $units): array;
 
     public function setRemainingUnits(int $nodeId, string $key, int $units): void;
 

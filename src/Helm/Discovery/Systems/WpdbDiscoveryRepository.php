@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Helm\Discovery\Systems;
 
+use DateTimeImmutable;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
 use Helm\Database\Schema;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\PostTypes\PostTypeRegistry;
 use Helm\Lib\Date;
@@ -38,7 +40,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             $userId,
             $nodeId
         ), ARRAY_A);
-        self::checkRead();
+        self::checkRead("read observations for pilot {$userId} at node {$nodeId}");
         return array_map(static function (array $row): array {
             /** @var Observation $observation Persisted backend-produced observation. */
             $observation = json_decode($row['observation'], true, 512, JSON_THROW_ON_ERROR);
@@ -57,7 +59,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             $nodeId,
             $focus
         ));
-        self::checkRead();
+        self::checkRead("read {$focus} work for pilot {$userId} at node {$nodeId}");
         return (float) $work;
     }
 
@@ -72,9 +74,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             $focus,
             sprintf('%.12F', $gain)
         ));
-        if ($saved === false) {
-            throw new RuntimeException('Could not add system scan work.');
-        }
+        self::check($saved, "add {$focus} work for pilot {$userId} at node {$nodeId}");
         return $this->scanWork($userId, $nodeId, $focus, true);
     }
 
@@ -83,26 +83,162 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
     {
         global $wpdb;
         $table = Schema::table(Schema::TABLE_NAV_NODES);
-        if ($wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id = %d FOR UPDATE", $nodeId)) === null) {
-            throw new RuntimeException('System no longer exists.');
+        $id = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id = %d FOR UPDATE", $nodeId));
+        self::checkRead("lock node {$nodeId}");
+        if ($id === null) {
+            throw new RuntimeException("System node {$nodeId} no longer exists.");
         }
     }
 
+    public function progress(int $userId, int $nodeId, SearchKind $kind): SearchProgress
+    {
+        global $wpdb;
+        $table = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT work, finds, next_work FROM {$table} WHERE user_id = %d AND node_id = %d AND focus = %s FOR UPDATE",
+            $userId,
+            $nodeId,
+            $kind->value,
+        ), ARRAY_A);
+        self::checkRead("read {$kind->value} progress for pilot {$userId} at node {$nodeId}");
+        return $row === null ? new SearchProgress() : new SearchProgress(
+            (float) $row['work'],
+            (int) $row['finds'],
+            (float) $row['next_work'],
+        );
+    }
+
+    public function saveProgress(int $userId, int $nodeId, SearchKind $kind, SearchProgress $progress): void
+    {
+        global $wpdb;
+        $table = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
+        self::check($wpdb->query($wpdb->prepare(
+            "INSERT INTO {$table} (user_id,node_id,focus,work,finds,next_work) VALUES (%d,%d,%s,%.12f,%d,%.12f)
+             ON DUPLICATE KEY UPDATE work = VALUES(work), finds = VALUES(finds), next_work = VALUES(next_work)",
+            $userId,
+            $nodeId,
+            $kind->value,
+            $progress->work,
+            $progress->finds,
+            $progress->nextWork,
+        )), "save {$kind->value} progress for pilot {$userId} at node {$nodeId}");
+    }
+
+    public function allocateIndex(int $nodeId, SearchKind $kind): int
+    {
+        global $wpdb;
+        $table = Schema::table(Schema::TABLE_FIND_SEQUENCES);
+        self::check($wpdb->query($wpdb->prepare(
+            "INSERT INTO {$table} (node_id,kind,last_index) VALUES (%d,%s,1)
+             ON DUPLICATE KEY UPDATE last_index = last_index + 1",
+            $nodeId,
+            $kind->value,
+        )), "allocate {$kind->value} sequence at node {$nodeId}");
+        $index = $wpdb->get_var($wpdb->prepare(
+            "SELECT last_index FROM {$table} WHERE node_id = %d AND kind = %s FOR UPDATE",
+            $nodeId,
+            $kind->value,
+        ));
+        self::checkRead("read {$kind->value} sequence at node {$nodeId}");
+        if ($index === null) {
+            throw new RuntimeException("Missing {$kind->value} sequence at node {$nodeId}.");
+        }
+        return (int) $index;
+    }
+
+    /** @return list<string> */
+    public function availableKeys(int $userId, int $nodeId, SearchKind $kind): array
+    {
+        global $wpdb;
+        $known = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $deposits = Schema::table(Schema::TABLE_RESOURCE_DEPOSITS);
+        $wrecks = Schema::table(Schema::TABLE_DERELICTS);
+        $states = Schema::table(Schema::TABLE_SHIP_STATE);
+        $inventory = Schema::table(Schema::TABLE_INVENTORY);
+
+        // A locking range scan can lock unrelated systems. DiscoveryService
+        // locks the selected object and records new knowledge atomically.
+        if ($kind === SearchKind::Resources) {
+            $sql = $wpdb->prepare(
+                "SELECT d.discovery_key FROM {$deposits} d
+                 LEFT JOIN {$known} k ON k.node_id = d.node_id AND k.discovery_key = d.discovery_key AND k.user_id = %d
+                 WHERE d.node_id = %d AND d.remaining_units > 0 AND k.id IS NULL
+                 ORDER BY d.discovery_key",
+                $userId,
+                $nodeId,
+            );
+        } else {
+            $sql = $wpdb->prepare(
+                "SELECT DISTINCT d.discovery_key FROM {$wrecks} d
+                 JOIN {$wpdb->posts} p ON p.ID = d.ship_post_id AND p.post_author = 0
+                 JOIN {$states} s ON s.ship_post_id = d.ship_post_id AND s.node_id = d.node_id
+                 JOIN {$inventory} i ON i.location_id = d.ship_post_id AND i.location_type = %d AND i.user_id = 0
+                 LEFT JOIN {$known} k ON k.node_id = d.node_id AND k.discovery_key = d.discovery_key AND k.user_id = %d
+                 WHERE d.node_id = %d AND d.status = 'salvageable' AND k.id IS NULL
+                 AND s.current_action_id IS NULL AND p.post_type = %s AND p.post_status IN ('private','publish')
+                 ORDER BY d.discovery_key",
+                LocationType::Ship->value,
+                $userId,
+                $nodeId,
+                PostTypeRegistry::POST_TYPE_SHIP,
+            );
+        }
+        $keys = $wpdb->get_col($sql);
+        self::checkRead("list {$kind->value} for pilot {$userId} at node {$nodeId}");
+        return array_values($keys);
+    }
+
+    /** @return array<string, int> */
+    public function reserves(int $userId, int $nodeId): array
+    {
+        global $wpdb;
+        $known = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $deposits = Schema::table(Schema::TABLE_RESOURCE_DEPOSITS);
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT d.discovery_key, d.remaining_units FROM {$known} k
+             JOIN {$deposits} d ON d.node_id = k.node_id AND d.discovery_key = k.discovery_key
+             WHERE k.user_id = %d AND k.node_id = %d",
+            $userId,
+            $nodeId,
+        ), ARRAY_A);
+        self::checkRead("read reserves for pilot {$userId} at node {$nodeId}");
+        $reserves = [];
+        foreach ($rows as $row) {
+            $reserves[$row['discovery_key']] = (int) $row['remaining_units'];
+        }
+        return $reserves;
+    }
+
     /** @param Observation $observation */
-    public function remember(int $userId, int $nodeId, array $observation): void
+    public function remember(int $userId, int $nodeId, array $observation, ?DateTimeImmutable $discoveredAt = null): bool
     {
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
         $result = $wpdb->query($wpdb->prepare(
             "INSERT INTO {$table} (user_id,node_id,discovery_key,observation,discovered_at)
-             VALUES (%d,%d,%s,%s,%s) ON DUPLICATE KEY UPDATE observation = VALUES(observation)",
+             VALUES (%d,%d,%s,%s,%s) ON DUPLICATE KEY UPDATE id = id",
             $userId,
             $nodeId,
             $observation['key'],
             wp_json_encode($observation),
-            Date::nowString()
+            Date::toString($discoveredAt ?? Date::now())
         ));
-        self::check($result);
+        self::check($result, "record {$observation['key']} for pilot {$userId} at node {$nodeId}");
+        return $result === 1;
+    }
+
+    /** @param Observation $observation */
+    public function updateObservation(int $userId, int $nodeId, array $observation): void
+    {
+        global $wpdb;
+        $key = $observation['key'];
+        unset($observation['discovered_at']);
+        $result = $wpdb->update(
+            Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE),
+            ['observation' => wp_json_encode($observation)],
+            ['user_id' => $userId, 'node_id' => $nodeId, 'discovery_key' => $key]
+        );
+        self::check($result, "update {$key} for pilot {$userId} at node {$nodeId}");
     }
 
     /** @return Deposit|null */
@@ -134,7 +270,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             (int) $wreck['ship_post_id'],
             PostTypeRegistry::POST_TYPE_SHIP
         ), ARRAY_A);
-        self::checkRead();
+        self::checkRead("read wreck ship {$wreck['ship_post_id']} at node {$nodeId}");
         $snapshot = $ship === null ? null : [
             'owner_id' => (int) $ship['owner_id'],
             'node_id' => $ship['node_id'] === null ? null : (int) $ship['node_id'],
@@ -158,7 +294,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             $nodeId,
             $key
         ), ARRAY_A);
-        self::checkRead();
+        self::checkRead("read {$name} target {$key} at node {$nodeId}");
         return $row;
     }
 
@@ -167,23 +303,40 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
         $nodes = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT node_id FROM {$table} WHERE user_id = %d ORDER BY node_id", $userId));
-        self::checkRead();
+        self::checkRead("list systems for pilot {$userId}");
         return array_map('intval', $nodes);
     }
 
-    public function createDeposit(int $nodeId, string $key, string $resource, int $units): void
+    /** @return Deposit */
+    public function ensureDeposit(int $nodeId, string $key, string $resource, int $units): array
     {
         global $wpdb;
-        self::check($wpdb->insert(Schema::table(Schema::TABLE_RESOURCE_DEPOSITS), [
-            'node_id' => $nodeId, 'discovery_key' => $key, 'resource_slug' => $resource,
-            'initial_units' => $units, 'remaining_units' => $units,
-        ]));
+        $table = Schema::table(Schema::TABLE_RESOURCE_DEPOSITS);
+        $result = $wpdb->query($wpdb->prepare(
+            "INSERT INTO {$table} (node_id,discovery_key,resource_slug,initial_units,remaining_units)
+             VALUES (%d,%s,%s,%d,%d) ON DUPLICATE KEY UPDATE id = id",
+            $nodeId,
+            $key,
+            $resource,
+            $units,
+            $units
+        ));
+        self::check($result, "ensure deposit {$key} at node {$nodeId}");
+        // Our own insert is already visible and locked. A second locking read
+        // on the secondary index can block inserts for unrelated nodes.
+        return $this->deposit($nodeId, $key, lock: $result !== 1)
+            ?? throw new RuntimeException("Missing deposit {$key} at node {$nodeId} after insert.");
     }
 
     public function setRemainingUnits(int $nodeId, string $key, int $units): void
     {
         global $wpdb;
-        self::check($wpdb->update(Schema::table(Schema::TABLE_RESOURCE_DEPOSITS), ['remaining_units' => $units], ['node_id' => $nodeId, 'discovery_key' => $key]));
+        $result = $wpdb->update(
+            Schema::table(Schema::TABLE_RESOURCE_DEPOSITS),
+            ['remaining_units' => $units],
+            ['node_id' => $nodeId, 'discovery_key' => $key]
+        );
+        self::check($result, "update deposit {$key} at node {$nodeId}");
     }
 
     public function createWreck(int $nodeId, string $key, DerelictBlueprint $blueprint): void
@@ -193,34 +346,43 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             'post_type' => PostTypeRegistry::POST_TYPE_SHIP, 'post_status' => 'private', 'post_title' => $blueprint->label, 'post_author' => 0,
             'meta_input' => [PostTypeRegistry::META_SHIP_ID => wp_generate_uuid4()],
         ], true);
-        if (is_wp_error($shipId) || $shipId === 0) {
-            throw new RuntimeException('Unable to create derelict ship.');
+        if (is_wp_error($shipId)) {
+            throw new RuntimeException("Unable to create wreck {$key} at node {$nodeId}: " . $shipId->get_error_message());
         }
-        self::check($this->states->insert($blueprint->state($shipId, $nodeId)));
-        self::check($this->inventory->insert($blueprint->module($shipId, $nodeId, $key)));
+        if ($shipId === 0) {
+            throw new RuntimeException("Unable to create wreck {$key} at node {$nodeId}: " . $wpdb->last_error);
+        }
+        self::check($this->states->insert($blueprint->state($shipId, $nodeId)), "create wreck state for ship {$shipId} at node {$nodeId}");
+        self::check($this->inventory->insert($blueprint->module($shipId, $nodeId, $key)), "add module to wreck {$key} at node {$nodeId}");
         self::check($wpdb->insert(Schema::table(Schema::TABLE_DERELICTS), [
             'node_id' => $nodeId, 'discovery_key' => $key, 'ship_post_id' => $shipId, 'status' => 'salvageable',
-        ]));
+        ]), "register wreck {$key} at node {$nodeId}");
     }
 
     public function setWreckStatus(int $nodeId, string $key, string $status): void
     {
         global $wpdb;
-        self::check($wpdb->update(Schema::table(Schema::TABLE_DERELICTS), ['status' => $status], ['node_id' => $nodeId, 'discovery_key' => $key]));
+        $result = $wpdb->update(
+            Schema::table(Schema::TABLE_DERELICTS),
+            ['status' => $status],
+            ['node_id' => $nodeId, 'discovery_key' => $key]
+        );
+        self::check($result, "update wreck {$key} at node {$nodeId}");
     }
 
-    private static function checkRead(): void
+    private static function checkRead(string $operation): void
     {
         global $wpdb;
         if ($wpdb->last_error !== '') {
-            throw new RuntimeException('Unable to read exploration state.');
+            throw new RuntimeException("Unable to {$operation}: " . $wpdb->last_error);
         }
     }
 
-    private static function check(int|bool $result): void
+    private static function check(int|bool $result, string $operation): void
     {
+        global $wpdb;
         if ($result === false) {
-            throw new RuntimeException('Unable to persist exploration state.');
+            throw new RuntimeException("Unable to {$operation}: " . $wpdb->last_error);
         }
     }
 }

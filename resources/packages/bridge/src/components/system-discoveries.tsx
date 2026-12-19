@@ -1,6 +1,6 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as actionsStore } from '@helm/actions';
+import { canMineDeposit, store as actionsStore } from '@helm/actions';
 import { store as navStore } from '@helm/nav';
 import type {
 	ShipAction,
@@ -16,7 +16,7 @@ import { recordedTime, observationSummary } from './system-discovery-details';
 import './system-discoveries.css';
 
 /**
- * Recorded observations only. Finishing actions triggers a fresh private snapshot.
+ * Pilot records include current reserves for known deposits.
  */
 export function SystemDiscoveries({
 	nodeId,
@@ -66,7 +66,7 @@ export function SystemDiscoveries({
 	const remote = nodeId !== ship.node_id;
 	const scan =
 		source?.type === 'survey' ? (source as ShipAction<'survey'>) : null;
-	const tone = scan?.params.focus === 'resources' ? 'gold' : 'lilac';
+	const tone = scan?.params.focus === 'system' ? 'gold' : 'lilac';
 	const highlighted = new Set(
 		scan?.params.node_id === nodeId
 			? scan.result?.discoveries?.map((find) => find.key) ?? []
@@ -79,7 +79,7 @@ export function SystemDiscoveries({
 			jump: __('Phase lock', 'helm'),
 			transmit: __('Route scan', 'helm'),
 			survey: __('Scanning', 'helm'),
-			resources: __('Resource search', 'helm'),
+			resources: __('System scan', 'helm'),
 			wrecks: __('Salvage search', 'helm'),
 			mine: __('Mining', 'helm'),
 			salvage: __('Salvaging', 'helm'),
@@ -88,7 +88,7 @@ export function SystemDiscoveries({
 		recovering && (source?.type === 'mine' || source?.type === 'salvage')
 			? (source as ShipAction<'mine' | 'salvage'>).params.discovery_key
 			: undefined;
-	function offer(focus: 'survey' | 'resources' | 'salvage') {
+	function offer(focus: 'survey' | 'system') {
 		draftCreate({ type: 'survey', params: { node_id: nodeId, focus } });
 		onDraft?.();
 	}
@@ -115,7 +115,7 @@ export function SystemDiscoveries({
 				)}
 			</div>
 			{error && <p role="alert">{error}</p>}
-			{loading && (
+			{loading && !data && (
 				<p role="status">{__('Updating observations…', 'helm')}</p>
 			)}
 			{data?.node_id === nodeId && (
@@ -143,34 +143,24 @@ export function SystemDiscoveries({
 								: undefined
 						}
 					/>
-					{allowScans && !busy && !remote && !loading && (
+					{allowScans && !busy && !remote && !error && (
 						<div className="helm-local-actions">
-							{data.survey_complete ? (
-								<>
-									<Button
-										size="sm"
-										variant="tertiary"
-										onClick={() => offer('resources')}
-									>
-										{__('Scan resources', 'helm')}
-									</Button>
-									<Button
-										size="sm"
-										variant="tertiary"
-										onClick={() => offer('salvage')}
-									>
-										{__('Scan salvage', 'helm')}
-									</Button>
-								</>
-							) : (
+							{!data.survey_complete && (
 								<Button
 									size="sm"
 									variant="tertiary"
 									onClick={() => offer('survey')}
 								>
-									{__('System scan', 'helm')}
+									{__('System survey', 'helm')}
 								</Button>
 							)}
+							<Button
+								size="sm"
+								variant="tertiary"
+								onClick={() => offer('system')}
+							>
+								{__('System scan', 'helm')}
+							</Button>
 						</div>
 					)}
 					{points.length > 0 && (
@@ -187,7 +177,9 @@ export function SystemDiscoveries({
 										highlighted={highlighted.has(find.key)}
 										working={workingKey === find.key}
 										operations={data.operations}
-										disabled={busy || remote || loading}
+										disabled={
+											busy || remote || loading || !!error
+										}
 										onRecover={(type, key) => {
 											draftCreate({
 												type,
@@ -237,7 +229,7 @@ function DiscoveryPoint({
 	}
 	const unavailable =
 		find.kind === 'deposit'
-			? find.details.remaining_units === 0
+			? !canMineDeposit(find)
 			: find.details.status !== 'salvageable';
 	return (
 		<li

@@ -493,6 +493,65 @@ final class WpdbActionRepository implements ActionRepository
         );
     }
 
+    /** @return list<int> */
+    private function readyIds(string $table, string $eligible, int $limit, int $offset): array
+    {
+        global $wpdb;
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT id FROM %i WHERE {$eligible} ORDER BY deferred_until, id LIMIT %d OFFSET %d",
+            $table,
+            $limit,
+            $offset
+        ));
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException('Unable to list ready actions.');
+        }
+
+        return array_values(array_map('intval', $ids));
+    }
+
+    /**
+     * A locking scan of idx_ready can block another worker changing pending
+     * to running, even for rows skipped by SKIP LOCKED. Use the index only
+     * to list candidates. Lock by primary key and recheck eligibility.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function lockReadyRows(string $table, DateTimeImmutable $now, int $limit): array
+    {
+        global $wpdb;
+        $eligible = $this->eligible($now);
+        $rows = [];
+        $offset = 0;
+        while (count($rows) < $limit) {
+            $remaining = $limit - count($rows);
+            $ids = $this->readyIds($table, $eligible, $remaining, $offset);
+            if ($ids === []) {
+                break;
+            }
+
+            $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+            $locked = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM %i FORCE INDEX (PRIMARY) WHERE id IN ({$placeholders}) AND {$eligible}
+                 ORDER BY deferred_until, id FOR UPDATE SKIP LOCKED",
+                $table,
+                ...$ids
+            ), ARRAY_A);
+            if ($wpdb->last_error !== '' || $locked === null) {
+                throw new RuntimeException('Unable to lock ready actions.');
+            }
+            foreach ($locked as $row) {
+                $rows[$row['id']] = $row;
+            }
+            if (count($ids) < $remaining) {
+                break;
+            }
+            // Only read another page when a competing worker took some rows.
+            $offset += count($ids);
+        }
+        return array_values($rows);
+    }
+
     public function claimReady(int $limit): ActionClaims
     {
         return Transaction::run(function () use ($limit): ActionClaims {
@@ -501,17 +560,7 @@ final class WpdbActionRepository implements ActionRepository
             $table = Schema::table(Schema::TABLE_SHIP_ACTIONS);
             $now = Date::now();
             $stamp = Date::toString($now);
-            $eligible = $this->eligible($now);
-            $rows = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM %i WHERE {$eligible}
-                 ORDER BY deferred_until ASC, id ASC LIMIT %d FOR UPDATE SKIP LOCKED",
-                $table,
-                $limit
-            ), ARRAY_A);
-            if ($wpdb->last_error !== '' || $rows === null) {
-                throw new RuntimeException('Unable to read ready actions.');
-            }
-
+            $rows = $this->lockReadyRows($table, $now, $limit);
             if ($rows === []) {
                 return new ActionClaims([]);
             }

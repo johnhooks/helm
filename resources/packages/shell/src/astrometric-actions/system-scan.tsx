@@ -37,33 +37,25 @@ export function SystemScanAstrometricActions({
 			/>
 		);
 	}
-	if (!data?.survey_complete) {
-		return (
-			<ContextMenuActionItem
-				label={__('System Scan', 'helm')}
-				detail={
-					loading
-						? __('Loading scan options…', 'helm')
-						: __('Chart planets and belts', 'helm')
-				}
-				disabled={busy || loading || !data}
-				onClick={() => draft('survey')}
-			/>
-		);
-	}
 	return (
 		<>
+			{!data?.survey_complete && (
+				<ContextMenuActionItem
+					label={__('System Survey', 'helm')}
+					detail={
+						loading
+							? __('Loading scan options…', 'helm')
+							: __('Chart planets and belts', 'helm')
+					}
+					disabled={busy || loading || !data}
+					onClick={() => draft('survey')}
+				/>
+			)}
 			<ContextMenuActionItem
-				label={__('Scan Resources', 'helm')}
-				detail={__('Search for deposits', 'helm')}
-				disabled={busy || loading}
-				onClick={() => draft('resources')}
-			/>
-			<ContextMenuActionItem
-				label={__('Scan Salvage', 'helm')}
-				detail={__('Search for wrecks', 'helm')}
-				disabled={busy || loading}
-				onClick={() => draft('salvage')}
+				label={__('System Scan', 'helm')}
+				detail={__('Search for deposits and wrecks', 'helm')}
+				disabled={busy || loading || !data}
+				onClick={() => draft('system')}
 			/>
 		</>
 	);

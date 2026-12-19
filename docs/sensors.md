@@ -14,14 +14,14 @@ These roles want different things from sensors, creating a meaningful equipment 
 ## Specialization
 
 Route reach, broad coverage and detailed contact analysis are different strengths.
-All modules can perform all system scan focuses; specialization changes speed and
+All modules can survey and run both searches together. Sensor specialization changes speed and
 energy investment rather than creating an equipment gate.
 
-| Module | Route reference range | Survey study/hour | Resource study/hour | Salvage study/hour | Route accuracy |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| DSC Mk I | 7 ly | 1.0 | **1.4** | 0.7 | 60% |
-| VRS Mk I | 5 ly | **1.3** | 1.0 | 1.0 | 70% |
-| ACU Mk I | 3 ly | 0.9 | 0.7 | **1.5** | 85% |
+| Module   | Route reference range | Survey study/hour | Resource study/hour | Salvage study/hour | Route accuracy |
+| -------- | --------------------: | ----------------: | ------------------: | -----------------: | -------------: |
+| DSC Mk I |                  7 ly |               1.0 |             **1.4** |                0.7 |            60% |
+| VRS Mk I |                  5 ly |           **1.3** |                 1.0 |                1.0 |            70% |
+| ACU Mk I |                  3 ly |               0.9 |                 0.7 |            **1.5** |            85% |
 
 Study rates are before core output. Route accuracy belongs to the route acquisition
 model, not a flat system discovery chance. These are initial balance values.
@@ -36,9 +36,9 @@ For the miner/explorer: strong route discovery and efficient resource searching.
 Its long observation style also supports future passive listening and tracking
 faint or infrequent ship emissions. It takes longer to resolve salvage contacts.
 
-- Route reference range: 7 ly; base route draw: 6 MJ/hour.
-- Base system scan draw: 10 MJ/hour.
-- Future passive specialization is a separate capability, not inferred from ore scanning.
+-   Route reference range: 7 ly; base route draw: 6 MJ/hour.
+-   Base system scan draw: 10 MJ/hour.
+-   Future passive specialization is a separate capability, not inferred from ore scanning.
 
 ### VRS Mk I (Versa)
 
@@ -46,9 +46,9 @@ For broad system surveying and versatile exploration. VRS catalogs major bodies
 fastest while remaining competent at resource and salvage searching. It should
 provide balanced future contact awareness rather than winning every PvP role.
 
-- Route reference range: 5 ly; base route draw: 12 MJ/hour.
-- Base system scan draw: 10 MJ/hour.
-- Its general survey strength must be useful without making it mandatory before focused searches.
+-   Route reference range: 5 ly; base route draw: 12 MJ/hour.
+-   Base system scan draw: 10 MJ/hour.
+-   Its general survey strength must be useful without making it mandatory before focused searches.
 
 ### ACU Mk I (Acuity)
 
@@ -57,9 +57,9 @@ with higher draw limiting endurance. Future active PvP search and targeting deta
 share this identity: find active ships quickly, but expose yourself through emissions.
 It is not the best broad survey or resource scanner.
 
-- Route reference range: 3 ly; base route draw: 24 MJ/hour.
-- Base system scan draw: 16 MJ/hour.
-- Nearby routes remain possible at substantial cost; long searches may exhaust reserves.
+-   Route reference range: 3 ly; base route draw: 24 MJ/hour.
+-   Base system scan draw: 16 MJ/hour.
+-   Nearby routes remain possible at substantial cost; long searches may exhaust reserves.
 
 See [system scanning](system-scanning.md) for focus progression, retained work,
 energy equations and future active/passive distinctions. Active detection, passive
@@ -144,7 +144,7 @@ for equations, action fields, power accounting, and current tuning.
 ## How Sensors Affect System Scans
 
 VRS leads broad system surveys, DSC leads resource searches, and ACU leads
-salvage searches. All can perform all focuses. Their independent focus work rates
+salvage searches. Every System Scan advances both searches. Their independent work rates
 and base system draw are defined in the sensor catalog, separate from route range,
 route draw and route acquisition accuracy. See [system scanning](system-scanning.md)
 for current rates, continuous progression and future active/passive PvP roles.

@@ -46,6 +46,7 @@ final class Schemas
             'properties' => [
                 'continuous' => ['type' => 'boolean'], 'cycle_seconds' => ['type' => 'integer'],
                 'work_per_hour' => ['type' => 'number'], 'power_per_hour' => ['type' => 'number'],
+                'resource_rate' => ['type' => 'number'], 'salvage_rate' => ['type' => 'number'],
             ],
             'required' => ['continuous', 'cycle_seconds', 'work_per_hour', 'power_per_hour'],
             'additionalProperties' => false,
@@ -63,7 +64,14 @@ final class Schemas
                             'key' => ['type' => 'string'],
                             'kind' => ['type' => 'string', 'enum' => ['planet', 'belt', 'deposit', 'wreck']],
                             'label' => ['type' => 'string'],
-                            'details' => ['type' => 'object', 'description' => 'Recorded properties specific to this discovery kind.'],
+                            'details' => [
+                                'type' => 'object',
+                                'description' => 'Recorded properties and current reserves for known deposits.',
+                                'properties' => [
+                                    'remaining_units' => ['type' => 'integer', 'description' => 'Observed at discovery.'],
+                                    'current_units' => ['type' => 'integer', 'description' => 'Remaining now, including zero. Absent if unknown.'],
+                                ],
+                            ],
                             'discovered_at' => ['type' => 'string'],
                         ],
                         'required' => ['key', 'kind', 'label', 'details', 'discovered_at'],
@@ -79,8 +87,8 @@ final class Schemas
                     ],
                 ],
                 'scans' => [
-                    'type' => 'object', 'properties' => ['survey' => $scan, 'resources' => $scan, 'salvage' => $scan],
-                    'required' => ['survey', 'resources', 'salvage'], 'additionalProperties' => false,
+                    'type' => 'object', 'properties' => ['survey' => $scan, 'system' => $scan],
+                    'required' => ['survey', 'system'], 'additionalProperties' => false,
                 ],
                 'operations' => [
                     'type' => 'object',

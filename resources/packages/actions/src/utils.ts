@@ -1,4 +1,5 @@
 import { HelmError, isWpRestErrorResponse } from '@helm/errors';
+import type { SystemDiscovery } from './contracts';
 import type { ShipAction } from './store/types';
 
 export function getActionError(action: ShipAction): HelmError | null {
@@ -11,6 +12,28 @@ export function getActionError(action: ShipAction): HelmError | null {
 	return isWpRestErrorResponse(result.error)
 		? HelmError.from(result.error)
 		: null;
+}
+
+// Only a current reserve can authorize a mining draft. First observations are historical.
+export function canMineDeposit(find: SystemDiscovery) {
+	return (
+		find.kind === 'deposit' &&
+		typeof find.details.current_units === 'number' &&
+		find.details.current_units > 0
+	);
+}
+
+export function systemFindCounts(finds: readonly SystemDiscovery[]) {
+	let deposits = 0;
+	let wrecks = 0;
+	for (const find of finds) {
+		if (find.kind === 'deposit') {
+			deposits++;
+		} else if (find.kind === 'wreck') {
+			wrecks++;
+		}
+	}
+	return { deposits, wrecks };
 }
 
 // Discoveries are local to the attempt. Coverage is system-wide.

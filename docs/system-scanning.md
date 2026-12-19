@@ -5,18 +5,17 @@ finding a route to a star. Known discoveries open in a modal from the star map o
 a survey action. System records present known bodies as glyphs,
 with compact recovery entries for resources and wrecks.
 
-This document defines the system scanning direction. The current implementation uses
-one multiphase `survey` ship action with survey, resources and salvage focuses.
-Mining and salvage recovery run as separate continuous actions with short prototype
-cycles; day-scale extraction, broader content and PvP detection are still deferred. See the
-[system discoveries plan](../.plans/system-discoveries.md) for implementation history.
+## In-system scan lineup
 
-The [continuing discovery proposal](ideas/system-discoveries.md#continuing-discovery-in-an-old-system)
-and [SCAN-10](../.plans/tasks/scan-10-fix-focused-scan-progression.md) describe
-the next iteration. Live quantities for known deposits and continued generation
-of new finds are proposed changes.
-See [focused search progression](#focused-search-progression) for the
-rules selected for the first playtest.
+| Pilot action  | Purpose                                     | Stops when                                    |
+| ------------- | ------------------------------------------- | --------------------------------------------- |
+| System Survey | Chart planets and belts                     | Charted, stopped by the pilot or out of power |
+| System Scan   | Search for ore deposits and wrecks together | Stopped by the pilot or out of power          |
+
+Both use the existing survey action. Route scans, mining and salvage recovery
+are separate actions. [Ship Scan](../.plans/tasks/scan-22-playtest-active-ship-detection.md)
+and passive detection remain proposals. The exploration scanner never checks
+for other ships.
 
 ## Sensor roles and scan focuses
 
@@ -26,63 +25,66 @@ rules selected for the first playtest.
 | DSC Mk I |              1.0 |            **1.4** |               0.7 |          10 MJ/h |
 | ACU Mk I |              0.9 |                0.7 |           **1.5** |          16 MJ/h |
 
-Rates are reference study hours per operating hour before core output. These are
-starting balance values, not promises of finalized pacing. All modules can use all
-focuses. VRS leads broad surveys, DSC supports the miner/explorer through routes
-and resources, and ACU resolves wrecks and detailed contacts quickly. ACU's faster
-salvage search trades against higher draw; fastest need not mean cheapest.
+The two actions use the same sensors. VRS charts fastest. DSC favors
+deposits. ACU favors wrecks and draws more power. Changing sensors affects
+future work rates. It cannot change the contents of a shared deposit or wreck.
 
-Focus is a parameter of the existing `survey` action, not three duplicate action
-types. `survey` catalogs planets and belts and finishes when that structure is charted.
-`resources` searches deposits directly; `salvage` searches wrecks directly.
-The star menu initially offers System Scan, then replaces it with resource and salvage
-scan drafts when the pilot has charted the system. Focused actions remain independently
-usable through the API; this menu progression adds no new backend prerequisite.
-Leads granting search bonuses and detailed examination are future extensions.
-Recovery requires a known target and remains a separate action.
+The Bridge offers both actions at the current star until the pilot charts it.
+After that it offers only System Scan. Use the same choices through REST or
+the Abilities API with action type `survey` and `focus` set to `survey`
+(default) or `system`. A survey is optional. A known target is required for
+recovery.
 
-Work persists per player, system and focus, shared across that player's ships.
-Switching focus does not transfer work between specialties. Discoveries themselves
-are shared across focuses, so finding a wreck again cannot create another reward.
-
-The action commits every 300 seconds. Empty checkpoints add no discovery records.
-The structural survey fulfills when all generated planets and belts are known to
-that pilot. An empty system still needs a committed scan checkpoint. Focused searches
-continue until stopped or depleted, even when current content has all been found. Stop retains the
-committed work and discoveries; the unfinished interval is neither charged nor
-credited, matching the route scan's checkpoint contract.
+One powered interval lasts five minutes. Only completed checkpoints count
+when the pilot stops early. If the ship runs out of power mid-interval, both
+searches earn the powered fraction. A find never stops the action. Recharging
+does not automatically start another scan. A configurable reserve cutoff is a
+future option. There is no safety reserve in this version.
 
 ```text
-work/hour = sensor focus rate × core output
-power/hour = sensor system draw × core output² × 2^(retained focus work / 24)
-energy change = (recharge/hour − scheduled power/hour) × elapsed hours
+survey work/hour = survey rate × core output
+survey draw = base sensor draw × output² × 2^(survey work / 24)
+
+scan depth/hour = core output
+resource work/hour = resource rate × core output
+salvage work/hour = salvage rate × core output
+scan draw = base sensor draw × output² × 2^(min(scan depth, 24) / 24)
+
+energy change = (recharge/hour − draw) × powered hours
 ```
 
-Core output includes operating mode. The interval's work rate, draw, recharge and
-starting energy are committed until its checkpoint; the next interval uses the
-current configuration. Processing late uses logical checkpoint times. Exhaustion
-credits only the sustainable fraction of the final interval and permits idle
-recharge after that logical stopping time. Restarting does not reset depth costs.
+Output includes operating mode. The current interval uses its committed
+rates, draw, recharge and starting energy. Changes take effect at the next
+checkpoint. Late processing credits idle recharge after the logical stop.
+Depth and each search's work belong to the pilot and system across ships,
+power failures and manual stops. A new action lists only its own findings.
 
-A first structural object requires one study hour, then 0.25 hours per object.
-The initial resource pocket requires two resource study hours; the initial wreck
-requires three salvage study hours. Structural surveys do not discover those targets. These deterministic thresholds make module comparisons reproducible.
-Harder deposits and variable rarity are subsequent content work; the initial
-catalog still supplies one pocket and one wreck per system. Continued scanning
-cannot generate replacement rewards. The UI shows study, draw and actual findings,
-not a hidden inventory of future discoveries or a fictitious completion time.
+The first structural object requires one survey study hour. Each subsequent
+object costs another quarter hour. An empty system requires one checkpoint.
+System Scan advances two independent searches with one draw. The first
+deposit and wreck in an ordinary system need two and eight study hours
+respectively. See [progression](#focused-search-progression) for later finds.
 
 ### Future ship detection and PvP
 
-ACU should excel at active in-system ship search and resolving targeting detail.
-Active scanning emits a detectable signature: effective searching creates exposure.
-DSC should support passive listening and tracking emissions over time, trading
-speed and certainty for discretion. VRS provides balanced awareness. A future
-passive specialist may outperform DSC at listening while sacrificing exploration.
+Ship Scan is the [active search called PNP](scanning.md#pnp-scan-player-to-player)
+in the detection design. ACU should resolve active returns quickly. DSC should
+pick up faint emissions over time. VRS should balance the two. Tune active
+detection, passive sensitivity and emitted signature independently of the
+resource and salvage rates.
 
-Active detection, passive sensitivity and emitted signature are separate future
-capabilities. They are not inferred from resource/salvage rates. PvP searches live
-ship state, not the seeded discovery catalog. See [DSP](dev/dsp.md).
+For example, a pilot listening near a belt might hear intermittent industrial
+activity. A broad active sweep could miss the masked miner while giving the
+miner an early warning. The hunter must decide whether to keep listening,
+investigate that belt or move on. Finding the miner grants no knowledge of
+the deposit. Likewise, discovering the deposit reveals no miner.
+
+Use the [DSP model](dev/dsp.md) to evaluate signals during the time the ships
+could observe each other. A contact belongs to the observing ship and records
+when it was observed, what it sounded like and how confident the sensor was.
+When the source goes quiet, the last observation ages. It cannot establish
+current presence or reveal a departure. A scan of an empty system can keep
+missing forever. Never generate a ship to satisfy a progress threshold.
 
 ## The gameplay loop
 
@@ -104,8 +106,8 @@ rewards will still be available when the pilot returns.
 | World changes     | Resources extracted, equipment recovered, infrastructure built or destroyed | Shared world      |
 
 Two players can discover the same object independently. Their knowledge remains
-separate, but their actions affect the same underlying object. The prototype
-returns the observation saved at discovery time.
+separate, but their actions affect the same underlying object. The Timeline preserves the original
+observation. System records also show current ore reserves.
 
 Keep discoveries across a player's ships. Scope reads and writes on the server;
 hiding an entry in the interface is not an access boundary. Public astronomical
@@ -249,10 +251,16 @@ Each object needs a stable identity within its system and generation version.
 Keep seeds and undiscovered candidates on the server. Scanning reveals selected
 records; it does not send the hidden catalog to the browser.
 
-The prototype scans a fixed list of candidates. The proposed model keeps
-the system seed fixed and gives new finds stable identities as they appear.
-Pilots accumulate work independently. A new arrival can discover an existing
-active object or uncover a new one without replaying depleted finds.
+WordPress and the simulator can generate a single deposit or wreck with
+[`SystemCatalog::focusedCandidate()`](../src/Helm/Discovery/Systems/Contracts/SystemCatalog.php).
+Each system has independent resource and salvage sequences starting at one.
+The origin seed, star ID, find version, focus and index determine the contents
+and an opaque discovery key. The generator can produce wreck 10,000 without
+visiting the first 9,999. The index stays on the server.
+
+A checkpoint allocates an index under the system lock only when a search
+earns a new object. Discovering an existing object uses no index. Active
+supply excludes known targets, empty deposits and unavailable wrecks.
 
 Preserve world changes separately from generation. Algorithm changes must not
 accidentally resurrect consumed rewards or invalidate existing discoveries.
@@ -260,11 +268,9 @@ Replenishment, new arrivals, and temporary events need explicit rules later.
 
 ## Focused search progression
 
-[SCAN-13](../.plans/tasks/scan-13-define-focused-search-progression.md)
-selects the following rules for implementation and playtesting. The current
-game still has one deposit and one wreck per system. These changes apply
-only to resource and salvage searches. Structural surveys still complete
-and route scans keep their existing rules.
+The [continuous discovery milestone](../.plans/continuous-system-discovery.md)
+tracks the combined scan. Here each search refers to one independent study
+within that scan. Neither study consumes the other's work.
 
 ### Earn the next find
 
@@ -278,12 +284,12 @@ predictable. Independent rolls each checkpoint allow arbitrarily long dry
 spells. A seeded interval gives varied pacing while keeping a limit on
 the effort needed for another opportunity.
 
-| Provisional input | First playtest |
-| --- | --- |
-| Base effort | 2 study hours for resources, 3 for salvage |
-| System richness | 0.75 sparse, 1 ordinary, 1.25 rich, fixed per system and focus |
-| First interval factor | 1 |
-| Later interval factor | 1, 1.5 or 2 with equal weight |
+| Provisional input     | First playtest                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| Base effort           | 2 study hours for deposits, 8 for wrecks                                           |
+| System richness       | 0.75 sparse, 1 ordinary, 1.25 rich, fixed per system and focus                     |
+| First interval factor | 1                                                                                  |
+| Later interval factor | Deposits use 1, 1.5 or 2. Wrecks use 1.5, 2.25 or 3. Each choice has equal weight. |
 
 Divide base effort by richness and multiply by the interval factor.
 After a find, add the next interval to the **previous threshold** so
@@ -308,12 +314,12 @@ recoverable equipment still qualifies. Give each eligible object one equal
 chance alongside one chance to generate a new object. With U eligible
 objects the probability of creating new supply is 1 / (U + 1).
 
-| World at the checkpoint | Outcome |
-| --- | --- |
-| Fresh system | Generate the first object. |
-| Pilot knows every active object | Generate another object. A known find cannot pay out again as a discovery. |
+| World at the checkpoint                           | Outcome                                                                       |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Fresh system                                      | Generate the first object.                                                    |
+| Pilot knows every active object                   | Generate another object. A known find cannot pay out again as a discovery.    |
 | New pilot on day 100, 45 of 50 deposits exhausted | Five existing options and one new option. The 45 empty deposits cost no work. |
-| Every deposit depleted or every wreck stripped | Generate a new object for the selected focus. Old stock stays exhausted. |
+| Every deposit depleted or every wreck stripped    | Generate a new object for the selected focus. Old stock stays exhausted.      |
 
 Always creating supply would give every new pilot a fresh reward. Always
 reusing active supply would force a new arrival through every partly mined
@@ -335,7 +341,7 @@ Keep the current depth penalty up to 24 study hours. Then hold the draw
 at twice the configured starting rate. Restarting preserves depth.
 
 ```text
-draw in MJ/h = base sensor draw × output² × 2^(min(total study, 24) / 24)
+draw in MJ/h = base sensor draw × output² × 2^(min(scan depth, 24) / 24)
 ```
 
 For VRS Mk I, Epoch-S, normal mode, 100 MJ and 10 MJ/h recharge, the
@@ -343,11 +349,11 @@ following are hours of powered search from a full charge. Each column
 starts at the stated study depth. The model recalculates draw at each
 checkpoint and credits only the powered part of the last interval.
 
-| Rule | Fresh | 24 study hours | 72 study hours | 120 study hours |
-| --- | ---: | ---: | ---: | ---: |
-| Current exponential draw | 23.41 | 8.01 | 1.40 | 0.32 |
-| Flat starting draw | Sustained | Sustained | Sustained | Sustained |
-| Proposed cap at twice starting draw | 23.41 | 10.00 | 10.00 | 10.00 |
+| Rule                               |     Fresh | 24 study hours | 72 study hours | 120 study hours |
+| ---------------------------------- | --------: | -------------: | -------------: | --------------: |
+| Uncapped draw                      |     23.41 |           8.01 |           1.40 |            0.32 |
+| Flat starting draw                 | Sustained |      Sustained |      Sustained |       Sustained |
+| Current cap at twice starting draw |     23.41 |          10.00 |          10.00 |           10.00 |
 
 Flat draw exactly matches this ship's recharge. The cap keeps the first
 power failure and makes later searches viable. At depth the scanner uses
@@ -356,25 +362,25 @@ keep finding deposits over multiple charges.
 
 ### A search across charges
 
-Use the ordinary system and VRS configuration above. For this worked
+Count only deposits in an ordinary system with the VRS configuration above. For this worked
 example fix every later interval factor at 1.5. Thresholds are 2, 5, 8
 and so on. These are controlled inputs for checking the arithmetic.
 
-| Checkpoint | Result |
-| --- | --- |
-| 5 minutes | 0.0833 study hours, no find, no new supply. |
-| 2 hours | First find, 99.44 MJ left. |
-| 5 hours | Second find, 96.27 MJ left. |
-| 23h 25m checkpoint | Power failed partway through the interval. Eight finds, 23.4054 study hours retained, next threshold 26. |
-| Full recharge, then 2h 40m scanning | Ninth find at 26.0720 total study hours. The extra 0.0720 counts toward 29. |
-| Later full charge starting at 72 study hours | The 25th find arrives two hours later at 74, with 80 MJ remaining. |
+| Checkpoint                                   | Result                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 5 minutes                                    | 0.0833 study hours, no find, no new supply.                                                              |
+| 2 hours                                      | First find, 99.44 MJ left.                                                                               |
+| 5 hours                                      | Second find, 96.27 MJ left.                                                                              |
+| 23h 25m checkpoint                           | Power failed partway through the interval. Eight finds, 23.4054 study hours retained, next threshold 26. |
+| Full recharge, then 2h 40m scanning          | Ninth find at 26.0720 total study hours. The extra 0.0720 counts toward 29.                              |
+| Later full charge starting at 72 study hours | The 25th find arrives two hours later at 74, with 80 MJ remaining.                                       |
 
 Manual stop preserves completed checkpoints and discards the unfinished
 interval. Power failure credits the affordable fraction, including any
 threshold crossed. Use the committed interval's rates even if processing
 runs late. Apply new equipment or power settings to future intervals.
-Switching focus parks the old progress. Another ship owned by the pilot
-continues that same focus under the same system lock.
+Surveying leaves both searches parked. Another ship owned by the pilot
+continues both studies under the same system lock.
 
 All interval factors, richness values, selection weights and the power
 cap are provisional. [SCAN-20](../.plans/tasks/scan-20-balance-continued-system-searches.md)
@@ -382,8 +388,9 @@ will compare actual yields, energy costs and supply across populations.
 
 ## Private observations and concurrency
 
-The prototype records what a pilot learned and when they learned it.
-The proposed rule keeps that history and adds the current shared quantity
+The Timeline keeps the quantity observed at discovery. System records
+include that observation in `details.remaining_units` and add the current
+shared quantity in `details.current_units`
 when a pilot reads a known deposit, even after departure. If one pilot
 mines 30 of 100 units, every pilot who discovered it can see 70 remaining.
 The miner's identity stays private. Pilots who never discovered the deposit
@@ -402,9 +409,10 @@ Concurrent scanning does not create an exclusive claim:
     was actually taken. Two ships cannot both receive the final units or component.
 -   Action retries cannot repeat discoveries, charges, or rewards.
 
-Exact storage schemas remain an implementation decision. The older proposal of
-separate system-scan and planet-scan pivot tables is not sufficient by itself for
-object-level observations and shared consumption.
+An open records view refreshes known deposits with reserves every minute
+while visible and on returning to the tab. Reopening also reads fresh data.
+Missing reserves are unknown. Zero confirms exhaustion. Recovery rechecks
+the shared pool before awarding cargo.
 
 ## Initial interface
 
@@ -461,22 +469,7 @@ have no implemented generation model.
 
 ### Presentation scope
 
-The system-map viewport prototype has been removed. The existing star map remains
-the navigation interface. Introduce private observations and any visit or survey
-progress storage with the exploration actions that need them. A map and its
-arrival-time planet snapshots are not prerequisites for the first gameplay loop.
-
-## Decisions to settle first
-
-1. Choose the first resource and discovery objects and the information each scan
-   reveals.
-2. Define resource units, occurrence, reserves, richness, and consumption policies.
-3. Decide how structural survey work progresses and when deeper finds become
-   eligible.
-4. Choose the first points of interest that can exist, while keeping their later
-   interaction mechanics out of the first mining loop.
-5. Define an initial sensor timing and power model, including retained progress
-   and discovery uncertainty.
-
-Build survey, discover a deposit, and mine it before expanding every content
-category into a complete subsystem.
+The Bridge uses its existing map, draft, Timeline and records dialog. The
+scan ring tracks the next checkpoint. The Timeline reports findings from this
+action and cumulative study in both searches. Expand it to read the original
+observations. Open system records for current supplies and recovery controls.

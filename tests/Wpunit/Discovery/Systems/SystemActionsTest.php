@@ -8,6 +8,13 @@ use Helm\CLI\ActionCommand;
 use Helm\Database\Schema;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Database\Contracts\Transactions;
+use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Discovery\Systems\Generation\DepositCandidate;
+use Helm\Discovery\Systems\Generation\WreckCandidate;
+use Helm\Generation\ResourceType;
+use Helm\Discovery\Systems\SearchProgress;
+use Helm\Discovery\Systems\SearchKind;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
@@ -35,6 +42,7 @@ use Helm\ShipLink\ActionCancellation;
 use Helm\ShipLink\ClaimLostException;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
+use RuntimeException;
 use wpdb;
 
 /** @property WpunitTester $tester */
@@ -61,23 +69,124 @@ class SystemActionsTest extends WPTestCase
         parent::tear_down();
     }
 
+    public function test_one_charge_can_reveal_both_kinds_and_resuming_retains_both_studies(): void
+    {
+        $repo = helm(DiscoveryRepository::class);
+        $owner = $this->ship->ownerId();
+        $node = $this->nodeId;
+        foreach (SearchKind::cases() as $kind) {
+            $repo->saveProgress($owner, $node, $kind, new SearchProgress(nextWork: 0.01));
+        }
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
+        $quote = $action->result;
+        Date::setTestNow($action->deferred_until);
+        $action = helm(ActionResolver::class)->resolve($action->id);
+        $result = $action->result;
+        $this->assertSame(ActionStatus::Running, $action->status);
+        $this->assertSame(['deposit', 'wreck'], array_column($result['discoveries'], 'kind'));
+        $this->assertEqualsWithDelta($quote['power_per_hour'] / 12, $result['spent_power'], 1e-9);
+        $this->assertEqualsWithDelta($quote['resource_rate'] / 12, $result['resource_work'], 1e-9);
+        $this->assertEqualsWithDelta($quote['salvage_rate'] / 12, $result['salvage_work'], 1e-9);
+        $this->assertArrayNotHasKey('next_work', $result);
+        $this->assertSame([], $repo->availableKeys($owner, $node, SearchKind::Resources));
+        $this->assertSame([], $repo->availableKeys($owner, $node, SearchKind::Salvage));
+        $this->assertSame([$result['discoveries'][1]['key']], $repo->availableKeys($owner + 1, $node, SearchKind::Salvage));
+
+        helm(ActionCancellation::class)->cancel($action->id);
+        $other = $this->tester->haveShip(['ownerId' => $owner, 'node_id' => $node]);
+        $restart = $this->queue($other, ActionType::Survey, ['focus' => 'system']);
+        foreach (['survey_work', 'resource_work', 'salvage_work'] as $field) {
+            $this->assertEqualsWithDelta($result[$field], $restart->result[$field], 1e-9);
+        }
+        $this->assertSame([], $restart->result['discoveries']);
+    }
+
+    public function test_delayed_system_scan_records_both_finds_at_the_checkpoint(): void
+    {
+        $repo = helm(DiscoveryRepository::class);
+        $owner = $this->ship->ownerId();
+        foreach (SearchKind::cases() as $kind) {
+            $repo->saveProgress($owner, $this->nodeId, $kind, new SearchProgress(nextWork: 0.01));
+        }
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
+        $due = Date::toString($action->deferred_until);
+        Date::setTestNow(Date::addSeconds($action->deferred_until, 7200));
+        helm(ActionResolver::class)->resolve($action->id);
+        $this->assertSame([$due, $due], array_column($repo->known($owner, $this->nodeId), 'discovered_at'));
+    }
+
+    public function test_an_old_system_offers_only_active_unknown_supply_and_rolls_back_allocation(): void
+    {
+        $node = $this->nodeId;
+        $repo = helm(DiscoveryRepository::class);
+        $service = helm(DiscoveryService::class);
+        $kind = SearchKind::Resources;
+        $repo->lockSystem($node);
+        for ($i = 1; $i <= 50; $i++) {
+            $service->record(1, $node, new DepositCandidate("ore-{$i}", ResourceType::IronOre, 50));
+            $repo->setRemainingUnits($node, "ore-{$i}", $i <= 45 ? 0 : 5);
+        }
+        $this->assertSame([], $repo->availableKeys(1, $node, $kind));
+        $this->assertSame(['ore-46', 'ore-47', 'ore-48', 'ore-49', 'ore-50'], $repo->availableKeys(2, $node, $kind));
+        $this->assertSame([], $repo->reserves(2, $node));
+        $observation = $service->rediscover(2, $node, $kind, 'ore-49');
+        $this->assertSame(5, $observation['details']['remaining_units']);
+        $this->assertCount(4, $repo->availableKeys(2, $node, $kind));
+        $this->assertNull($service->rediscover(2, $node, $kind, 'ore-49'));
+        $repo->setRemainingUnits($node, 'ore-48', 0);
+        $this->assertNull($service->rediscover(2, $node, $kind, 'ore-48'));
+        try {
+            helm(Transactions::class)->run(function () use ($repo, $node, $kind, $service): void {
+                $repo->lockSystem($node);
+                $this->assertSame(1, $repo->allocateIndex($node, $kind));
+                $service->record(2, $node, new DepositCandidate('rolled-back', ResourceType::IronOre, 50));
+                throw new RuntimeException('Abort discovery');
+            });
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Abort discovery', $exception->getMessage());
+        }
+        $this->assertNull($repo->deposit($node, 'rolled-back'));
+        $this->assertCount(1, $repo->known(2, $node));
+        $this->assertSame(1, $repo->allocateIndex($node, $kind));
+        $this->assertSame(1, $repo->allocateIndex($node, SearchKind::Salvage));
+        $this->assertSame(2, $repo->allocateIndex($node, $kind));
+    }
+
     public function test_database_and_memory_catalog_adapters_produce_the_same_system_contents(): void
     {
-        $production = helm(SystemCatalog::class)->candidates($this->nodeId);
+        $production = helm(SystemCatalog::class);
         $star = helm(CelestialService::class)->getStarAtNode($this->nodeId)->toStar();
         $seed = helm(Origin::class)->config()->masterSeed;
         $container = Environment::create($seed);
         $node = $container->get(NodeRepository::class)->create(0.0, 0.0, 0.0, NodeType::System);
         $container->get(Simulation::class)->setSystem($node->id, $star);
-        $this->assertSame($production, $container->get(SystemCatalog::class)->candidates($node->id));
+        $memory = $container->get(SystemCatalog::class);
+        $this->assertEquals($production->candidates($this->nodeId), $memory->candidates($node->id));
+
+        foreach ([SearchKind::Resources, SearchKind::Salvage] as $focus) {
+            $find = $production->focusedCandidate($this->nodeId, $focus, 10_000);
+            $this->assertNotNull($find);
+            $this->assertEquals($find, $memory->focusedCandidate($node->id, $focus, 10_000));
+        }
+        $this->assertNull($production->focusedCandidate(0, SearchKind::Resources, 1));
+        $this->assertNull($memory->focusedCandidate(0, SearchKind::Resources, 1));
     }
 
-    public function test_seed_is_stable_and_getting_knowledge_does_not_reveal_candidates(): void
+    public function test_catalog_reads_do_not_create_supply_or_reveal_candidates(): void
     {
         $catalog = helm(SystemCatalog::class);
-        $this->assertSame($catalog->candidates($this->nodeId), $catalog->candidates($this->nodeId));
-        $this->assertSame([], helm(DiscoveryRepository::class)->known($this->ship->ownerId(), $this->nodeId));
-        $this->assertSame([], helm(DiscoveryRepository::class)->known(999, $this->nodeId));
+        $repository = helm(DiscoveryRepository::class);
+        $inventory = helm(InventoryRepository::class);
+        $before = array_column($inventory->findForUser(0), 'id');
+        $this->assertEquals($catalog->candidates($this->nodeId), $catalog->candidates($this->nodeId));
+        $deposit = $catalog->focusedCandidate($this->nodeId, SearchKind::Resources, 10_000);
+        $wreck = $catalog->focusedCandidate($this->nodeId, SearchKind::Salvage, 10_000);
+
+        $this->assertNull($repository->deposit($this->nodeId, $deposit->key));
+        $this->assertNull($repository->wreck($this->nodeId, $wreck->key));
+        $this->assertSame($before, array_column($inventory->findForUser(0), 'id'));
+        $this->assertSame([], $repository->known($this->ship->ownerId(), $this->nodeId));
+        $this->assertSame([], $repository->known(999, $this->nodeId));
     }
 
     public function test_survey_result_publishes_private_structural_coverage(): void
@@ -125,7 +234,7 @@ class SystemActionsTest extends WPTestCase
         $resolvedOther = helm(ActionResolver::class)->resolve($second->id);
         $this->assertSame(0, $resolvedOther->result['quantity']);
         $this->assertSame(0, (int) helm(DiscoveryRepository::class)->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
-        $repeat = $this->runAction($this->ship, ActionType::Survey);
+        $repeat = $this->runAction($this->ship, ActionType::Survey, ['focus' => 'system']);
         $this->assertSame([], $repeat->result['discoveries']);
         $this->assertSame(0, (int) helm(DiscoveryRepository::class)->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
         try {
@@ -196,7 +305,7 @@ class SystemActionsTest extends WPTestCase
         $owner = $this->ship->ownerId();
         $work = $repo->scanWork($owner, $this->nodeId, 'resources');
         $wreck = $repo->wreck($this->nodeId, 'v1:wreck:1');
-        $params = $type === ActionType::Survey ? ['focus' => 'resources'] : ['discovery_key' => 'v1:wreck:1'];
+        $params = $type === ActionType::Survey ? ['focus' => 'system'] : ['discovery_key' => 'v1:wreck:1'];
         $action = $this->queue($this->ship, $type, $params);
         Date::setTestNow($action->deferred_until);
         $from = 'FROM ' . Schema::table($table) . ' ';
@@ -280,24 +389,113 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame([], helm(DiscoveryRepository::class)->known($this->ship->ownerId(), $this->nodeId));
     }
 
+    public function test_listing_supply_does_not_lock_other_systems(): void
+    {
+        global $wpdb;
+        $other = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+        $repo = helm(DiscoveryRepository::class);
+        $table = Schema::table(Schema::TABLE_RESOURCE_DEPOSITS);
+        $node = $this->nodeId;
+        // Keep the table small so a full scan is a plausible query plan.
+        for ($i = 1; $i <= 7; $i++) {
+            $repo->ensureDeposit($node, "ore-{$i}", 'iron_ore', 50);
+        }
+        try {
+            $this->assertNotFalse($other->query('SET SESSION innodb_lock_wait_timeout = 1'));
+            $this->assertNotFalse($other->query('START TRANSACTION'));
+            $this->assertNotFalse($other->insert($table, [
+                'node_id' => $node + 1,
+                'discovery_key' => 'unrelated',
+                'resource_slug' => 'iron_ore',
+                'initial_units' => 10,
+                'remaining_units' => 10,
+            ]));
+            $this->assertNotFalse($wpdb->query('SET SESSION innodb_lock_wait_timeout = 1'));
+            $this->assertCount(7, $repo->availableKeys(2, $node, SearchKind::Resources));
+        } finally {
+            $other->query('ROLLBACK');
+            $other->close();
+            $wpdb->query('SET SESSION innodb_lock_wait_timeout = DEFAULT');
+        }
+    }
+
     public function test_overlapping_first_scan_work_in_different_systems(): void
+    {
+        $work = helm(DiscoveryRepository::class);
+        $pilot = random_int(1000000, 2000000);
+        $this->overlapInserts(
+            Schema::TABLE_SYSTEM_SCAN_WORK,
+            function () use ($work, $pilot): void {
+                $this->assertSame(0.25, $work->addScanWork($pilot, 1, 'resources', 0.25));
+                $this->assertSame(0.5, $work->addScanWork($pilot, 1, 'resources', 0.25));
+            },
+            function () use ($work, $pilot): void {
+                $work->addScanWork($pilot + 1, 2, 'resources', 0.5);
+                $this->assertSame(0.5, $work->scanWork($pilot + 1, 2, 'resources'));
+            },
+        );
+    }
+
+    public function test_creating_deposits_in_unrelated_systems_can_overlap(): void
+    {
+        $service = helm(DiscoveryService::class);
+        $pilot = random_int(1000000, 2000000);
+        $create = function (int $node) use ($service, $pilot): void {
+            $candidate = new DepositCandidate('first', ResourceType::IronOre, 20);
+            $find = $service->record($pilot + $node, $node, $candidate);
+            $this->assertSame(20, $find['details']['remaining_units']);
+        };
+        $this->overlapInserts(Schema::TABLE_RESOURCE_DEPOSITS, fn () => $create(1), fn () => $create(2));
+    }
+
+    public function test_creating_wrecks_in_unrelated_systems_can_overlap(): void
+    {
+        $service = helm(DiscoveryService::class);
+        $repository = helm(DiscoveryRepository::class);
+        $pilot = random_int(1000000, 2000000);
+        $ships = [];
+        $create = function (int $node) use ($service, $repository, $pilot, &$ships): void {
+            $find = $service->record($pilot + $node, $node, new WreckCandidate('first', 'acu_mk1'));
+            $wreck = $repository->wreck($node, 'first');
+            $this->assertSame('salvageable', $find['details']['status']);
+            $this->assertSame($wreck['ship_post_id'], $find['details']['ship_id']);
+            $this->assertArrayHasKey('module', $find['details']);
+            $ships[$node] = $wreck['ship_post_id'];
+        };
+        $this->overlapInserts(Schema::TABLE_DERELICTS, fn () => $create(1), fn () => $create(2));
+        $this->assertNotSame($ships[1], $ships[2]);
+    }
+
+    public function test_first_observations_in_unrelated_systems_can_overlap(): void
+    {
+        $repo = helm(DiscoveryRepository::class);
+        $service = helm(DiscoveryService::class);
+        $pilot = random_int(1000000, 2000000);
+        $discover = function (int $node) use ($repo, $service, $pilot): void {
+            $repo->ensureDeposit($node, 'ore', 'iron_ore', 20);
+            $find = $service->rediscover($pilot + $node, $node, SearchKind::Resources, 'ore');
+            $this->assertSame(20, $find['details']['remaining_units']);
+            $this->assertCount(1, $repo->known($pilot + $node, $node));
+        };
+        $this->overlapInserts(Schema::TABLE_SYSTEM_KNOWLEDGE, fn () => $discover(1), fn () => $discover(2));
+    }
+
+    private function overlapInserts(string $name, callable $firstWrite, callable $secondWrite): void
     {
         global $wpdb;
         $original = $wpdb;
         $first = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
         $second = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
-        $work = helm(DiscoveryRepository::class);
-        $pilot = random_int(1000000, 2000000);
-        $table = Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK);
+        $table = Schema::table($name);
         // Enter the other session just before the first session's INSERT reaches InnoDB.
         $overlapped = false;
-        $overlap = static function (string $query) use ($second, $first, $table, $work, $pilot, &$overlapped): string {
+        $overlap = static function (string $query) use ($second, $first, $table, $secondWrite, &$overlapped): string {
             global $wpdb;
-            if (!$overlapped && str_starts_with($query, "INSERT INTO {$table} ")) {
+            if (!$overlapped && str_starts_with(str_replace('`', '', $query), "INSERT INTO {$table} ")) {
                 $overlapped = true;
                 $wpdb = $second;
                 try {
-                    $work->addScanWork($pilot + 1, 2, 'resources', 0.5);
+                    $secondWrite();
                 } finally {
                     $wpdb = $first;
                 }
@@ -313,11 +511,8 @@ class SystemActionsTest extends WPTestCase
             }
             $wpdb = $first;
             add_filter('query', $overlap);
-            $this->assertSame(0.25, $work->addScanWork($pilot, 1, 'resources', 0.25));
+            $firstWrite();
             $this->assertTrue($overlapped);
-            $this->assertSame(0.5, $work->addScanWork($pilot, 1, 'resources', 0.25));
-            $wpdb = $second;
-            $this->assertSame(0.5, $work->scanWork($pilot + 1, 2, 'resources'));
         } finally {
             remove_filter('query', $overlap);
             $wpdb = $original;
@@ -329,16 +524,24 @@ class SystemActionsTest extends WPTestCase
     }
 
     /** @dataProvider transientLockErrors */
-    public function test_contended_scan_retries_the_same_checkpoint_once(int $errno): void
+    public function test_contended_scan_retries_the_same_checkpoint_once(int $errno, bool $duringWreck): void
     {
         global $wpdb;
-        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'resources']);
+        $work = helm(DiscoveryRepository::class);
+        $owner = $this->ship->ownerId();
+        $work->saveProgress($owner, $this->nodeId, SearchKind::Salvage, new SearchProgress(nextWork: 0.01));
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
         Date::setTestNow($action->deferred_until);
         $processor = helm(ActionProcessor::class);
-        $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
-        // Fail the current read after retained work has already been incremented.
+        $inventory = Schema::table(Schema::TABLE_INVENTORY);
+        $postsBefore = $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}");
+        $itemsBefore = $wpdb->get_var("SELECT COUNT(*) FROM {$inventory}");
+        // Wreck registration follows the ship, state and module inserts.
+        $target = $duringWreck
+            ? 'INSERT INTO ' . Schema::table(Schema::TABLE_DERELICTS) . ' '
+            : 'SELECT work, finds, next_work FROM ' . Schema::table(Schema::TABLE_SYSTEM_SCAN_WORK) . ' ';
         $interrupt = static fn (string $sql): string =>
-            str_contains($sql, "FROM {$table} ") && str_ends_with($sql, 'FOR UPDATE')
+            str_starts_with(str_replace('`', '', $sql), $target)
                 ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = {$errno}, MESSAGE_TEXT = 'Injected checkpoint conflict'"
                 : $sql;
         $previous = $wpdb->suppress_errors(true);
@@ -358,8 +561,10 @@ class SystemActionsTest extends WPTestCase
         $this->assertNull($pending->processing_at);
         $this->assertSame(Date::toString($action->deferred_until), Date::toString($pending->deferred_until));
         $this->assertEquals($action->result, $pending->result);
-        $work = helm(DiscoveryRepository::class);
-        $this->assertSame(0.0, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'));
+        $this->assertSame(0.0, $work->scanWork($owner, $this->nodeId, 'resources'));
+        $this->assertSame($postsBefore, $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}"));
+        $this->assertSame($itemsBefore, $wpdb->get_var("SELECT COUNT(*) FROM {$inventory}"));
+        $this->assertSame([], $work->known($owner, $this->nodeId));
 
         $this->assertSame(0, $processor->processReady()->total());
         Date::advanceTestNow(60);
@@ -368,25 +573,32 @@ class SystemActionsTest extends WPTestCase
         $result = $actions->find($action->id)->result;
         $hours = $action->result['cycle_seconds'] / 3600;
         $this->assertSame(1, $result['completed_cycles']);
+        $this->assertSame(['wreck'], array_column($result['discoveries'], 'kind'));
+        $this->assertCount(1, $work->known($owner, $this->nodeId));
         $this->assertEqualsWithDelta($action->result['power_per_hour'] * $hours, $result['spent_power'], 1e-9);
-        $this->assertEqualsWithDelta($action->result['work_per_hour'] * $hours, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'), 1e-9);
+        $this->assertEqualsWithDelta($action->result['resource_rate'] * $hours, $work->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'), 1e-9);
     }
 
-    /** @return array<string, array{int}> */
+    /** @return array<string, array{int, bool}> */
     public static function transientLockErrors(): array
     {
-        return ['deadlock' => [1213], 'lock wait timeout' => [1205]];
+        return [
+            'deadlock' => [1213, false],
+            'lock wait timeout' => [1205, false],
+            'wreck registration timeout' => [1205, true],
+        ];
     }
 
     public function test_resource_discovery_threshold_does_not_drift_across_database_checkpoints(): void
     {
-        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'resources']);
+        helm(DiscoveryRepository::class)->saveProgress($this->ship->ownerId(), $this->nodeId, SearchKind::Resources, new SearchProgress(nextWork: 2.0));
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
         for ($cycle = 0; $cycle < 24; $cycle++) {
             Date::setTestNow($action->deferred_until);
             $action = helm(ActionResolver::class)->resolve($action->id);
         }
         $this->assertSame(ActionStatus::Running, $action->status);
-        $this->assertSame(['v1:deposit:1'], array_column($action->result['discoveries'], 'key'));
+        $this->assertSame(['deposit'], array_column($action->result['discoveries'], 'kind'));
         $this->assertEqualsWithDelta(2.0, helm(DiscoveryRepository::class)->scanWork($this->ship->ownerId(), $this->nodeId, 'resources'), 0.000000001);
     }
 
@@ -556,7 +768,7 @@ class SystemActionsTest extends WPTestCase
             ActionResolver::class,
             ActionProcessor::class,
         ]);
-        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'resources']);
+        $action = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
         Date::setTestNow($action->deferred_until);
         $actions = helm(ActionRepository::class);
         $processor = helm(ActionProcessor::class);
@@ -565,7 +777,7 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame(1, $action->result['completed_cycles']);
         $events->reset();
         Date::setTestNow($action->deferred_until);
-        $table = Schema::table($shipBusy ? Schema::TABLE_SHIP_STATE : Schema::TABLE_SYSTEM_KNOWLEDGE);
+        $table = Schema::table($shipBusy ? Schema::TABLE_SHIP_STATE : Schema::TABLE_SYSTEM_SCAN_WORK);
         $interrupt = static fn (string $sql): string =>
             str_contains($sql, "FROM {$table} ") && str_contains($sql, 'FOR UPDATE')
                 ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1205, MESSAGE_TEXT = 'Injected lock timeout'"
@@ -633,10 +845,20 @@ class SystemActionsTest extends WPTestCase
 
     private function surveyAll(ShipPost $ship): void
     {
-        foreach (['survey', 'resources', 'salvage'] as $focus) {
-            helm(DiscoveryRepository::class)->addScanWork($ship->ownerId(), $this->nodeId, $focus, 20.0);
-            $this->runAction($ship, ActionType::Survey, ['focus' => $focus]);
-        }
+        $user = $ship->ownerId();
+        helm(DiscoveryRepository::class)->addScanWork($user, $this->nodeId, 'survey', 20.0);
+        $this->runAction($ship, ActionType::Survey);
+        helm(Transactions::class)->run(function () use ($user): void {
+            $repository = helm(DiscoveryRepository::class);
+            $repository->lockSystem($this->nodeId);
+            $service = helm(DiscoveryService::class);
+            $service->record($user, $this->nodeId, new DepositCandidate('v1:deposit:1', ResourceType::NickelOre, 59));
+            if ($repository->wreck($this->nodeId, 'v1:wreck:1') === null) {
+                $service->record($user, $this->nodeId, new WreckCandidate('v1:wreck:1', 'acu_mk1'));
+            } else {
+                $this->assertNotNull($service->rediscover($user, $this->nodeId, SearchKind::Salvage, 'v1:wreck:1'));
+            }
+        });
     }
 
     /** @param array<string, mixed> $params */

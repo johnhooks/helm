@@ -19,6 +19,8 @@ than a new account with the same equipment.
 ## Proposed solution
 
 Extend the [repeatable playtests](../../tests/_data/scenarios/system-scan-playtests/README.md).
+Measure both searches together. Compare time to first wreck and wrecks per
+charge for ACU against VRS and DSC. Treat the single-seed results as a baseline.
 Compare fresh, mature and depleted systems with sparse and rich profiles.
 Use the results to choose initial parameters for search effort, power
 draw, supply and the chance of finding an existing object.

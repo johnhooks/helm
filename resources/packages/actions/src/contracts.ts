@@ -127,9 +127,18 @@ interface JumpContract {
 	failedResult: JumpFailedResult;
 }
 
-export type SystemScanFocus = 'survey' | 'resources' | 'salvage';
+export type SystemScanFocus = 'survey' | 'system';
 
-export interface SystemScanQuote {
+interface SearchRates {
+	resource_rate?: number;
+	salvage_rate?: number;
+}
+interface SearchWork {
+	resource_work?: number;
+	salvage_work?: number;
+}
+
+export interface SystemScanQuote extends SearchRates {
 	continuous: boolean;
 	cycle_seconds: number;
 	work_per_hour: number;
@@ -157,7 +166,10 @@ interface OperationAccounting extends ActionResultError {
 	completed_cycles?: number;
 }
 
-interface SystemScanResult extends OperationAccounting {
+interface SystemScanResult
+	extends OperationAccounting,
+		SearchRates,
+		SearchWork {
 	work_per_hour?: number;
 	power_per_hour?: number;
 	survey_work?: number;
@@ -255,7 +267,7 @@ export interface SystemExploration {
 	systems: { node_id: number; label: string }[];
 }
 
-export interface SystemScanPreview extends SystemScanQuote {
+export interface SystemScanPreview extends SystemScanQuote, SearchWork {
 	node_id: number;
 	focus: SystemScanFocus;
 	survey_complete: boolean;

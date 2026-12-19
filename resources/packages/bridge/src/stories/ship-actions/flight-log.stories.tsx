@@ -103,10 +103,10 @@ function Log({ jump = false }: { jump?: boolean }) {
 		2
 	);
 	record(
-		scanAction('salvage', {
+		scanAction('system', {
 			status: 'partial',
 			result: {
-				...scanAction('salvage').result,
+				...scanAction('system').result,
 				stop_reason: 'player_stopped',
 			},
 		}),
@@ -122,10 +122,10 @@ function Log({ jump = false }: { jump?: boolean }) {
 		2
 	);
 	record(
-		scanAction('resources', {
+		scanAction('system', {
 			status: 'partial',
 			result: {
-				...scanAction('resources').result,
+				...scanAction('system').result,
 				stop_reason: 'power_depleted',
 			},
 		}),

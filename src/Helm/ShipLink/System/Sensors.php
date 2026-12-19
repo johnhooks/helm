@@ -7,7 +7,7 @@ namespace Helm\ShipLink\System;
 use Helm\ShipLink\Contracts\PowerSystem;
 use Helm\ShipLink\Contracts\Sensors as SensorsContract;
 use Helm\ShipLink\Loadout;
-use Helm\Discovery\Systems\ScanFocus;
+use Helm\Discovery\Systems\SearchKind;
 use LogicException;
 
 /**
@@ -36,13 +36,13 @@ final class Sensors implements SensorsContract
     ) {
     }
 
-    public function getSystemScanWorkRate(ScanFocus $focus): float
+    public function getSystemScanWorkRate(?SearchKind $kind = null): float
     {
         $product = $this->loadout->sensor()->product();
-        $rate = match ($focus) {
-            ScanFocus::Survey => $product->mult_b,
-            ScanFocus::Resources => $product->mult_c,
-            ScanFocus::Salvage => $product->mult_e,
+        $rate = match ($kind) {
+            null => $product->mult_b,
+            SearchKind::Resources => $product->mult_c,
+            SearchKind::Salvage => $product->mult_e,
         };
         return $rate ?? throw new LogicException('System scan work rates are missing. Seed the sensor catalog.');
     }

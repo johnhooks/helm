@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as actionsStore } from '@helm/actions';
 import type { DraftAction } from '@helm/actions';
+import { HelmError, ServerErrorCode } from '@helm/errors';
 import { store as navStore } from '@helm/nav';
 import { useShip } from '@helm/ships';
 import { DraftExplorationView } from './exploration/draft-exploration-view';
@@ -55,6 +57,19 @@ export function DraftExplorationCard({
 	);
 	const key =
 		'discovery_key' in draft.params ? draft.params.discovery_key : null;
+	const cause = createError?.cause;
+	const invalidTarget =
+		cause instanceof HelmError &&
+		cause.message === ServerErrorCode.NavigationInvalidTarget
+			? cause
+			: null;
+	const refreshRecords = records.refresh;
+	useEffect(() => {
+		// Another pilot can empty the deposit between the last read and Confirm.
+		if (draft.type === 'mine' && invalidTarget) {
+			refreshRecords();
+		}
+	}, [draft.type, invalidTarget, refreshRecords]);
 	return (
 		<DraftExplorationView
 			draft={draft}
@@ -68,7 +83,7 @@ export function DraftExplorationCard({
 			target={data?.discoveries.find((find) => find.key === key)}
 			loading={loading}
 			error={error}
-			createError={createError}
+			createError={invalidTarget ?? createError}
 			remote={ship.node_id !== draft.params.node_id}
 			busy={ship.current_action_id !== null}
 			submitting={submitting}

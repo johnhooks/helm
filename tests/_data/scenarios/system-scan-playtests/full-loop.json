@@ -23,16 +23,16 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "resources"
+                "focus": "system"
             },
-            "run_for_seconds": 7200
+            "run_for_seconds": 10800
         },
         {
             "ship": "pilot",
             "type": "mine",
             "params": {
                 "node_id": 1,
-                "discovery_key": "v1:deposit:1"
+                "discovery_key": "v1:deposit:1e800dd3390da1f6a6d2414fc931367e"
             }
         },
         {
@@ -40,16 +40,16 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "salvage"
+                "focus": "system"
             },
-            "run_for_seconds": 10800
+            "run_for_seconds": 28800
         },
         {
             "ship": "pilot",
             "type": "salvage",
             "params": {
                 "node_id": 1,
-                "discovery_key": "v1:wreck:1"
+                "discovery_key": "v1:wreck:49d1977e2ffbb6ecd2b6c9e521240a15"
             }
         }
     ]

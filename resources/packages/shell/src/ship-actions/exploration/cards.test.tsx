@@ -8,7 +8,6 @@ import {
 	salvageAction,
 	scanAction,
 	planet,
-	wreck,
 	failure,
 } from './action-fixtures';
 
@@ -16,7 +15,7 @@ const props = { systemName: 'Sol', remaining: 150 };
 
 describe('System action presentation', () => {
 	it('shows focused scan checkpoint timing rather than an invented completion percentage', () => {
-		const action = scanAction('resources');
+		const action = scanAction('system');
 		const { rerender } = render(
 			<SystemScanCard {...props} action={action} />
 		);
@@ -44,7 +43,7 @@ describe('System action presentation', () => {
 	});
 
 	it('updates cumulative findings without appending duplicate discoveries', () => {
-		const action = scanAction('resources');
+		const action = scanAction('system');
 		const { rerender } = render(
 			<SystemScanCard {...props} action={action} />
 		);
@@ -65,7 +64,7 @@ describe('System action presentation', () => {
 		};
 		rerender(<SystemScanCard {...props} action={next} />);
 		rerender(<SystemScanCard {...props} action={next} />);
-		fireEvent.click(screen.getByRole('button', { name: /^Deposits/ }));
+		fireEvent.click(screen.getByRole('button', { name: /^Findings/ }));
 		expect(screen.getAllByText('Nickel ore pocket')).toHaveLength(1);
 		expect(screen.getAllByText('Iron pocket')).toHaveLength(1);
 	});
@@ -138,18 +137,19 @@ describe('System action presentation', () => {
 	});
 });
 
-it('gives prospecting and wreck searches different observation readouts', () => {
-	const { rerender } = render(
-		<SystemScanCard {...props} action={scanAction('resources')} />
+it('shows both studies and mixed discoveries on a single scan', () => {
+	render(<SystemScanCard {...props} action={scanAction('system')} />);
+	expect(screen.getByText('Deposits').closest('dl')).toHaveTextContent('1');
+	expect(screen.getByText('Wrecks').closest('dl')).toHaveTextContent('1');
+	expect(screen.getByText('Mineral study').closest('dl')).toHaveTextContent(
+		'14.30'
 	);
-	expect(screen.getByText('Ore').closest('dl')).toHaveTextContent('45');
-	expect(screen.queryByText('Gear')).not.toBeInTheDocument();
-	rerender(<SystemScanCard {...props} action={scanAction('salvage')} />);
-	expect(screen.getByText('Gear').closest('dl')).toHaveTextContent('1');
-	expect(
-		screen.getByRole('button', { name: /^Wreckage/ })
-	).toBeInTheDocument();
-	expect(screen.queryByText('Ore')).not.toBeInTheDocument();
+	expect(screen.getByText('Wreck study').closest('dl')).toHaveTextContent(
+		'8.80'
+	);
+	fireEvent.click(screen.getByRole('button', { name: /^Findings/ }));
+	expect(screen.getByText(/ACU Mk I/)).toBeVisible();
+	expect(screen.getByText(/45 units observed/)).toBeVisible();
 });
 
 it('warns about the next prepayment without discounting a paid recovery', () => {
@@ -171,50 +171,3 @@ it('warns about the next prepayment without discounting a paid recovery', () => 
 	expect(screen.queryByText(/Insufficient power expected/)).toBeNull();
 	expect(screen.getByText('Awaiting update')).toBeVisible();
 });
-
-it('leaves the total unknown when one deposit has no reserve observation', () => {
-	const action = scanAction('resources');
-	const missing = { ...planet, kind: 'deposit' as const, details: {} };
-	render(
-		<SystemScanCard
-			{...props}
-			action={{
-				...action,
-				result: {
-					...action.result,
-					discoveries: [...action.result!.discoveries!, missing],
-				},
-			}}
-		/>
-	);
-	expect(screen.getByText('Ore').closest('dl')).toHaveTextContent('—');
-	expect(screen.getByText('Sites').closest('dl')).toHaveTextContent('2');
-});
-
-it.each([
-	{ status: 'stripped', known: true, expected: '1' },
-	{ status: 'stripped', known: false, expected: '0' },
-	{ status: 'unavailable', known: false, expected: '—' },
-	{ status: 'unavailable', known: true, expected: '1' },
-])(
-	'reports observed gear alongside $status wrecks (known module $known)',
-	({ status, known, expected }) => {
-		const action = scanAction('salvage');
-		const other = { ...wreck, key: 'v1:wreck:2', details: { status } };
-		render(
-			<SystemScanCard
-				{...props}
-				action={{
-					...action,
-					result: {
-						...action.result,
-						discoveries: known ? [wreck, other] : [other],
-					},
-				}}
-			/>
-		);
-		expect(screen.getByText('Gear').closest('dl')).toHaveTextContent(
-			expected
-		);
-	}
-);

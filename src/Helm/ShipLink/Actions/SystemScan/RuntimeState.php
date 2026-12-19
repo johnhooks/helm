@@ -15,6 +15,8 @@ final class RuntimeState
         public float $powerAtStart,
         public float $spent = 0.0,
         public int $completed = 0,
+        public float $resourceRate = 0.0,
+        public float $salvageRate = 0.0,
     ) {
     }
 

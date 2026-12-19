@@ -5,7 +5,7 @@ import {
 	draftActionError,
 } from '../draft-action-controls';
 import { __ } from '@wordpress/i18n';
-import { formatScanPower } from '@helm/actions';
+import { canMineDeposit, formatScanPower } from '@helm/actions';
 import type {
 	DraftAction,
 	SystemScanPreview,
@@ -63,7 +63,7 @@ export function DraftExplorationView({
 		draft.type !== 'survey' &&
 		(!target ||
 			(draft.type === 'mine'
-				? target.details.remaining_units === 0
+				? !canMineDeposit(target)
 				: target.details.status !== 'salvageable'));
 	const { tone, title } = explorationDisplay(draft.type, focus);
 
@@ -110,11 +110,11 @@ export function DraftExplorationView({
 					<div className="helm-exploration-card__target">
 						<strong>{target.label}</strong>
 						{draft.type === 'mine' &&
-							typeof target.details.remaining_units ===
+							typeof target.details.current_units ===
 								'number' && (
 								<p className="helm-exploration-card__muted">
-									{target.details.remaining_units}{' '}
-									{__('units observed remaining', 'helm')}
+									{target.details.current_units}{' '}
+									{__('units remaining', 'helm')}
 								</p>
 							)}
 						{draft.type === 'salvage' && target.details.module && (
@@ -144,38 +144,76 @@ export function DraftExplorationView({
 					</p>
 				)}
 				{unavailable && operation && (
-					<p role="status">{__('No contents available.', 'helm')}</p>
+					<p role="status">
+						{draft.type === 'mine' &&
+						typeof target?.details.current_units !== 'number'
+							? __('Reserves unavailable.', 'helm')
+							: __('No contents available.', 'helm')}
+					</p>
 				)}
 				{scan && (
-					<SystemGrid columns={3} gap="sm">
-						<SystemCell>
-							<Readout
-								label={__('Rate', 'helm')}
-								value={scan.work_per_hour}
-								unit="/HR"
-								size="sm"
-								tone={tone}
-							/>
-						</SystemCell>
-						<SystemCell>
-							<Readout
-								label={__('Draw', 'helm')}
-								value={formatScanPower(scan.power_per_hour)}
-								unit="MJ/HR"
-								size="sm"
-								tone="gold"
-							/>
-						</SystemCell>
-						<SystemCell>
-							<Readout
-								label={__('Energy', 'helm')}
-								value={formatScanPower(scan.initial_power)}
-								unit="MJ"
-								size="sm"
-								tone="gold"
-							/>
-						</SystemCell>
-					</SystemGrid>
+					<>
+						{scan.continuous && (
+							<p className="helm-exploration-card__muted">
+								{__(
+									'Searches for deposits and wrecks until you stop or power runs out. Both searches keep their progress.',
+									'helm'
+								)}
+							</p>
+						)}
+						<SystemGrid columns={scan.continuous ? 2 : 3} gap="sm">
+							{scan.continuous ? (
+								<>
+									<SystemCell>
+										<Readout
+											label={__('Mineral rate', 'helm')}
+											value={scan.resource_rate ?? '—'}
+											unit="/HR"
+											size="sm"
+											tone="gold"
+										/>
+									</SystemCell>
+									<SystemCell>
+										<Readout
+											label={__('Wreck rate', 'helm')}
+											value={scan.salvage_rate ?? '—'}
+											unit="/HR"
+											size="sm"
+											tone="teal"
+										/>
+									</SystemCell>
+								</>
+							) : (
+								<SystemCell>
+									<Readout
+										label={__('Rate', 'helm')}
+										value={scan.work_per_hour}
+										unit="/HR"
+										size="sm"
+										tone={tone}
+									/>
+								</SystemCell>
+							)}
+							<SystemCell>
+								<Readout
+									label={__('Draw', 'helm')}
+									value={formatScanPower(scan.power_per_hour)}
+									unit="MJ/HR"
+									size="sm"
+									tone="gold"
+								/>
+							</SystemCell>
+							<SystemCell>
+								<Readout
+									label={__('Energy', 'helm')}
+									value={formatScanPower(scan.initial_power)}
+									unit="MJ"
+									size="sm"
+									tone="gold"
+								/>
+							</SystemCell>
+						</SystemGrid>
+					</>
 				)}
 				{operation && (
 					<SystemGrid

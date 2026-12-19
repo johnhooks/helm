@@ -50,6 +50,12 @@ final class SystemExploration
             return ErrorCode::NodeNotFound->error(__('Node not found.', 'helm'), ['status' => ErrorCode::NodeNotFound->httpStatus()]);
         }
         $known = $this->discoveries->known($userId, $nodeId);
+        $reserves = $this->discoveries->reserves($userId, $nodeId);
+        foreach ($known as $index => $find) {
+            if (isset($reserves[$find['key']])) {
+                $known[$index]['details']['current_units'] = $reserves[$find['key']];
+            }
+        }
         $nodes = $this->discoveries->knownSystemIds($userId);
         if ($current !== null) {
             $nodes[] = $current;

@@ -40,7 +40,7 @@ final class Resolver implements ActionHandler
             throw new ActionException(ErrorCode::NavigationInvalidTarget, __('The ship is no longer at the discovery’s system.', 'helm'));
         }
         $key = $params->discoveryKey ?? '';
-        $observation = $this->systems->knownTarget($ship, $key, 'deposit');
+        $this->systems->knownTarget($ship, $key, 'deposit');
         $result = Result::fromArray($action->result ?? []);
         $result->completedCycles = ($result->completedCycles ?? 0) + 1;
         $nodeId = (int) $ship->getState()->node_id;
@@ -64,8 +64,6 @@ final class Resolver implements ActionHandler
             $this->repository->setRemainingUnits($nodeId, $key, (int) $deposit['remaining_units'] - $quantity);
         }
         $remaining = (int) $deposit['remaining_units'] - $quantity;
-        $observation['details']['remaining_units'] = $remaining;
-        $this->repository->remember($ship->getOwnerId(), $nodeId, $observation);
         $result->resource = $deposit['resource_slug'];
         $result->quantity = ($result->quantity ?? 0) + $quantity;
         $result->remainingUnits = $remaining;

@@ -27,7 +27,7 @@ final class SystemOperationValidator
         if (array_diff(array_keys($params), $allowed) !== [] || !is_int($nodeId) || $nodeId !== $ship->getState()->node_id) {
             throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Supply the ship’s current node_id and only supported action parameters.', 'helm'));
         }
-        if ($this->catalog->candidates($nodeId) === []) {
+        if ($this->catalog->star($nodeId) === null) {
             throw new ActionException(ErrorCode::SystemNotFound, __('This action requires a star system.', 'helm'));
         }
         if ($ship->hull()->isDestroyed() || $ship->power()->isDepleted()) {

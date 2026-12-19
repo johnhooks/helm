@@ -55,7 +55,7 @@ final class Resolver implements ActionHandler
         // Recheck explicit eligibility against the current ship snapshot.
         if (!$this->salvageEligibility->allows($wreck, $nodeId)) {
             $observation['details']['status'] = $wreck['status'] === 'stripped' ? 'stripped' : 'unavailable';
-            $this->repository->remember($ship->getOwnerId(), $nodeId, $observation);
+            $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
             $result->items ??= [];
             $result->message = __('No salvage remains.', 'helm');
             $action->result = $result->toArray();
@@ -66,7 +66,7 @@ final class Resolver implements ActionHandler
         if ($item === null) {
             $this->repository->setWreckStatus($nodeId, $key, 'stripped');
             $observation['details']['status'] = 'stripped';
-            $this->repository->remember($ship->getOwnerId(), $nodeId, $observation);
+            $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
             $result->items ??= [];
             $result->message = __('No salvage remains.', 'helm');
             $action->result = $result->toArray();
@@ -93,7 +93,7 @@ final class Resolver implements ActionHandler
         $status = $remaining === [] ? 'stripped' : 'salvageable';
         $this->repository->setWreckStatus($nodeId, $key, $status);
         $observation['details']['status'] = $status;
-        $this->repository->remember($ship->getOwnerId(), $nodeId, $observation);
+        $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
         $result->items = [...($result->items ?? []), ['inventory_id' => $item->id, 'product_id' => $product->id, 'label' => $product->label]];
         $result->wreckShipId = $wreckId;
         $action->result = $result->toArray();

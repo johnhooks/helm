@@ -1,12 +1,12 @@
 {
     "name": "System discovery and salvage",
-    "description": "Two pilots use continuous survey, resource and salvage focuses, then compete for shared ore and one actual component.",
+    "description": "Two pilots scan Sol with different specialties. The first mines a deposit and salvages a wreck. Compare their private discoveries.",
     "masterSeed": "system-discovery-review",
     "ships": {
         "explorer": {
             "node": 1,
             "ownerId": 1,
-            "sensor": "acu_mk1"
+            "sensor": "vrs_mk1"
         },
         "scavenger": {
             "node": 1,
@@ -29,7 +29,7 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "resources"
+                "focus": "system"
             },
             "run_for_seconds": 10800
         },
@@ -38,7 +38,7 @@
             "type": "mine",
             "params": {
                 "node_id": 1,
-                "discovery_key": "v1:deposit:1"
+                "discovery_key": "v1:deposit:1e800dd3390da1f6a6d2414fc931367e"
             }
         },
         {
@@ -46,16 +46,16 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "salvage"
+                "focus": "system"
             },
-            "run_for_seconds": 7200
+            "run_for_seconds": 28800
         },
         {
             "ship": "explorer",
             "type": "salvage",
             "params": {
                 "node_id": 1,
-                "discovery_key": "v1:wreck:1"
+                "discovery_key": "v1:wreck:49d1977e2ffbb6ecd2b6c9e521240a15"
             }
         },
         {
@@ -63,43 +63,9 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "survey"
+                "focus": "system"
             },
-            "run_for_seconds": 7200
-        },
-        {
-            "ship": "scavenger",
-            "type": "survey",
-            "params": {
-                "node_id": 1,
-                "focus": "resources"
-            },
-            "run_for_seconds": 5400
-        },
-        {
-            "ship": "scavenger",
-            "type": "mine",
-            "params": {
-                "node_id": 1,
-                "discovery_key": "v1:deposit:1"
-            }
-        },
-        {
-            "ship": "scavenger",
-            "type": "survey",
-            "params": {
-                "node_id": 1,
-                "focus": "salvage"
-            },
-            "run_for_seconds": 16200
-        },
-        {
-            "ship": "scavenger",
-            "type": "salvage",
-            "params": {
-                "node_id": 1,
-                "discovery_key": "v1:wreck:1"
-            }
+            "run_for_seconds": 64800
         }
     ]
 }

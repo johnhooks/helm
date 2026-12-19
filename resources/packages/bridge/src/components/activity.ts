@@ -6,6 +6,7 @@ import {
 	getScanRoute,
 	getScanSweep,
 	surveyCoverage,
+	systemFindCounts,
 	isActive,
 	isJump,
 	isScanRoute,
@@ -255,14 +256,20 @@ export function activity(
 		if (focus === 'survey' && coverage !== undefined) {
 			stats.push(coverage + '% charted');
 		}
-		if (result?.discoveries) {
+		if (focus === 'system' && result?.discoveries) {
+			const { deposits, wrecks } = systemFindCounts(result.discoveries);
+			stats.push(
+				deposits + (deposits === 1 ? ' deposit' : ' deposits'),
+				wrecks + (wrecks === 1 ? ' wreck' : ' wrecks')
+			);
+		} else if (result?.discoveries) {
 			stats.push(result.discoveries.length + ' new');
 		}
 		if (!active && typeof result?.spent_power === 'number') {
 			stats.push(result.spent_power.toFixed(1) + ' MJ used');
 		}
 		detail = stats.join(' · ') || name(params.node_id);
-		if (typeof result?.survey_work === 'number') {
+		if (focus === 'survey' && typeof result?.survey_work === 'number') {
 			detail += ' · ' + result.survey_work.toFixed(2) + ' study h';
 		}
 		if (active && typeof result?.power_per_hour === 'number') {

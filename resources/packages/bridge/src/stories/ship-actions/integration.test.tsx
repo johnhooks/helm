@@ -10,6 +10,27 @@ import {
 import { SystemDiscoveries } from '../../components/system-discoveries';
 import { Lifecycle } from './story-fixtures';
 
+it('keeps both findings in system records after the pilot stops scanning', async () => {
+	const user = userEvent.setup();
+	render(<Lifecycle focus="system" />);
+	await waitFor(() =>
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+	);
+	await user.click(screen.getByRole('button', { name: 'Confirm' }));
+	await user.click(
+		screen.getByRole('button', { name: 'Receive action update' })
+	);
+	await user.click(screen.getByRole('button', { name: 'Stop scanning' }));
+	expect(await screen.findByText('Stopped')).toBeVisible();
+	await user.click(
+		screen.getByRole('button', { name: 'View system discoveries' })
+	);
+	expect(
+		await screen.findByText('45 units remaining · 45 observed')
+	).toBeVisible();
+	expect(screen.getByText('Abandoned survey ship')).toBeVisible();
+});
+
 it('loads a system preview, retries failures, and opens accumulated records after store updates', async () => {
 	const user = userEvent.setup();
 	const running = scanAction();

@@ -17,8 +17,11 @@ use Helm\ShipLink\Ship;
 
 final class Handler implements ActionHandler
 {
-    public function __construct(private readonly Rules $rules, private readonly DiscoveryRepository $discoveries, private readonly DiscoveryService $knowledge)
-    {
+    public function __construct(
+        private readonly Rules $rules,
+        private readonly DiscoveryRepository $discoveries,
+        private readonly DiscoveryService $knowledge,
+    ) {
     }
 
     public function handle(Action $action, Ship $ship): void
@@ -31,16 +34,26 @@ final class Handler implements ActionHandler
         $nodeId = (int) $ship->getState()->node_id;
         $this->discoveries->lockSystem($nodeId);
         $work = $this->discoveries->scanWork($ship->getOwnerId(), $nodeId, $focus->value, true);
+        $progress = $focus === ScanFocus::Survey
+            ? $this->knowledge->surveyProgress($ship->getOwnerId(), $nodeId, true)
+            : $this->knowledge->searchWork($ship->getOwnerId(), $nodeId, true);
+        if ($progress['survey_complete'] ?? false) {
+            throw new ActionException(
+                ErrorCode::NavigationInvalidTarget,
+                __('This system is already charted. Start a System Scan to search for deposits and wrecks.', 'helm')
+            );
+        }
         $quote = $this->rules->quote($ship, $focus, $work);
         $runtime = new RuntimeState(
             $quote['cycle_seconds'],
             $quote['work_per_hour'],
             $quote['power_per_hour'],
             $ship->power()->getRegenRate(),
-            $ship->power()->getCurrentPower()
+            $ship->power()->getCurrentPower(),
+            resourceRate: $quote['resource_rate'] ?? 0.0,
+            salvageRate: $quote['salvage_rate'] ?? 0.0,
         );
         $action->runtime_state = $runtime->toArray();
-        $progress = $focus === ScanFocus::Survey ? $this->knowledge->surveyProgress($ship->getOwnerId(), $nodeId, true) : [];
         $action->result = Result::fromArray([...$quote, ...$progress, 'survey_work' => $work, 'discoveries' => [], 'spent_power' => 0.0])->toArray();
         $action->status = ActionStatus::Pending;
         $action->deferred_until = Date::addSeconds(Date::now(), $runtime->cycleSeconds);

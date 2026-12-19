@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Helm\Playtests;
 
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Discovery\Systems\SearchKind;
 use Helm\Inventory\LocationType;
 use Helm\Lib\Date;
 use Helm\Logistics\CargoSpace;
@@ -30,7 +32,7 @@ function world(): array
     return [$container, $sim, $node->id];
 }
 
-function scan(Simulation $sim, Ship $ship, string $focus, bool $finish = false): array
+function scan(Simulation $sim, Ship $ship, string $focus, bool $finish = false, ?string $until = null): array
 {
     $start = Date::now()->getTimestamp();
     $life = $ship->power()->getCoreLife();
@@ -46,7 +48,7 @@ function scan(Simulation $sim, Ship $ship, string $focus, bool $finish = false):
             $last = Date::now()->getTimestamp() - $start;
             $count = $next;
         }
-        if (!$finish && $count > 0) {
+        if (!$finish && ($until === null ? $count > 0 : in_array($until, array_column($action->result['discoveries'], 'kind'), true))) {
             break;
         }
     }
@@ -58,6 +60,7 @@ function scan(Simulation $sim, Ship $ship, string $focus, bool $finish = false):
         'focus' => $focus, 'first_minutes' => $first === null ? null : $first / 60,
         'elapsed_hours' => round($elapsed / 3600, 3), 'findings' => $count,
         'hours_after_last_find' => $last === null ? null : round(($elapsed - $last) / 3600, 3),
+        'by_kind' => array_count_values(array_column($action->result['discoveries'], 'kind')),
         'study' => round($action->result['survey_work'], 3),
         'spent_mj' => round($action->result['spent_power'], 3),
         'power_left_mj' => round($sim->getShip($ship->getId())->power()->getCurrentPower(), 3),
@@ -69,7 +72,8 @@ function scan(Simulation $sim, Ship $ship, string $focus, bool $finish = false):
 function recover(Simulation $sim, Ship $ship, ActionType $type, ?int $batch = null): array
 {
     $start = Date::now()->getTimestamp();
-    $params = ['node_id' => $ship->getState()->node_id, 'discovery_key' => $type === ActionType::Mine ? 'v1:deposit:1' : 'v1:wreck:1'];
+    $targets = array_column($sim->knownDiscoveries($ship->getId()), 'key', 'kind');
+    $params = ['node_id' => $ship->getState()->node_id, 'discovery_key' => $targets[$type === ActionType::Mine ? 'deposit' : 'wreck']];
     if ($batch !== null) {
         $params['quantity'] = $batch;
     }
@@ -83,7 +87,7 @@ function matrix(): array
     $rows = [];
     foreach (['normal', 'efficiency', 'overdrive'] as $mode) {
         foreach (['vrs_mk1', 'acu_mk1', 'dsc_mk1'] as $sensor) {
-            foreach (['survey', 'resources', 'salvage'] as $focus) {
+            foreach (['survey', 'system'] as $focus) {
                 [, $sim, $node] = world();
                 $ship = $sim->createShipAtNode('Matrix', 1, $node);
                 $sim->fit($ship->getId(), 'sensor', $sensor);
@@ -105,12 +109,12 @@ function expedition(): array
         $start = Date::now()->getTimestamp();
         $steps = [];
         $steps[] = scan($sim, $ship, 'survey', true);
-        $steps[] = scan($sim, $ship, 'resources');
+        $steps[] = scan($sim, $ship, 'system', until: 'deposit');
         if ($steps[1]['findings'] > 0) {
             $steps[] = recover($sim, $ship, ActionType::Mine);
         }
-        $steps[] = scan($sim, $ship, 'salvage');
-        if ($steps[array_key_last($steps)]['findings'] > 0) {
+        $steps[] = scan($sim, $ship, 'system', until: 'wreck');
+        if (isset($steps[array_key_last($steps)]['by_kind']['wreck']) && $ship->power()->getCurrentPower() >= 3) {
             $steps[] = recover($sim, $ship, ActionType::Salvage);
         }
         $used = $container->get(CargoSpace::class)->usedVolume(1, LocationType::Ship, $ship->getId());
@@ -126,14 +130,14 @@ function repeatFocus(): array
 {
     [, $sim, $node] = world();
     $ship = $sim->createShipAtNode('Repeat scanner', 1, $node);
-    $first = scan($sim, $ship, 'resources');
-    $between = scan($sim, $ship, 'salvage');
-    $repeat = scan($sim, $ship, 'resources', true);
+    $first = scan($sim, $ship, 'system', until: 'deposit');
+    $between = scan($sim, $ship, 'survey', true);
+    $repeat = scan($sim, $ship, 'system', true);
     $afterExhaustion = round($ship->power()->getCurrentPower(), 3);
     // Controlled idle interval. Retained work and observations are not reset.
     $sim->runFor(10 * 3600);
     $recharged = round($ship->power()->getCurrentPower(), 3);
-    $third = scan($sim, $ship, 'resources', true);
+    $third = scan($sim, $ship, 'system', true);
     return compact('first', 'between', 'repeat', 'afterExhaustion', 'recharged', 'third');
 }
 
@@ -143,25 +147,27 @@ function contention(): array
     $a = $sim->createShipAtNode('First', 1, $node);
     $b = $sim->createShipAtNode('Second', 2, $node);
     $late = $sim->createShipAtNode('Late arrival', 3, $node);
-    foreach ([$a, $b] as $ship) {
-        scan($sim, $ship, 'resources');
-        scan($sim, $ship, 'salvage');
-    }
+    scan($sim, $a, 'system', until: 'wreck');
     $repo = $container->get(DiscoveryRepository::class);
-    // Arrange a nearly depleted pool. Discovery and recovery still use actual actions.
-    $repo->setRemainingUnits($node, 'v1:deposit:1', 15);
+    $targets = array_column($sim->knownDiscoveries($a->getId()), 'key', 'kind');
+    // Give both pilots the same targets to isolate the recovery race.
+    $repo->lockSystem($node);
+    $service = $container->get(DiscoveryService::class);
+    $service->rediscover(2, $node, SearchKind::Resources, $targets['deposit']);
+    $service->rediscover(2, $node, SearchKind::Salvage, $targets['wreck']);
+    $repo->setRemainingUnits($node, $targets['deposit'], 15);
     $miners = [];
     foreach ([$a, $b] as $ship) {
-        $miners[] = $sim->dispatch($ship->getId(), ActionType::Mine, ['node_id' => $node, 'discovery_key' => 'v1:deposit:1']);
+        $miners[] = $sim->dispatch($ship->getId(), ActionType::Mine, ['node_id' => $node, 'discovery_key' => $targets['deposit']]);
     }
     $sim->advanceUntilIdle();
     $salvagers = [];
     foreach ([$a, $b] as $ship) {
-        $salvagers[] = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node, 'discovery_key' => 'v1:wreck:1']);
+        $salvagers[] = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node, 'discovery_key' => $targets['wreck']]);
     }
     $sim->advanceUntilIdle();
-    $lateResource = scan($sim, $late, 'resources');
-    $lateSalvage = scan($sim, $late, 'salvage');
+    $lateResource = scan($sim, $late, 'system', until: 'deposit');
+    $lateSalvage = scan($sim, $late, 'system', until: 'wreck');
     return ['fixture_remaining_units' => 15,
         'miners' => array_map(static fn (Action $action): array => $action->result, $miners),
         'salvagers' => array_map(static fn (Action $action): array => $action->result, $salvagers),
@@ -173,7 +179,7 @@ function nearFullHold(): array
 {
     [$container, $sim, $node] = world();
     $ship = $sim->createShipAtNode('Nearly full', 1, $node);
-    scan($sim, $ship, 'resources');
+    scan($sim, $ship, 'system', until: 'deposit');
     $capacity = $sim->getShip($ship->getId())->getLoadout()->cargoCapacity();
     // Arrange just seven ore units of room using actual resource volume (0.1 each).
     $ship->cargo()->add('iron_ore', (int) round($capacity / 0.1) - 7);

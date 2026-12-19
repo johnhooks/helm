@@ -13,7 +13,13 @@ export type {
 	ActionTypeMap,
 	DefaultActionContract,
 } from './contracts';
-export { getActionError, surveyCoverage, actionTimestamp } from './utils';
+export {
+	actionTimestamp,
+	canMineDeposit,
+	getActionError,
+	surveyCoverage,
+	systemFindCounts,
+} from './utils';
 export { isActive, isFailed, isFulfilled, isJump, isScanRoute } from './guards';
 export type { ActiveAction, FailedAction, FulfilledAction } from './guards';
 

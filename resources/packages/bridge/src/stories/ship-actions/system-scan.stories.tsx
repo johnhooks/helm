@@ -8,10 +8,10 @@ import {
 	failure,
 } from './story-fixtures';
 
-const focus = 'resources' as const;
+const focus = 'system' as const;
 const action = scanAction(focus);
 const meta = {
-	title: 'Ship Actions/Resource Scan',
+	title: 'Ship Actions/System Scan',
 	parameters: {
 		layout: 'centered',
 		docs: {
@@ -45,6 +45,8 @@ export const BeforeFirstFinding: Story = {
 					...action.result,
 					discoveries: [],
 					survey_work: 0.3,
+					resource_work: 0.39,
+					salvage_work: 0.24,
 					completed_cycles: 3,
 					spent_power: 2.5,
 				},

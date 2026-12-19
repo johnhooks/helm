@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ShipAction } from './store/types';
-import { actionTimestamp, getActionError } from './utils';
+import {
+	actionTimestamp,
+	canMineDeposit,
+	getActionError,
+	systemFindCounts,
+} from './utils';
 
 const baseAction: ShipAction<'jump'> = {
 	id: 1,
@@ -77,4 +82,35 @@ describe('actionTimestamp', () => {
 			expect(actionTimestamp(value)).toBeNaN();
 		}
 	);
+});
+
+describe('system discoveries', () => {
+	const ore = {
+		key: 'ore',
+		kind: 'deposit' as const,
+		label: 'Iron',
+		details: { remaining_units: 80 },
+	};
+
+	it('requires confirmed current stock to mine', () => {
+		expect(canMineDeposit(ore)).toBe(false);
+		expect(canMineDeposit({ ...ore, details: { current_units: 0 } })).toBe(
+			false
+		);
+		expect(canMineDeposit({ ...ore, details: { current_units: 1 } })).toBe(
+			true
+		);
+	});
+
+	it('counts only deposits and wrecks in this attempt', () => {
+		expect(systemFindCounts([])).toEqual({ deposits: 0, wrecks: 0 });
+		expect(
+			systemFindCounts([
+				ore,
+				{ ...ore, key: 'second' },
+				{ ...ore, kind: 'planet' },
+				{ ...ore, kind: 'wreck' },
+			])
+		).toEqual({ deposits: 2, wrecks: 1 });
+	});
 });

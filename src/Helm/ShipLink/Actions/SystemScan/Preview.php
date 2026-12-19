@@ -6,6 +6,7 @@ namespace Helm\ShipLink\Actions\SystemScan;
 
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\DiscoveryService;
+use Helm\Discovery\Systems\ScanFocus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
@@ -33,6 +34,7 @@ final class Preview
         $work = $this->repository->scanWork($ship->getOwnerId(), $node, $command->focus->value);
         return [
             ...$this->rules->quote($ship, $command->focus, $work),
+            ...($command->focus === ScanFocus::System ? $this->discoveries->searchWork($ship->getOwnerId(), $node) : []),
             'node_id' => $node,
             'focus' => $command->focus->value,
             'survey_complete' => $this->discoveries->surveyComplete($ship->getOwnerId(), $node),

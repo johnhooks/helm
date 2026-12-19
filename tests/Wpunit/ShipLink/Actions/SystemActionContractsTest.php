@@ -28,7 +28,7 @@ class SystemActionContractsTest extends WPTestCase
         $this->assertSame(3, MineParams::fromArray(['node_id' => 7, 'discovery_key' => 'v1:deposit:1', 'quantity' => 3])->quantity);
         $this->assertSame(['node_id' => 7, 'discovery_key' => 'v1:wreck:1'], SalvageParams::fromArray(['node_id' => 7, 'discovery_key' => 'v1:wreck:1'])->toArray());
         $this->assertSame(['node_id' => 7, 'focus' => 'survey'], ScanParams::fromArray(['node_id' => 7])->toArray());
-        $this->assertSame(ScanFocus::Salvage, ScanParams::fromArray(['node_id' => 7, 'focus' => 'salvage'])->focus);
+        $this->assertSame(ScanFocus::System, ScanParams::fromArray(['node_id' => 7, 'focus' => 'system'])->focus);
     }
 
     public function test_failed_results_preserve_common_rest_errors_and_zero_or_empty_outcomes(): void

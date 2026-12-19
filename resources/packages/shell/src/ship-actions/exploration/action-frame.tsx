@@ -118,7 +118,7 @@ export function ActionFrame({
 		action.result?.cycle_seconds,
 		remaining
 	);
-	const records = kind === 'survey' && onViewDiscoveries;
+	const records = action.type === 'survey' && onViewDiscoveries;
 	const stopLabel =
 		action.type === 'survey'
 			? __('Stop scanning', 'helm')

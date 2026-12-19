@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Helm\Discovery\Systems;
 
-use Helm\Discovery\Systems\Generation\DerelictBlueprint;
-use Helm\Discovery\Systems\SalvageEligibility;
+use DateTimeImmutable;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
+use Helm\Discovery\Systems\Generation\DepositCandidate;
+use Helm\Discovery\Systems\Generation\DerelictBlueprint;
+use Helm\Discovery\Systems\Generation\SurveyCandidate;
+use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Products\Contracts\ProductRepository;
@@ -30,53 +33,81 @@ final class DiscoveryService
 
     /**
      * Record a server-selected finding. Caller holds the system lock in its transaction.
-     * @param array<string, mixed> $candidate
+     * Wreck candidates must have a newly allocated index. Use rediscover() for existing targets.
+     *
      * @return Observation
      */
-    public function record(int $userId, int $nodeId, array $candidate): array
-    {
-        unset($candidate['scan_work']);
-        /** @var Observation $observation Generated catalog candidate without its scan threshold. */
-        $observation = $this->materialize($nodeId, $candidate);
-        $this->repository->remember($userId, $nodeId, $observation);
+    public function record(
+        int $userId,
+        int $nodeId,
+        SurveyCandidate|DepositCandidate|WreckCandidate $candidate,
+        ?DateTimeImmutable $discoveredAt = null,
+    ): array {
+        $observation = match (true) {
+            $candidate instanceof SurveyCandidate => $candidate->toObservation(),
+            $candidate instanceof DepositCandidate => $this->materializeDeposit($nodeId, $candidate->key, $candidate),
+            $candidate instanceof WreckCandidate => $this->materializeWreck($nodeId, $candidate->key, $candidate),
+        };
+        $this->repository->remember($userId, $nodeId, $observation, $discoveredAt);
         return $observation;
     }
 
-    /** Completion is private knowledge of every structural object, not a stored flag. */
+    /**
+     * The initial candidate list may predate a competing recovery or another
+     * scan by this pilot. Recheck supply under lock and grant knowledge once.
+     *
+     * @return Observation|null
+     */
+    public function rediscover(
+        int $userId,
+        int $nodeId,
+        SearchKind $kind,
+        string $key,
+        ?DateTimeImmutable $discoveredAt = null,
+    ): ?array {
+        $observation = match ($kind) {
+            SearchKind::Resources => $this->materializeDeposit($nodeId, $key),
+            SearchKind::Salvage => $this->materializeWreck($nodeId, $key),
+        };
+        $available = match ($kind) {
+            SearchKind::Resources => $observation['details']['remaining_units'] > 0,
+            SearchKind::Salvage => isset($observation['details']['module']),
+        };
+        if (!$available || !$this->repository->remember($userId, $nodeId, $observation, $discoveredAt)) {
+            return null;
+        }
+        return $observation;
+    }
+
+    /** @return array{resource_work: float, salvage_work: float} */
+    public function searchWork(int $userId, int $nodeId, bool $forUpdate = false): array
+    {
+        return [
+            'resource_work' => $this->repository->scanWork($userId, $nodeId, SearchKind::Resources->value, $forUpdate),
+            'salvage_work' => $this->repository->scanWork($userId, $nodeId, SearchKind::Salvage->value, $forUpdate),
+        ];
+    }
+
+    /** Even an empty system needs a checkpoint before it is confirmed charted. */
     public function surveyComplete(int $userId, int $nodeId, bool $forUpdate = false): bool
     {
-        $candidates = $this->catalog->candidates($nodeId);
-        if ($candidates === []) {
-            return false;
-        }
-        $known = array_column($this->repository->known($userId, $nodeId, $forUpdate), 'key');
-        $hasStructure = false;
-        foreach ($candidates as $candidate) {
-            if (ScanFocus::Survey->accepts($candidate['kind'])) {
-                $hasStructure = true;
-                if (!in_array($candidate['key'], $known, true)) {
-                    return false;
-                }
-            }
-        }
-        // Even an empty system needs a scan checkpoint before it is confirmed charted.
-        return $hasStructure || $this->repository->scanWork($userId, $nodeId, ScanFocus::Survey->value, $forUpdate) > 0.0;
+        return $this->surveyProgress($userId, $nodeId, $forUpdate)['survey_complete'];
     }
 
     /**
-     * Structural coverage for this pilot, including earlier surveys. Hidden POIs are excluded.
-     * @return array{survey_discovered: int, survey_total: int}
+     * Structural coverage for this pilot, including earlier surveys.
+     * @return array{survey_discovered: int, survey_total: int, survey_complete: bool}
      */
     public function surveyProgress(int $userId, int $nodeId, bool $forUpdate = false): array
     {
-        $keys = [];
-        foreach ($this->catalog->candidates($nodeId) as $candidate) {
-            if (ScanFocus::Survey->accepts($candidate['kind'])) {
-                $keys[] = $candidate['key'];
-            }
-        }
+        $keys = array_column($this->catalog->candidates($nodeId), 'key');
         $known = array_column($this->repository->known($userId, $nodeId, $forUpdate), 'key');
-        return ['survey_discovered' => count(array_intersect($keys, $known)), 'survey_total' => count($keys)];
+        $discovered = count(array_intersect($keys, $known));
+        $complete = $keys !== []
+            ? $discovered === count($keys)
+            : $this->catalog->star($nodeId) !== null
+                && $this->repository->scanWork($userId, $nodeId, ScanFocus::Survey->value, $forUpdate) > 0.0;
+        return ['survey_discovered' => $discovered, 'survey_total' => count($keys), 'survey_complete' => $complete];
     }
 
     /** @return Observation|null */
@@ -90,49 +121,66 @@ final class DiscoveryService
         return null;
     }
 
-    /** @param array<string, mixed> $candidate
-     * @return array<string, mixed>
-     */
-    private function materialize(int $nodeId, array $candidate): array
+    /** @return Observation */
+    private function materializeDeposit(int $nodeId, string $key, ?DepositCandidate $candidate = null): array
     {
-        $key = $candidate['key'];
-        if ($candidate['kind'] === 'deposit') {
-            $deposit = $this->repository->deposit($nodeId, $key, true);
-            if ($deposit === null) {
-                $this->repository->createDeposit($nodeId, $key, $candidate['details']['resource'], $candidate['details']['initial_units']);
-                $deposit = $this->repository->deposit($nodeId, $key, true);
-            }
-            // Persisted pools remain authoritative when generation or balance changes.
-            $candidate['details']['resource'] = $deposit['resource_slug'];
-            $candidate['details']['initial_units'] = (int) $deposit['initial_units'];
-            $candidate['label'] = ucwords(str_replace('_', ' ', $deposit['resource_slug'])) . ' pocket';
-            $candidate['details']['remaining_units'] = (int) $deposit['remaining_units'];
+        $deposit = $candidate === null
+            ? $this->repository->deposit($nodeId, $key, true)
+            : $this->repository->ensureDeposit($nodeId, $key, $candidate->resource->value, $candidate->initialUnits);
+        if ($deposit === null) {
+            throw new RuntimeException("Missing deposit {$key} at node {$nodeId}.");
         }
-        if ($candidate['kind'] === 'wreck') {
-            $wreck = $this->repository->wreck($nodeId, $key, true);
-            if ($wreck === null) {
-                $product = $this->products->findBySlug($candidate['details']['module_slug']);
-                if ($product === null) {
-                    throw new RuntimeException('Salvage module catalog is missing.');
-                }
-                $this->repository->createWreck($nodeId, $key, new DerelictBlueprint($candidate['label'], $product));
-                $wreck = $this->repository->wreck($nodeId, $key, true);
+
+        // Persisted pools remain authoritative when generation or balance changes.
+        return [
+            'key' => $key,
+            'kind' => 'deposit',
+            'label' => ucwords(str_replace('_', ' ', $deposit['resource_slug'])) . ' pocket',
+            'details' => [
+                'resource' => $deposit['resource_slug'],
+                'initial_units' => $deposit['initial_units'],
+                'remaining_units' => $deposit['remaining_units'],
+            ],
+        ];
+    }
+
+    /** @return Observation */
+    private function materializeWreck(int $nodeId, string $key, ?WreckCandidate $candidate = null): array
+    {
+        if ($candidate !== null) {
+            $product = $this->products->findBySlug($candidate->moduleSlug);
+            if ($product === null) {
+                throw new RuntimeException("Salvage module {$candidate->moduleSlug} missing for wreck {$key} at node {$nodeId}.");
             }
-            $shipId = (int) $wreck['ship_post_id'];
-            $details = ['ship_id' => $shipId, 'status' => $wreck['status']];
-            if ($wreck['status'] === 'salvageable') {
-                if ($this->salvageEligibility->allows($wreck, $nodeId)) {
-                    $item = $this->inventory->findAtLocation(0, LocationType::Ship, $shipId, true)[0] ?? null;
-                    $product = $item === null ? null : $this->products->find($item->product_id);
-                    if ($product !== null) {
-                        $details['module'] = $product->label;
-                    }
-                } else {
-                    $details['status'] = 'unavailable';
-                }
-            }
-            $candidate['details'] = $details;
+            $this->repository->createWreck($nodeId, $key, new DerelictBlueprint($candidate->label, $product));
         }
-        return $candidate;
+
+        // Inserts already lock the new rows. Only rediscovery needs current, locked reads.
+        $lock = $candidate === null;
+        $wreck = $this->repository->wreck($nodeId, $key, $lock);
+        if ($wreck === null) {
+            throw new RuntimeException("Missing wreck {$key} at node {$nodeId}.");
+        }
+
+        $shipId = $wreck['ship_post_id'];
+        $details = ['ship_id' => $shipId, 'status' => $wreck['status']];
+        if ($wreck['status'] === 'salvageable') {
+            if ($this->salvageEligibility->allows($wreck, $nodeId)) {
+                $item = $this->inventory->findAtLocation(0, LocationType::Ship, $shipId, $lock)[0] ?? null;
+                $product = $item === null ? null : $this->products->find($item->product_id);
+                if ($product !== null) {
+                    $details['module'] = $product->label;
+                }
+            } else {
+                $details['status'] = 'unavailable';
+            }
+        }
+
+        return [
+            'key' => $key,
+            'kind' => 'wreck',
+            'label' => $candidate->label ?? WreckCandidate::LABEL,
+            'details' => $details,
+        ];
     }
 }

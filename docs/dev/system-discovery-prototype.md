@@ -1,35 +1,29 @@
 # System discovery and recovery
 
 Open the [local bridge](https://helm.lndo.site/wp-admin/admin.php?page=helm).
-At the ship's current star, choose **System Scan**. This opens a draft in the ship
-log. Review the backend power draw, study rate and checkpoint interval, then choose
-**Confirm** to start. Canceling a draft does not create an action or spend power.
+At the current star, choose **System Survey** to chart planets and belts.
+The survey completes automatically, then its menu option disappears.
+**System Scan** is available immediately. It searches for deposits and
+wrecks at the same time. Review both rates and the single power draw in
+the draft. Confirm to begin or cancel without spending power.
 
-The initial survey records planets and belts and completes automatically when all
-system structure is charted. Partial surveys retain their work and discoveries.
-Once charted, the star menu replaces System Scan with **Scan Resources** and
-**Scan Salvage**. Those focused scans run until stopped or depleted. VRS leads
-structural surveys, DSC resources and ACU salvage searches.
+The next update is a five-minute checkpoint. **Stop scanning** retains
+completed work in both searches. Power depletion also credits the powered
+part of the last interval. A pilot must start another scan after recharging.
+A discovery never stops the scan. VRS leads broad surveying, DSC favors
+minerals and ACU favors wrecks. See [system scanning](../system-scanning.md).
 
-**View system** opens a records modal with a compact glyph overview and discovered objects. Ship cargo is shown with ship systems.
-Choosing a mine or salvage operation there opens a recovery draft and closes the
-modal. Recovery starts only after confirmation. Remote systems show historical
-records with recovery disabled. Scanning is initiated from the star menu rather
-than from controls inside the records view.
-
-**Next update** is a checkpoint, not necessarily completion. **Stop scanning** or
-**Stop recovery** interrupts an active operation while retaining committed gains.
-Rates and deferred PvP roles are in [system scanning](../system-scanning.md).
-Focused searches remain independent backend actions; their appearance after the
-initial survey is a UI progression rather than a new API prerequisite.
+**View system** opens known objects and recovery controls. Remote records
+are read-only. Known deposits include current reserves, refreshed when
+reopening, returning to the tab and every minute while the view is visible.
+A recovery draft still requires confirmation.
 
 ## Current content and limits
 
-Generated planets and belts are structural findings. The initial catalog also
-contains one seeded 30–80-unit ore pocket and one unowned ship with a used ACU.
-Broader deposit rarity and deep salvage content are not implemented yet. Focused
-scanning beyond the available findings continues to consume energy; it does not replenish
-rewards or produce a new wreck.
+A find reveals active shared supply or generates a new object. An ore
+pocket holds 30–80 units of iron, copper or nickel. Each new wreck holds
+one of the three Mk I sensors. A pilot cannot rediscover an exhausted
+pocket or stripped wreck. Previous records remain available.
 
 Mining repeats every 60 seconds, costs 2 MJ per cycle and recovers up to ten units
 per cycle. Salvage repeats every 60 seconds, costs 3 MJ per cycle and transfers one
@@ -53,10 +47,9 @@ owner and node IDs; ship-specific orchestration remains in the action layer. See
 
 ```json
 {"type":"survey","params":{"node_id":377,"focus":"survey"}}
-{"type":"survey","params":{"node_id":377,"focus":"resources"}}
-{"type":"survey","params":{"node_id":377,"focus":"salvage"}}
-{"type":"mine","params":{"node_id":377,"discovery_key":"v1:deposit:1","quantity":10}}
-{"type":"salvage","params":{"node_id":377,"discovery_key":"v1:wreck:1"}}
+{"type":"survey","params":{"node_id":377,"focus":"system"}}
+{"type":"mine","params":{"node_id":377,"discovery_key":"<known-deposit-key>","quantity":10}}
+{"type":"salvage","params":{"node_id":377,"discovery_key":"<known-wreck-key>"}}
 ```
 
 Submit through `POST /helm/v1/ships/{id}/actions`. An omitted focus defaults to
@@ -92,14 +85,14 @@ as partial. Unexpected failures still use the common error format.
 Scan params hold intent. Private runtime state holds the scheduled interval's
 cycle length, work rate, draw, recharge and starting energy, plus completed-cycle
 and spent-energy totals. Private retained work lives in one row per player, system
-and focus. Results contain current study work, operating rates, energy spent,
+and study. System Scan also keeps one shared depth row. Results contain current study work, operating rates, energy spent,
 actual discoveries and the stopping reason. A completed structural survey includes `survey_complete: true`
 and `stop_reason: "survey_complete"`. Empty checkpoints create no history
 records. Failed actions use the normal action error result.
 
 `GET /helm/v1/ships/{id}/exploration?node_id={node}` is read-only and owner scoped.
 It returns historical observations, private `survey_complete`, recovery quotes and per-focus scan
-quotes using retained work. It does not reveal the hidden catalog or live reserves.
+quotes using retained work. Known deposits expose current_units alongside the historical remaining_units. Hidden targets and thresholds stay private.
 The UI uses backend rates rather than duplicating equations.
 
 System-scan drafts call `GET /helm/v1/ships/{id}/actions/system-scan-preview`
@@ -125,7 +118,7 @@ lando wp helm product seed
 lando wp helm sim run /app/wp-content/plugins/helm/tests/_data/scenarios/system-discovery-and-salvage.json --format=json
 ```
 
-The scenario gives each pilot a sustained survey followed by recovery. Survey
+The scenario runs a survey, a combined scan, recovery and a second pilot’s independent scan. Survey
 steps can specify `run_for_seconds`; the simulator advances to that horizon and
 stops any still-active scan. Without a horizon it runs until power exhaustion.
 The detached simulator uses the production rules with memory repositories and

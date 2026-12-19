@@ -301,6 +301,29 @@ export function RealActionStory({
 						.slice(0, result.survey_discovered),
 				};
 			}
+			if (
+				current?.type === 'survey' &&
+				'discoveries' in (current.result ?? {})
+			) {
+				const scan = current as ShipAction<'survey'>;
+				const records = new Map(
+					scenario.records.discoveries.map((find) => [find.key, find])
+				);
+				for (const find of scan.result?.discoveries ?? []) {
+					const details = { ...find.details };
+					if (
+						find.kind === 'deposit' &&
+						typeof details.remaining_units === 'number'
+					) {
+						details.current_units = details.remaining_units;
+					}
+					records.set(find.key, { ...find, details });
+				}
+				return {
+					...scenario.records,
+					discoveries: [...records.values()],
+				};
+			}
 			return scenario.records;
 		},
 		...scenario.systemApi,

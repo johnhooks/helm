@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Helm\Simulation\Memory;
 
+use DateTimeImmutable;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Generation\DerelictBlueprint;
 use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
+use Helm\Discovery\Systems\SalvageEligibility;
+use Helm\Discovery\Systems\SearchKind;
+use Helm\Discovery\Systems\SearchProgress;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\ShipLink\Contracts\ShipStateRepository;
@@ -25,34 +30,38 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
     /** @return array<string, mixed> */
     protected function transactionState(): array
     {
-        return ['observations' => $this->observations, 'work' => $this->work, 'deposits' => $this->deposits, 'wrecks' => $this->wrecks];
+        return [
+            'progress' => $this->progress,
+            'sequences' => $this->sequences,
+            'observations' => $this->observations,
+            'deposits' => $this->deposits,
+            'wrecks' => $this->wrecks,
+        ];
     }
 
     /** @param array<string, mixed> $state */
     protected function restoreTransactionState(array $state): void
     {
         $this->observations = $state['observations'];
-        $this->work = $state['work'];
+        $this->progress = $state['progress'];
+        $this->sequences = $state['sequences'];
         $this->deposits = $state['deposits'];
         $this->wrecks = $state['wrecks'];
     }
 
-
     /** @var array<int, array<int, array<string, Observation>>> */
     private array $observations = [];
 
-    /** @var array<int, array<int, array<string, float>>> */
-    private array $work = [];
-
     public function scanWork(int $userId, int $nodeId, string $focus, bool $forUpdate = false): float
     {
-        return $this->work[$userId][$nodeId][$focus] ?? 0.0;
+        return ($this->progress[$userId][$nodeId][$focus] ?? new SearchProgress())->work;
     }
 
     public function addScanWork(int $userId, int $nodeId, string $focus, float $gain): float
     {
-        $total = $this->scanWork($userId, $nodeId, $focus) + $gain;
-        $this->work[$userId][$nodeId][$focus] = $total;
+        $previous = $this->progress[$userId][$nodeId][$focus] ?? new SearchProgress();
+        $total = $previous->work + $gain;
+        $this->progress[$userId][$nodeId][$focus] = new SearchProgress($total, $previous->finds, $previous->nextWork);
         return $total;
     }
 
@@ -67,6 +76,7 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
         private readonly MemoryShipRegistry $ships,
         private readonly ShipStateRepository $states,
         private readonly InventoryRepository $inventory,
+        private readonly SalvageEligibility $eligibility,
     ) {
     }
 
@@ -90,12 +100,89 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
         }
     }
 
+    /** @var array<int, array<int, array<string, SearchProgress>>> */
+    private array $progress = [];
+
+    /** @var array<int, array<string, int>> */
+    private array $sequences = [];
+
+    public function progress(int $userId, int $nodeId, SearchKind $kind): SearchProgress
+    {
+        return $this->progress[$userId][$nodeId][$kind->value] ?? new SearchProgress();
+    }
+
+    public function saveProgress(int $userId, int $nodeId, SearchKind $kind, SearchProgress $progress): void
+    {
+        $this->progress[$userId][$nodeId][$kind->value] = $progress;
+    }
+
+    public function allocateIndex(int $nodeId, SearchKind $kind): int
+    {
+        $this->sequences[$nodeId][$kind->value] ??= 0;
+        return ++$this->sequences[$nodeId][$kind->value];
+    }
+
+    /** @return list<string> */
+    public function availableKeys(int $userId, int $nodeId, SearchKind $kind): array
+    {
+        $keys = [];
+        $records = $kind === SearchKind::Resources ? $this->deposits : $this->wrecks;
+        foreach ($records[$nodeId] ?? [] as $key => $record) {
+            if (isset($this->observations[$userId][$nodeId][$key])) {
+                continue;
+            }
+            if (isset($record['remaining_units'])) {
+                if ($record['remaining_units'] > 0) {
+                    $keys[] = $key;
+                }
+                continue;
+            }
+            $wreck = $this->wreck($nodeId, $key);
+            if (
+                $wreck !== null && $this->eligibility->allows($wreck, $nodeId)
+                && $this->inventory->findAtLocation(0, LocationType::Ship, $wreck['ship_post_id']) !== []
+            ) {
+                $keys[] = $key;
+            }
+        }
+        sort($keys, SORT_STRING);
+        return $keys;
+    }
+
+    /** @return array<string, int> */
+    public function reserves(int $userId, int $nodeId): array
+    {
+        $reserves = [];
+        foreach ($this->observations[$userId][$nodeId] ?? [] as $key => $observation) {
+            if (isset($this->deposits[$nodeId][$key])) {
+                $reserves[$key] = $this->deposits[$nodeId][$key]['remaining_units'];
+            }
+        }
+        return $reserves;
+    }
+
     /** @param Observation $observation */
-    public function remember(int $userId, int $nodeId, array $observation): void
+    public function remember(int $userId, int $nodeId, array $observation, ?DateTimeImmutable $discoveredAt = null): bool
     {
         $key = $observation['key'];
-        $at = $this->observations[$userId][$nodeId][$key]['discovered_at'] ?? Date::nowString();
-        $this->observations[$userId][$nodeId][$key] = [...$observation, 'discovered_at' => $at];
+        if (isset($this->observations[$userId][$nodeId][$key])) {
+            return false;
+        }
+        $this->observations[$userId][$nodeId][$key] = [
+            ...$observation,
+            'discovered_at' => Date::toString($discoveredAt ?? Date::now()),
+        ];
+        return true;
+    }
+
+    /** @param Observation $observation */
+    public function updateObservation(int $userId, int $nodeId, array $observation): void
+    {
+        $key = $observation['key'];
+        $existing = $this->observations[$userId][$nodeId][$key] ?? null;
+        if ($existing !== null) {
+            $this->observations[$userId][$nodeId][$key] = [...$observation, 'discovered_at' => $existing['discovered_at']];
+        }
     }
 
     /** @return Deposit|null */
@@ -104,12 +191,10 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
         return $this->deposits[$nodeId][$key] ?? null;
     }
 
-    public function createDeposit(int $nodeId, string $key, string $resource, int $units): void
+    /** @return Deposit */
+    public function ensureDeposit(int $nodeId, string $key, string $resource, int $units): array
     {
-        if (isset($this->deposits[$nodeId][$key])) {
-            throw new RuntimeException('Deposit already exists.');
-        }
-        $this->deposits[$nodeId][$key] = [
+        return $this->deposits[$nodeId][$key] ??= [
             'node_id' => $nodeId, 'discovery_key' => $key, 'resource_slug' => $resource,
             'initial_units' => $units, 'remaining_units' => $units,
         ];

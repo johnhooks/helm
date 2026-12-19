@@ -83,12 +83,16 @@ it('reports recorded work and power for a focused search', () => {
 	const survey = {
 		...jump,
 		type: 'survey',
-		params: { focus: 'resources' },
-		result: { survey_work: 1.5, power_per_hour: 10.2, discoveries: [{}] },
+		params: { focus: 'system' },
+		result: {
+			survey_work: 1.5,
+			power_per_hour: 10.2,
+			discoveries: [{ kind: 'deposit' }],
+		},
 	};
 	expect(read(survey, 5)).toMatchObject({
-		title: 'Resource search',
-		detail: '1 new · 1.50 study h · 10.2 MJ/h',
+		title: 'System scan',
+		detail: '1 deposit · 0 wrecks · 10.2 MJ/h',
 	});
 });
 it('ages a private sighting across reloads', () => {
@@ -100,8 +104,7 @@ it.each([
 	['jump', undefined, 'jump', 'sky'],
 	['scan_route', undefined, 'transmit', 'lilac'],
 	['survey', undefined, 'survey', 'lilac'],
-	['survey', 'resources', 'resources', 'gold'],
-	['survey', 'salvage', 'wrecks', 'teal'],
+	['survey', 'system', 'resources', 'gold'],
 	['mine', undefined, 'mine', 'gold'],
 	['salvage', undefined, 'salvage', 'teal'],
 ])(
@@ -198,7 +201,7 @@ it.each([
 		'Route scan · N8',
 		'fast intensity',
 	],
-	['survey', { node_id: 1, focus: 'resources' }, 'Resource search', 'N1'],
+	['survey', { node_id: 1, focus: 'system' }, 'System scan', 'N1'],
 	['mine', { node_id: 1 }, 'Mining', 'N1'],
 	['salvage', { node_id: 1 }, 'Salvage', 'N1'],
 ] as const)(

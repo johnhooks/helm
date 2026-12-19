@@ -89,7 +89,7 @@ class ActionAtomicityTest extends WPTestCase
         $ship = $sim->createShipAtNode('Miner', 1, $node->id);
         $repo = $container->get(DiscoveryRepository::class);
         $repo->addScanWork(1, $node->id, 'resources', 20);
-        $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'resources']);
+        $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'system']);
         $sim->runFor(300);
         $sim->stop($scan->id);
         $broken = $this->createMock(DiscoveryRepository::class);
@@ -103,16 +103,16 @@ class ActionAtomicityTest extends WPTestCase
         });
         $broken->method('remember')->willReturnCallback(fn ($userId, $nodeId, $find) => $repo->remember($userId, $nodeId, $find));
         $container->singleton(DiscoveryRepository::class, $broken);
-        $action = $sim->dispatch($ship->getId(), ActionType::Mine, ['node_id' => $node->id, 'discovery_key' => 'v1:deposit:1']);
+        $action = $sim->dispatch($ship->getId(), ActionType::Mine, ['node_id' => $node->id, 'discovery_key' => $scan->result['discoveries'][0]['key']]);
         $sim->runFor(60);
-        $before = $repo->deposit($node->id, 'v1:deposit:1')['remaining_units'];
+        $before = $repo->deposit($node->id, $scan->result['discoveries'][0]['key'])['remaining_units'];
         $sim->runFor(60);
         $this->assertSame(ActionStatus::Running, $action->status);
         $this->assertSame(1, $action->attempts);
         $this->assertEquals(Date::addSeconds(Date::now(), 60), $action->retry_at);
         $this->assertSame(10, $sim->cargoItems($ship->getId())[0]->quantity);
         $this->assertSame(10, $action->result['quantity']);
-        $this->assertSame($before, $repo->deposit($node->id, 'v1:deposit:1')['remaining_units']);
+        $this->assertSame($before, $repo->deposit($node->id, $scan->result['discoveries'][0]['key'])['remaining_units']);
         $this->assertSame($action->id, $sim->getShip($ship->getId())->getState()->current_action_id);
         $sim->runFor(60);
         $this->assertSame(0, $action->attempts);
@@ -129,10 +129,10 @@ class ActionAtomicityTest extends WPTestCase
         $ship = $sim->createShipAtNode('Salvager', 1, $node->id);
         $repo = $container->get(DiscoveryRepository::class);
         $repo->addScanWork(1, $node->id, 'salvage', 20);
-        $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'salvage']);
+        $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'system']);
         $sim->runFor(300);
         $sim->stop($scan->id);
-        $wreckId = (int) $repo->wreck($node->id, 'v1:wreck:1')['ship_post_id'];
+        $wreckId = (int) $repo->wreck($node->id, $scan->result['discoveries'][0]['key'])['ship_post_id'];
         $inventory = $container->get(InventoryRepository::class);
         $item = $inventory->findAtLocation(0, LocationType::Ship, $wreckId)[0];
         $before = $item->toArray();
@@ -140,14 +140,14 @@ class ActionAtomicityTest extends WPTestCase
         $broken->method('wreck')->willReturnCallback(fn ($nodeId, $key, $lock = false) => $repo->wreck($nodeId, $key, $lock));
         $broken->method('setWreckStatus')->willThrowException(new RuntimeException('Injected wreck write failure'));
         $container->singleton(DiscoveryRepository::class, $broken);
-        $action = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node->id, 'discovery_key' => 'v1:wreck:1']);
+        $action = $sim->dispatch($ship->getId(), ActionType::Salvage, ['node_id' => $node->id, 'discovery_key' => $scan->result['discoveries'][0]['key']]);
         $sim->runFor(60);
         $this->assertSame(ActionStatus::Running, $action->status);
         $this->assertSame(1, $action->attempts);
         $this->assertEquals(Date::addSeconds(Date::now(), 60), $action->retry_at);
         $this->assertSame([], $sim->cargoItems($ship->getId()));
         $this->assertSame($before, $inventory->find($item->id)->toArray());
-        $this->assertSame('salvageable', $repo->wreck($node->id, 'v1:wreck:1')['status']);
+        $this->assertSame('salvageable', $repo->wreck($node->id, $scan->result['discoveries'][0]['key'])['status']);
     }
 
     /** @dataProvider retryActions */
@@ -162,10 +162,10 @@ class ActionAtomicityTest extends WPTestCase
         if ($type !== ActionType::Survey) {
             $focus = $type === ActionType::Mine ? 'resources' : 'salvage';
             $container->get(DiscoveryRepository::class)->addScanWork(1, $node->id, $focus, 20);
-            $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => $focus]);
+            $scan = $sim->dispatch($ship->getId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'system']);
             $sim->runFor(300);
             $sim->stop($scan->id);
-            $params['discovery_key'] = $type === ActionType::Mine ? 'v1:deposit:1' : 'v1:wreck:1';
+            $params['discovery_key'] = $scan->result['discoveries'][0]['key'];
         }
         $action = $sim->dispatch($ship->getId(), $type, $params);
         $cycle = $action->result['cycle_seconds'];

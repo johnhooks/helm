@@ -110,3 +110,36 @@ it('keeps structured record failures and logs the cause without exposing its det
 		error: view.result.current.failure,
 	});
 });
+
+it('refreshes visible deposits every minute and stops after exhaustion', async () => {
+	vi.useFakeTimers();
+	const snapshot = (units: number) => ({
+		node_id: 7,
+		discoveries: [{ kind: 'deposit', details: { current_units: units } }],
+	});
+	fetch
+		.mockResolvedValueOnce(snapshot(80))
+		.mockResolvedValueOnce(snapshot(0));
+	const view = renderHook(() => useSystemExploration(42, 7));
+	try {
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(0);
+		});
+		expect(
+			view.result.current.data?.discoveries[0].details.current_units
+		).toBe(80);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(60_000);
+		});
+		expect(
+			view.result.current.data?.discoveries[0].details.current_units
+		).toBe(0);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(60_000);
+		});
+		expect(fetch).toHaveBeenCalledTimes(2);
+	} finally {
+		view.unmount();
+		vi.useRealTimers();
+	}
+});

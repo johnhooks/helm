@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 area: exploration
 priority: p1
 ---
@@ -20,7 +20,7 @@ the current amount.
 Provide current reserves alongside historical discovery data in the
 shared exploration read used by REST and the `helm/system-discoveries`
 ability. Keep the existing private knowledge check and update the ability
-schema and descriptions. This can start with the prototype's deposits.
+schema and descriptions. Return current_units only on authorized reads. Keep remaining_units historical.
 
 ## Acceptance criteria
 

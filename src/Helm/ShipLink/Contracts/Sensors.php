@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Contracts;
 
-use Helm\Discovery\Systems\ScanFocus;
+use Helm\Discovery\Systems\SearchKind;
 
 /**
  * Sensor system contract.
@@ -15,7 +15,7 @@ use Helm\Discovery\Systems\ScanFocus;
 interface Sensors
 {
     /** Reference study hours accumulated per operating hour, before core output. */
-    public function getSystemScanWorkRate(ScanFocus $focus): float;
+    public function getSystemScanWorkRate(?SearchKind $kind = null): float;
 
     /** Base in-system scanning draw in MJ/hour. */
     public function getSystemScanPowerPerHour(): float;

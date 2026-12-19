@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\SystemScan;
 
+use DateTimeImmutable;
 use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\DiscoveryService;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\ScanFocus;
+use Helm\Discovery\Systems\SearchKind;
+use Helm\Discovery\Systems\SystemSearch;
 use Helm\Lib\Date;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Contracts\ActionHandler;
@@ -21,6 +24,7 @@ final class Resolver implements ActionHandler
         private readonly DiscoveryService $discoveries,
         private readonly DiscoveryRepository $repository,
         private readonly SystemCatalog $catalog,
+        private readonly SystemSearch $search,
         private readonly Rules $rules,
     ) {
     }
@@ -47,7 +51,7 @@ final class Resolver implements ActionHandler
         $level = max(0.0, min($ship->power()->getMaxPower(), $runtime->powerAtStart - $netDraw * $hours));
         $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtForLevel($level, $end);
         $focus = $params->focus;
-        $findings = $this->advanceScan($ship, $focus, $runtime->workPerHour * $hours);
+        $findings = $this->advanceScan($ship, $focus, $runtime, $hours, $end);
         $runtime->spent += $runtime->powerPerHour * $hours;
         $runtime->completed++;
         $quote = $this->rules->quote($ship, $focus, $findings['survey_work']);
@@ -55,21 +59,23 @@ final class Resolver implements ActionHandler
         $result = Result::fromArray([
             ...$quote,
             ...($focus === ScanFocus::Survey ? $this->discoveries->surveyProgress($ship->getOwnerId(), $params->nodeId, true) : []),
-            'survey_work' => $findings['survey_work'], 'spent_power' => $runtime->spent,
+            ...$findings,
+            'spent_power' => $runtime->spent,
             'completed_cycles' => $runtime->completed,
             'discoveries' => [...($previous->discoveries ?? []), ...$findings['discoveries']],
         ]);
         $action->result = $result->toArray();
         $runtime->workPerHour = $quote['work_per_hour'];
+        $runtime->resourceRate = $quote['resource_rate'] ?? 0.0;
+        $runtime->salvageRate = $quote['salvage_rate'] ?? 0.0;
         $runtime->powerPerHour = $quote['power_per_hour'];
         $runtime->powerAtStart = $level;
         $runtime->rechargePerHour = $ship->power()->getRegenRate();
         $action->runtime_state = $runtime->toArray();
-        if ($focus === ScanFocus::Survey && $this->discoveries->surveyComplete($ship->getOwnerId(), (int) $ship->getState()->node_id, true)) {
-            $result->surveyComplete = true;
+        if ($focus === ScanFocus::Survey && $result->surveyComplete) {
             $result->stopReason = 'survey_complete';
             $action->fulfill($result->toArray());
-            $action->deferred_until = null;
+            $action->deferred_until = $end;
             return;
         }
         if ($exhausted) {
@@ -85,23 +91,31 @@ final class Resolver implements ActionHandler
      * Commit effort and only actual discoveries. Empty checkpoints produce no history rows.
      * @return array<string, mixed>
      */
-    private function advanceScan(Ship $ship, ScanFocus $focus, float $gain): array
+    private function advanceScan(Ship $ship, ScanFocus $focus, RuntimeState $runtime, float $hours, DateTimeImmutable $end): array
     {
         $nodeId = (int) $ship->getState()->node_id;
         $userId = $ship->getOwnerId();
         $this->repository->lockSystem($nodeId);
-        $work = $this->repository->addScanWork($userId, $nodeId, $focus->value, $gain);
+        $work = $this->repository->addScanWork($userId, $nodeId, $focus->value, $runtime->workPerHour * $hours);
+        if ($focus === ScanFocus::System) {
+            $resources = $this->search->advance($userId, $nodeId, SearchKind::Resources, $runtime->resourceRate * $hours, $end);
+            $salvage = $this->search->advance($userId, $nodeId, SearchKind::Salvage, $runtime->salvageRate * $hours, $end);
+            return [
+                'survey_work' => $work,
+                'resource_work' => $resources['work'],
+                'salvage_work' => $salvage['work'],
+                'discoveries' => array_values(array_filter([$resources['discovery'], $salvage['discovery']])),
+            ];
+        }
+
         $keys = array_column($this->repository->known($userId, $nodeId, true), 'key');
         $new = [];
         foreach ($this->catalog->candidates($nodeId) as $candidate) {
-            if (!$focus->accepts($candidate['kind']) || in_array($candidate['key'], $keys, true)) {
+            $threshold = $this->rules->threshold($candidate);
+            if ($work + 0.000001 < $threshold || in_array($candidate->key, $keys, true)) {
                 continue;
             }
-            $threshold = $candidate['scan_work'][$focus->value];
-            if ($work + 0.000001 < $threshold) {
-                continue;
-            }
-            $observation = $this->discoveries->record($userId, $nodeId, $candidate);
+            $observation = $this->discoveries->record($userId, $nodeId, $candidate, $end);
             $new[] = $observation;
         }
         return ['discoveries' => $new, 'survey_work' => $work];

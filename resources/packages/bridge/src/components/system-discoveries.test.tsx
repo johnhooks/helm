@@ -45,7 +45,7 @@ const snapshot = {
 			key: 'deposit',
 			kind: 'deposit',
 			label: 'Iron pocket',
-			details: { remaining_units: 3 },
+			details: { remaining_units: 10, current_units: 3 },
 		},
 	],
 };
@@ -68,6 +68,42 @@ describe('System records', () => {
 		).not.toBeInTheDocument();
 		expect(mocks.draft).not.toHaveBeenCalled();
 	});
+	it('updates known reserves when returning to the tab and keeps the first observation', async () => {
+		render(<SystemDiscoveries nodeId={7} />);
+		expect(
+			await screen.findByText('3 units remaining · 10 observed')
+		).toBeVisible();
+		mocks.fetch.mockResolvedValue({
+			...snapshot,
+			discoveries: [
+				{
+					...snapshot.discoveries[0],
+					details: { remaining_units: 10, current_units: 0 },
+				},
+			],
+		});
+		fireEvent(document, new Event('visibilitychange'));
+		expect(
+			await screen.findByText('0 units remaining · 10 observed')
+		).toBeVisible();
+		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
+	});
+	it('distinguishes a missing reserve from an empty one', async () => {
+		mocks.fetch.mockResolvedValue({
+			...snapshot,
+			discoveries: [
+				{
+					...snapshot.discoveries[0],
+					details: { remaining_units: 10 },
+				},
+			],
+		});
+		render(<SystemDiscoveries nodeId={7} />);
+		expect(
+			await screen.findByText('Reserves unavailable · 10 observed')
+		).toBeVisible();
+		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
+	});
 	it('offers a scan draft in the local map dialog and closes after selection', async () => {
 		mocks.fetch.mockResolvedValue({ ...snapshot, survey_complete: false });
 		const close = vi.fn();
@@ -77,7 +113,7 @@ describe('System records', () => {
 		);
 		expect(mocks.draft).toHaveBeenCalledWith({
 			type: 'survey',
-			params: { node_id: 7, focus: 'survey' },
+			params: { node_id: 7, focus: 'system' },
 		});
 		expect(close).toHaveBeenCalledOnce();
 	});
@@ -102,7 +138,7 @@ describe('System records', () => {
 		expect(screen.getByText(/Recorded knowledge/)).toBeInTheDocument();
 		expect(
 			screen.queryByRole('button', {
-				name: /system scan|scan resources|scan salvage/i,
+				name: /system scan|system survey/i,
 			})
 		).toBeNull();
 	});

@@ -6,6 +6,8 @@
  * All codes use dot notation: helm.{domain}.{error}
  */
 export enum ServerErrorCode {
+	SystemExplorationReadFailed = 'helm.system.exploration_read_failed',
+
 	// Action errors
 	ActionNotFound = 'helm.action.not_found',
 	ActionNotReady = 'helm.action.not_ready',

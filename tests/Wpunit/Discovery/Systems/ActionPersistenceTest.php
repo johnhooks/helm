@@ -72,12 +72,12 @@ class ActionPersistenceTest extends WPTestCase
         $repo->addScanWork($post->ownerId(), $node->id, 'resources', 20);
         $factory = helm(ActionFactory::class);
         $resolver = helm(ActionResolver::class);
-        $scan = $factory->create($post->postId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'resources']);
+        $scan = $factory->create($post->postId(), ActionType::Survey, ['node_id' => $node->id, 'focus' => 'system']);
         Date::setTestNow($scan->deferred_until);
-        $resolver->resolve($scan->id);
+        $scan = $resolver->resolve($scan->id);
         helm(ActionCancellation::class)->cancel($scan->id);
-        $before = $repo->deposit($node->id, 'v1:deposit:1');
-        $action = $factory->create($post->postId(), ActionType::Mine, ['node_id' => $node->id, 'discovery_key' => 'v1:deposit:1']);
+        $before = $repo->deposit($node->id, $scan->result['discoveries'][0]['key']);
+        $action = $factory->create($post->postId(), ActionType::Mine, ['node_id' => $node->id, 'discovery_key' => $scan->result['discoveries'][0]['key']]);
         Date::setTestNow($action->deferred_until);
         $table = Schema::table($tableName);
         $failed = false;
@@ -105,7 +105,7 @@ class ActionPersistenceTest extends WPTestCase
         $this->assertSame(0, $stored->result['quantity'] ?? 0);
         $ship = helm(ShipFactory::class)->build($post->postId());
         $this->assertSame(0, $ship->cargo()->total());
-        $this->assertSame($before, $repo->deposit($node->id, 'v1:deposit:1'));
+        $this->assertSame($before, $repo->deposit($node->id, $scan->result['discoveries'][0]['key']));
         $this->assertNull(helm(ShipStateRepository::class)->find($post->postId())->current_action_id);
     }
 

@@ -69,7 +69,7 @@ final class ShipActionsController
             'permission_callback' => [$this->permissions, 'ship'],
             'args' => [
                 'node_id' => ['type' => 'integer', 'minimum' => 1, 'required' => true],
-                'focus' => ['type' => 'string', 'enum' => ['survey', 'resources', 'salvage'], 'default' => 'survey'],
+                'focus' => ['type' => 'string', 'enum' => ['survey', 'system'], 'default' => 'survey'],
             ],
         ]);
         register_rest_route(Provider::REST_NAMESPACE, '/actions/(?P<actionId>\d+)/cancel', [

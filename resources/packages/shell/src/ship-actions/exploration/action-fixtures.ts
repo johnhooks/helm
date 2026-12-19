@@ -51,23 +51,34 @@ export function scanAction(
 ): ShipAction<'survey'> {
 	return {
 		...base,
+		...(focus === 'system'
+			? {
+					created_at: new Date(Date.now() - 7200000).toISOString(),
+					updated_at: new Date().toISOString(),
+					deferred_until: new Date(Date.now() + 300000).toISOString(),
+			  }
+			: {}),
 		type: 'survey',
 		params: { node_id: 1, focus },
 		result: {
 			continuous: focus !== 'survey',
 			...(focus === 'survey'
 				? { survey_discovered: 2, survey_total: 6 }
-				: {}),
+				: {
+						resource_rate: 1.3,
+						salvage_rate: 0.8,
+						resource_work: 14.3,
+						salvage_work: 8.8,
+				  }),
 			cycle_seconds: 300,
-			work_per_hour: 1.3,
+			work_per_hour: focus === 'system' ? 1 : 1.3,
 			power_per_hour: 12.4,
-			survey_work: 2.6,
+			survey_work: focus === 'system' ? 11 : 2.6,
 			spent_power: 23.6,
 			completed_cycles: 24,
 			discoveries: {
 				survey: [planet, belt],
-				resources: [deposit],
-				salvage: [wreck],
+				system: [deposit, wreck],
 			}[focus],
 		},
 		...extra,
@@ -124,8 +135,11 @@ export function preview(focus: SystemScanFocus = 'survey'): SystemScanPreview {
 		survey_complete: false,
 		retained_work: 0.8,
 		cycle_seconds: 300,
-		work_per_hour: focus === 'salvage' ? 1.5 : 1.3,
-		power_per_hour: focus === 'salvage' ? 16.5 : 10.2,
+		work_per_hour: focus === 'system' ? 1 : 1.3,
+		...(focus === 'system'
+			? { resource_rate: 1.3, salvage_rate: 0.8 }
+			: {}),
+		power_per_hour: focus === 'system' ? 16.5 : 10.2,
 		initial_power: 64,
 		maximum_power: 100,
 		recharge_per_hour: 10,
@@ -150,8 +164,7 @@ export function systemRecords(): SystemExploration {
 		],
 		scans: {
 			survey: preview(),
-			resources: preview('resources'),
-			salvage: preview('salvage'),
+			system: preview('system'),
 		},
 		operations: {
 			mine: { cycle_seconds: 60, power_cost: 2, max_quantity: 10 },

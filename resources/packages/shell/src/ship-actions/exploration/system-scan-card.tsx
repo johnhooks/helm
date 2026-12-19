@@ -1,5 +1,10 @@
 import { __ } from '@wordpress/i18n';
-import { formatScanPower, isActive, surveyCoverage } from '@helm/actions';
+import {
+	formatScanPower,
+	isActive,
+	surveyCoverage,
+	systemFindCounts,
+} from '@helm/actions';
 import type { FlightReading } from '@helm/ui';
 import { ActionFrame, type ExplorationCardProps } from './action-frame';
 import { Findings } from './findings';
@@ -36,52 +41,37 @@ export function SystemScanCard(props: ExplorationCardProps<'survey'>) {
 			/>
 		);
 	}
-	const mining = focus === 'resources';
-	const finds = result?.discoveries?.filter(
-		(find) => find.kind === (mining ? 'deposit' : 'wreck')
-	);
-	let observed: number | undefined;
-	if (
-		finds &&
-		mining &&
-		finds.every(
-			({ details }) => typeof details.remaining_units === 'number'
-		)
-	) {
-		observed = finds.reduce(
-			(sum, find) => sum + Number(find.details.remaining_units),
-			0
-		);
-	}
-	if (finds && !mining) {
-		const known = finds.filter(
-			({ details }) =>
-				typeof details.module === 'string' && details.module.trim()
-		).length;
-		if (
-			known ||
-			finds.every(({ details }) => details.status === 'stripped')
-		) {
-			observed = known;
-		}
-	}
+	const finds = result?.discoveries;
+	const counts = finds && systemFindCounts(finds);
 	return (
 		<ActionFrame
 			{...props}
 			readings={[
 				{
-					label: mining ? __('Sites', 'helm') : __('Wrecks', 'helm'),
-					value: finds?.length ?? '—',
+					label: __('Deposits', 'helm'),
+					value: counts?.deposits ?? '—',
+					tone: 'gold',
 				},
 				{
-					label: mining ? __('Ore', 'helm') : __('Gear', 'helm'),
-					value: observed ?? '—',
+					label: __('Wrecks', 'helm'),
+					value: counts?.wrecks ?? '—',
+					tone: 'teal',
+				},
+				{
+					label: __('Mineral study', 'helm'),
+					value: result?.resource_work?.toFixed(2) ?? '—',
+					unit: 'H',
+					tone: 'gold',
+				},
+				{
+					label: __('Wreck study', 'helm'),
+					value: result?.salvage_work?.toFixed(2) ?? '—',
+					unit: 'H',
+					tone: 'teal',
 				},
 				...readings,
 			]}
-			detailsLabel={
-				mining ? __('Deposits', 'helm') : __('Wreckage', 'helm')
-			}
+			detailsLabel={__('Findings', 'helm')}
 		>
 			{finds && finds.length > 0 && <Findings finds={finds} />}
 		</ActionFrame>

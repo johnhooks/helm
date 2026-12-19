@@ -1,12 +1,12 @@
 ---
-status: draft
+status: active
 area: ui
 priority: p1
 depends_on:
     - scan-18-expose-known-deposit-reserves
 ---
 
-# Show current reserves in the Bridge
+# Show System Scan and current reserves in the Bridge
 
 Part of [continuous system discovery](../continuous-system-discovery.md).
 
@@ -18,10 +18,12 @@ Another pilot can empty the deposit without changing this pilot's action history
 
 ## Proposed solution
 
-Show the current quantity beside the mining control using the existing
+Offer one scan alongside the optional survey. Use the existing ring and
+stop control. Show both study rates in the draft and deposit and wreck
+totals, accumulated work and a single draw in the timeline. Keep the
+combined findings expandable. Show the current quantity beside the mining control using the existing
 compact system records and shared readouts. Keep the first observation
-available as history. Define a lightweight way for an open view to refresh
-after another pilot mines without requiring a new scan.
+available as history. Refresh a visible record with active deposits every minute and when the tab becomes visible.
 
 ## Acceptance criteria
 

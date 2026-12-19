@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 area: exploration
 priority: p1
 depends_on:

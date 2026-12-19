@@ -34,7 +34,7 @@ final class ExploreSystem
                 $required[] = 'discovery_key';
             }
             if ($name === 'survey-system') {
-                $properties['focus'] = ['type' => 'string', 'enum' => ['survey', 'resources', 'salvage'], 'default' => 'survey'];
+                $properties['focus'] = ['type' => 'string', 'enum' => ['survey', 'system'], 'default' => 'survey'];
             }
             if ($name === 'mine-deposit') {
                 $properties['quantity'] = ['type' => 'integer', 'minimum' => 1, 'maximum' => Rules::MAX_MINING_UNITS, 'default' => Rules::MAX_MINING_UNITS];
@@ -42,13 +42,13 @@ final class ExploreSystem
             wp_register_ability('helm/' . $name, [
                 'label' => match ($name) {
                     'system-discoveries' => __('List system discoveries', 'helm'),
-                    'survey-system' => __('Survey a system', 'helm'),
+                    'survey-system' => __('Survey or scan a system', 'helm'),
                     'mine-deposit' => __('Mine a deposit', 'helm'),
                     default => __('Salvage a wreck', 'helm'),
                 },
                 'description' => $readonly
-                    ? 'Read only your recorded system discoveries. node_id can select a previously surveyed system. Observed availability is historical.'
-                    : 'Operate at your ship’s current node_id. The survey focus charts planets and belts and fulfills automatically when system structure is complete. Resource and salvage focuses search continuously until stopped or depleted; work builds every five minutes and power draw rises with depth. The read-only discovery response includes private survey_complete. deferred_until is the next update, not completion. Stop through cancel-action; earned work and discoveries remain. Mining and salvage repeat in 60-second cycles until stopped, exhausted, unavailable, cargo full, or unable to power another cycle. Each cycle is prepaid (mining 2 MJ, salvage 3 MJ), including an unfinished or contested cycle. Mining quantity is the per-cycle limit, up to ten units; salvage transfers one existing component per cycle. Results accumulate actual acquisitions, and each checkpoint rechecks locked shared availability. A busy ship cannot start another action. Do not blindly retry submissions. Recorded availability may be stale.',
+                    ? 'Read only your recorded system discoveries. node_id can select a previously surveyed system. Deposit current_units is the live reserve. remaining_units is the first observation. Wreck observations can go stale.'
+                    : 'Operate at your ship’s current node_id. The survey focus charts planets and belts and fulfills automatically when system structure is complete. The system focus searches for deposits and wrecks together until stopped or depleted. Work builds every five minutes. One power draw rises up to twice its base rate. The read-only discovery response includes private survey_complete. deferred_until is the next update, not completion. Stop through cancel-action; earned work and discoveries remain. Mining and salvage repeat in 60-second cycles until stopped, exhausted, unavailable, cargo full, or unable to power another cycle. Each cycle is prepaid (mining 2 MJ, salvage 3 MJ), including an unfinished or contested cycle. Mining quantity is the per-cycle limit, up to ten units; salvage transfers one existing component per cycle. Results accumulate actual acquisitions, and each checkpoint rechecks locked shared availability. A busy ship cannot start another action. Do not blindly retry submissions. Recorded availability may be stale.',
                 'category' => 'helm',
                 'input_schema' => ['type' => 'object', 'properties' => $properties, 'required' => $required, 'additionalProperties' => false],
                 'output_schema' => $readonly ? Schemas::systemExploration() : Schemas::action(),

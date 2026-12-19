@@ -22,6 +22,11 @@ The total electromagnetic activity in a system at any moment is the sum of all t
 
 ## Scan Types
 
+The [in-system lineup](system-scanning.md#in-system-scan-lineup)
+calls the active PNP sweep **Ship Scan**. Passive listening can accompany
+exploration, mining or a ship search. The following sections describe the
+longer-term detection design.
+
 ### System Survey
 
 Broad scan to discover what's in a system — planets, belts, stations, anomalies. See `system-scanning.md` for the full discovery mechanics (privacy, trading, first-surveyor credit). This is the exploration loop.

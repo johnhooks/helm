@@ -8,6 +8,16 @@ import { scanAction } from './exploration/action-fixtures';
 import { RealActionStory } from './story-fixtures/action-store';
 
 afterEach(() => vi.useRealTimers());
+it('ends a charted survey at the checkpoint even if the worker is two hours late', () => {
+	const action = scanAction('survey', {
+		status: 'fulfilled',
+		created_at: '2026-12-02T12:00:00Z',
+		deferred_until: '2026-12-02T12:05:00Z',
+		updated_at: '2026-12-02T14:05:00Z',
+		result: { stop_reason: 'survey_complete', survey_complete: true },
+	});
+	expect(flightTime(action).duration).toBe('5m');
+});
 it('uses recorded depletion time when a server tick runs late', () => {
 	const action = scanAction('survey', {
 		status: 'partial',
@@ -31,7 +41,7 @@ it('groups completed actions by local day and rolls over at midnight', () => {
 	vi.useFakeTimers();
 	const now = new Date(2026, 11, 1, 23, 59, 59);
 	vi.setSystemTime(now);
-	const snapshot = scanAction('resources', {
+	const snapshot = scanAction('system', {
 		status: 'fulfilled',
 		updated_at: now.toISOString(),
 		deferred_until: null,

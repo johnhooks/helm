@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { ErrorCode, HelmError, log } from '@helm/core';
@@ -60,6 +60,7 @@ export function useSystemExploration(
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<HelmError | null>(null);
 	const [revision, setRevision] = useState(0);
+	const refresh = useCallback(() => setRevision((value) => value + 1), []);
 	useEffect(() => {
 		if (!enabled) {
 			return;
@@ -115,14 +116,39 @@ export function useSystemExploration(
 		enabled,
 		fetchRecords,
 	]);
+	const data =
+		snapshot?.shipId === shipId && snapshot.data.node_id === nodeId
+			? snapshot.data
+			: null;
+	// Other pilots can extract ore without sending an event to this ship.
+	const hasDeposits =
+		enabled &&
+		data?.discoveries?.some(
+			(find) =>
+				find.kind === 'deposit' && find.details.current_units !== 0
+		);
+	useEffect(() => {
+		if (!hasDeposits || loading) {
+			return;
+		}
+		function refreshVisible() {
+			if (!document.hidden) {
+				refresh();
+			}
+		}
+		const timer = window.setInterval(refreshVisible, 60_000);
+		document.addEventListener('visibilitychange', refreshVisible);
+		return () => {
+			window.clearInterval(timer);
+			document.removeEventListener('visibilitychange', refreshVisible);
+		};
+	}, [hasDeposits, loading, refresh]);
+
 	return {
-		data:
-			snapshot?.shipId === shipId && snapshot.data.node_id === nodeId
-				? snapshot.data
-				: null,
+		data,
 		loading,
 		error: error?.detail ?? null,
 		failure: error,
-		refresh: () => setRevision((value) => value + 1),
+		refresh,
 	};
 }

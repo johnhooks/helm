@@ -138,7 +138,7 @@ describe('AstrometricMenu', () => {
 			screen.queryByRole('menuitem', { name: /^System · AU/ })
 		).not.toBeInTheDocument();
 	});
-	it('drafts a finite system scan only when the ship is at the selected system', () => {
+	it('drafts a finite system survey only when the ship is at the selected system', () => {
 		const onClose = vi.fn();
 		render(
 			<AstrometricMenu
@@ -150,17 +150,19 @@ describe('AstrometricMenu', () => {
 				onClose={onClose}
 			/>
 		);
-		fireEvent.click(screen.getByRole('menuitem', { name: /^System Scan/ }));
+		fireEvent.click(
+			screen.getByRole('menuitem', { name: /^System Survey/ })
+		);
 		expect(select(actionsStore).getDraft()).toEqual({
 			type: 'survey',
 			params: { node_id: star.node_id, focus: 'survey' },
 		});
 		expect(onClose).toHaveBeenCalledOnce();
 		expect(
-			screen.queryByRole('menuitem', { name: /^Scan Resources/ })
-		).not.toBeInTheDocument();
+			screen.queryByRole('menuitem', { name: /^System Scan/ })
+		).toBeInTheDocument();
 	});
-	it('replaces the completed survey with focused scan drafts', () => {
+	it('keeps the continuous scan available after charting', () => {
 		system.data.survey_complete = true;
 		render(
 			<AstrometricMenu
@@ -173,21 +175,12 @@ describe('AstrometricMenu', () => {
 			/>
 		);
 		expect(
-			screen.queryByRole('menuitem', { name: /^System Scan/ })
+			screen.queryByRole('menuitem', { name: /^System Survey/ })
 		).not.toBeInTheDocument();
-		fireEvent.click(
-			screen.getByRole('menuitem', { name: /^Scan Resources/ })
-		);
+		fireEvent.click(screen.getByRole('menuitem', { name: /^System Scan/ }));
 		expect(select(actionsStore).getDraft()?.params).toEqual({
 			node_id: star.node_id,
-			focus: 'resources',
-		});
-		fireEvent.click(
-			screen.getByRole('menuitem', { name: /^Scan Salvage/ })
-		);
-		expect(select(actionsStore).getDraft()?.params).toEqual({
-			node_id: star.node_id,
-			focus: 'salvage',
+			focus: 'system',
 		});
 	});
 	it('does not offer in-system scans for a remote star', () => {
@@ -202,7 +195,7 @@ describe('AstrometricMenu', () => {
 			/>
 		);
 		expect(
-			screen.queryByRole('menuitem', { name: /^System Scan/ })
+			screen.queryByRole('menuitem', { name: /^System Survey/ })
 		).not.toBeInTheDocument();
 	});
 	// Tests run sequentially in declaration order; the "no route known" cases

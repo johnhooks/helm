@@ -18,8 +18,17 @@ export function observationSummary(find: SystemDiscovery): string {
 			return `${classification}${details.orbit_au} AU`;
 		case 'belt':
 			return `${classification}${details.inner_au}–${details.outer_au} AU`;
-		case 'deposit':
-			return `${details.remaining_units} ${__('units observed', 'helm')}`;
+		case 'deposit': {
+			const observed =
+				String(details.remaining_units) + ' ' + __('observed', 'helm');
+			const remaining =
+				typeof details.current_units === 'number'
+					? String(details.current_units) +
+					  ' ' +
+					  __('units remaining', 'helm')
+					: __('Reserves unavailable', 'helm');
+			return remaining + ' · ' + observed;
+		}
 		case 'wreck': {
 			let status = __('Unavailable', 'helm');
 			if (details.status === 'salvageable') {

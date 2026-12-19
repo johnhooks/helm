@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErrorCode, HelmError } from '@helm/errors';
+import { ErrorCode, HelmError, ServerErrorCode } from '@helm/errors';
 import type { SystemExploration } from '@helm/actions';
 import { DraftExplorationCard } from './draft-exploration-card';
 
@@ -33,7 +33,7 @@ vi.mock('../hooks/use-system-exploration', () => ({
 vi.mock('../hooks/use-system-scan-preview', () => ({
 	useSystemScanPreview: (
 		_ship: number,
-		params: { focus?: 'survey' | 'resources' | 'salvage' } | null
+		params: { focus?: 'survey' | 'system' } | null
 	) => ({
 		preview:
 			params && mocks.data
@@ -81,7 +81,7 @@ beforeEach(() => {
 				key: 'ore',
 				kind: 'deposit',
 				label: 'Iron pocket',
-				details: { remaining_units: 30 },
+				details: { remaining_units: 35, current_units: 30 },
 			},
 		],
 		scans: {
@@ -91,17 +91,13 @@ beforeEach(() => {
 				power_per_hour: 17.2,
 				work_per_hour: 1.3,
 			},
-			resources: {
+			system: {
+				resource_rate: 1.4,
+				salvage_rate: 1.5,
 				continuous: true,
 				cycle_seconds: 300,
 				power_per_hour: 24,
 				work_per_hour: 1.4,
-			},
-			salvage: {
-				continuous: true,
-				cycle_seconds: 300,
-				power_per_hour: 16,
-				work_per_hour: 1.5,
 			},
 		},
 		operations: {
@@ -130,14 +126,14 @@ describe('System action drafts', () => {
 			<DraftExplorationCard
 				draft={{
 					type: 'survey',
-					params: { node_id: 7, focus: 'resources' },
+					params: { node_id: 7, focus: 'system' },
 				}}
 			/>
 		);
 		expect(screen.getByText('24.0').closest('dl')).toHaveTextContent(
 			'MJ/HR'
 		);
-		expect(screen.getByText('Resource search · Sol')).toBeInTheDocument();
+		expect(screen.getByText('System scan · Sol')).toBeInTheDocument();
 	});
 	it('disables submission until estimates load and allows retry after a read error', () => {
 		mocks.error = 'Unable to load system records.';
@@ -153,6 +149,39 @@ describe('System action drafts', () => {
 		render(<DraftExplorationCard draft={survey} />);
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 		expect(screen.getByText(/already charted/)).toBeInTheDocument();
+	});
+	it('blocks confirmation if another pilot empties the selected deposit', () => {
+		const draft = {
+			type: 'mine' as const,
+			params: { node_id: 7, discovery_key: 'ore' },
+		};
+		const view = render(<DraftExplorationCard draft={draft} />);
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+		mocks.data!.discoveries[0].details.current_units = 0;
+		view.rerender(<DraftExplorationCard draft={draft} />);
+		expect(screen.getByText(/0 units remaining/i)).toBeVisible();
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	});
+	it('refreshes reserves immediately when confirmation loses a race', () => {
+		const draft = {
+			type: 'mine' as const,
+			params: { node_id: 7, discovery_key: 'ore' },
+		};
+		const view = render(<DraftExplorationCard draft={draft} />);
+		mocks.createError = HelmError.safe(
+			ErrorCode.ActionsCreateFailed,
+			'Unable to dispatch',
+			HelmError.safe(
+				ServerErrorCode.NavigationInvalidTarget,
+				'This deposit is exhausted.'
+			)
+		);
+		view.rerender(<DraftExplorationCard draft={draft} />);
+		expect(screen.getByText('This deposit is exhausted.')).toBeVisible();
+		mocks.data!.discoveries[0].details.current_units = 0;
+		view.rerender(<DraftExplorationCard draft={draft} />);
+		expect(mocks.refresh).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	});
 	it('preserves recovery intent and displays the discovered target', () => {
 		const draft = {

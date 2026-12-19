@@ -4,11 +4,11 @@ Give pilots something to find and use after reaching a system. Start with survey
 and a table of known discoveries. A system map can later display the same records
 if spatial interaction becomes useful.
 
-The [first playable version](../../.plans/system-discoveries.md) has one ore
-pocket and one wreck per system. It stores observations as historical snapshots.
+The [first playable version](../../.plans/system-discoveries.md) had one ore
+pocket and one wreck per system. It stored observations as historical snapshots.
 The [system-scanning design](../system-scanning.md) describes the current rules.
 [SCAN-10](../../.plans/tasks/scan-10-fix-focused-scan-progression.md) tracks
-the proposed changes below.
+the combined System Scan and its remaining verification.
 
 ## Continuing discovery in an old system
 
@@ -52,11 +52,11 @@ should expose its remaining inventory are separate design questions.
 
 Keep three kinds of progress separate.
 
-| State | What it tracks |
-| --- | --- |
-| System generation | The next unused identity for each kind of find in a system |
-| Shared supply | Actual deposits and wrecks, their remaining contents and their exhausted state |
-| Pilot knowledge | Work per system and focus, discovered identities and first observations |
+| State             | What it tracks                                                                 |
+| ----------------- | ------------------------------------------------------------------------------ |
+| System generation | The next unused identity for each kind of find in a system                     |
+| Shared supply     | Actual deposits and wrecks, their remaining contents and their exhausted state |
+| Pilot knowledge   | Work per system and focus, discovered identities and first observations        |
 
 At a successful discovery checkpoint, choose between an active object
 unknown to this pilot and a new object. Exclude depleted deposits and
@@ -102,7 +102,7 @@ System complexity and opportunity are separate characteristics. A crowded system
 need not have excellent salvage. A sparse system could contain a valuable wreck.
 Resource pockets and stashes need not belong to asteroid belts.
 
-Pilots can search directly for resources or salvage. Each focus retains
+One System Scan advances both resource and salvage searches. Each retains
 its own progress across actions.
 
 ## World Contents, Knowledge, and Change
@@ -293,9 +293,11 @@ when the mining cycle resolves.
 
 ## Search Focus and Live Contacts
 
-Start with general surveying while leaving room to search specifically for
-resources, salvage, unusual phenomena, or ships. A focus changes eligible findings
-or search effectiveness, not world generation.
+The [scan lineup](../system-scanning.md#in-system-scan-lineup)
+keeps a finite System Survey, a continuous System Scan and an active Ship Scan
+for PvP. A single exploration sweep can advance several procedural searches.
+The sensor and environment affect each search independently. Each sweep
+incurs one power charge. The active Ship Scan is a separate proposal.
 
 Ship contacts come from live state and emissions under the DSP design. They are
 timestamped detections that can become stale. An operational ship contact, a
@@ -323,17 +325,15 @@ Resolve the following before implementing the corresponding mechanics:
 Keep these choices visible so tentative ideas do not become accidental requirements
 through schema or interface work.
 
-## Current direction: focused continuous scanning
+## Current prototype
 
-Use one ship action with survey, resources and salvage focuses. VRS leads broad
-surveying, DSC supports routes and resource searching, and ACU leads salvage and
-later active PvP search. DSC may support passive PvP listening; a future passive
-specialist can sacrifice exploration versatility for stronger listening.
+System Survey charts structure. System Scan searches for deposits and
+wrecks simultaneously. VRS leads broad surveying, DSC favors resources
+and ACU favors wrecks. A pilot can start either action immediately.
+Stopping or losing power retains progress. Each further find takes
+additional study. Mining and salvage are separate operations.
 
-All modules can use all focuses. A structural survey is not a prerequisite for
-focused searches. Work builds over hours, survives stopping, and increases draw;
-findings and work remain when the scan stops. Mining and salvage recovery are
-separate operations. Active detection, passive sensitivity and emitted signature
-remain independent future capabilities, rather than being inferred from ore or
-salvage performance. Current equations and limits are in
-[system scanning](../system-scanning.md).
+Ship Scan and passive listening remain future PvP mechanics. A configurable
+low-power cutoff could let a pilot reserve power for travel. There is no
+cutoff or automatic restart in the initial rules. See
+[system scanning](../system-scanning.md) for the current equations.

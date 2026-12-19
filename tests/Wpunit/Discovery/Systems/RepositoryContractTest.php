@@ -29,8 +29,9 @@ class RepositoryContractTest extends WPTestCase
         $observation = ['key' => 'deposit', 'kind' => 'deposit', 'label' => 'Iron', 'details' => ['remaining_units' => 20]];
         $snapshots = [];
         foreach ([[$database, $databaseNode], [$memory, $memoryNode]] as [$repository, $nodeId]) {
-            $repository->createDeposit($nodeId, 'deposit', 'iron_ore', 20);
+            $repository->ensureDeposit($nodeId, 'deposit', 'iron_ore', 20);
             $repository->setRemainingUnits($nodeId, 'deposit', 15);
+            $repository->ensureDeposit($nodeId, 'deposit', 'iron_ore', 20);
             $deposit = $repository->deposit($nodeId, 'deposit');
             $this->assertSame([
                 'node_id' => $nodeId, 'discovery_key' => 'deposit', 'resource_slug' => 'iron_ore',
@@ -43,8 +44,14 @@ class RepositoryContractTest extends WPTestCase
             $this->assertIsInt($wreck['ship_post_id']);
             $this->assertSame('salvageable', $wreck['status']);
             $this->assertSame(['owner_id' => 0, 'node_id' => $nodeId, 'current_action_id' => null], $wreck['ship']);
-            $repository->remember(1, $nodeId, $observation);
+            $this->assertTrue($repository->remember(1, $nodeId, $observation));
+            $original = $repository->known(1, $nodeId);
+            $changed = [...$observation, 'details' => ['remaining_units' => 15]];
+            $this->assertFalse($repository->remember(1, $nodeId, $changed));
             $known = $repository->known(1, $nodeId);
+            $this->assertSame($original, $known);
+            $repository->updateObservation(1, $nodeId, $changed);
+            $this->assertSame([...$changed, 'discovered_at' => $known[0]['discovered_at']], $repository->known(1, $nodeId)[0]);
             $this->assertIsString($known[0]['discovered_at']);
             unset($known[0]['discovered_at']);
             $snapshots[] = $known;

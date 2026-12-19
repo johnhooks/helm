@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Helm\Discovery\Systems;
+
+use DateTimeImmutable;
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\Contracts\SystemCatalog;
+use Helm\Origin\Origin;
+use Helm\Origin\SeededRandom;
+use RuntimeException;
+
+/**
+ * Advance one search under the action transaction's system lock.
+ *
+ * @phpstan-import-type Observation from DiscoveryRepository
+ */
+final readonly class SystemSearch
+{
+    public function __construct(
+        private DiscoveryRepository $repository,
+        private SystemCatalog $catalog,
+        private DiscoveryService $discoveries,
+        private Origin $origin,
+    ) {
+    }
+
+    /**
+     * A powered interval is shorter than the smallest gap between finds.
+     *
+     * @return array{work: float, discovery: Observation|null}
+     */
+    public function advance(int $userId, int $nodeId, SearchKind $kind, float $gain, DateTimeImmutable $at): array
+    {
+        $progress = $this->repository->progress($userId, $nodeId, $kind);
+        $work = $progress->work + $gain;
+        $finds = $progress->finds;
+        $next = $progress->nextWork;
+        $discovery = null;
+        if ($next === 0.0 || $work + 0.000001 >= $next) {
+            $star = $this->catalog->star($nodeId) ?? throw new RuntimeException("Missing scan system at node {$nodeId}.");
+            $seed = $this->origin->systemSeed($star->id) . ":search:{$kind->value}";
+            $richness = (new SeededRandom($seed))->pick([0.75, 1.0, 1.25]);
+            if ($next === 0.0) {
+                $next = ($kind === SearchKind::Resources ? 2.0 : 8.0) / $richness;
+            }
+            if ($work + 0.000001 >= $next) {
+                $random = new SeededRandom("{$seed}:{$userId}:{$finds}");
+                $gap = $kind === SearchKind::Resources ? [2, 3, 4] : [12, 18, 24];
+                $next += $random->pick($gap) / $richness;
+                $discovery = $this->find($userId, $nodeId, $kind, $random, $at);
+                $finds++;
+            }
+        }
+
+        $this->repository->saveProgress($userId, $nodeId, $kind, new SearchProgress($work, $finds, $next));
+        return ['work' => $work, 'discovery' => $discovery];
+    }
+
+    /**
+     * Every active unknown target and one new find have equal weight.
+     * Spent targets never cost a pilot a discovery.
+     *
+     * @return Observation
+     */
+    private function find(int $userId, int $nodeId, SearchKind $kind, SeededRandom $random, DateTimeImmutable $at): array
+    {
+        $keys = $this->repository->availableKeys($userId, $nodeId, $kind);
+        while ($keys !== []) {
+            $choice = $random->between(0, count($keys));
+            if (!isset($keys[$choice])) {
+                break;
+            }
+            $observation = $this->discoveries->rediscover($userId, $nodeId, $kind, $keys[$choice], $at);
+            if ($observation !== null) {
+                return $observation;
+            }
+            // A spent or already known target never costs a discovery.
+            array_splice($keys, $choice, 1);
+        }
+
+        $index = $this->repository->allocateIndex($nodeId, $kind);
+        $candidate = $this->catalog->focusedCandidate($nodeId, $kind, $index)
+            ?? throw new RuntimeException("Cannot generate {$kind->value} find {$index} at node {$nodeId}.");
+        return $this->discoveries->record($userId, $nodeId, $candidate, $at);
+    }
+}

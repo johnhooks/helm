@@ -23,7 +23,7 @@ final class Validator implements ActionValidator
         $this->systems->validateContext($action, $ship, ['node_id', 'focus']);
         $focus = $action->params['focus'] ?? 'survey';
         if (!is_string($focus) || ScanFocus::tryFrom($focus) === null) {
-            throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Choose survey, resources or salvage scan focus.', 'helm'));
+            throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Choose System Survey or System Scan.', 'helm'));
         }
         $action->params = Params::fromArray($action->params)->toArray();
     }

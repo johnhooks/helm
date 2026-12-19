@@ -24,15 +24,29 @@ The separate ship capability lock table is a gameplay proposal. [Ship action loc
 ## Generating a resource once
 
 Generate candidate identities and starting contents from the seed. When a scan
-earns a finding, take the system node lock and look up the shared identity with
-a current locking read. If the object exists, use its persisted state, including
-zero reserves or a stripped wreck. If it is new, create it and record the
-pilot's observation in the same transaction. For a wreck, that includes its ship,
-initial equipment, and discovery mapping. A failed write rolls back the whole
-creation. The unique key enforces one shared identity across pilots.
+earns a finding, hold the system node lock while allocating the next index.
+Insert a new deposit by its unique key. A duplicate leaves existing reserves
+untouched. For a new wreck, insert its ship, initial equipment and discovery
+mapping directly. A locking lookup for an absent key can block other systems
+from creating wrecks. The inserts already lock the new rows.
 
-Each pilot owns their observation. Reading it later shows what that pilot saw.
-Mining and salvage must check the shared object again when awarding cargo.
+Record the pilot's observation in the same transaction. A failed write rolls
+back the index, object and observation together. The worker can retry the
+checkpoint without creating a second ship or module. The unique key enforces
+one shared identity across pilots.
+
+List eligible targets without locking the candidate query. A locking join
+can lock deposits in unrelated systems. Recheck the selected target under
+lock. Grant knowledge with a single insert keyed by pilot, node and discovery.
+Checking a missing observation with `FOR UPDATE` first can lock a gap shared
+by unrelated pilots. If another operation took the last unit or already
+granted the find, draw again from the remaining choices.
+
+Each pilot owns their observation. Record the end of the powered checkpoint
+as the discovery time, even when a worker catches up hours later. A later
+update to the observation preserves its first discovery time. Mining checks
+the known deposit under lock before charging the first cycle. Mining and
+salvage check shared stock again when awarding cargo.
 
 For a counter that may have no row yet, use one atomic insert-or-increment on
 its unique key. For example, retained scan work is keyed by
@@ -44,7 +58,13 @@ both try to insert. [MariaDB InnoDB lock modes](https://mariadb.com/docs/server/
 
 ## Consuming a resource once
 
-The queue claims work in a short transaction. The worker then opens a separate
+The queue claims work in a short transaction. Read candidate IDs in deadline
+order without locking the ready index. Moving pending actions to running
+changes this index. Locking its ranges can deadlock workers claiming different
+rows. Lock the candidates by primary key with `FOR UPDATE SKIP LOCKED` and
+recheck eligibility. Read another page if a competing worker took some rows.
+
+The worker then opens a separate
 transaction for **one due checkpoint**. Use the following acquisition order for
 existing rows shared across operations. Skip rows the operation does not need.
 

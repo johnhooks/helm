@@ -58,46 +58,58 @@ in place of the slash. For example, call `helm-inspect-ship` over MCP for
 
 ### Ships and navigation
 
-| Ability | Inputs | Result |
-| --- | --- | --- |
-| `helm/list-ships` | [`page`, `per_page`] | Ships owned by the authenticated pilot |
-| `helm/inspect-ship` | `ship_id` | Ship state, last reached position, equipped product IDs, power, core life and ranges |
-| `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`] | Nearby systems, positions and discovery flags |
-| `helm/list-known-edges` | [`page`, `per_page`] | The pilot's discovered connections and distances |
-| `helm/plan-route` | `ship_id`, `target_node_id` | Shortest known path by distance, ordered legs and edge IDs for a jump |
-| `helm/scan-route` | `ship_id`, `target_node_id` [`source_node_id`] | Queued route scan |
-| `helm/jump` | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges |
+| Ability                  | Inputs                                               | Result                                                                               |
+| ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `helm/list-ships`        | [`page`, `per_page`]                                 | Ships owned by the authenticated pilot                                               |
+| `helm/inspect-ship`      | `ship_id`                                            | Ship state, last reached position, equipped product IDs, power, core life and ranges |
+| `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
+| `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
+| `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
+| `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`]       | Queued route scan                                                                    |
+| `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges                                           |
 
 ### Exploration and resources
 
-| Ability | Inputs | Result |
-| --- | --- | --- |
-| `helm/system-discoveries` | `ship_id` [`node_id`] | Private observations, survey progress and operation quotes |
-| `helm/survey-system` | `ship_id`, `node_id` [`focus`] | Queued system scan focused on `survey` (default), `resources` or `salvage` |
-| `helm/mine-deposit` | `ship_id`, `node_id`, `discovery_key` [`quantity`] | Repeated mining cycles with a limit of 1 to 10 units per cycle (default 10) |
-| `helm/salvage-wreck` | `ship_id`, `node_id`, `discovery_key` | Repeated salvage cycles recovering one component at a time |
+| Ability                   | Inputs                                             | Result                                                                      |
+| ------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| `helm/system-discoveries` | `ship_id` [`node_id`]                              | Private observations, survey progress and operation quotes                  |
+| `helm/survey-system`      | `ship_id`, `node_id` [`focus`]                     | Queue System Survey (default) or System Scan (`focus: "system"`)            |
+| `helm/mine-deposit`       | `ship_id`, `node_id`, `discovery_key` [`quantity`] | Repeated mining cycles with a limit of 1 to 10 units per cycle (default 10) |
+| `helm/salvage-wreck`      | `ship_id`, `node_id`, `discovery_key`              | Repeated salvage cycles recovering one component at a time                  |
 
-Read `system-discoveries` for a discovery key. A pilot can review past
-observations remotely. Surveying, mining and salvage require the ship to
-be at the specified node. Other ships may have depleted a deposit or
-removed equipment since the observation.
+Read `system-discoveries` for a known discovery key, even remotely. For
+deposits, `remaining_units` is the amount first observed and `current_units`
+is the reserve at read time. Zero confirms exhaustion. Missing means unknown.
+An exhausted deposit is rejected before the first charge. A competing
+pilot can still take the last ore during a paid cycle. Wreck observations
+can go stale. Recovery rechecks availability. The first `discovered_at`
+reflects when the scan checkpoint ended, even if the worker ran late.
+
+At the ship's current node, `focus: "survey"` charts planets and belts
+and finishes automatically. Once `survey_complete` is true the pilot
+cannot start another structural survey there. `focus: "system"` remains
+available and runs until cancellation or
+power depletion. Its one charge advances `resource_work` and `salvage_work`
+at `resource_rate` and `salvage_rate`. Each five-minute checkpoint can
+report a deposit, a wreck, both or neither. A survey is optional. The
+`scans` object quotes both operations under `survey` and `system`.
 
 ### Action history and controls
 
-| Ability | Inputs | Result |
-| --- | --- | --- |
-| `helm/list-actions` | `ship_id` [`per_page`, `before`] | Retained actions, newest first, with `has_more` and `next_before` |
-| `helm/get-action` | `action_id` | Status, progress and next checkpoint |
-| `helm/cancel-action` | `action_id` | Stops a route scan, system scan, mining or salvage operation |
+| Ability              | Inputs                           | Result                                                            |
+| -------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| `helm/list-actions`  | `ship_id` [`per_page`, `before`] | Retained actions, newest first, with `has_more` and `next_before` |
+| `helm/get-action`    | `action_id`                      | Status, progress and next checkpoint                              |
+| `helm/cancel-action` | `action_id`                      | Stops a route scan, system scan, mining or salvage operation      |
 
 ### Catalog and simulation
 
-| Ability | Inputs | Result |
-| --- | --- | --- |
-| `helm/inspect-system` | `node_id` | Published stars at a visible system, coordinates and confirmed planet counts |
-| `helm/list-products` | [`type`, `page`, `per_page`] | Component blueprints, including all versions |
-| `helm/get-product` | `product_id` | Exact blueprint version and raw component stats |
-| `helm/simulate-scan` | `distance_ly` plus optional [trial settings](../../src/Helm/Abilities/Simulation/SimulateScan.php) | Repeatable trials with isolated ships, available only to local administrators |
+| Ability               | Inputs                                                                                             | Result                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `helm/inspect-system` | `node_id`                                                                                          | Published stars at a visible system, coordinates and confirmed planet counts  |
+| `helm/list-products`  | [`type`, `page`, `per_page`]                                                                       | Component blueprints, including all versions                                  |
+| `helm/get-product`    | `product_id`                                                                                       | Exact blueprint version and raw component stats                               |
+| `helm/simulate-scan`  | `distance_ly` plus optional [trial settings](../../src/Helm/Abilities/Simulation/SimulateScan.php) | Repeatable trials with isolated ships, available only to local administrators |
 
 ### Using the results
 

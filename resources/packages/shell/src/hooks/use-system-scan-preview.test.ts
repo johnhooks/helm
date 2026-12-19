@@ -17,25 +17,25 @@ describe('System scan preview requests', () => {
 					oldReply = resolve;
 				})
 			)
-			.mockResolvedValueOnce({ focus: 'resources', power_per_hour: 16 });
+			.mockResolvedValueOnce({ focus: 'system', power_per_hour: 16 });
 		const view = renderHook(
-			({ focus }: { focus: 'survey' | 'resources' }) =>
+			({ focus }: { focus: 'survey' | 'system' }) =>
 				useSystemScanPreview(42, { node_id: 7, focus }, 'normal'),
 			{ initialProps: { focus: 'survey' } }
 		);
 		expect(view.result.current.loading).toBe(true);
 		const firstSignal = fetch.mock.calls[0][0].signal as AbortSignal;
-		view.rerender({ focus: 'resources' });
+		view.rerender({ focus: 'system' });
 		expect(firstSignal.aborted).toBe(true);
 		await waitFor(() =>
-			expect(view.result.current.preview?.focus).toBe('resources')
+			expect(view.result.current.preview?.focus).toBe('system')
 		);
 		await act(async () =>
 			oldReply({ focus: 'survey', power_per_hour: 10 })
 		);
-		expect(view.result.current.preview?.focus).toBe('resources');
+		expect(view.result.current.preview?.focus).toBe('system');
 		expect(fetch.mock.calls[1][0].path).toBe(
-			'/helm/v1/ships/42/actions/system-scan-preview?node_id=7&focus=resources'
+			'/helm/v1/ships/42/actions/system-scan-preview?node_id=7&focus=system'
 		);
 	});
 });

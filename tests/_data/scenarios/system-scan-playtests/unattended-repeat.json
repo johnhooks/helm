@@ -7,7 +7,7 @@
             "sensor": "vrs_mk1"
         }
     },
-    "name": "Unattended resource scan, idle recovery and another attempt",
+    "name": "Unattended System Scan, idle recovery and another attempt",
     "description": "Observe work and findings after 36 hours. The scan may have exhausted power earlier and the ship recharged before check-in. Restart preserves study depth.",
     "actions": [
         {
@@ -15,7 +15,7 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "resources"
+                "focus": "system"
             },
             "run_for_seconds": 129600
         },
@@ -24,7 +24,7 @@
             "type": "survey",
             "params": {
                 "node_id": 1,
-                "focus": "resources"
+                "focus": "system"
             },
             "run_for_seconds": 86400
         }
