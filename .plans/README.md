@@ -47,7 +47,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [ability-01-expand-ship-system-readings](tasks/ability-01-expand-ship-system-readings.md) - Expose effective ship system readings. `dev` `p1`
 -   [ability-02-configure-owned-ship-settings](tasks/ability-02-configure-owned-ship-settings.md) - Configure an owned ship. `dev` `p1`
 -   [ability-03-preview-route-scan-costs](tasks/ability-03-preview-route-scan-costs.md) - Preview route scans with retained work. `navigation` `p1`
 -   [ability-04-select-route-scan-intensity](tasks/ability-04-select-route-scan-intensity.md) - Choose route scan intensity. `navigation` `p1`
@@ -116,6 +115,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [ability-01-expand-ship-system-readings](tasks/ability-01-expand-ship-system-readings.md) - Expose effective ship system readings. `dev` `p1`
 -   [scan-10-fix-focused-scan-progression](tasks/scan-10-fix-focused-scan-progression.md) - Keep both searches productive in one System Scan. `exploration` `p1`
 -   [scan-21-verify-day-100-discovery](tasks/scan-21-verify-day-100-discovery.md) - Verify day 100 discovery across the game. `testing` `p1`
 -   [scan-20-balance-continued-system-searches](tasks/scan-20-balance-continued-system-searches.md) - Balance continued searches across systems. `simulation` `p2`

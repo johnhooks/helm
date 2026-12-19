@@ -64,12 +64,19 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | Ability                  | Inputs                                               | Result                                                                               |
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `helm/list-ships`        | [`page`, `per_page`]                                 | The pilot’s ship ID and name in the `ships` list                                      |
-| `helm/inspect-ship`      | `ship_id`                                            | Ship state, last reached position, equipped product IDs, power, core life and ranges |
+| `helm/inspect-ship`      | `ship_id`                                            | State, position, equipment, power, shields, recovery rates, core life and ranges |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
 | `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`]       | Queued route scan                                                                    |
 | `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges                                           |
+
+`helm/inspect-ship` reports current `power` in MJ and `shields` in shield
+units at the same instant. `recharge_per_hour` and `shield_regen_per_hour`
+are the corresponding hourly recovery rates. `output_multiplier` includes
+the current power mode and fitted core. The two ranges are in light-years.
+Use `state.current_action_id` to look up an active order. Position is the
+last reached node and `equipment` identifies products by slot.
 
 ### Exploration and resources
 

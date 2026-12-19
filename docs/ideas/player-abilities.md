@@ -21,7 +21,6 @@ the Bridge.
 
 | Proposal | Decision it supports |
 | --- | --- |
-| Extend `helm/inspect-ship` | How quickly will power recover? What are my current shield strength and effective system rates? |
 | Add `helm/preview-route-scan` | Given this ship, target and retained work, how do power and discovery chance change over time? When might the ship run out of power? |
 | Extend `helm/scan-route` | Choose the same economy, normal or fast intensity used in the forecast. Keep normal as the default. |
 | Add `helm/configure-ship` | Change operating settings under the same restrictions as the Bridge, starting with power mode. |

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p1
 ---
@@ -24,3 +24,7 @@ inventory in their own reads.
 -   At a fixed time, a partially charged ship and a full ship match Bridge readings across power modes and equipment changes.
 -   Inspecting twice does not advance a checkpoint, persist charge or expose another pilot's ship.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+Six focused WordPress tests passed with 40 assertions. PHPStan passed. Two local subscribers exercised authenticated MCP and Abilities REST. Full and partial readings matched Bridge state across all three modes. The other pilot received a denial. Recheck fitted hardware during ABILITY-08.

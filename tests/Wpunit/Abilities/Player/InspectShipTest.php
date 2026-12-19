@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Abilities\Player;
 
-use Helm\ShipLink\Contracts\ShipStateRepository;
-use Helm\Ships\ShipPost;
+use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
+use Helm\ShipLink\Components\PowerMode;
+use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\ShipFactory;
+use Helm\Ships\ShipPost;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
 use WP_REST_Request;
@@ -50,6 +52,38 @@ class InspectShipTest extends WPTestCase
         $this->assertCount(5, $result['equipment']);
         $this->assertGreaterThan(0, $result['sensor_range_ly']);
         $this->assertGreaterThan(0, $result['jump_range_ly']);
+    }
+
+    public function test_reads_regeneration_at_one_instant_without_saving_state(): void
+    {
+        Date::withTestNow('2026-10-01 09:00:00', function (): void {
+            $id = $this->ship->postId();
+            $states = helm(ShipStateRepository::class);
+            $state = $states->find($id);
+            $state->power_full_at = Date::addSeconds(Date::now(), 900);
+            $state->shields_full_at = Date::addSeconds(Date::now(), 900);
+            $ability = wp_get_ability('helm/inspect-ship');
+            foreach (PowerMode::cases() as $mode) {
+                $state->power_mode = $mode;
+                $states->save($state);
+                $before = $states->find($id);
+                $ship = helm(ShipFactory::class)->build($id);
+                $reading = $ability->execute(['ship_id' => $id]);
+
+                $this->assertSame($ship->power()->getRegenRate(), $reading['recharge_per_hour']);
+                $this->assertSame($ship->power()->getOutputMultiplier(), $reading['output_multiplier']);
+                $this->assertSame($ship->shields()->getRegenRate(), $reading['shield_regen_per_hour']);
+                $this->assertEquals($state->power_max - $reading['recharge_per_hour'] / 4, $reading['power']);
+                $this->assertEquals($state->shields_max - $reading['shield_regen_per_hour'] / 4, $reading['shields']);
+                $this->assertSame($reading, $ability->execute(['ship_id' => $id]));
+                $this->assertEquals($before, $states->find($id));
+            }
+
+            Date::advanceTestNow(900);
+            $full = $ability->execute(['ship_id' => $id]);
+            $this->assertEquals($state->power_max, $full['power']);
+            $this->assertEquals($state->shields_max, $full['shields']);
+        });
     }
 
     public function test_unpositioned_ship_has_null_coordinates(): void

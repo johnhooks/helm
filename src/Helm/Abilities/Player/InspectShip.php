@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\Schemas;
-use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Abilities\Support\PlayerPermissions;
+use Helm\Lib\Date;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipFactory;
 
@@ -23,11 +24,11 @@ final class InspectShip
     {
         $id = ['type' => 'integer', 'minimum' => 1];
         $ship = ['ship_id' => $id];
-        $object = ['type' => 'object'];
+        $slots = ['core', 'drive', 'sensor', 'nav', 'shield'];
 
         wp_register_ability('helm/inspect-ship', [
             'label' => __('Inspect my ship', 'helm'),
-            'description' => __('Read current ship state, available power, remaining core life, and effective sensor and jump ranges. current_action_id identifies any active action; inspect it with get-action for the destination and arrival checkpoint. position gives the last reached navigation node coordinates, not an interpolated position during travel. equipment maps slots to product IDs for get-product.', 'helm'),
+            'description' => __('Read current ship state, power, shields, hourly regeneration, core life and effective ranges. Use state.current_action_id with get-action for the destination and arrival checkpoint. Position gives the last reached coordinates. Equipment maps slots to product IDs for get-product.', 'helm'),
             'category' => 'helm',
             'input_schema' => [
                 'type' => 'object',
@@ -38,13 +39,38 @@ final class InspectShip
             'output_schema' => [
                 'type' => 'object',
                 'properties' => [
-                    'ship_id' => $id, 'name' => ['type' => 'string'], 'state' => $object,
+                    'ship_id' => $id, 'name' => ['type' => 'string'], 'state' => ['type' => 'object'],
                     'position' => Schemas::position(true),
-                    'equipment' => ['type' => 'object', 'properties' => array_fill_keys(['core', 'drive', 'sensor', 'nav', 'shield'], $id), 'required' => ['core', 'drive', 'sensor', 'nav', 'shield'], 'additionalProperties' => false],
+                    'equipment' => [
+                        'type' => 'object',
+                        'properties' => array_fill_keys($slots, $id),
+                        'required' => $slots,
+                        'additionalProperties' => false,
+                    ],
                     'power' => ['type' => 'number'], 'core_life' => ['type' => 'number'],
+                    'recharge_per_hour' => [
+                        'type' => 'number',
+                        'description' => 'Power regenerated in MJ per hour at the current mode.',
+                    ],
+                    'output_multiplier' => [
+                        'type' => 'number',
+                        'description' => 'Effective core output factor including power mode.',
+                    ],
+                    'shields' => [
+                        'type' => 'number',
+                        'description' => 'Current shield strength in shield units.',
+                    ],
+                    'shield_regen_per_hour' => [
+                        'type' => 'number',
+                        'description' => 'Shield units regenerated per hour.',
+                    ],
                     'sensor_range_ly' => ['type' => 'number'], 'jump_range_ly' => ['type' => 'number'],
                 ],
-                'required' => ['ship_id', 'name', 'state', 'power', 'core_life', 'sensor_range_ly', 'jump_range_ly', 'position', 'equipment'],
+                'required' => [
+                    'ship_id', 'name', 'state', 'position', 'equipment', 'power', 'core_life',
+                    'recharge_per_hour', 'output_multiplier', 'shields', 'shield_regen_per_hour',
+                    'sensor_range_ly', 'jump_range_ly',
+                ],
             ],
             'execute_callback' => [$this, 'execute'],
             'permission_callback' => [$this->permissions, 'ship'],
@@ -71,6 +97,9 @@ final class InspectShip
         $nodeId = $ship->navigation()->getCurrentPosition();
         $node = $nodeId === null ? null : $this->nodes->get($ship->getOwnerId(), $nodeId)?->node;
         $loadout = $ship->getLoadout();
+        $now = Date::now();
+        $power = $ship->power();
+        $shields = $ship->shields();
         return [
             'position' => $node === null ? null : ['x' => $node->x, 'y' => $node->y, 'z' => $node->z],
             'equipment' => [
@@ -83,8 +112,12 @@ final class InspectShip
             'ship_id' => $ship->getId(),
             'name' => $ship->getName(),
             'state' => (new ShipStateResource($ship->getState()))->resolve(),
-            'power' => $ship->power()->getCurrentPower(),
-            'core_life' => $ship->power()->getCoreLife(),
+            'power' => $power->getCurrentPower($now),
+            'recharge_per_hour' => $power->getRegenRate(),
+            'output_multiplier' => $power->getOutputMultiplier(),
+            'shields' => $shields->getCurrentStrength($now),
+            'shield_regen_per_hour' => $shields->getRegenRate(),
+            'core_life' => $power->getCoreLife(),
             'sensor_range_ly' => $ship->sensors()->getRange(),
             'jump_range_ly' => $ship->propulsion()->getMaxRange(),
         ];
