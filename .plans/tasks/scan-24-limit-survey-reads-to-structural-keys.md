@@ -44,8 +44,8 @@ competing commit.
     together, stale candidate versions and another pilot's knowledge in
     WordPress and simulation. Empty systems still require a powered
     survey checkpoint. A completed survey cannot be charged again.
--   Use two database sessions. Test a second ship of the same pilot that
-    established a snapshot before waiting on the system lock. Verify
+-   Use a second test ship to simulate concurrent writes for one pilot.
+    Open the second session’s snapshot before waiting on the system lock. Verify
     current coverage, no duplicate finding and the original timestamp.
     Verify unrelated first observations can overlap. Coordinate with
     [SCAN-17](scan-17-verify-concurrent-discovery-and-recovery.md).
@@ -77,7 +77,7 @@ estimate of nine rows and `Using where; Using index`. The full response
 read the observation list once. The separate live reserve join remains.
 
 Two MariaDB 11.8.3 sessions ran the launch handler and checkpoint resolver
-with two ships of one pilot, a fixed nine-body catalog and the WordPress
+with two simulated ships for one pilot, a fixed nine-body catalog and the WordPress
 repository. The second session opened its snapshot before waiting on the
 node lock. With snapshot isolation off, the second checkpoint confirmed
 the first ship's inserts without awarding them again. With snapshot

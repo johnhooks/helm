@@ -29,7 +29,7 @@ use WP_Error;
 /** @property WpunitTester $tester */
 class RestTest extends WPRestApiTestCase
 {
-    public function test_known_deposit_reserves_are_current_but_observations_are_historical(): void
+    public function test_local_and_remote_ships_share_only_their_pilots_recorded_reserves(): void
     {
         $this->tester->haveOrigin();
         $this->tester->fakeEventDispatcher([ActionFactory::class, ActionResolver::class]);
@@ -44,8 +44,11 @@ class RestTest extends WPRestApiTestCase
             $ships[$role] = $this->tester->haveShip(['ownerId' => $pilot, 'node_id' => $node]);
         }
         $ships['remote'] = $this->tester->haveShip(['ownerId' => $ships['miner']->ownerId(), 'node_id' => $remote]);
+        $ships['away'] = $this->tester->haveShip(['ownerId' => $ships['observer']->ownerId(), 'node_id' => $remote]);
         $repo->lockSystem($node);
-        $service->record($ships['miner']->ownerId(), $node, new DepositCandidate('known', ResourceType::IronOre, 100));
+        $repo->ensureDeposit($node, 'known', ResourceType::IronOre->value, 4000);
+        $repo->setRemainingUnits($node, 'known', 100);
+        $service->rediscover($ships['miner']->ownerId(), $node, SearchKind::Resources, 'known');
         $service->rediscover($ships['observer']->ownerId(), $node, SearchKind::Resources, 'known');
         wp_set_current_user($ships['miner']->ownerId());
         $this->assertRejectedWithoutCharge('helm/mine-deposit', $ships['remote']->postId(), ['node_id' => $node, 'discovery_key' => 'known']);
@@ -55,7 +58,7 @@ class RestTest extends WPRestApiTestCase
         foreach ([0 => 100, 3 => 70, 10 => 0] as $cycles => $quantity) {
             if ($cycles > 0) {
                 $due = Date::addSeconds($mine->deferred_until, ($cycles - 1) * $mine->result['cycle_seconds']);
-                $poll = Date::withTestNow($due, fn () => helm(ActionProcessor::class)->processReady());
+                $poll = Date::withTestNow(Date::addSeconds($due, 1), fn () => helm(ActionProcessor::class)->processReady());
                 $this->assertSame(1, $poll->processed);
                 $this->assertSame(100 - $quantity, helm(ActionRepository::class)->find($mine->id)->result['quantity']);
             }
@@ -66,22 +69,32 @@ class RestTest extends WPRestApiTestCase
                 $data = rest_do_request($request)->get_data();
                 $this->assertSame($data, $ability->execute(['ship_id' => $ship->postId(), 'node_id' => $node]));
                 $this->assertSame($node, $data['node_id']);
-                $this->assertSame($role === 'remote' ? $remote : $node, $data['current_node_id']);
+                $local = !in_array($role, ['remote', 'away'], true);
+                $this->assertSame($local ? $node : $remote, $data['current_node_id']);
                 if ($role === 'outsider') {
                     $this->assertSame([], $data['discoveries']);
                     continue;
                 }
                 $this->assertCount(1, $data['discoveries']);
                 $details = $data['discoveries'][0]['details'];
+                $this->assertSame(4000, $details['initial_units']);
                 $this->assertSame(100, $details['remaining_units']);
-                $this->assertSame($quantity, $details['current_units']);
+                $this->assertArrayNotHasKey('current_units', $details);
+                $find = $data['discoveries'][0];
+                if ($cycles > 0 && $ship->ownerId() === $ships['miner']->ownerId()) {
+                    $this->assertSame($quantity, $details['last_observed_units']);
+                    $this->assertSame(Date::toString($due), $find['last_observed_at']);
+                } else {
+                    $this->assertArrayNotHasKey('last_observed_units', $details);
+                    $this->assertSame($find['discovered_at'], $find['last_observed_at']);
+                }
             }
         }
         wp_set_current_user($ships['observer']->ownerId());
         $this->assertRejectedWithoutCharge('helm/mine-deposit', $ships['observer']->postId(), ['node_id' => $node, 'discovery_key' => 'known']);
     }
 
-    public function test_reserves_use_one_batch_and_distinguish_missing_stock_from_exhaustion(): void
+    public function test_reading_records_never_checks_shared_stock_or_changes_observations(): void
     {
         $this->tester->haveOrigin();
         $node = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'RESERVE_BATCH']))->id;
@@ -110,12 +123,12 @@ class RestTest extends WPRestApiTestCase
             remove_filter('query', $count);
         }
         $this->assertSame(200, $response->get_status());
-        $this->assertSame(1, $queries);
+        $this->assertSame(0, $queries);
         $data = $response->get_data();
         $this->assertSame($data, wp_get_ability('helm/system-discoveries')->execute(['ship_id' => $ship->postId()]));
         $details = array_column($data['discoveries'], 'details', 'key');
-        $this->assertSame(50, $details['active']['current_units']);
-        $this->assertSame(0, $details['spent']['current_units']);
+        $this->assertSame($details['active'], $details['spent']);
+        $this->assertSame(50, $details['spent']['remaining_units']);
         $this->assertSame(['remaining_units' => 50], $details['missing']);
         $this->assertEquals($before, $repo->known($pilot, $node));
     }
@@ -302,7 +315,7 @@ class RestTest extends WPRestApiTestCase
         $this->assertEquals($before, $states->find($id)->toArray());
     }
 
-    public function test_failed_reserve_query_logs_context_and_returns_a_safe_error(): void
+    public function test_failed_observation_query_logs_context_and_returns_a_safe_error(): void
     {
         global $wpdb;
         $this->tester->haveOrigin();
@@ -312,8 +325,8 @@ class RestTest extends WPRestApiTestCase
         $request = new WP_REST_Request('GET', '/helm/v1/ships/' . $ship->postId() . '/exploration');
         $request->set_param('node_id', $node);
         $logs = $this->tester->fakeLogging();
-        $fail = static fn (string $sql): string => str_contains($sql, 'SELECT d.discovery_key, d.remaining_units')
-            ? "SIGNAL SQLSTATE 'HY000' SET MESSAGE_TEXT = 'Injected reserve failure'"
+        $fail = static fn (string $sql): string => str_contains($sql, 'SELECT discovery_key, observation, discovered_at')
+            ? "SIGNAL SQLSTATE 'HY000' SET MESSAGE_TEXT = 'Injected observation failure'"
             : $sql;
         $previous = $wpdb->suppress_errors(true);
         add_filter('query', $fail);
@@ -326,14 +339,14 @@ class RestTest extends WPRestApiTestCase
         }
         $this->assertSame(500, $response->get_status());
         $this->assertSame('helm.system.exploration_read_failed', $response->get_data()['code']);
-        $this->assertStringNotContainsString('Injected reserve failure', wp_json_encode($response->get_data()));
+        $this->assertStringNotContainsString('Injected observation failure', wp_json_encode($response->get_data()));
 
         $this->assertWPError($error);
         $this->assertSame($response->get_data()['code'], $error->get_error_code());
         $this->assertSame('Unable to load system records.', $error->get_error_message());
         $this->assertSame(['status' => 500], $error->get_error_data());
         $toolError = (new McpServer())->formatError($error, [], 'helm-system-discoveries');
-        $this->assertStringNotContainsString('Injected reserve failure', $toolError->get_error_message());
+        $this->assertStringNotContainsString('Injected observation failure', $toolError->get_error_message());
 
         $this->assertCount(2, $logs->getRecords());
         foreach ($logs->getRecords() as $record) {
@@ -342,7 +355,7 @@ class RestTest extends WPRestApiTestCase
             $this->assertSame($ship->postId(), $context['ship_id']);
             $this->assertSame($node, $context['node_id']);
             $this->assertSame($ship->ownerId(), $context['user_id']);
-            $this->assertStringContainsString("read reserves for pilot {$ship->ownerId()} at node {$node}: Injected reserve failure", $context['exception']->getMessage());
+            $this->assertStringContainsString("read observations for pilot {$ship->ownerId()} at node {$node}: Injected observation failure", $context['exception']->getMessage());
         }
     }
 

@@ -5,7 +5,7 @@ import {
 	draftActionError,
 } from '../draft-action-controls';
 import { __ } from '@wordpress/i18n';
-import { canMineDeposit, formatScanPower } from '@helm/actions';
+import { canMineDeposit, formatScanPower, observedUnits } from '@helm/actions';
 import type {
 	DraftAction,
 	SystemScanPreview,
@@ -32,6 +32,7 @@ export interface DraftExplorationViewProps {
 	error?: string | null;
 	remote?: boolean;
 	busy?: boolean;
+	targetRejected?: boolean;
 	submitting?: boolean;
 	createError?: HelmError | null;
 	onCancel: () => void;
@@ -49,6 +50,7 @@ export function DraftExplorationView({
 	error,
 	remote = false,
 	busy = false,
+	targetRejected = false,
 	submitting = false,
 	createError,
 	onCancel,
@@ -59,6 +61,7 @@ export function DraftExplorationView({
 		'focus' in draft.params ? draft.params.focus ?? 'survey' : 'survey';
 	const complete =
 		draft.type === 'survey' && focus === 'survey' && scan?.survey_complete;
+	const units = observedUnits(target);
 	const unavailable =
 		draft.type !== 'survey' &&
 		(!target ||
@@ -77,6 +80,7 @@ export function DraftExplorationView({
 		remote ||
 		busy ||
 		!!complete ||
+		targetRejected ||
 		unavailable;
 	return (
 		<LogCard
@@ -109,14 +113,12 @@ export function DraftExplorationView({
 				{target && (
 					<div className="helm-exploration-card__target">
 						<strong>{target.label}</strong>
-						{draft.type === 'mine' &&
-							typeof target.details.current_units ===
-								'number' && (
-								<p className="helm-exploration-card__muted">
-									{target.details.current_units}{' '}
-									{__('units remaining', 'helm')}
-								</p>
-							)}
+						{draft.type === 'mine' && units !== undefined && (
+							<p className="helm-exploration-card__muted">
+								{units.toLocaleString()}{' '}
+								{__('units last observed', 'helm')}
+							</p>
+						)}
 						{draft.type === 'salvage' && target.details.module && (
 							<p>{target.details.module}</p>
 						)}
@@ -145,8 +147,7 @@ export function DraftExplorationView({
 				)}
 				{unavailable && operation && (
 					<p role="status">
-						{draft.type === 'mine' &&
-						typeof target?.details.current_units !== 'number'
+						{draft.type === 'mine' && units === undefined
 							? __('Reserves unavailable.', 'helm')
 							: __('No contents available.', 'helm')}
 					</p>

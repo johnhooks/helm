@@ -42,12 +42,13 @@ export function CardWidth({
 type SystemAction = ShipAction<'survey' | 'mine' | 'salvage'>;
 export function Snapshot({
 	action,
+	records = systemRecords(),
 	remaining = 120,
 }: {
 	action: SystemAction;
 	remaining?: number;
+	records?: ReturnType<typeof systemRecords>;
 }) {
-	const records = systemRecords();
 	return (
 		<RealActionStory
 			renderSystemRecords={(nodeId, onDraft, actionId) => (
@@ -185,7 +186,11 @@ export function Lifecycle({
 	const records = systemRecords();
 	if (kind !== 'survey') {
 		records.discoveries.push(
-			{ ...deposit, details: { ...deposit.details, current_units: 35 } },
+			{
+				...deposit,
+				details: { ...deposit.details, last_observed_units: 35 },
+				last_observed_at: '2026-12-02 13:00:00',
+			},
 			wreck
 		);
 	}

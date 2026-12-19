@@ -55,7 +55,7 @@ final class Resolver implements ActionHandler
         $wreckId = (int) $wreck['ship_post_id'];
         // Recheck explicit eligibility against the current ship snapshot.
         if (!$this->salvageEligibility->allows($wreck, $nodeId)) {
-            $observation = $observation->withWreckStatus($wreck['status'] === 'stripped' ? 'stripped' : 'unavailable');
+            $observation = $observation->withWreckStatus($wreck['status'] === 'stripped' ? 'stripped' : 'unavailable', $action->deferred_until);
             $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
             $result->items ??= [];
             $result->message = __('No salvage remains.', 'helm');
@@ -66,7 +66,7 @@ final class Resolver implements ActionHandler
         $item = $this->inventory->findAtLocation(0, LocationType::Ship, $wreckId, true)[0] ?? null;
         if ($item === null) {
             $this->repository->setWreckStatus($nodeId, $key, 'stripped');
-            $observation = $observation->withWreckStatus('stripped');
+            $observation = $observation->withWreckStatus('stripped', $action->deferred_until);
             $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation);
             $result->items ??= [];
             $result->message = __('No salvage remains.', 'helm');
@@ -93,7 +93,7 @@ final class Resolver implements ActionHandler
         $remaining = $this->inventory->findAtLocation(0, LocationType::Ship, $wreckId, true);
         $status = $remaining === [] ? 'stripped' : 'salvageable';
         $this->repository->setWreckStatus($nodeId, $key, $status);
-        $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation->withWreckStatus($status));
+        $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation->withWreckStatus($status, $action->deferred_until));
         $result->items = [...($result->items ?? []), ['inventory_id' => $item->id, 'product_id' => $product->id, 'label' => $product->label]];
         $result->wreckShipId = $wreckId;
         $action->result = $result->toArray();

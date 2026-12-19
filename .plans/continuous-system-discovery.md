@@ -10,8 +10,6 @@ See the [current rules](../docs/system-scanning.md) and the
 The combined scan is implemented in `871bcd8`. The [verification record](#combined-scan-verification)
 separates automated coverage, controlled fixtures and independent workers.
 
--   Verify reserve refresh across ships, accounts and open browser
-    sessions using real mining in **SCAN-19**.
 -   Compare the single-seed baseline with other systems and populations
     in **SCAN-20**. This can run alongside the multiplayer checks.
 -   Run the full flight below in **SCAN-21** before closing SCAN-10.
@@ -73,7 +71,8 @@ issued one key query for nine current bodies. MariaDB 11.8.3 selected
 `player_discovery` for all three. The full records request read observation
 JSON once. This measures SQL and coverage, not browser rendering time.
 
-Two repeatable-read sessions used the same pilot and different ships.
+A concurrency fixture assigned a second ship to one pilot to exercise
+two repeatable-read sessions against the same private records.
 The second took a snapshot before waiting on the node. With MariaDB
 snapshot isolation disabled for the test sessions, the second ship
 counted all nine committed bodies and claimed none. With it enabled,
@@ -99,15 +98,15 @@ deposits start with 30–80 units. Repeat the flight with a generated
 deposit and adjust the expected amounts to match.
 
 Elias finds the 100-unit deposit. Mira cannot see it until her
-own search finds it. Elias leaves Sol. Mira mines 30 units. Both pilots
-can now read 70 remaining in the Bridge and through MCP. Neither learns
-who mined it. Their earlier scan results still describe the original find.
-When the deposit runs dry both see zero. A third pilot never learns of it.
+own search finds it. Elias leaves Sol. Mira mines 30 units. She sees 70
+in the Bridge and MCP. Elias retains his dated reading of 100 even
+on return. When Mira empties the deposit she records zero. Both Timeline
+entries retain the original 100. A third pilot never learns of it.
 
 Repeat with every deposit empty and every wreck stripped. Further effort
 can still reveal new ore and new wrecks. Each recovered module has a
-single owner. Changing ships, restarting a scan or replaying a checkpoint
-never refills a deposit or replaces transferred equipment.
+single owner. Restarting a scan or replaying a checkpoint never refills
+a deposit or replaces transferred equipment.
 
 ## Rules to preserve
 
@@ -115,15 +114,16 @@ never refills a deposit or replaces transferred equipment.
     mineral and wreck searches and uses one power charge. Only a manual
     stop or power depletion ends normal scanning. No automatic restart,
     reserve cutoff or PvP detection in this pass.
--   Effort belongs to the pilot, system and search category. Pilot progress is
-    independent of how many objects the world has generated. All ships
-    owned by one pilot share the same discoveries.
+-   Each pilot operates one ship. Discoveries belong to the pilot. Track
+    effort per pilot, system and search category, independently of how
+    many objects the world has generated.
 -   Shared objects have stable identities and finite contents. Existing
     active objects can be discovered independently. Generate additional
     objects on demand without enumerating an infinite catalog.
--   Keep private knowledge separate from current supply. Return current
-    reserves on each authorized read, including remote reads. Preserve
-    historical observations, including those shown in the Timeline.
+-   Local and remote records show the same saved reading. Only discovery
+    and recovery update it. Keep the original observation in the Timeline.
+    [Rechecking known targets](tasks/scan-26-recheck-known-system-discoveries.md)
+    is a separate proposal.
 -   Use the same game rules in WordPress and the simulator. Keep the
     Bridge and `helm/system-discoveries` consistent. No new gameplay CLI.
 -   Use clean test databases and rebuild the local Helm Stack for schema
@@ -139,7 +139,7 @@ playtests and unattended real-time waits are outside the estimate.
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | Search rules and deterministic content         | [SCAN-13](tasks/scan-13-define-focused-search-progression.md), [SCAN-14](tasks/scan-14-generate-repeatable-system-finds.md)                                                                   | 2–3              |
 | Active supply, scan checkpoints and contention | [SCAN-15](tasks/scan-15-track-active-system-supply.md), [SCAN-16](tasks/scan-16-resolve-continuous-focused-searches.md), [SCAN-17](tasks/scan-17-verify-concurrent-discovery-and-recovery.md) | 3–5              |
-| Current reserves through REST, MCP and Bridge  | [SCAN-18](tasks/scan-18-expose-known-deposit-reserves.md), [SCAN-19](tasks/scan-19-show-current-deposit-reserves.md)                                                                          | 2–3              |
+| Saved readings through REST, MCP and Bridge    | [SCAN-18](tasks/scan-18-expose-known-deposit-reserves.md), [SCAN-19](tasks/scan-19-show-current-deposit-reserves.md)                                                                          | 2–3              |
 | Balance and multiplayer verification           | [SCAN-20](tasks/scan-20-balance-continued-system-searches.md), [SCAN-21](tasks/scan-21-verify-day-100-discovery.md)                                                                           | 2–4              |
 | **Total**                                      | **Nine tasks**                                                                                                                                                                                | **9–15**         |
 
@@ -150,7 +150,7 @@ Use the existing action, confirmation, stop control and timeline. The
 Bridge and abilities offer a finite survey and a continuous scan. The
 latter retains independent study and thresholds for deposits and wrecks.
 Only the shared depth drives power cost. Keep the pilot's original
-observations in the Timeline and show current reserves in system records.
+observations in the Timeline and show dated readings in system records.
 
 The [Ship Scan playtest](tasks/scan-22-playtest-active-ship-detection.md)
 is a separate proposal. Operational contacts, passive warnings and
@@ -246,21 +246,16 @@ exercised the matrix, expedition, repeat scan, contested recovery and
 near-full hold. A separate check replayed all four JSON action sequences.
 The contention fixture deliberately grants knowledge to the second pilot.
 
-The WordPress suite exercises both finds for one charge, cross-ship resume,
+The WordPress suite exercises both finds for one charge, retained work,
 claim conflicts, allocation rollback, 45 depleted deposits among 50 and
-private current quantities of 100, 70 and zero through REST and the
-registered ability. [SCAN-18](tasks/scan-18-expose-known-deposit-reserves.md#verification)
-used ten mining cycles and verified the same values through authenticated
-MCP after both discovery ships jumped away. The simulator also runs
-real mining and repeated scans across recharges. Storybook
-covers draft, running, narrow and depleted cards. Bridge tests cover
-returning to a visible tab, unknown reserves and disabled mining at zero.
+private readings through REST and the registered ability.
+[SCAN-19](tasks/scan-19-show-current-deposit-reserves.md#verification)
+replaces [SCAN-18's live reads](tasks/scan-18-expose-known-deposit-reserves.md#verification).
+The miner recorded 100, 70 and zero while a second pilot retained
+100. Confirming a stale mining draft failed without charging the ship.
+The simulator runs real mining and repeated scans across recharges.
 
-On a disposable WordPress Origin, one pilot mined all 80 units via MCP
-while another had a Chromium draft open. Returning to the draft showed
-zero and disabled Confirm. A second check set reserves to zero immediately
-before Confirm. The request returned 422, refreshed the draft and left
-the ship's power and action slot unchanged. Authenticated MCP also rejected
+Authenticated MCP also rejected
 an exhausted deposit and a repeated structural survey. Backdating a System
 Scan by 13 hours produced distinct discovery times across 156 checkpoints.
 
@@ -281,8 +276,8 @@ An injected timeout during wreck registration verified that the worker
 rolled back the ship and module, then recorded one find on retry.
 
 [SCAN-17](tasks/scan-17-verify-concurrent-discovery-and-recovery.md#verification)
-verified 18 forced overlaps in one system per pair. Two ships of one
-pilot retained both contributions without duplicate findings. Racing a
+verified 18 forced overlaps in one system per pair. A test fixture using
+two ships for one pilot retained both contributions without duplicate findings. Racing a
 scan against final extraction or salvage honored both commit orders.
 Injected failures and expired claims preserved charges and inventory.
 Two browser sessions and economy trials across seeds remain.

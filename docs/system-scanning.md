@@ -60,8 +60,8 @@ energy change = (recharge/hour − draw) × powered hours
 Output includes operating mode. The current interval uses its committed
 rates, draw, recharge and starting energy. Changes take effect at the next
 checkpoint. Late processing credits idle recharge after the logical stop.
-Depth and each search's work belong to the pilot and system across ships,
-power failures and manual stops. A new action lists only its own findings.
+The pilot retains depth and search work in each system across power
+failures and manual stops. A new action lists only its own findings.
 
 The first structural object requires one survey study hour. Each subsequent
 object costs another quarter hour. An empty system requires one checkpoint.
@@ -94,8 +94,8 @@ missing forever. Never generate a ship to satisfy a progress threshold.
 
 On arrival you can chart the system, start searching immediately or recover
 a known find. Opening **System records** from an older Timeline entry shows
-the scanned system and highlights that scan's finds. You can check reserves
-from elsewhere. Return to the system to mine or salvage.
+the scanned system and highlights that scan's finds. Your saved readings travel
+with you. Return to the system to mine or salvage.
 
 Discovery grants knowledge. Another pilot can take the last ore or module
 before you arrive. If every known site is empty, another scan can still
@@ -111,11 +111,11 @@ uncover new sites.
 
 Two players can discover the same object independently. Their knowledge remains
 separate, but their actions affect the same underlying object. The Timeline preserves the original
-observation. System records also show current ore reserves.
+observation. System records show the latest dated reading for that pilot.
 
-Keep discoveries across a player's ships. Scope reads and writes on the server;
-hiding an entry in the interface is not an access boundary. Public astronomical
-catalog information remains distinct from private scan findings.
+Each pilot operates one ship. The server scopes discovery reads and
+writes to the pilot. Public astronomical catalog information remains
+distinct from private scan findings.
 
 ## Content layers
 
@@ -179,8 +179,9 @@ Only the three ores above appear in mineable deposits today.
 
 ### Consumption policies
 
-Mining reduces a shared finite reserve. An exhausted deposit stays in
-its discoverers' records with zero units and leaves the discovery pool.
+Mining reduces a shared finite reserve. An exhausted deposit leaves the
+discovery pool. Each pilot retains their own last reading, including zero
+if they observed exhaustion.
 Stripped wrecks also leave the discovery pool. Another pilot's old wreck
 report can still list the recovered module. Surveyed belts remain visible.
 The older proposal for belts with diminishing yields remains open.
@@ -281,8 +282,8 @@ Divide base effort by richness and multiply by the interval factor.
 After a find, add the next interval to the **previous threshold** so
 excess work carries forward. Keep the pilot's find count separate from
 the world's generation index. The system seed, search kind, pilot and
-find count determine the next interval and selection draw. Changing
-ships, restarting or retrying gives no new draw.
+find count determine the next interval and selection draw. Restarting
+or retrying gives no new draw.
 Keep future thresholds and selection draws on the server.
 
 For example, with a second factor of 1.5, a VRS Mk I at normal Epoch-S
@@ -365,8 +366,8 @@ Manual stop preserves completed checkpoints and discards the unfinished
 interval. Power failure credits the affordable fraction, including any
 threshold crossed. Use the committed interval's rates even if processing
 runs late. Apply new equipment or power settings to future intervals.
-Surveying leaves both searches parked. Another ship owned by the pilot
-continues both studies under the same system lock.
+Surveying leaves both searches parked. Resuming System Scan in that
+system continues both studies.
 
 All interval factors, richness values, selection weights and the power
 cap are provisional. [SCAN-20](../.plans/tasks/scan-20-balance-continued-system-searches.md)
@@ -374,19 +375,23 @@ will compare actual yields, energy costs and supply across populations.
 
 ## Private observations and concurrency
 
-The Timeline keeps the quantity observed at discovery. System records
-include that observation in `details.remaining_units` and add the current
-shared quantity in `details.current_units`
-when a pilot reads a known deposit, even after departure. If one pilot
-mines 30 of 80 units, every pilot who discovered it can see 50 remaining.
-The miner's identity stays private. Pilots who never discovered the deposit
-cannot read it or learn about it through an aggregate count.
+The Timeline keeps the original scan. A deposit that started at 4,000 units
+might have 800 left when you find it. After you mine 500, System records
+shows **300 / 4,000 units · 800 at discovery** and the time you last observed
+it. You keep that reading after leaving the system. If another pilot
+mines the last 300, your record still shows 300. It can be stale even while
+you are in the system. Salvage likewise updates only your own wreck record.
+
+Discovery, mining and salvage record what you learned at the relevant
+checkpoint. Opening records, switching tabs and jumping never sample
+shared stock. Pilots who never discovered a target cannot read it or learn
+about it through aggregate counts.
 
 Concurrent scanning does not create an exclusive claim:
 
 -   Different players can independently discover the same object.
 -   A unique player/object constraint prevents duplicate discovery records for one
-    player, including concurrent scans by that player's ships.
+    player, even if a worker retries the checkpoint.
 -   Check candidate availability consistently when committing a discovery. If
     consumption wins that ordering, do not reveal an exhausted reward as available.
 -   A discovery committed before exhaustion remains a valid observation, without
@@ -395,10 +400,11 @@ Concurrent scanning does not create an exclusive claim:
     was actually taken. Two ships cannot both receive the final units or component.
 -   Action retries cannot repeat discoveries, charges, or rewards.
 
-An open records view refreshes known deposits with reserves every minute
-while visible and on returning to the tab. Reopening also reads fresh data.
-Missing reserves are unknown. Zero confirms exhaustion. Recovery rechecks
-the shared pool before awarding cargo.
+Unknown reserves and confirmed zero both disable mining. A saved positive
+reading allows a draft. The server checks the deposit before charging and
+rejects an exhausted target. A rejected draft cannot be confirmed again.
+A competing pilot can still take the last ore or module during a paid cycle.
+Recovery checks the shared pool before awarding cargo.
 
 ## Initial interface
 
@@ -457,4 +463,4 @@ have no implemented generation model.
 The Bridge uses its existing map, draft, Timeline and records dialog. The
 scan ring tracks the next checkpoint. The Timeline reports findings from this
 action and cumulative study in both searches. Expand it to read the original
-observations. Open system records for current supplies and recovery controls.
+observations. Open system records for dated readings and recovery controls.

@@ -161,7 +161,7 @@ class SystemActionsTest extends WPTestCase
         }
         $this->assertSame([], $repo->availableKeys(1, $node, $kind));
         $this->assertSame(['ore-46', 'ore-47', 'ore-48', 'ore-49', 'ore-50'], $repo->availableKeys(2, $node, $kind));
-        $this->assertSame([], $repo->reserves(2, $node));
+        $this->assertSame([], $repo->known(2, $node));
         $observation = $service->rediscover(2, $node, $kind, 'ore-49');
         $this->assertSame(5, $observation->details['remaining_units']);
         $this->assertCount(4, $repo->availableKeys(2, $node, $kind));
@@ -496,11 +496,15 @@ class SystemActionsTest extends WPTestCase
         $known = helm(DiscoveryRepository::class)->known(999, $this->nodeId);
         $observation = array_values(array_filter($known, fn (Observation $find) => $find->kind === DiscoveryKind::Wreck))[0];
         $this->assertSame('salvageable', $observation->details['status']);
+        $this->assertEquals($observation->discoveredAt, $observation->lastObservedAt);
+        $discoveredAt = $observation->discoveredAt;
         $empty = helm(ActionResolver::class)->resolve($second->id);
         $this->assertSame([], $empty->result['items']);
         $known = helm(DiscoveryRepository::class)->known(999, $this->nodeId);
         $observation = array_values(array_filter($known, fn (Observation $find) => $find->kind === DiscoveryKind::Wreck))[0];
         $this->assertSame('stripped', $observation->details['status']);
+        $this->assertEquals($discoveredAt, $observation->discoveredAt);
+        $this->assertSame($second->deferred_until->getTimestamp(), $observation->lastObservedAt->getTimestamp());
     }
 
     public function test_full_cargo_rolls_back_reward_and_leaves_wreck_available(): void
@@ -861,11 +865,15 @@ class SystemActionsTest extends WPTestCase
         $second = helm(ActionResolver::class)->resolve($second->id);
         $this->assertSame(ActionStatus::Running, $first->status);
         $this->assertSame(5, (int) $repo->deposit($this->nodeId, 'v1:deposit:1')['remaining_units']);
+        $this->assertSame(15, $repo->knownByKey($this->ship->ownerId(), $this->nodeId, 'v1:deposit:1')->details['last_observed_units']);
+        $this->assertSame(5, $repo->knownByKey(999, $this->nodeId, 'v1:deposit:1')->details['last_observed_units']);
         Date::setTestNow($first->deferred_until);
         $first = helm(ActionResolver::class)->resolve($first->id);
         $second = helm(ActionResolver::class)->resolve($second->id);
         $this->assertSame(15, $first->result['quantity']);
         $this->assertSame(10, $second->result['quantity']);
+        // The second pilot also observed exhaustion despite receiving no ore in this cycle.
+        $this->assertSame(0, $repo->knownByKey(999, $this->nodeId, 'v1:deposit:1')->details['last_observed_units']);
         foreach ([$first, $second] as $action) {
             $this->assertSame(ActionStatus::Fulfilled, $action->status);
             $this->assertSame('target_exhausted', $action->result['stop_reason']);

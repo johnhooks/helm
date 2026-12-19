@@ -25,7 +25,7 @@ Record the chosen rules and example outcomes in the
 ## Acceptance criteria
 
 -   Walk through a fresh system, a pilot who knows every active find, a new arrival in a heavily mined system and a system with nothing left.
--   Specify what persists at a checkpoint, what carries past a find and how switching ships, changing focus, stopping or losing power affects it.
+-   Specify what persists at a checkpoint, what carries past a find and how changing focus, stopping or losing power affects it.
 -   Show a second find and a late find with feasible equipment. Include an empty checkpoint and a power failure. Avoid a permanent power barrier and free rerolls on restart.
 -   Define how sensors, system richness, existing supply and elapsed effort influence the result. Mark provisional balance values for SCAN-20.
 

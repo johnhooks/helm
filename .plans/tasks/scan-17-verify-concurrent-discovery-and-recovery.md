@@ -25,7 +25,7 @@ coverage for the actual checkpoints and final inventory.
 
 ## Acceptance criteria
 
--   Race two first finds in one system and two ships owned by the same pilot. Verify unique world objects, one observation per pilot and object, and no lost work.
+-   Race two first finds in one system. Use a second test ship to simulate concurrent writes for one pilot. Verify unique world objects, one observation per pilot and object, and no lost work.
 -   Race a discovery with the last extraction and with recovery of the last module. Whichever commits first determines availability. Never award an item twice.
 -   Inject a failed write and retry the same checkpoint. Repeat after a claim takeover. Verify charges, work, generated identities, cargo and action results agree.
 -   Document observed database behavior separately from the simulator's sequential contention scenario.
@@ -50,7 +50,7 @@ times each in separate systems. All 18 overlaps completed without retries.
 | Competing actions | Observed result |
 | --- | --- |
 | First scans by different pilots | Both snapshots saw empty supply. Each kind received distinct generation indices 1 and 2. Each pilot recorded only their two finds. |
-| First scans by two ships of one pilot | Both ships contributed five minutes of work and paid for one interval each. The pilot crossed each threshold once and knew one deposit and one wreck. |
+| Concurrent scans in the two-ship test fixture | Both ships contributed five minutes of work and paid for one interval each. The pilot crossed each threshold once and knew one deposit and one wreck. |
 | Discovery before final mining or salvage | The scanner recorded seven units or the original sensor. The other ship took exactly those units or that inventory instance. The observation remained historical. |
 | Final mining or salvage before discovery | The scanner rechecked the spent target under lock and generated a new one in the same checkpoint. The pilot learned nothing about the spent target. |
 

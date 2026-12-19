@@ -58,9 +58,12 @@ in place of the slash. For example, call `helm-inspect-ship` over MCP for
 
 ### Ships and navigation
 
+Helm supports one ship per pilot. Use `helm/list-ships` to look up your
+ship ID. The response contains an empty `ships` list if you have no ship.
+
 | Ability                  | Inputs                                               | Result                                                                               |
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `helm/list-ships`        | [`page`, `per_page`]                                 | Ships owned by the authenticated pilot                                               |
+| `helm/list-ships`        | [`page`, `per_page`]                                 | The pilot’s ship ID and name in the `ships` list                                      |
 | `helm/inspect-ship`      | `ship_id`                                            | Ship state, last reached position, equipped product IDs, power, core life and ranges |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
@@ -77,14 +80,18 @@ in place of the slash. For example, call `helm-inspect-ship` over MCP for
 | `helm/mine-deposit`       | `ship_id`, `node_id`, `discovery_key` [`quantity`] | Repeated mining cycles with a limit of 1 to 10 units per cycle (default 10) |
 | `helm/salvage-wreck`      | `ship_id`, `node_id`, `discovery_key`              | Repeated salvage cycles recovering one component at a time                  |
 
-Call `system-discoveries` with any ship you own. Omit `node_id` for its
-current system or pass the original system's ID after departure. All
-your ships share your discoveries. Mining and salvage require a ship
-in the target system.
+Call `system-discoveries` with your ship ID. Omit `node_id` for your
+current system or pass the original system's ID after departure. Mining
+and salvage require your ship to be in the target system.
 
-For deposits, `remaining_units` is the amount first observed and
-`current_units` is the reserve at read time. Zero confirms exhaustion.
-An absent field means the reserve is unknown. A failed read returns
+Local and remote reads return the same private observations. For deposits,
+`details.initial_units` is the starting size and `details.remaining_units` is
+the amount first observed. Use `details.last_observed_units` after mining,
+falling back to `details.remaining_units` when absent. Zero confirms exhaustion.
+Treat missing readings as unknown. The former `current_units` field is removed.
+`last_observed_at` starts at `discovered_at`. Both timestamps are UTC.
+Only the pilot's own mining and salvage observations advance the timestamp.
+A failed read returns
 `helm.system.exploration_read_failed`. An exhausted deposit is rejected
 before the first charge. A competing pilot can still take the last ore
 during a paid cycle.
@@ -186,10 +193,10 @@ helpers; there is no shared, fixed ability scenario.
 
 ## Exploration context
 
-All ships owned by a pilot share that pilot’s discoveries and the public
-star catalog. Knowing a waypoint ID from
-another pilot grants no access. Inspection, scan previews, route planning
-and action submission handle an undiscovered ID like a missing ID.
+The star catalog is public. Discoveries belong to the pilot and persist
+across sessions. Knowing another pilot’s waypoint ID grants no access.
+Inspection, scan previews, route planning and action submission handle
+an undiscovered ID like a missing ID.
 [Node and edge reads](star-catalog.md#browser-storage-and-recovery) enforce
 the same boundary.
 

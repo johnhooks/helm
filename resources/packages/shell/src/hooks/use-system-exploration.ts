@@ -7,21 +7,6 @@ import { SystemExplorationApiContext } from './system-exploration-api';
 import { acquireSystemRecords } from './system-record-requests';
 import type { SystemExploration } from '@helm/actions';
 
-// Keep historical observations usable while a failed reserve read is retried.
-function withoutReserves(data: SystemExploration): SystemExploration {
-	return {
-		...data,
-		discoveries: data.discoveries.map((find) => {
-			if (find.kind !== 'deposit') {
-				return find;
-			}
-			const details = { ...find.details };
-			delete details.current_units;
-			return { ...find, details };
-		}),
-	};
-}
-
 /**
  * Read private records and server quotes; discard replies for an old ship or system.
  */
@@ -110,12 +95,7 @@ export function useSystemExploration(
 						node_id: nodeId,
 						error: failure,
 					});
-					setSnapshot((previous) =>
-						previous?.shipId === shipId &&
-						previous.data.node_id === nodeId
-							? { shipId, data: withoutReserves(previous.data) }
-							: previous
-					);
+					setSnapshot(null);
 					setError(failure);
 				}
 			} finally {
@@ -141,15 +121,9 @@ export function useSystemExploration(
 		snapshot?.shipId === shipId && snapshot.data.node_id === nodeId
 			? snapshot.data
 			: null;
-	// Other pilots can extract ore without sending an event to this ship.
-	const hasDeposits =
-		enabled &&
-		data?.discoveries?.some(
-			(find) =>
-				find.kind === 'deposit' && find.details.current_units !== 0
-		);
+	// Another ship or tab may have updated this pilot's saved readings.
 	useEffect(() => {
-		if (!hasDeposits || loading) {
+		if (!enabled) {
 			return;
 		}
 		function refreshVisible() {
@@ -157,13 +131,10 @@ export function useSystemExploration(
 				refresh();
 			}
 		}
-		const timer = window.setInterval(refreshVisible, 60_000);
 		document.addEventListener('visibilitychange', refreshVisible);
-		return () => {
-			window.clearInterval(timer);
+		return () =>
 			document.removeEventListener('visibilitychange', refreshVisible);
-		};
-	}, [hasDeposits, loading, refresh]);
+	}, [enabled, refresh]);
 
 	return {
 		data,

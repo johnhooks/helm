@@ -45,7 +45,13 @@ const snapshot = {
 			key: 'deposit',
 			kind: 'deposit',
 			label: 'Iron pocket',
-			details: { remaining_units: 10, current_units: 3 },
+			details: {
+				initial_units: 4000,
+				remaining_units: 800,
+				last_observed_units: 300,
+			},
+			discovered_at: '2026-12-01 12:00:00',
+			last_observed_at: '2026-12-02 14:00:00',
 		},
 	],
 };
@@ -68,50 +74,41 @@ describe('System records', () => {
 		).not.toBeInTheDocument();
 		expect(mocks.draft).not.toHaveBeenCalled();
 	});
-	it('updates known reserves when returning to the tab and keeps the first observation', async () => {
+	it('rereads saved observations when returning to the tab and keeps the first observation', async () => {
 		render(<SystemDiscoveries nodeId={7} />);
 		expect(
-			await screen.findByText('3 units remaining · 10 observed')
+			await screen.findByText('300 / 4,000 units · 800 at discovery')
 		).toBeVisible();
 		mocks.fetch.mockResolvedValue({
 			...snapshot,
 			discoveries: [
 				{
 					...snapshot.discoveries[0],
-					details: { remaining_units: 10, current_units: 0 },
+					details: {
+						...snapshot.discoveries[0].details,
+						last_observed_units: 0,
+					},
 				},
 			],
 		});
 		fireEvent(document, new Event('visibilitychange'));
 		expect(
-			await screen.findByText('0 units remaining · 10 observed')
+			await screen.findByText('0 / 4,000 units · 800 at discovery')
 		).toBeVisible();
 		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
 	});
-	it('keeps the first observation but hides stale reserves until a refresh succeeds', async () => {
+	it('clears private data when read access is lost', async () => {
 		render(<SystemDiscoveries nodeId={7} />);
-		expect(
-			await screen.findByText('3 units remaining · 10 observed')
-		).toBeVisible();
-
+		await screen.findByText('Iron pocket');
 		mocks.fetch.mockRejectedValueOnce({
-			code: 'helm.system.exploration_read_failed',
-			message: 'Unable to load system records.',
-			data: { status: 500 },
+			code: 'helm.records.denied',
+			message: 'Access denied.',
+			data: { status: 403 },
 		});
 		fireEvent(document, new Event('visibilitychange'));
 		expect(await screen.findByRole('alert')).toBeVisible();
-		expect(
-			screen.getByText('Reserves unavailable · 10 observed')
-		).toBeVisible();
-		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
-
-		fireEvent(document, new Event('visibilitychange'));
-		expect(
-			await screen.findByText('3 units remaining · 10 observed')
-		).toBeVisible();
-		expect(screen.getByRole('button', { name: /Mine/ })).toBeEnabled();
-		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		expect(screen.queryByText('Iron pocket')).toBeNull();
+		expect(screen.queryByRole('button', { name: /Mine/ })).toBeNull();
 	});
 	it('distinguishes a missing reserve from an empty one', async () => {
 		mocks.fetch.mockResolvedValue({
@@ -119,14 +116,12 @@ describe('System records', () => {
 			discoveries: [
 				{
 					...snapshot.discoveries[0],
-					details: { remaining_units: 10 },
+					details: {},
 				},
 			],
 		});
 		render(<SystemDiscoveries nodeId={7} />);
-		expect(
-			await screen.findByText('Reserves unavailable · 10 observed')
-		).toBeVisible();
+		expect(await screen.findByText('Reserves unknown')).toBeVisible();
 		expect(screen.getByRole('button', { name: /Mine/ })).toBeDisabled();
 	});
 	it('offers a scan draft in the local map dialog and closes after selection', async () => {
@@ -161,6 +156,12 @@ describe('System records', () => {
 			await screen.findByRole('button', { name: 'Mine ≤10 · 2 MJ/cycle' })
 		).toBeDisabled();
 		expect(screen.getByText(/Recorded knowledge/)).toBeInTheDocument();
+		expect(
+			screen.getByText('300 / 4,000 units · 800 at discovery')
+		).toBeVisible();
+		expect(screen.getByText(/Last observed/)).toHaveTextContent(
+			new Date('2026-12-02T14:00:00Z').toLocaleString()
+		);
 		expect(
 			screen.queryByRole('button', {
 				name: /system scan|system survey/i,

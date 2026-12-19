@@ -14,14 +14,13 @@ The [star menu](../../resources/packages/shell/src/astrometric-actions/system-sc
 needs survey completion. A [recovery draft](../../resources/packages/shell/src/ship-actions/draft-exploration-card.tsx)
 needs one target and its quote. Both request the same full history as the
 [records dialog](../../resources/packages/bridge/src/components/system-discoveries.tsx).
-[Visible reserve refresh](../../resources/packages/shell/src/hooks/use-system-exploration.ts)
-can repeat that work every minute. Paging the observations alone could
-hide the selected find while still reading every reserve and known system.
+Returning to a tab can repeat that work. Paging observations alone could
+hide a selected find while still reading every known system.
 
 ## Proposed investigation
 
 Compare the current response after [SCAN-24](scan-24-limit-survey-reads-to-structural-keys.md)
-with smaller reads for menu state, a known target and visible reserves.
+with smaller reads for menu state, a known target and visible records.
 Use [SCAN-23](scan-23-look-up-recovery-targets-by-key.md) for the target.
 Measure whether browsing old deposits and wrecks also needs paging.
 Keep this a research task. Record a recommendation before changing the API.
@@ -41,9 +40,9 @@ read to the authorized pilot and system, including subsequent pages.
     reserves and the known-system list. Document fixtures and query plans.
 -   Demonstrate how the full structural diagram, an older Timeline scan's
     highlights and a recovery target outside the first page remain usable.
-    Keep remote recovery disabled. Compare current reserves with historical
-    quantities and distinguish unknown from zero after a failed refresh.
--   Check new discoveries between pages, tied timestamps, changing ships
+    Keep remote recovery disabled. Compare the latest reading with discovery
+    quantities and distinguish unknown from zero.
+-   Check new discoveries between pages, tied timestamps, switching systems
     or accounts, a delayed reply and simultaneous requests for different
     pages. Describe how to avoid missing, duplicating or leaking records.
 -   Describe the REST, `helm/system-discoveries` and Bridge contracts.

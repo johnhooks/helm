@@ -74,15 +74,7 @@ final class SystemExploration
             return ErrorCode::NodeNotFound->error(__('Node not found.', 'helm'), ['status' => ErrorCode::NodeNotFound->httpStatus()]);
         }
         $observations = $this->discoveries->known($userId, $nodeId);
-        $reserves = $this->discoveries->reserves($userId, $nodeId);
-        $known = [];
-        foreach ($observations as $observation) {
-            $find = $observation->toArray();
-            if (isset($reserves[$observation->key])) {
-                $find['details']['current_units'] = $reserves[$observation->key];
-            }
-            $known[] = $find;
-        }
+        $known = array_map(static fn (Observation $observation) => $observation->toArray(), $observations);
         $nodes = $this->discoveries->knownSystemIds($userId);
         if ($current !== null) {
             $nodes[] = $current;

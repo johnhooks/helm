@@ -25,9 +25,7 @@ it('keeps both findings in system records after the pilot stops scanning', async
 	await user.click(
 		screen.getByRole('button', { name: 'View system discoveries' })
 	);
-	expect(
-		await screen.findByText('45 units remaining · 45 observed')
-	).toBeVisible();
+	expect(await screen.findByText('45 / 50 units')).toBeVisible();
 	expect(screen.getByText('Abandoned survey ship')).toBeVisible();
 });
 

@@ -157,6 +157,7 @@ export interface SystemDiscovery {
 	label: string;
 	details: Record<string, string | number>;
 	discovered_at?: string;
+	last_observed_at?: string;
 }
 
 interface OperationAccounting extends ActionResultError {

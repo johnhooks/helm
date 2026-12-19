@@ -34,7 +34,7 @@ geometry and per-player knowledge model used by edges.
 
 ## Acceptance criteria
 
--   Preserve the first discovery across ships, devices, retries and action
+-   Preserve the first discovery across devices, retries and action
     cleanup. Grant hidden endpoints with a discovered edge. Allow a pilot
     to know a location independently of any edge.
 -   Enforce visibility in REST, abilities, target validation, previews and

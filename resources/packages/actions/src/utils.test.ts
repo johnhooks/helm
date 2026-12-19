@@ -92,14 +92,21 @@ describe('system discoveries', () => {
 		details: { remaining_units: 80 },
 	};
 
-	it('requires confirmed current stock to mine', () => {
-		expect(canMineDeposit(ore)).toBe(false);
-		expect(canMineDeposit({ ...ore, details: { current_units: 0 } })).toBe(
-			false
-		);
-		expect(canMineDeposit({ ...ore, details: { current_units: 1 } })).toBe(
-			true
-		);
+	it('uses the latest saved reading, including zero, or the original observation', () => {
+		expect(canMineDeposit(ore)).toBe(true);
+		expect(canMineDeposit({ ...ore, details: {} })).toBe(false);
+		expect(
+			canMineDeposit({
+				...ore,
+				details: { ...ore.details, last_observed_units: 0 },
+			})
+		).toBe(false);
+		expect(
+			canMineDeposit({
+				...ore,
+				details: { ...ore.details, last_observed_units: 1 },
+			})
+		).toBe(true);
 	});
 
 	it('counts only deposits and wrecks in this attempt', () => {

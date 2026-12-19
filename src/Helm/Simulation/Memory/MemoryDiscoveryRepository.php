@@ -162,18 +162,6 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
         return $keys;
     }
 
-    /** @return array<string, int> */
-    public function reserves(int $userId, int $nodeId): array
-    {
-        $reserves = [];
-        foreach ($this->observations[$userId][$nodeId] ?? [] as $key => $observation) {
-            if (isset($this->deposits[$nodeId][$key])) {
-                $reserves[$key] = $this->deposits[$nodeId][$key]['remaining_units'];
-            }
-        }
-        return $reserves;
-    }
-
     public function remember(int $userId, int $nodeId, Observation $observation): bool
     {
         $key = $observation->key;
@@ -195,6 +183,7 @@ final class MemoryDiscoveryRepository implements DiscoveryRepository, Transactio
                 $observation->label,
                 $observation->details,
                 $existing->discoveredAt,
+                $observation->lastObservedAt,
             );
         }
     }

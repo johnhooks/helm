@@ -4,6 +4,9 @@ import {
 	Lifecycle,
 	Snapshot,
 	miningAction,
+	scanAction,
+	systemRecords,
+	deposit,
 	failure,
 } from './story-fixtures';
 const action = miningAction();
@@ -33,6 +36,43 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Draft: Story = { render: () => <Lifecycle kind="mine" /> };
+// Open System records to compare the original finding with later mining.
+export const SavedReadings: Story = {
+	render: () => {
+		const records = systemRecords();
+		const scan = scanAction('system');
+		const findings = [35, 0].map((units, index) => {
+			const find = {
+				...deposit,
+				key: 'ore-' + index,
+				label: 'Nickel pocket ' + (index + 1),
+			};
+			records.discoveries.push({
+				...find,
+				details: { ...find.details, last_observed_units: units },
+				discovered_at: '2026-12-02 12:30:00',
+				last_observed_at: '2026-12-02 14:00:00',
+			});
+			return find;
+		});
+		return (
+			<Snapshot
+				records={records}
+				action={scanAction('system', {
+					created_at: '2026-12-02T11:00:00Z',
+					updated_at: '2026-12-02T13:00:00Z',
+					status: 'partial',
+					deferred_until: null,
+					result: {
+						...scan.result,
+						discoveries: findings,
+						stop_reason: 'player_stopped',
+					},
+				})}
+			/>
+		);
+	},
+};
 export const Running: Story = {
 	render: () => <Snapshot action={action} remaining={35} />,
 };

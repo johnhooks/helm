@@ -36,7 +36,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT discovery_key, observation, discovered_at FROM {$table} WHERE user_id = %d AND node_id = %d ORDER BY id",
+            "SELECT discovery_key, observation, discovered_at, last_observed_at FROM {$table} WHERE user_id = %d AND node_id = %d ORDER BY id",
             $userId,
             $nodeId
         ), ARRAY_A);
@@ -76,7 +76,7 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT discovery_key, observation, discovered_at FROM {$table}
+            "SELECT discovery_key, observation, discovered_at, last_observed_at FROM {$table}
              WHERE user_id = %d AND node_id = %d AND discovery_key = %s",
             $userId,
             $nodeId,
@@ -99,7 +99,11 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
             if (($data['key'] ?? null) !== $key) {
                 throw new InvalidArgumentException('Stored observation does not match its discovery key.');
             }
-            return Observation::fromArray([...$data, 'discovered_at' => $row['discovered_at']]);
+            return Observation::fromArray([
+                ...$data,
+                'discovered_at' => $row['discovered_at'],
+                'last_observed_at' => $row['last_observed_at'],
+            ]);
         } catch (JsonException | InvalidArgumentException $error) {
             throw new RuntimeException("Invalid observation {$key} for pilot {$userId} at node {$nodeId}.", previous: $error);
         }
@@ -252,39 +256,19 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         return array_values($keys);
     }
 
-    /** @return array<string, int> */
-    public function reserves(int $userId, int $nodeId): array
-    {
-        global $wpdb;
-        $known = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
-        $deposits = Schema::table(Schema::TABLE_RESOURCE_DEPOSITS);
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT d.discovery_key, d.remaining_units FROM {$known} k
-             JOIN {$deposits} d ON d.node_id = k.node_id AND d.discovery_key = k.discovery_key
-             WHERE k.user_id = %d AND k.node_id = %d",
-            $userId,
-            $nodeId,
-        ), ARRAY_A);
-        self::checkRead("read reserves for pilot {$userId} at node {$nodeId}");
-        $reserves = [];
-        foreach ($rows as $row) {
-            $reserves[$row['discovery_key']] = (int) $row['remaining_units'];
-        }
-        return $reserves;
-    }
-
     public function remember(int $userId, int $nodeId, Observation $observation): bool
     {
         global $wpdb;
         $table = Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE);
         $result = $wpdb->query($wpdb->prepare(
-            "INSERT INTO {$table} (user_id,node_id,discovery_key,observation,discovered_at)
-             VALUES (%d,%d,%s,%s,%s) ON DUPLICATE KEY UPDATE id = id",
+            "INSERT INTO {$table} (user_id,node_id,discovery_key,observation,discovered_at,last_observed_at)
+             VALUES (%d,%d,%s,%s,%s,%s) ON DUPLICATE KEY UPDATE id = id",
             $userId,
             $nodeId,
             $observation->key,
             wp_json_encode($observation->toFinding()),
-            Date::toString($observation->discoveredAt)
+            Date::toString($observation->discoveredAt),
+            Date::toString($observation->lastObservedAt),
         ));
         self::check($result, "record {$observation->key} for pilot {$userId} at node {$nodeId}");
         return $result === 1;
@@ -296,7 +280,10 @@ final class WpdbDiscoveryRepository implements DiscoveryRepository
         $key = $observation->key;
         $result = $wpdb->update(
             Schema::table(Schema::TABLE_SYSTEM_KNOWLEDGE),
-            ['observation' => wp_json_encode($observation->toFinding())],
+            [
+                'observation' => wp_json_encode($observation->toFinding()),
+                'last_observed_at' => Date::toString($observation->lastObservedAt),
+            ],
             ['user_id' => $userId, 'node_id' => $nodeId, 'discovery_key' => $key]
         );
         self::check($result, "update {$key} for pilot {$userId} at node {$nodeId}");

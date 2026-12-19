@@ -16,7 +16,7 @@ import { recordedTime, observationSummary } from './system-discovery-details';
 import './system-discoveries.css';
 
 /**
- * Pilot records include current reserves for known deposits.
+ * Local and remote views show the same private observations.
  */
 export function SystemDiscoveries({
 	nodeId,
@@ -167,6 +167,7 @@ export function SystemDiscoveries({
 						<section
 							aria-label={__('Points of interest', 'helm')}
 							className="helm-system-discoveries__points"
+							data-remote={remote}
 						>
 							<h3>{__('Points of interest', 'helm')}</h3>
 							<ul>
@@ -250,6 +251,15 @@ function DiscoveryPoint({
 					</span>
 				)}
 				<small>{observationSummary(find)}</small>
+				{find.last_observed_at && (
+					<small>
+						{sprintf(
+							// translators: %s is the local observation date and time.
+							__('Last observed %s', 'helm'),
+							recordedTime(find.last_observed_at)
+						)}
+					</small>
+				)}
 			</div>
 			<div>
 				{working && type && (

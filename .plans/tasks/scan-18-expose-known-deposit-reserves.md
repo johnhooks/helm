@@ -8,6 +8,9 @@ priority: p1
 
 Part of [continuous system discovery](../continuous-system-discovery.md).
 
+[SCAN-19](scan-19-show-current-deposit-reserves.md) supersedes the live
+reserve contract below. The original test record documents the earlier behavior.
+
 ## Problem
 
 [SystemExploration](../../src/Helm/Discovery/Systems/SystemExploration.php)
@@ -25,7 +28,7 @@ Keep `remaining_units` historical.
 
 ## Acceptance criteria
 
--   Two discoverers read 100, then 70, then zero after committed mining. Include another ship owned by one pilot and a read after leaving the system.
+-   Two discoverers read 100, then 70, then zero after committed mining. Include a second test ship for one pilot and a read after leaving the system.
 -   Compare REST and the registered ability, including the MCP result. A third pilot cannot learn the deposit's existence, key, quantity, generation index or miner identity.
 -   Read known quantities in a batch. A missing record or failed query must never look like a confirmed zero. Reading cannot reveal new objects or alter work.
 -   Preserve the original observation, discovery time and past action results. Keep wreck inventory historical. Update the [ability reference](../../docs/dev/abilities.md).
@@ -33,15 +36,16 @@ Keep `remaining_units` historical.
 ## Verification
 
 [REST and ability tests](../../tests/Wpunit/Discovery/Systems/RestTest.php)
-resolve ten mining cycles and compare four ships across three pilots.
-They cover remote reads, rejection of remote mining before charging,
+resolved ten mining cycles and compared four ships across three pilots.
+The fixture included extra ships to check pilot-scoped reads. The tests
+covered remote reads, rejection of remote mining before charging,
 one reserve query for multiple deposits, missing stock and read errors.
 The full Slic suite passed 1,169 tests with 12,373 assertions. PHPStan
 and PHPCS passed.
 
 On an isolated WordPress Origin at `5a6a54c`, two pilots discovered the
 same controlled 100-unit deposit and wreck through System Scan. Both
-ships jumped away on a seeded route. One pilot's second ship stayed
+ships jumped away on a seeded route. An extra test ship stayed
 behind to mine and salvage. A test clock advanced the actual checkpoints.
 
 Compared authenticated REST with both text and structured MCP results

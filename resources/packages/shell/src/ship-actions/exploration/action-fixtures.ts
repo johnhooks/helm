@@ -23,7 +23,7 @@ export const deposit: SystemDiscovery = {
 	key: 'v1:deposit:1',
 	kind: 'deposit',
 	label: 'Nickel ore pocket',
-	details: { resource: 'nickel_ore', remaining_units: 45 },
+	details: { resource: 'nickel_ore', initial_units: 50, remaining_units: 45 },
 };
 export const wreck: SystemDiscovery = {
 	key: 'v1:wreck:1',

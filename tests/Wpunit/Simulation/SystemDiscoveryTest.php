@@ -64,10 +64,10 @@ class SystemDiscoveryTest extends WPTestCase
         $this->assertSame(7, $find['details']['remaining_units']);
         $this->sim->stop($scan->id);
         $this->runAction($pilot, ActionType::Mine, ['discovery_key' => $find['key']]);
-        $this->assertSame(0, $repo->reserves(1, $node)[$find['key']]);
-        $this->assertSame(0, $repo->reserves(2, $node)[$find['key']]);
+        $this->assertArrayNotHasKey('last_observed_units', $repo->knownByKey(1, $node, $find['key'])->details);
+        $this->assertSame(0, $repo->knownByKey(2, $node, $find['key'])->details['last_observed_units']);
         $this->assertSame(7, $repo->known(2, $node)[0]->details['remaining_units']);
-        $this->assertSame([], $repo->reserves(3, $node));
+        $this->assertSame([], $repo->known(3, $node));
         foreach ($repo->availableKeys(3, $node, SearchKind::Resources) as $key) {
             $repo->setRemainingUnits($node, $key, 0);
         }
@@ -75,7 +75,7 @@ class SystemDiscoveryTest extends WPTestCase
         $fresh = $this->queue($third, ActionType::Survey, ['focus' => 'system']);
         $this->sim->runFor(3 * 3600);
         $this->assertStringStartsWith('v1:deposit:', $fresh->result['discoveries'][0]['key']);
-        $this->assertSame(0, $repo->reserves(1, $node)[$find['key']]);
+        $this->assertSame(0, $repo->deposit($node, $find['key'])['remaining_units']);
     }
 
     public function test_repeated_scanning_keeps_finding_new_targets_after_a_recharge(): void

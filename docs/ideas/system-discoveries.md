@@ -26,9 +26,9 @@ for the first time. He sees no deposits until his own scan succeeds.
 2. His next find could be a new deposit, number 51. Only Elias knows
    about it. Mira can discover it independently while it has ore left.
 3. Both pilots now know the deposit. When Mira mines 30 of its 100 units,
-   both can see 70 remaining, even if Elias has left Sol.
-4. Once empty, the deposit remains in both pilots' records with zero
-   remaining. A third pilot's search skips it. If every known deposit is
+   she records 70. Elias keeps his earlier reading of 100 wherever he is.
+4. If Mira empties the deposit she records zero. Elias keeps his earlier
+   reading. A third pilot's search skips it. If every known deposit is
    empty, the next successful search can still uncover a new one.
 
 The order is illustrative. Elias starts with his own scan effort and power
@@ -37,16 +37,16 @@ never determine how much work he needs for his first useful find.
 
 ### What a pilot can see
 
-Discovery stays private to the pilot and is shared across their ships.
-Once discovered, show the current remaining quantity in the Bridge and
-through `helm/system-discoveries` over MCP. Keep the original observation
-and discovery time intact. A pilot can infer that someone mined the deposit
-from a falling quantity. Do not disclose who took it, their ship or their
-action history. Unknown deposits, their counts and future finds stay hidden.
+Discoveries stay private to the pilot and persist across visits.
+The Bridge and `helm/system-discoveries` return the latest saved reading
+and its time in every location. Preserve the first observation and its date.
+Other pilots' actions change shared supply without changing this record.
+Unknown deposits, their counts and future finds stay hidden.
 
-Show the current amount on each authorized read without requiring another
-scan. How an open view receives updates and whether a discovered wreck
-should expose its remaining inventory are separate design questions.
+[Update readings](../../.plans/tasks/scan-26-recheck-known-system-discoveries.md)
+could let a local pilot point sensors at known coordinates for a smaller
+energy cost than a blind search. A short command can report changes in
+System records without adding routine checks to the Timeline.
 
 ### How a search could work
 
@@ -84,7 +84,7 @@ Compare a new arrival and a returning specialist in fresh and heavily
 mined systems. Measure time and energy per useful find, material entering
 the economy per pilot-hour and the effect of adding more pilots. Check
 whether rising power draw eventually makes further finds impractical.
-Test whether stopping, changing ships or adding pilots can bypass scarcity.
+Test whether restarting a scan or adding pilots can bypass scarcity.
 
 ## The Experience
 

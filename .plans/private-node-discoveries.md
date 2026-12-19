@@ -2,14 +2,14 @@
 
 Completed locally on `feat/private-node-discoveries` under [NAV-11](tasks/nav-11-enforce-waypoint-visibility.md). Two pilots
 can find the same point in space. Each pilot decides where to explore using
-only their own discoveries. Every ship that pilot owns shares the resulting map.
+only their own discoveries. Their map persists across sessions.
 
 ## The flight to prove
 
 Mira scans from Sol toward Tau Ceti. The first successful checkpoint reveals
 waypoint W and a connection from Sol to W. Her ship runs out of power.
-Mira can still see W from a second ship, a new browser and a second Bridge
-tab. She has learned nothing about the next leg.
+Mira can still see W in a new browser and a second Bridge tab. She has
+learned nothing about the next leg.
 
 Elias can see both stars. His waypoint list is empty. Asking for W by ID
 has the same result as asking for a missing node. He cannot obtain a distance,
@@ -28,7 +28,7 @@ discovery times. Repeat without the fixture to prove ordinary scanning works.
 | Visibility | Public nodes include today’s visible star systems. Waypoints start hidden. Visibility is independent of node type and attached content. |
 | Knowledge | A pilot may read a public node or one they discovered. Knowing an edge grants its hidden endpoints. Knowing two nodes grants no edge. |
 | Ownership | Resolve discoveries for the ship owner, including background work. Use the authenticated pilot for player queries. Keep trusted world generation separate. |
-| Durability | WordPress owns discoveries across ships, devices, interrupted scans and action cleanup. Preserve the first discovery time. |
+| Durability | WordPress owns discoveries across devices, interrupted scans and action cleanup. Preserve the first discovery time. |
 | Presentation | Share the public catalog. Scope hidden rows, counts, revisions and derived map state to the pilot. A known isolated node can appear without a jump path. |
 
 [Node discoveries](../src/Helm/Navigation/Contracts/UserNodeRepository.php)
@@ -93,7 +93,8 @@ No server records were migrated.
 
 The [simulation flight](../tests/Wpunit/Simulation/WorkScanTest.php)
 uses a 20 LY corridor, controlled rolls and a depleted battery. The
-second ship could fly the first leg after deleting the failed scan.
+simulator gave the pilot a second test ship to verify that the first leg
+remained usable after deleting the failed scan.
 The other pilot first learned the node alone, then found the same edge
 without changing the node discovery time.
 [Ordinary scans](../tests/Wpunit/Simulation/ExplorationTest.php) also

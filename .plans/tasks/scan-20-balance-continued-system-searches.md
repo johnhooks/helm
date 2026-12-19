@@ -27,7 +27,7 @@ draw, supply and the chance of finding an existing object.
 
 ## Acceptance criteria
 
--   Run the matrix, repeat-focus and contention cases across multiple seeds and pilots. Include all three sensors and power modes, repeated charges and changes of ship.
+-   Run the matrix, repeat-focus and contention cases across multiple seeds and pilots, with one ship per pilot. Include all three sensors, all power modes and repeated charges.
 -   Report time and energy to first and later finds, unsuccessful search time, active supply, material and components introduced and recovered per pilot-hour.
 -   Show that other pilots can compete for discoveries and that a growing population does not guarantee a fresh reward per account. Compare searching deeper with travelling elsewhere.
 -   Record the chosen values, evidence, limitations and unresolved balance questions. Keep structural surveys and route scans covered by regression tests.

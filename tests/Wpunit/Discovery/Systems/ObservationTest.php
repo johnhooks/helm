@@ -28,7 +28,11 @@ class ObservationTest extends WPTestCase
             'details' => ['orbit_au' => 1.25],
         ];
         $this->assertSame($finding, $observation->toFinding());
-        $this->assertSame([...$finding, 'discovered_at' => '2026-10-01 15:30:00'], $observation->toArray());
+        $this->assertSame([
+            ...$finding,
+            'discovered_at' => '2026-10-01 15:30:00',
+            'last_observed_at' => '2026-10-01 15:30:00',
+        ], $observation->toArray());
         $this->assertEquals($observation, Observation::fromArray($observation->toArray()));
     }
 
@@ -40,6 +44,7 @@ class ObservationTest extends WPTestCase
             'kind' => 'belt',
             'label' => 'Asteroid belt',
             'details' => [],
+            'last_observed_at' => '2026-10-01 15:30:00',
             'discovered_at' => '2026-10-01 15:30:00',
         ];
         $data[$field] = $value;
@@ -55,6 +60,7 @@ class ObservationTest extends WPTestCase
             'unknown kind' => ['kind', 'station'],
             'empty label' => ['label', ''],
             'invalid details' => ['details', null],
+            'invalid update' => ['last_observed_at', 'invalid'],
             'invalid date' => ['discovered_at', '2026-02-30 15:30:00'],
             'null byte' => ['discovered_at', "2026-10-01 15:30:00\0"],
         ];

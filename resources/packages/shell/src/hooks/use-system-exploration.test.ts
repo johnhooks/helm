@@ -41,6 +41,28 @@ describe('Private system snapshots', () => {
 	});
 });
 
+it('discards a delayed reply for another pilot’s ship at the same node', async () => {
+	let oldReply: (value: unknown) => void = () => {};
+	fetch
+		.mockReturnValueOnce(
+			new Promise((resolve) => {
+				oldReply = resolve;
+			})
+		)
+		.mockResolvedValueOnce({ node_id: 7, discoveries: [] });
+	const view = renderHook(({ ship }) => useSystemExploration(ship, 7), {
+		initialProps: { ship: 42 },
+	});
+	view.rerender({ ship: 43 });
+	await waitFor(() =>
+		expect(view.result.current.data?.discoveries).toEqual([])
+	);
+	await act(async () =>
+		oldReply({ node_id: 7, discoveries: [{ key: 'private' }] })
+	);
+	expect(view.result.current.data?.discoveries).toEqual([]);
+});
+
 it('ignores empty scan checkpoints and unrelated actions, but refreshes changed findings', async () => {
 	const actions = [
 		{
@@ -111,33 +133,19 @@ it('keeps structured record failures and logs the cause without exposing its det
 	});
 });
 
-it('refreshes visible deposits every minute and stops after exhaustion', async () => {
+it('does not poll while viewing saved readings', async () => {
 	vi.useFakeTimers();
-	const snapshot = (units: number) => ({
+	fetch.mockResolvedValue({
 		node_id: 7,
-		discoveries: [{ kind: 'deposit', details: { current_units: units } }],
+		discoveries: [{ kind: 'deposit', details: { remaining_units: 80 } }],
 	});
-	fetch
-		.mockResolvedValueOnce(snapshot(80))
-		.mockResolvedValueOnce(snapshot(0));
 	const view = renderHook(() => useSystemExploration(42, 7));
 	try {
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(0);
+			await vi.advanceTimersByTimeAsync(120_000);
 		});
-		expect(
-			view.result.current.data?.discoveries[0].details.current_units
-		).toBe(80);
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(60_000);
-		});
-		expect(
-			view.result.current.data?.discoveries[0].details.current_units
-		).toBe(0);
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(60_000);
-		});
-		expect(fetch).toHaveBeenCalledTimes(2);
+		expect(fetch).toHaveBeenCalledTimes(1);
 	} finally {
 		view.unmount();
 		vi.useRealTimers();

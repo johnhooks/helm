@@ -26,7 +26,7 @@ profile. Keep negative checks alongside successful discovery and travel.
 ## Acceptance criteria
 
 -   Verify clean installation and progress after reload. Cover an interrupted
-    scan, rollback, retry, action cleanup, the second ship of one owner,
+    scan, rollback, retry, action cleanup, a second ship in a simulation fixture,
     an occupied waypoint and an in-flight reload.
 -   Demonstrate that guessed IDs disclose no hidden location through REST,
     related resources, player abilities, planning or action submission.

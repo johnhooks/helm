@@ -120,10 +120,11 @@ class RepositoryContractTest extends WPTestCase
                 $this->assertNull($repository->knownByKey(1, 7, $key));
                 $this->assertNull($service->findKnownTarget(1, 7, $key, DiscoveryKind::Wreck));
             }
-            $wreckUpdate = $wreck->withWreckStatus('stripped');
+            $wreckUpdate = $wreck->withWreckStatus('stripped', Date::addSeconds($at, 300));
             $repository->updateObservation(1, 7, $wreckUpdate);
             $updated = $service->findKnownTarget(1, 7, 'wreck-1', DiscoveryKind::Wreck);
             $this->assertEquals($wreckUpdate, $updated);
+            $this->assertSame('2026-10-01 15:35:00', $updated->toArray()['last_observed_at']);
             $this->assertSame('salvageable', $original->details['status']);
             $this->assertSame('2026-10-01 15:30:00', $updated->toArray()['discovered_at']);
         }

@@ -46,7 +46,10 @@ Each pilot owns their observation. Record the end of the powered checkpoint
 as the discovery time, even when a worker catches up hours later. A later
 update to the observation preserves its first discovery time. Mining checks
 the known deposit under lock before charging the first cycle. Mining and
-salvage check shared stock again when awarding cargo.
+salvage check shared stock again when awarding cargo. Save the recovering
+pilot's observation and the checkpoint's UTC deadline in the same transaction
+as the shared stock change and cargo transfer. Reading system records never
+queries shared stock.
 
 Structural surveys read just the current planet and belt keys
 without a lock. A checkpoint holds the system node lock and adds retained

@@ -16,6 +16,7 @@ export type {
 export {
 	actionTimestamp,
 	canMineDeposit,
+	observedUnits,
 	getActionError,
 	surveyCoverage,
 	systemFindCounts,

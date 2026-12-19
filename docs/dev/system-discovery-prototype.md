@@ -14,9 +14,9 @@ A discovery never stops the scan. VRS leads broad surveying, DSC favors
 minerals and ACU favors wrecks. See [system scanning](../system-scanning.md).
 
 **View system** opens known objects and recovery controls. Remote records
-are read-only. Known deposits include current reserves, refreshed when
-reopening, returning to the tab and every minute while the view is visible.
-A recovery draft still requires confirmation.
+are read-only. All views show the pilot's last observation, which may be
+stale. Reopening or returning to a tab reloads saved readings. A recovery
+draft still requires confirmation.
 
 ## Current content and limits
 
@@ -92,7 +92,7 @@ records. Failed actions use the normal action error result.
 
 `GET /helm/v1/ships/{id}/exploration?node_id={node}` is read-only and owner scoped.
 It returns historical observations, private `survey_complete`, recovery quotes and per-focus scan
-quotes using retained work. Known deposits expose current_units alongside the historical remaining_units. Hidden targets and thresholds stay private.
+quotes using retained work. Known deposits retain the original `remaining_units` alongside any subsequent `last_observed_units`. Hidden targets and thresholds stay private.
 The UI uses backend rates rather than duplicating equations.
 
 System-scan drafts call `GET /helm/v1/ships/{id}/actions/system-scan-preview`
@@ -122,7 +122,7 @@ The scenario runs a survey, a combined scan, recovery and a second pilot’s ind
 steps can specify `run_for_seconds`; the simulator advances to that horizon and
 stops any still-active scan. Without a horizon it runs until power exhaustion.
 The detached simulator uses the production rules with memory repositories and
-never changes the local player's ships, world state or event stream.
+never changes the local player's ship, world state or event stream.
 
 The ship panel loads loose resources and equipment through the owner-protected
 `GET /helm/v1/ships/{id}/cargo-items` endpoint. Cargo is independent of the viewed

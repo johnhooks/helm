@@ -71,11 +71,11 @@ export function DraftExplorationCard({
 			? cause
 			: null;
 	useEffect(() => {
-		// Refresh the draft after a competing action. Only the pilot can confirm it again.
-		if (surveyConflict || (draft.type === 'mine' && invalidTarget)) {
+		// Recheck chart coverage after a competing survey.
+		if (surveyConflict) {
 			refresh();
 		}
-	}, [draft.type, invalidTarget, surveyConflict, refresh]);
+	}, [surveyConflict, refresh]);
 	return (
 		<DraftExplorationView
 			draft={draft}
@@ -96,6 +96,7 @@ export function DraftExplorationCard({
 			}
 			remote={ship.node_id !== draft.params.node_id}
 			busy={ship.current_action_id !== null}
+			targetRejected={draft.type === 'mine' && !!invalidTarget}
 			submitting={submitting}
 			onCancel={clearDraft}
 			onConfirm={() =>

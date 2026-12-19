@@ -131,7 +131,7 @@ the pilot. There is no automatic backfill of older visits.
 | Event during the visit | Treatment |
 | --- | --- |
 | Earliest recorded arrival at this system | Mark the first recorded arrival even if another pilot leaves sooner. |
-| First arrival here for this pilot | Mark the pilot’s first visit. A second ship owned by that pilot shares the record. |
+| First arrival here for this pilot | Mark the pilot’s first visit. Returning to the system preserves that record. |
 | Complete a passage new to the pilot | Record the passage and any related setbacks. |
 | Make a new find during a system scan | Count new observations. Keep their identities private. |
 | Recover equipment from a wreck | Record the recovery even if the operation ends early. |

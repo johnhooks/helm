@@ -81,7 +81,7 @@ beforeEach(() => {
 				key: 'ore',
 				kind: 'deposit',
 				label: 'Iron pocket',
-				details: { remaining_units: 35, current_units: 30 },
+				details: { remaining_units: 35, last_observed_units: 30 },
 			},
 		],
 		scans: {
@@ -177,19 +177,19 @@ describe('System action drafts', () => {
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 		expect(mocks.refresh).toHaveBeenCalledOnce();
 	});
-	it('blocks confirmation if another pilot empties the selected deposit', () => {
+	it('blocks confirmation after the pilot records an exhausted deposit', () => {
 		const draft = {
 			type: 'mine' as const,
 			params: { node_id: 7, discovery_key: 'ore' },
 		};
 		const view = render(<DraftExplorationCard draft={draft} />);
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
-		mocks.data!.discoveries[0].details.current_units = 0;
+		mocks.data!.discoveries[0].details.last_observed_units = 0;
 		view.rerender(<DraftExplorationCard draft={draft} />);
-		expect(screen.getByText(/0 units remaining/i)).toBeVisible();
+		expect(screen.getByText(/0 units last observed/i)).toBeVisible();
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	});
-	it('refreshes reserves immediately when confirmation loses a race', () => {
+	it('blocks a rejected mining draft without requesting live reserves', () => {
 		const draft = {
 			type: 'mine' as const,
 			params: { node_id: 7, discovery_key: 'ore' },
@@ -205,9 +205,8 @@ describe('System action drafts', () => {
 		);
 		view.rerender(<DraftExplorationCard draft={draft} />);
 		expect(screen.getByText('This deposit is exhausted.')).toBeVisible();
-		mocks.data!.discoveries[0].details.current_units = 0;
-		view.rerender(<DraftExplorationCard draft={draft} />);
-		expect(mocks.refresh).toHaveBeenCalledTimes(1);
+		expect(screen.getByText(/30 units last observed/i)).toBeVisible();
+		expect(mocks.refresh).not.toHaveBeenCalled();
 		expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	});
 	it('preserves recovery intent and displays the discovered target', () => {

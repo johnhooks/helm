@@ -30,7 +30,7 @@ together. Keep quotes and previews consistent with actual checkpoints.
 
 -   An uninterrupted search can find multiple deposits or wrecks. An empty checkpoint spends the correct energy without allocating an object or advancing its identity.
 -   Show that another pilot can independently discover the same partially consumed object. Skip exhausted or already known objects without charging for past depletion.
--   Stopping, depletion, late processing, running an intervening survey and resuming on another owned ship preserve the correct work. Structural surveys still finish normally.
+-   Preserve work across manual stops, depletion, late processing and intervening surveys. Structural surveys still finish normally.
 -   Compare the preview with the charged checkpoint. Return only actual findings and player progress. Hide undiscovered counts, thresholds and generation state.
 
 ## Verification

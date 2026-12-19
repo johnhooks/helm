@@ -14,13 +14,18 @@ export function getActionError(action: ShipAction): HelmError | null {
 		: null;
 }
 
-// Only a current reserve can authorize a mining draft. First observations are historical.
+// A saved reading can support a draft. The server checks stock before charging.
+export function observedUnits(find?: SystemDiscovery): number | undefined {
+	if (find?.kind !== 'deposit') {
+		return undefined;
+	}
+	const units =
+		find.details.last_observed_units ?? find.details.remaining_units;
+	return typeof units === 'number' ? units : undefined;
+}
+
 export function canMineDeposit(find: SystemDiscovery) {
-	return (
-		find.kind === 'deposit' &&
-		typeof find.details.current_units === 'number' &&
-		find.details.current_units > 0
-	);
+	return (observedUnits(find) ?? 0) > 0;
 }
 
 export function systemFindCounts(finds: readonly SystemDiscovery[]) {

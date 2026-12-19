@@ -117,7 +117,9 @@ button.helm-discovery-map__glyph {
 	gap: 3px;
 	min-width: 0;
 }
+.helm-system-discoveries__points[data-remote="true"] strong,
 .helm-system-discoveries__points small {
+	font-size: inherit;
 	color: var(--helm-ui-color-muted);
 }
 .helm-system-discoveries__new {

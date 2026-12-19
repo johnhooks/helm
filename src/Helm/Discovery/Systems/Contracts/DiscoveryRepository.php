@@ -54,9 +54,6 @@ interface DiscoveryRepository
     /** @return list<string> Snapshot of eligible keys. Recheck the chosen target under lock. */
     public function availableKeys(int $userId, int $nodeId, SearchKind $kind): array;
 
-    /** @return array<string, int> Current reserves for known deposits only. */
-    public function reserves(int $userId, int $nodeId): array;
-
     /**
      * Record a first observation atomically. Return false when already known.
      */

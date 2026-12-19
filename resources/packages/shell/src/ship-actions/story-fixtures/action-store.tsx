@@ -310,14 +310,13 @@ export function RealActionStory({
 					scenario.records.discoveries.map((find) => [find.key, find])
 				);
 				for (const find of scan.result?.discoveries ?? []) {
-					const details = { ...find.details };
-					if (
-						find.kind === 'deposit' &&
-						typeof details.remaining_units === 'number'
-					) {
-						details.current_units = details.remaining_units;
+					if (records.has(find.key)) {
+						continue;
 					}
-					records.set(find.key, { ...find, details });
+					records.set(find.key, {
+						...find,
+						last_observed_at: scan.updated_at,
+					});
 				}
 				return {
 					...scenario.records,

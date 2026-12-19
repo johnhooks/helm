@@ -604,6 +604,7 @@ CREATE TABLE {$prefix}helm_system_knowledge (
     discovery_key varchar(96) NOT NULL,
     observation JSON NOT NULL,
     discovered_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_observed_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY  (id),
     UNIQUE KEY player_discovery (user_id,node_id,discovery_key),
     KEY player_system (user_id,node_id)

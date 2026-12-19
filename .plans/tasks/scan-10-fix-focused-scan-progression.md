@@ -24,8 +24,7 @@ or generate a new shared object. An empty system must still offer a path to
 the next find. Keep structural survey completion unchanged.
 
 Separate pilot effort from system generation and shared depletion. Preserve
-private discovery history and expose current reserves to pilots who know
-the deposit. Evaluate generation weights and power costs through playtests
+private discovery history and show each pilot their latest saved reading. Evaluate generation weights and power costs through playtests
 before choosing balance values.
 
 ## Acceptance criteria
@@ -36,10 +35,10 @@ before choosing balance values.
 -   Repeat with all deposits empty and all wrecks stripped. Discover new
     objects without replenishing old ones. Concurrent scans, retries and
     restarts cannot duplicate rewards or reset retained work.
--   After one pilot extracts 30 of 100 units, both discoverers can read
-    70 remaining through the Bridge and MCP without rescanning, including
-    from another system. At exhaustion both see zero. A third pilot learns
-    nothing about the deposit and skips it in future searches.
+-   After one pilot extracts 30 of 100 units, that pilot sees 70 in the
+    Bridge and MCP. A second discoverer still sees 100, locally and remotely.
+    At exhaustion only the miner records zero. A third pilot learns nothing
+    about the deposit and skips it in future searches.
 -   Compare time, energy and yield for first and subsequent finds across
     sensors, seeds, population levels and system richness. Include the
     existing `matrix` and `repeat-focus` playtests. Check that accumulated
