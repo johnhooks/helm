@@ -140,6 +140,13 @@ interface SearchWork {
 	salvage_work?: number;
 }
 
+interface ScanReadings {
+	retained_work: number;
+	initial_power: number;
+	maximum_power: number;
+	recharge_per_hour: number;
+}
+
 export interface SystemScanQuote extends SearchRates {
 	continuous: boolean;
 	cycle_seconds: number;
@@ -267,17 +274,19 @@ export interface SystemExploration {
 	current_node_id: number | null;
 	survey_complete: boolean;
 	discoveries: SystemDiscovery[];
-	scans: Record<SystemScanFocus, SystemScanQuote>;
+	scans: Record<
+		SystemScanFocus,
+		SystemScanQuote & SearchWork & Partial<ScanReadings>
+	>;
 	operations: Record<'mine' | 'salvage', SystemOperationQuote>;
 	systems: { node_id: number; label: string }[];
 }
 
-export interface SystemScanPreview extends SystemScanQuote, SearchWork {
+export interface SystemScanPreview
+	extends SystemScanQuote,
+		SearchWork,
+		ScanReadings {
 	node_id: number;
 	focus: SystemScanFocus;
 	survey_complete: boolean;
-	retained_work: number;
-	initial_power: number;
-	maximum_power: number;
-	recharge_per_hour: number;
 }

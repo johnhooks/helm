@@ -37,12 +37,10 @@ before the pilot chooses again.
 | Add `helm/search-stars` | Where is a visible star by name or catalog ID, even outside the nearby list? |
 | Add `helm/list-observations` | What drive activity did this ship observe, where and when? |
 | Add `helm/preview-jump` | Can this ship fly the proposed legs? Estimate elapsed time, power and core wear. |
-| Extend `helm/system-discoveries` | How much search effort did I keep, and can I sustain the next scan? |
 
 Keep connectivity separate from feasibility. A pilot may know a path
 that the ship cannot finish. Preview the exact edge list the pilot would
-submit to `helm/jump`. For system scans, add retained effort to the
-existing rate and endurance estimates. Keep future discoveries hidden.
+submit to `helm/jump`.
 
 ## How to evaluate an addition
 

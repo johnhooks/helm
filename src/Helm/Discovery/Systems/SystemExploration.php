@@ -6,14 +6,11 @@ namespace Helm\Discovery\Systems;
 
 use Helm\Celestials\CelestialService;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
-use Helm\ShipLink\Contracts\ShipStateRepository;
-use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\Actions\Mine\Rules as MineRules;
 use Helm\ShipLink\Actions\Salvage\Rules as SalvageRules;
-use Helm\ShipLink\Actions\SystemScan\Rules as ScanRules;
+use Helm\ShipLink\Actions\SystemScan\Preview as ScanPreview;
 use Helm\ShipLink\Ship;
 use Helm\ShipLink\ShipFactory;
-use Helm\Ships\ShipPost;
 use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Psr\Log\LoggerInterface;
@@ -26,14 +23,12 @@ final class SystemExploration
     public function __construct(
         private readonly DiscoveryRepository $discoveries,
         private readonly DiscoveryService $systemDiscoveries,
-        private readonly ShipStateRepository $states,
         private readonly UserNodeRepository $nodes,
         private readonly CelestialService $celestials,
         private readonly ShipFactory $ships,
-        private readonly LoadoutFactory $loadouts,
         private readonly MineRules $mineRules,
         private readonly SalvageRules $salvageRules,
-        private readonly ScanRules $scanRules,
+        private readonly ScanPreview $scanPreview,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -43,13 +38,11 @@ final class SystemExploration
     {
         $userId = get_current_user_id();
         try {
-            $identity = ShipPost::fromId($shipId);
-            $state = $this->states->find($shipId);
-            if ($identity === null || $state === null) {
+            $ship = $this->ships->existing($shipId);
+            if ($ship === null) {
                 return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
             }
-            $nodeId ??= (int) $state->node_id;
-            $ship = $this->ships->buildFromParts($identity, $state, $this->loadouts->build($shipId));
+            $nodeId ??= (int) $ship->getState()->node_id;
             return $this->records($ship, $userId, $nodeId);
         } catch (Throwable $error) {
             $this->logger->error('Operation {event} failed', [
@@ -89,8 +82,7 @@ final class SystemExploration
         $coverage = $this->systemDiscoveries->surveyCoverage($userId, $nodeId, array_column($observations, 'key'));
         $scans = [];
         foreach (ScanFocus::cases() as $focus) {
-            $work = $this->discoveries->scanWork($userId, $nodeId, $focus->value);
-            $scans[$focus->value] = $this->scanRules->quote($ship, $focus, $work);
+            $scans[$focus->value] = $this->scanPreview->quote($ship, $nodeId, $focus);
         }
         return [
             'node_id' => $nodeId, 'current_node_id' => $current,
@@ -98,7 +90,9 @@ final class SystemExploration
             'discoveries' => $known, 'systems' => $systems,
             'scans' => $scans,
             'operations' => [
-                'survey' => $scans['survey'],
+                'survey' => array_intersect_key($scans['survey'], array_flip([
+                    'continuous', 'cycle_seconds', 'work_per_hour', 'power_per_hour',
+                ])),
                 'mine' => $this->mineRules->quote(),
                 'salvage' => $this->salvageRules->quote(),
             ],

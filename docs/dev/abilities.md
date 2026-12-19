@@ -145,6 +145,14 @@ at `resource_rate` and `salvage_rate`. Each five-minute checkpoint can
 report a deposit, a wreck, both or neither. A survey is optional. The
 `scans` object quotes both operations under `survey` and `system`.
 
+At the current node each quote includes `retained_work`, `initial_power`,
+`maximum_power` and `recharge_per_hour`. The System Scan quote also
+reports saved `resource_work` and `salvage_work`. These values measure
+search effort and do not predict the next find. `sustained` indicates
+that the core can regulate the draw. When present, `endurance_seconds`
+estimates time to depletion. Remote rates are informational. A pilot
+must be at the node to start an operation.
+
 ### Action history and controls
 
 | Ability              | Inputs                           | Result                                                            |

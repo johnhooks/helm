@@ -35,21 +35,40 @@ final class Preview
         $command = Params::fromArray($action->params);
         $node = (int) $command->nodeId;
         try {
-            $work = $this->repository->scanWork($ship->getOwnerId(), $node, $command->focus->value);
-            $search = $command->focus === ScanFocus::System ? $this->discoveries->searchWork($ship->getOwnerId(), $node) : [];
+            $quote = $this->quote($ship, $node, $command->focus);
             $coverage = $this->discoveries->surveyCoverage($ship->getOwnerId(), $node);
         } catch (RuntimeException $error) {
             $this->systems->failTargetRead($ship, $error);
         }
 
         return [
-            ...$this->rules->quote($ship, $command->focus, $work),
-            ...$search,
+            ...$quote,
             'node_id' => $node,
             'focus' => $command->focus->value,
             'survey_complete' => $coverage->complete(),
+        ];
+    }
+
+    /**
+     * Quote saved work independently of launch eligibility.
+     * Remote records keep the existing rates without projecting local ship readings.
+     *
+     * @return array<string, mixed>
+     */
+    public function quote(Ship $ship, int $node, ScanFocus $focus): array
+    {
+        $work = $this->repository->scanWork($ship->getOwnerId(), $node, $focus->value);
+        if ($node !== $ship->getState()->node_id) {
+            return $this->rules->quote($ship, $focus, $work);
+        }
+
+        $search = $focus === ScanFocus::System ? $this->discoveries->searchWork($ship->getOwnerId(), $node) : [];
+        $level = $ship->power()->getCurrentPower();
+        return [
+            ...$this->rules->quote($ship, $focus, $work, $level),
+            ...$search,
             'retained_work' => $work,
-            'initial_power' => $ship->power()->getCurrentPower(),
+            'initial_power' => $level,
             'maximum_power' => $ship->power()->getMaxPower(),
             'recharge_per_hour' => $ship->power()->getRegenRate(),
         ];

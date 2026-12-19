@@ -1,5 +1,7 @@
 {
 	"distance_ly": 8,
+	"retained_work": 0,
+	"work_per_hour": 30,
 	"initial_power": 100,
 	"maximum_power": 100,
 	"initial_draw": 12,

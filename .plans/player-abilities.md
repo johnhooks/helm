@@ -25,7 +25,7 @@ abilities and extends four. Each change includes its own MCP support.
 | [ABILITY-02](tasks/ability-02-configure-owned-ship-settings.md) done | Add `helm/configure-ship` | 01 |
 | [ABILITY-03](tasks/ability-03-preview-route-scan-costs.md) done | Add `helm/preview-route-scan` | None |
 | [ABILITY-04](tasks/ability-04-select-route-scan-intensity.md) done | Extend `helm/scan-route` | 03 |
-| [ABILITY-05](tasks/ability-05-complete-system-scan-quotes.md) | Extend `helm/system-discoveries` | None |
+| [ABILITY-05](tasks/ability-05-complete-system-scan-quotes.md) done | Extend `helm/system-discoveries` | None |
 | [ABILITY-06](tasks/ability-06-inspect-ship-cargo-hold.md) | Add `helm/inspect-cargo` | None |
 | [ABILITY-07](tasks/ability-07-inspect-loadout-and-spares.md) | Add `helm/inspect-loadout` | None |
 | [ABILITY-08](tasks/ability-08-swap-carried-ship-components.md) | Add `helm/swap-component` | 06, 07 |

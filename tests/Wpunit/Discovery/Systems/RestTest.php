@@ -72,6 +72,8 @@ class RestTest extends WPRestApiTestCase
                 $this->assertSame($node, $data['node_id']);
                 $local = !in_array($role, ['remote', 'away'], true);
                 $this->assertSame($local ? $node : $remote, $data['current_node_id']);
+                $this->assertSame($local, isset($data['scans']['system']['retained_work']));
+                $this->assertSame($local, isset($data['scans']['system']['salvage_work']));
                 if ($role === 'outsider') {
                     $this->assertSame([], $data['discoveries']);
                     continue;
@@ -522,7 +524,10 @@ class RestTest extends WPRestApiTestCase
         $node = $this->tester->getNodeForStar($star)->id;
         $ship = $this->tester->haveShip(['node_id' => $node]);
         wp_set_current_user($ship->ownerId());
-        helm(DiscoveryRepository::class)->addScanWork($ship->ownerId(), $node, 'system', 4.0);
+        $records = helm(DiscoveryRepository::class);
+        $records->addScanWork($ship->ownerId(), $node, 'system', 4.0);
+        $records->addScanWork($ship->ownerId(), $node, 'resources', 2.5);
+        $records->addScanWork($ship->ownerId(), $node, 'salvage', 1.5);
         $states = helm(ShipStateRepository::class);
         $before = $states->find($ship->postId())->toArray();
         $actions = helm(ActionRepository::class);
@@ -536,6 +541,12 @@ class RestTest extends WPRestApiTestCase
         $preview = $response->get_data();
         $this->assertSame($count, $actions->count());
         $this->assertEquals($before, $states->find($ship->postId())->toArray());
+        $read = wp_get_ability('helm/system-discoveries')->execute(['ship_id' => $ship->postId()]);
+        $quote = $read['scans']['system'];
+        $this->assertEquals(2.5, $quote['resource_work']);
+        $this->assertEquals(1.5, $quote['salvage_work']);
+        $this->assertSame(array_diff_key($preview, array_flip(['node_id', 'focus', 'survey_complete'])), $quote);
+        $this->assertArrayNotHasKey('next_work', $quote);
         $this->assertEquals(4.0, $preview['retained_work']);
         $this->assertEquals(100.0, $preview['initial_power']);
         $action = helm(ActionFactory::class)->create($ship->postId(), ActionType::Survey, ['node_id' => $node, 'focus' => 'system']);

@@ -1,5 +1,7 @@
 export interface ScanRoutePreview {
 	distance_ly: number;
+	retained_work: number;
+	work_per_hour: number;
 	initial_power: number;
 	maximum_power: number;
 	initial_draw: number;

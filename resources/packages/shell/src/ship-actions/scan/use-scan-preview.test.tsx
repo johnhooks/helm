@@ -9,6 +9,8 @@ vi.mock('@wordpress/api-fetch', () => ({ default: vi.fn() }));
 const params = { source_node_id: 1, target_node_id: 2 };
 const forecast: ScanRoutePreview = {
 	distance_ly: 2.4,
+	retained_work: 0,
+	work_per_hour: 30,
 	initial_power: 100,
 	maximum_power: 100,
 	initial_draw: 12,
