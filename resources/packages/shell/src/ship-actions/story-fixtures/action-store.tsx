@@ -22,6 +22,8 @@ import {
 } from '@helm/actions/store/reducer';
 import * as actionSelectors from '@helm/actions/store/selectors';
 import { createIndexQueryId } from '@helm/actions/store/utils';
+import type { HelmError } from '@helm/errors';
+import type { createAction } from '@helm/actions/store/actions';
 import type { Action as ActionsAction } from '@helm/actions/store/types';
 import { STORE_NAME as navStoreName } from '@helm/nav';
 import {
@@ -43,6 +45,7 @@ type ActionKind = 'scan_route' | 'jump' | 'survey' | 'mine' | 'salvage';
 export interface ActionStoryScenario {
 	kind: ActionKind;
 	draft?: DraftAction;
+	createError?: HelmError;
 	action?: ShipAction;
 	snapshots?: ShipAction[];
 	requestStop?: (id: number) => Promise<void>;
@@ -78,13 +81,17 @@ const tau: StarNode = {
 	node_type: 'star',
 };
 
-function makeRegistry({
-	draft,
-	action,
-	snapshots,
-	requestStop,
-	history = [],
-}: ActionStoryScenario) {
+export function makeRegistry(
+	{
+		draft,
+		createError,
+		action,
+		snapshots,
+		requestStop,
+		history = [],
+	}: ActionStoryScenario,
+	submit?: typeof createAction
+) {
 	const navState = initialNavState();
 	navState.stars.byId = { 1: sol, 7: tau };
 	navState.graph.edgeNodes = {
@@ -125,6 +132,7 @@ function makeRegistry({
 	}
 	if (draft) {
 		actionsState.create.action = draft;
+		actionsState.create.error = createError ?? null;
 		actionsState.create.isDraft = true;
 	}
 
@@ -182,26 +190,28 @@ function makeRegistry({
 						.receiveSnapshot(stopped);
 				},
 				clearDraft: (): ActionsAction => ({ type: 'CLEAR_DRAFT' }),
-				createAction: (
-					shipId: number,
-					type: ActionKind,
-					params: DraftAction['params']
-				): ActionsAction => ({
-					type: 'CREATE_ACTION_FINISHED',
-					action: snapshots?.[0] ?? {
-						id: 900,
-						ship_post_id: shipId,
-						type,
-						params,
-						status: 'pending',
-						result: null,
-						deferred_until: new Date(
-							Date.now() + 300_000
-						).toISOString(),
-						created_at: new Date().toISOString(),
-						updated_at: new Date().toISOString(),
-					},
-				}),
+				createAction:
+					submit ??
+					((
+						shipId: number,
+						type: ActionKind,
+						params: DraftAction['params']
+					): ActionsAction => ({
+						type: 'CREATE_ACTION_FINISHED',
+						action: snapshots?.[0] ?? {
+							id: 900,
+							ship_post_id: shipId,
+							type,
+							params,
+							status: 'pending',
+							result: null,
+							deferred_until: new Date(
+								Date.now() + 300_000
+							).toISOString(),
+							created_at: new Date().toISOString(),
+							updated_at: new Date().toISOString(),
+						},
+					})),
 			},
 			initialState: actionsState,
 		},

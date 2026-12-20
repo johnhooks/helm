@@ -1,14 +1,17 @@
 import { __ } from '@wordpress/i18n';
-import type { HelmError } from '@helm/errors';
+import { formatError, type HelmError } from '@helm/errors';
 import { Button } from '@helm/ui';
 
 export function draftActionError(error?: HelmError | null) {
-	return error
-		? {
-				code: error.message,
-				detail: error.isSafe ? error.detail : undefined,
-		  }
-		: undefined;
+	if (!error) {
+		return undefined;
+	}
+	const { detail, causes } = formatError(error);
+	return {
+		code: error.message,
+		detail,
+		causes: [...new Set(causes)].filter((cause) => cause !== detail),
+	};
 }
 
 export function DraftActionControls({

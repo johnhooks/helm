@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: ui
 priority: p2
 ---
@@ -45,3 +45,11 @@ consequence. Preserve historical results and worker retry behavior.
 -   Check a failed scan draft, an exploration conflict, an exhausted order and an
     unsafe client fallback. Cover the card in Storybook and the connected Bridge
     view. Update the queue and formatter assertions for the revised copy.
+
+## Verification
+
+WordPress passed 65 tests (666 assertions) covering queue and action behavior. All
+146 focused client tests passed, including connected Ship Log drafts with mocked
+REST failures, retries, cancellation of stale forecasts, exploration conflicts and
+safe copy. TypeScript and ESLint passed. Built Storybook and verified the connected
+jump card and Cancel in Chromium at 360 and 480 pixels.

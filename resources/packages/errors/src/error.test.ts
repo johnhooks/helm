@@ -463,7 +463,7 @@ describe('formatError()', () => {
 		const err = new HelmError('helm.unknown_error', 'stack trace garbage');
 		const result = formatError(err);
 
-		expect(result.detail).toBe('An unknown error occurred.');
+		expect(result.detail).toBe('Bridge could not retrieve failure details');
 		expect(result.causes).toEqual([]);
 	});
 
@@ -534,7 +534,7 @@ describe('formatError()', () => {
 	it('handles non-HelmError input', () => {
 		const result = formatError(new Error('whoops'));
 
-		expect(result.detail).toBe('An unknown error occurred.');
+		expect(result.detail).toBe('Bridge could not retrieve failure details');
 		expect(result.causes).toEqual([]);
 	});
 

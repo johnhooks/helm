@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { __ } from '@wordpress/i18n';
+import { ErrorCode, formatError, HelmError } from '@helm/errors';
 import { fetchScanPreview } from '@helm/actions';
 import type { DraftAction, ScanRoutePreview } from '@helm/actions';
 
@@ -47,15 +49,28 @@ export function useScanPreview(
 					setState({ key, preview });
 				}
 			})
-			.catch((error: { message?: string }) => {
-				if (!controller.signal.aborted) {
-					setState({
-						key,
-						error:
-							error.message ??
-							'Could not load the scan forecast.',
-					});
+			.catch(async (error: unknown) => {
+				if (controller.signal.aborted) {
+					return;
 				}
+				const failure = await HelmError.asyncFrom(error);
+				if (controller.signal.aborted) {
+					return;
+				}
+				const { detail, causes } = formatError(
+					HelmError.safeFrom(
+						failure,
+						ErrorCode.Unknown,
+						__(
+							'Sensors failed to load the scan forecast — retry before confirming',
+							'helm'
+						)
+					)
+				);
+				setState({
+					key,
+					error: [...new Set([detail, ...causes])].join(' '),
+				});
 			});
 		return () => controller.abort();
 	}, [key, fixture, shipId, source, target, intensity]);

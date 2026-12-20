@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { HelmError } from './helm-error';
 
-const FALLBACK = __('An unknown error occurred.', 'helm');
+const FALLBACK = __('Bridge could not retrieve failure details', 'helm');
 
 /**
  * Convert an unknown thrown value into display-ready message strings.

@@ -108,7 +108,7 @@ final class ActionResolver
                 'ship_id' => $action->ship_post_id,
                 'exception' => $e,
             ]);
-            $error = new ActionException(ErrorCode::ActionFailed, __('Action failed unexpectedly', 'helm'), $e);
+            $error = new ActionException(ErrorCode::ActionFailed, __('Ship link failed to complete the order', 'helm'), $e);
             $this->failAndDispatch($action, $error);
             throw $error;
         }
@@ -233,7 +233,7 @@ final class ActionResolver
 
         $error = new ActionException(
             ErrorCode::ActionFailed,
-            __('Something went wrong. Your ship stopped this action.', 'helm')
+            __('Ship link failed to complete the order', 'helm')
         );
         $this->failAndDispatch($claim, $error);
         throw $error;

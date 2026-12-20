@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DraftAction, ShipAction } from '@helm/actions';
+import { ErrorCode, HelmError } from '@helm/errors';
 import { runningJump } from './jump-fixtures';
 import { RealActionStory } from '../story-fixtures/action-store';
 
@@ -42,6 +43,27 @@ type Story = StoryObj<typeof meta>;
 export const Draft: Story = {
 	render: () => <RealActionStory scenario={{ kind: 'jump', draft }} />,
 };
+export const InsufficientPower: Story = {
+	render: () => (
+		<RealActionStory
+			scenario={{
+				kind: 'jump',
+				draft,
+				createError: HelmError.safe(
+					ErrorCode.ActionsCreateFailed,
+					'Ship link failed to dispatch the requested action',
+					HelmError.from({
+						code: 'helm.ship.insufficient_power',
+						message:
+							'Insufficient power to begin this jump (need 40.0 MJ, have 12.0 MJ). Wait for power to recharge.',
+						data: { status: 422 },
+					})
+				),
+			}}
+		/>
+	),
+};
+
 export const Pending: Story = {
 	render: () => (
 		<RealActionStory

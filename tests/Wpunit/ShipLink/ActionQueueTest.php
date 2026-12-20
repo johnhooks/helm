@@ -246,7 +246,7 @@ class ActionQueueTest extends WPTestCase
         $this->assertSame(1, helm(ActionProcessor::class)->processReady()->failed);
         $failed = $this->actions->find($action->id);
         $this->assertSame(ActionStatus::Failed, $failed->status);
-        $this->assertSame('Something went wrong. Your ship stopped this action.', $failed->result['error']['message']);
+        $this->assertSame('Ship link failed to complete the order', $failed->result['error']['message']);
         $this->assertNull($states->find($this->shipId)->current_action_id);
     }
 

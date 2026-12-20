@@ -140,6 +140,17 @@ dispatching failure actions:
 }
 ```
 
+### Ship orders and forecasts
+
+Show the draft's code and safe detail alongside distinct, safe causes from
+`formatError()`. A rejected jump can include the required charge, available charge
+and recharge advice. Keep the draft available for the pilot to change or cancel.
+Retry a failed forecast only for the current destination.
+
+An exhausted order records “Ship link failed to complete the order”. Existing ship
+log entries retain their recorded wording. When no safe detail is available, the
+formatter uses “Bridge could not retrieve failure details”.
+
 ### ErrorBoundary fallbacks
 
 React ErrorBoundary fallbacks are the last line of defense. They use `safeFrom()` to

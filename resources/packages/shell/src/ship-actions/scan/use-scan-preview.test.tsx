@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HelmError } from '@helm/errors';
 import apiFetch from '@wordpress/api-fetch';
 import { useScanPreview } from './use-scan-preview';
 import type { ScanRoutePreview } from '@helm/actions';
@@ -59,9 +60,39 @@ describe('useScanPreview', () => {
 		expect(result.current.loading).toBe(false);
 	});
 
+	it('retains safe details and ignores a late rejection for an aborted target', async () => {
+		let rejectOld!: (reason: unknown) => void;
+		vi.mocked(apiFetch)
+			.mockImplementationOnce(
+				() =>
+					new Promise((_, reject) => {
+						rejectOld = reject;
+					})
+			)
+			.mockRejectedValueOnce(HelmError.safe('scan', 'Sensors offline'));
+		const { result, rerender } = renderHook(
+			(target: number) =>
+				useScanPreview(
+					42,
+					{ ...params, target_node_id: target },
+					'normal'
+				),
+			{ initialProps: 2 }
+		);
+		rerender(3);
+		await waitFor(() =>
+			expect(result.current.error).toBe('Sensors offline')
+		);
+		await act(async () => rejectOld(new Error('stale diagnostic')));
+		expect(result.current.error).toBe('Sensors offline');
+	});
+
 	it('retries failures and refreshes when the ship configuration changes', async () => {
 		vi.mocked(apiFetch)
-			.mockRejectedValueOnce({ message: 'Scan unavailable' })
+			.mockRejectedValueOnce({
+				code: 'helm.navigation.scan_failed',
+				message: 'Scan unavailable',
+			})
 			.mockResolvedValue(forecast);
 		const { result, rerender } = renderHook(
 			({ mode }) => useScanPreview(42, params, mode),

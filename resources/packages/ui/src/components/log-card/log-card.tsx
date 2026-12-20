@@ -30,9 +30,9 @@ export interface LogCardProps {
 	 */
 	status?: ReactNode;
 	/**
-	 * Single error code and message rendered below the body.
+	 * Error code, safe detail and causes rendered below the body.
 	 */
-	error?: Omit<ErrorContentProps, 'causes'>;
+	error?: ErrorContentProps;
 	/**
 	 * Action area rendered below the body (e.g. buttons)
 	 */
@@ -113,7 +113,7 @@ export function LogCard({
 			</div>
 			{children && <div className="helm-log-card__body">{children}</div>}
 			{error && (
-				<div className="helm-log-card__error">
+				<div className="helm-log-card__error" role="alert">
 					<span className="helm-log-card__error-code">
 						{error.code}
 					</span>
@@ -122,6 +122,14 @@ export function LogCard({
 							{error.detail}
 						</span>
 					)}
+					{error.causes?.map((cause) => (
+						<span
+							key={cause}
+							className="helm-log-card__error-detail"
+						>
+							{cause}
+						</span>
+					))}
 				</div>
 			)}
 			{action && <div className="helm-log-card__action">{action}</div>}

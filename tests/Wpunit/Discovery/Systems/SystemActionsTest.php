@@ -1192,7 +1192,7 @@ class SystemActionsTest extends WPTestCase
         $this->assertSame(1, $events->dispatchedCount(ShipStateUpdated::class));
         $this->assertSame(1, $saved->result['completed_cycles']);
         $this->assertSame($action->result['spent_power'], $saved->result['spent_power']);
-        $this->assertSame('Something went wrong. Your ship stopped this action.', $saved->result['error']['message']);
+        $this->assertSame('Ship link failed to complete the order', $saved->result['error']['message']);
         $this->assertNull($saved->processing_at);
         $this->assertNull($saved->retry_at);
         $this->assertNull(helm(ShipStateRepository::class)->find($this->ship->postId())->current_action_id);
