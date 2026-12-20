@@ -65,11 +65,15 @@ When an ability receives an existing `WP_Error`, merge the mapped status with it
 data. Route planning keeps node IDs and search limits. A valid plan with no known
 path still returns HTTP 200 with `reachable: false`.
 
-When a ship action write fails, capture the database cause before rollback.
-`ActionFactory` logs the ship ID and any assigned action ID and returns
-`helm.action.insert_failed` through the submission boundary with HTTP 500. A
-rolled-back submission creates no ship log entry. If the response is lost, check the
-current action and history before submitting another order.
+Capture the database cause before rollback. `ActionFactory` logs the ship ID and any
+assigned action ID. A failed ship read returns `helm.ship.read_failed` and a failed
+route read returns `helm.navigation.edge_read_failed`. A failed write, including a
+broadcast, returns `helm.action.insert_failed`. All three return HTTP 500. A
+rolled-back submission creates no ship log entry.
+
+Use `WriteFailure` to distinguish a failed save from a failed read. Both REST and
+abilities report failed cancellation saves as `helm.action.failed` (400) and failed
+refit saves as `helm.loadout.unavailable` (409).
 
 ## Client Side (TypeScript)
 
@@ -146,6 +150,12 @@ Show the draft's code and safe detail alongside distinct, safe causes from
 `formatError()`. A rejected jump can include the required charge, available charge
 and recharge advice. Keep the draft available for the pilot to change or cancel.
 Retry a failed forecast only for the current destination.
+
+If the Bridge loses the response or cannot match the confirmation to the order, keep
+the draft and show `helm.actions.unconfirmed` with “Ship link could not confirm
+whether the order was accepted”. Retain the cause for diagnostics. Omit retry advice
+and never resubmit automatically. Continue to show WordPress rejection messages when
+the server returns a structured error.
 
 An exhausted order records “Ship link failed to complete the order”. Existing ship
 log entries retain their recorded wording. When no safe detail is available, the

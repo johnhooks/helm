@@ -278,8 +278,26 @@ class ShipActionsControllerTest extends WPRestApiTestCase
         $this->assertErrorResponse('rest_invalid_param', $response, 400);
     }
 
-    public function test_failed_ship_write_rejects_both_jump_submissions_without_side_effects(): void
+    /** @return array<string, array{string, string, int, ErrorCode, bool}> */
+    public static function failedJumpQueries(): array
     {
+        return [
+            'ship lock' => ['SELECT', 'FOR UPDATE NOWAIT', 1, ErrorCode::ShipReadFailed, false],
+            'route lookup' => ['SELECT', 'ue.edge_id IN (', 1, ErrorCode::NavigationEdgeReadFailed, false],
+            'action insert' => ['INSERT', Schema::TABLE_SHIP_ACTIONS, 1, ErrorCode::ActionInsertFailed, false],
+            'ship update' => ['UPDATE', Schema::TABLE_SHIP_STATE, 1, ErrorCode::ActionInsertFailed, true],
+            'second broadcast' => ['INSERT', Schema::TABLE_BROADCAST_EVENTS, 2, ErrorCode::ActionInsertFailed, true],
+        ];
+    }
+
+    /** @dataProvider failedJumpQueries */
+    public function test_failed_query_rejects_both_jump_submissions_without_side_effects(
+        string $verb,
+        string $fragment,
+        int $occurrence,
+        ErrorCode $code,
+        bool $inserted,
+    ): void {
         global $wpdb;
         $id = $this->createShip()->postId();
         wp_set_current_user($this->ownerId);
@@ -293,16 +311,18 @@ class ShipActionsControllerTest extends WPRestApiTestCase
         $ability = new WP_REST_Request('POST', '/wp-abilities/v1/abilities/helm/jump/run');
         $ability->set_header('Content-Type', 'application/json');
         $ability->set_body(wp_json_encode(['input' => ['ship_id' => $id] + $this->jumpParams()]));
-        $table = Schema::table(Schema::TABLE_SHIP_STATE);
-        $fail = static fn (string $sql): string => str_starts_with($sql, 'UPDATE') && str_contains($sql, $table)
-            ? 'SELECT helm_test_missing_column'
-            : $sql;
-
         $requests = [
             fn () => $this->tester->postAction($id, ['type' => 'jump', 'params' => $this->jumpParams()]),
             fn () => rest_do_request($ability),
         ];
         foreach ($requests as $submit) {
+            $hits = 0;
+            $fail = static function (string $sql) use ($verb, $fragment, $occurrence, &$hits): string {
+                if (str_starts_with($sql, $verb) && str_contains($sql, $fragment) && ++$hits === $occurrence) {
+                    return 'SELECT helm_test_missing_column';
+                }
+                return $sql;
+            };
             $logs = $this->tester->fakeLogging();
             $previous = $wpdb->suppress_errors();
             add_filter('query', $fail);
@@ -313,13 +333,18 @@ class ShipActionsControllerTest extends WPRestApiTestCase
                 $wpdb->suppress_errors($previous);
             }
 
-            $this->assertErrorResponse(ErrorCode::ActionInsertFailed->code(), $response, 500);
+            $this->assertSame($occurrence, $hits);
+            $this->assertErrorResponse($code->code(), $response, 500);
             $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($response->get_data()));
             $failures = array_filter($logs->getRecords(), static fn ($record) => ($record->context['event'] ?? '') === 'action.creation_failed');
             $this->assertCount(1, $failures);
             $context = array_first($failures)->context;
             $this->assertSame($id, $context['ship_id']);
-            $this->assertGreaterThan(0, $context['action_id']);
+            if ($inserted) {
+                $this->assertGreaterThan(0, $context['action_id']);
+            } else {
+                $this->assertNull($context['action_id']);
+            }
             $this->assertInstanceOf(QueryFailure::class, $context['exception']);
             $this->assertStringContainsString('helm_test_missing_column', $context['exception']->getMessage());
             $this->assertSame([], helm(ActionRepository::class)->findForShip($id));

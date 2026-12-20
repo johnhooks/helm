@@ -159,6 +159,39 @@ class CancelActionTest extends WPTestCase
         $this->assertSame($action->id, helm(ShipStateRepository::class)->find($this->ship->postId())->current_action_id);
     }
 
+    public function test_failed_cancellation_writes_preserve_the_running_order(): void
+    {
+        global $wpdb;
+        $shipId = $this->ship->postId();
+        $created = wp_get_ability('helm/scan-route')->execute(['ship_id' => $shipId, 'target_node_id' => $this->target]);
+        $id = $created['id'];
+        $before = helm(ActionRepository::class)->find($id);
+        $rest = new WP_REST_Request('POST', "/helm/v1/actions/{$id}/cancel");
+        $ability = new WP_REST_Request('DELETE', '/wp-abilities/v1/abilities/helm/cancel-action/run');
+        $ability->set_query_params(['input' => ['action_id' => $id]]);
+
+        foreach (['helm_ship_actions', 'helm_ship_state'] as $table) {
+            $fail = static fn (string $sql): string => str_starts_with($sql, 'UPDATE') && str_contains($sql, $table)
+                ? 'SELECT helm_test_missing_column'
+                : $sql;
+            $previous = $wpdb->suppress_errors();
+            add_filter('query', $fail);
+            try {
+                foreach ([$rest, $ability] as $request) {
+                    $result = rest_do_request($request);
+                    $this->assertSame(400, $result->get_status());
+                    $this->assertSame(ErrorCode::ActionFailed->code(), $result->get_data()['code']);
+                    $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($result->get_data()));
+                }
+            } finally {
+                remove_filter('query', $fail);
+                $wpdb->suppress_errors($previous);
+            }
+            $this->assertSame($id, helm(ShipStateRepository::class)->find($shipId)->current_action_id);
+            $this->assertEquals($before, helm(ActionRepository::class)->find($id));
+        }
+    }
+
     public function test_checks_ownership_and_exposes_shared_rest_endpoint(): void
     {
         $this->setExpectedIncorrectUsage('WP_Ability::execute');

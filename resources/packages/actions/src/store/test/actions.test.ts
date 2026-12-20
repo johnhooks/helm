@@ -5,7 +5,7 @@ import {
 } from '@wordpress/data';
 import { store as actionStore } from '../index';
 import apiFetch from '@wordpress/api-fetch';
-import { HelmError } from '@helm/errors';
+import { ErrorCode, HelmError } from '@helm/errors';
 import {
 	createAction,
 	cancelAction,
@@ -76,7 +76,7 @@ describe('createAction', () => {
 	});
 
 	it('calls apiFetch with the correct path and data', async () => {
-		mockedApiFetch.mockResolvedValue(createShipAction());
+		mockedApiFetch.mockResolvedValue(createShipAction({ ship_post_id: 7 }));
 
 		await createAction(7, 'scan_route', { depth: 3 })({
 			dispatch,
@@ -86,6 +86,23 @@ describe('createAction', () => {
 			path: '/helm/v1/ships/7/actions',
 			method: 'POST',
 			data: { type: 'scan_route', params: { depth: 3 } },
+		});
+	});
+
+	it.each([
+		null,
+		{},
+		createShipAction({ ship_post_id: 2 }),
+		createShipAction({ type: 'jump' }),
+	])('requires confirmation of the submitted order for %j', async (reply) => {
+		mockedApiFetch.mockResolvedValueOnce(reply);
+		await createAction(1, 'scan_route')({ dispatch } as never);
+		expect(mockedApiFetch).toHaveBeenCalledTimes(1);
+		expect(dispatch).toHaveBeenLastCalledWith({
+			type: 'CREATE_ACTION_FAILED',
+			error: expect.objectContaining({
+				message: ErrorCode.ActionsUnconfirmed,
+			}),
 		});
 	});
 
@@ -111,7 +128,20 @@ describe('createAction', () => {
 		);
 	});
 
-	it('wraps plain Error as create_failed with cause', async () => {
+	it('preserves a structured WordPress rejection with an HTTP status', async () => {
+		mockedApiFetch.mockRejectedValueOnce({
+			code: 'invalid_json',
+			message: 'Check the order parameters.',
+			data: { status: 400 },
+		});
+		await createAction(1, 'scan_route')({ dispatch } as never);
+		expect(dispatch.mock.calls[1][0].error).toMatchObject({
+			message: ErrorCode.ActionsCreateFailed,
+			cause: { message: 'invalid_json', status: 400 },
+		});
+	});
+
+	it('keeps the cause of an unconfirmed submission', async () => {
 		mockedApiFetch.mockRejectedValue(new Error('Network failure'));
 
 		await createAction(1, 'scan_route')({ dispatch } as never);
@@ -121,7 +151,7 @@ describe('createAction', () => {
 		const error = dispatch.mock.calls[1][0].error;
 		expect(dispatch.mock.calls[1][0].type).toBe('CREATE_ACTION_FAILED');
 		expect(error).toBeInstanceOf(HelmError);
-		expect(error.message).toBe('helm.actions.create_failed');
+		expect(error.message).toBe(ErrorCode.ActionsUnconfirmed);
 		expect(error.isSafe).toBe(true);
 		expect(HelmError.is(error.cause)).toBe(true);
 		expect((error.cause as HelmError).detail).toBe('Network failure');
@@ -152,7 +182,7 @@ describe('createAction', () => {
 		);
 	});
 
-	it('wraps non-WP-REST Response as create_failed', async () => {
+	it('treats an unreadable HTTP response as unconfirmed', async () => {
 		mockedApiFetch.mockRejectedValue(
 			new Response('<html>Error</html>', {
 				status: 500,
@@ -167,7 +197,7 @@ describe('createAction', () => {
 		const error = dispatch.mock.calls[1][0].error;
 		expect(dispatch.mock.calls[1][0].type).toBe('CREATE_ACTION_FAILED');
 		expect(error).toBeInstanceOf(HelmError);
-		expect(error.message).toBe('helm.actions.create_failed');
+		expect(error.message).toBe(ErrorCode.ActionsUnconfirmed);
 		expect(error.isSafe).toBe(true);
 		expect(HelmError.is(error.cause)).toBe(true);
 		expect((error.cause as HelmError).detail).toBe(

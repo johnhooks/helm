@@ -317,7 +317,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
         global $wpdb;
 
         if ($wpdb->last_error !== '') {
-            throw new RuntimeException("Edge lookup {$operation} failed for pilot {$userId}: " . $wpdb->last_error);
+            throw new EdgeReadFailure("Edge lookup {$operation} failed for pilot {$userId}: " . $wpdb->last_error);
         }
     }
 

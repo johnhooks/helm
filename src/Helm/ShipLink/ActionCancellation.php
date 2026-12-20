@@ -9,6 +9,7 @@ use Helm\Logging\Diagnostics;
 use Helm\Core\ErrorCode;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
+use Helm\Database\WriteFailure;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Exceptions\HelmException;
 use Helm\lucatume\DI52\Container;
@@ -54,6 +55,13 @@ final class ActionCancellation
                 'action_id' => $actionId,
                 'exception' => $error,
             ]);
+            if ($error instanceof WriteFailure) {
+                throw new ActionException(
+                    ErrorCode::ActionFailed,
+                    __('Could not save cancellation. Inspect the action before retrying.', 'helm'),
+                    $error
+                );
+            }
             throw new ActionException(ErrorCode::ActionReadFailed, __('Unable to verify cancellation. Check the current action.', 'helm'), $error);
         }
         if ($ship !== null) {
@@ -94,7 +102,7 @@ final class ActionCancellation
             $state->current_action_id = null;
         }
         if (!$this->actions->update($action) || !$this->states->update($state)) {
-            throw new ActionException(ErrorCode::ActionFailed, __('Could not save cancellation. Inspect the action before retrying.', 'helm'));
+            throw new WriteFailure("Unable to save cancellation of action {$actionId}.");
         }
 
         // Persist the cleared slot before a replacement order can publish a newer state.

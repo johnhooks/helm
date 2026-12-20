@@ -7,6 +7,7 @@ namespace Helm\ShipLink;
 use DateTimeImmutable;
 use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
+use Helm\Database\WriteFailure;
 use Helm\Database\Transaction;
 use Helm\Lib\Date;
 use Helm\Lib\GameClock;
@@ -345,7 +346,7 @@ final class WpdbActionRepository implements ActionRepository
         $result = $wpdb->insert($table, $row);
 
         if ($result === false) {
-            throw new QueryFailure("Unable to insert action for ship {$action->ship_post_id}: {$wpdb->last_error}");
+            throw new WriteFailure("Unable to insert action for ship {$action->ship_post_id}: {$wpdb->last_error}");
         }
 
         $action->id = (int) $wpdb->insert_id;
@@ -384,7 +385,7 @@ final class WpdbActionRepository implements ActionRepository
         );
 
         if ($result === false) {
-            throw new QueryFailure("Unable to update action {$action->id}: {$wpdb->last_error}");
+            throw new WriteFailure("Unable to update action {$action->id}: {$wpdb->last_error}");
         }
 
         $action->syncOriginal();

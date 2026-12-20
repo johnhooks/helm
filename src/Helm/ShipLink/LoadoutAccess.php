@@ -2,20 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Helm\Abilities\Support;
+namespace Helm\ShipLink;
 
 use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\QueryFailure;
 use Helm\Database\Transaction;
+use Helm\Database\WriteFailure;
 use Helm\Exceptions\HelmException;
-use Helm\ShipLink\LoadoutSnapshot;
-use Helm\ShipLink\Refit;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use WP_Error;
 
-/** Map inventory operations to the same errors for all ship abilities. */
+/** Share inventory transactions and failure responses across REST and abilities. */
 final readonly class LoadoutAccess
 {
     public function __construct(
@@ -58,6 +57,12 @@ final readonly class LoadoutAccess
             'ship_id' => $shipId,
             'exception' => $error,
         ]);
+        if ($error instanceof WriteFailure) {
+            return ErrorCode::LoadoutUnavailable->error(
+                __('Unable to save the new loadout.', 'helm'),
+                ['status' => ErrorCode::LoadoutUnavailable->httpStatus()]
+            );
+        }
         if ($error instanceof QueryFailure) {
             return ErrorCode::ShipReadFailed->error(
                 __('Unable to load your ship. Try again later.', 'helm'),

@@ -5,42 +5,43 @@ declare(strict_types=1);
 namespace Tests\Wpunit\ShipLink;
 
 use Helm\Database\LockUnavailableException;
+use Helm\Database\QueryFailure;
 use Helm\ShipLink\WpdbShipStateRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use RuntimeException;
-use wpdb;
 
 class ShipStateLockTest extends WPTestCase
 {
     /** @dataProvider lockErrors */
-    public function test_lock_errors_preserve_suppression_and_distinguish_retryable_contention(string $message, string $exceptionClass): void
+    public function test_lock_errors_preserve_suppression_and_distinguish_retryable_contention(int $errno, string $exceptionClass): void
     {
         global $wpdb;
-        $original = $wpdb;
-        $database = $this->getMockBuilder(wpdb::class)->disableOriginalConstructor()->onlyMethods(['get_var'])->getMock();
-        $database->suppress_errors(true);
-        $database->method('get_var')->willReturnCallback(static function () use ($database, $message) {
-            $database->last_error = $message;
-            return null;
-        });
-        $wpdb = $database;
+        $fail = static fn (string $sql): string => str_contains($sql, 'FOR UPDATE NOWAIT')
+            ? "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = {$errno}, MESSAGE_TEXT = 'Injected locking query failure'"
+            : $sql;
+        $previous = $wpdb->suppress_errors(true);
+        add_filter('query', $fail);
         try {
             (new WpdbShipStateRepository())->lockForUpdate(1);
             $this->fail('A failed locking read must throw.');
         } catch (RuntimeException $error) {
             $this->assertSame($exceptionClass, $error::class);
-            $this->assertTrue($database->suppress_errors);
+            $this->assertSame($errno, $error->getCode());
+            $this->assertTrue($wpdb->suppress_errors);
         } finally {
-            $wpdb = $original;
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
         }
     }
 
-    /** @return array<string, array{string, class-string<RuntimeException>}> */
+    /** @return array<string, array{int, class-string<RuntimeException>}> */
     public static function lockErrors(): array
     {
         return [
-            'contention' => ['Lock wait timeout exceeded; try restarting transaction', LockUnavailableException::class],
-            'storage error' => ['Unknown column current_action_id', RuntimeException::class],
+            'lock wait timeout' => [1205, LockUnavailableException::class],
+            'deadlock' => [1213, LockUnavailableException::class],
+            'nowait' => [3572, LockUnavailableException::class],
+            'unknown column' => [1054, QueryFailure::class],
         ];
     }
 }

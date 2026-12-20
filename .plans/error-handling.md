@@ -62,10 +62,11 @@ evidence for each task and any limits on what was tested.
 
 ## Verification
 
-All five tasks passed on `feat/error-handling`. The full suites passed with 1,242
-WordPress tests (13,452 assertions), 1,423 Vitest tests and 59 Playwright tests.
-PHPStan, PHPCS, TypeScript, ESLint, Markdown formatting and the production,
-Storybook and manual builds passed. Webpack reported bundle size warnings.
+All five tasks passed on `feat/error-handling`. After review fixes, the full suites
+passed with 1,250 WordPress tests (13,612 assertions), 1,431 Vitest tests and 59
+Playwright tests. PHPStan, PHPCS, TypeScript, ESLint, Markdown formatting and the
+production, Storybook and manual builds passed. Webpack reported bundle size
+warnings.
 
 The WordPress tests used a disposable database. They submitted the same jump through
 REST and the registered ability and checked rollback and diagnostics. Connected Ship
@@ -81,3 +82,9 @@ local game database untouched.
     success.
 -   A failed loadout exchange logged the ship ID and the original exception. The
     response omitted internal details and the exchange rolled back.
+-   REST and abilities preserved the running order and original loadout after failed
+    cancellation and refit saves. Jump tests covered failed lock queries, route
+    lookups, action inserts, state updates and broadcasts.
+-   With the real WordPress request library and a simulated network failure or
+    non-JSON response, the Bridge kept the draft and sent one request. Chromium
+    displayed the unconfirmed order at 360 and 480 pixels.

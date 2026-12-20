@@ -242,6 +242,35 @@ class ShipLoadoutTest extends WPRestApiTestCase
         $this->assertSame(200, $this->request($command)->get_status());
     }
 
+    public function test_failed_state_write_is_a_loadout_failure_through_rest_and_the_ability(): void
+    {
+        global $wpdb;
+        $shield = $this->spare('aegis_eta');
+        $before = $this->request()->get_data();
+        $command = ['slot' => 'shield', 'inventory_id' => $shield, 'revision' => $before['revision']];
+        $ability = new WP_REST_Request('POST', '/wp-abilities/v1/abilities/helm/swap-component/run');
+        $ability->set_header('Content-Type', 'application/json');
+        $ability->set_body(wp_json_encode(['input' => ['ship_id' => $this->ship] + $command]));
+        $fail = static fn (string $sql): string => str_starts_with($sql, 'UPDATE') && str_contains($sql, 'helm_ship_state')
+            ? 'SELECT helm_test_missing_column'
+            : $sql;
+
+        $previous = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            foreach ([$this->request($command), rest_do_request($ability)] as $result) {
+                $this->assertSame(409, $result->get_status());
+                $this->assertSame(ErrorCode::LoadoutUnavailable->code(), $result->get_data()['code']);
+                $this->assertSame('Unable to save the new loadout.', $result->get_data()['message']);
+                $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($result->get_data()));
+            }
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame($before, $this->request()->get_data());
+    }
+
     public function test_failure_after_stowing_old_component_rolls_back_the_exchange(): void
     {
         $drive = $this->spare('dr_705');

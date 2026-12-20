@@ -6,7 +6,7 @@ import { RegistryProvider } from '@wordpress/data';
 import { ShipProvider } from '@helm/ships';
 import { store, type DraftAction } from '@helm/actions';
 import { createAction } from '@helm/actions/store/actions';
-import { HelmError } from '@helm/errors';
+import { ErrorCode, HelmError } from '@helm/errors';
 import { ShipLog } from '../../components/ship-log';
 import preview from '../scan/scan-preview-fixture.json';
 import { makeRegistry } from './action-store';
@@ -54,6 +54,35 @@ it('retains the jump itinerary and displays the recharge advice once', async () 
 	expect(state.getDraft()).toEqual(draft);
 	expect(apiFetch).toHaveBeenCalledTimes(1);
 });
+
+it.each(['fetch_error', 'offline_error', 'invalid_json'])(
+	'reports only uncertainty after %s without replaying the order',
+	async (code) => {
+		const user = userEvent.setup();
+		const message = 'Could not get a valid response from the server.';
+		vi.mocked(apiFetch).mockRejectedValueOnce({ code, message });
+		const draft = {
+			type: 'jump' as const,
+			params: { from_node_id: 1, target_node_id: 7, route: [101, 102] },
+		};
+		const state = renderDraft(draft);
+		await user.click(screen.getByRole('button', { name: 'Confirm' }));
+		const alert = await screen.findByRole('alert');
+		expect(alert).toHaveTextContent(
+			'Ship link could not confirm whether the order was accepted'
+		);
+		expect(alert).not.toHaveTextContent(
+			/failed to dispatch|retry|try again|valid response/i
+		);
+		expect(state.getCreateError()).toMatchObject({
+			message: ErrorCode.ActionsUnconfirmed,
+			cause: { message: code },
+		});
+		expect(state.getDraft()).toEqual(draft);
+		expect(state.isCreating()).toBe(false);
+		expect(apiFetch).toHaveBeenCalledTimes(1);
+	}
+);
 
 it('retries a forecast before submission and hides diagnostics on a rejected scan', async () => {
 	const user = userEvent.setup();

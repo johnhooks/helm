@@ -6,6 +6,7 @@ namespace Helm\Inventory;
 
 use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
+use Helm\Database\WriteFailure;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\Models\Item;
 use Helm\Inventory\LocationType;
@@ -356,7 +357,7 @@ final class WpdbInventoryRepository implements InventoryRepository
         );
 
         if ($result === false) {
-            throw new QueryFailure("Unable to update inventory item {$item->id}: {$wpdb->last_error}");
+            throw new WriteFailure("Unable to update inventory item {$item->id}: {$wpdb->last_error}");
         }
 
         $item->syncOriginal();

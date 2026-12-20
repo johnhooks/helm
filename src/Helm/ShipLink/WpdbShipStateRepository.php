@@ -8,13 +8,14 @@ use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
+use Helm\Database\WriteFailure;
 use Helm\Exceptions\HelmException;
 use Helm\Lib\Date;
 use Helm\Lib\HydratesModels;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\ShipState;
 use Helm\Ships\ShipPost;
-use RuntimeException;
+use mysqli;
 
 /**
  * Repository for ship state table operations.
@@ -137,7 +138,7 @@ final class WpdbShipStateRepository implements ShipStateRepository
 
         if ($inserted === false) {
             $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
-            throw new QueryFailure("Unable to initialize state for ship {$state->ship_post_id}: {$cause}");
+            throw new WriteFailure("Unable to initialize state for ship {$state->ship_post_id}: {$cause}");
         }
 
         $state->syncOriginal();
@@ -172,7 +173,7 @@ final class WpdbShipStateRepository implements ShipStateRepository
         );
 
         if ($result === false) {
-            throw new QueryFailure("Unable to update state for ship {$state->ship_post_id}: {$wpdb->last_error}");
+            throw new WriteFailure("Unable to update state for ship {$state->ship_post_id}: {$wpdb->last_error}");
         }
 
         $state->syncOriginal();
@@ -309,7 +310,8 @@ final class WpdbShipStateRepository implements ShipStateRepository
      * Uses NOWAIT to fail immediately if locked by another transaction.
      * Must be called within an active transaction.
      *
-     * @throws RuntimeException If row is locked by another transaction
+     * @throws LockUnavailableException If row is locked by another transaction.
+     * @throws QueryFailure If the lock query failed.
      */
     public function lockForUpdate(int $shipPostId): ?int
     {
@@ -330,10 +332,11 @@ final class WpdbShipStateRepository implements ShipStateRepository
             $wpdb->suppress_errors($previous);
         }
         if ($error !== '') {
-            if (str_contains(strtolower($error), 'lock')) {
-                throw new LockUnavailableException('Ship is locked by another operation');
+            $errno = $wpdb->dbh instanceof mysqli ? $wpdb->dbh->errno : 0;
+            if (LockUnavailableException::isContention($errno)) {
+                throw new LockUnavailableException('Ship is locked by another operation', $errno);
             }
-            throw new RuntimeException('Unable to lock ship state.');
+            throw new QueryFailure("Unable to lock state for ship {$shipPostId}: {$error}", $errno);
         }
 
         return $currentActionId !== null ? (int) $currentActionId : null;

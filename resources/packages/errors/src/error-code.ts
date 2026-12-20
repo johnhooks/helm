@@ -35,6 +35,7 @@ export enum ErrorCode {
 
 	// Actions errors
 	ActionsCreateFailed = 'helm.actions.create_failed',
+	ActionsUnconfirmed = 'helm.actions.unconfirmed',
 	ActionsInvalidResponse = 'helm.actions.invalid_response',
 	ActionsNoDraft = 'helm.actions.no_draft',
 	ActionsMissingFill = 'helm.actions.missing_fill',

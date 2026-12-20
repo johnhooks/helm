@@ -10,6 +10,31 @@ import type { store } from './index';
 import { createIndexQueryId } from './utils';
 import li from 'li';
 
+function submissionFailure(cause: HelmError): HelmError {
+	// apiFetch can synthesize these codes when no usable reply reached the client.
+	if (
+		!cause.isSafe ||
+		(cause.status === undefined &&
+			['fetch_error', 'offline_error', 'invalid_json'].includes(
+				cause.message
+			))
+	) {
+		return HelmError.safe(
+			ErrorCode.ActionsUnconfirmed,
+			__(
+				'Ship link could not confirm whether the order was accepted',
+				'helm'
+			),
+			cause
+		);
+	}
+	return HelmError.safe(
+		ErrorCode.ActionsCreateFailed,
+		__('Ship link failed to dispatch the requested action', 'helm'),
+		cause
+	);
+}
+
 export const createAction =
 	(
 		shipId: number,
@@ -26,18 +51,22 @@ export const createAction =
 				data: { type: actionType, params },
 			});
 
+			if (
+				!Number.isSafeInteger(action?.id) ||
+				action.id <= 0 ||
+				action.ship_post_id !== shipId ||
+				action.type !== actionType
+			) {
+				throw new HelmError(
+					ErrorCode.ActionsInvalidResponse,
+					'Missing or mismatched action confirmation'
+				);
+			}
 			dispatch({ type: 'CREATE_ACTION_FINISHED', action });
 		} catch (error) {
 			dispatch({
 				type: 'CREATE_ACTION_FAILED',
-				error: HelmError.safe(
-					ErrorCode.ActionsCreateFailed,
-					__(
-						'Ship link failed to dispatch the requested action',
-						'helm'
-					),
-					await HelmError.asyncFrom(error)
-				),
+				error: submissionFailure(await HelmError.asyncFrom(error)),
 			});
 		}
 	};

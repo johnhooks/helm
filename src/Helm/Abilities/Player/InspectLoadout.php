@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Helm\Abilities\Player;
 
 use Helm\Lib\GameClock;
-use Helm\Abilities\Support\LoadoutAccess;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
 use Helm\ShipLink\Resources\LoadoutResource;
+use Helm\ShipLink\LoadoutAccess;
 use WP_Error;
 
 final readonly class InspectLoadout

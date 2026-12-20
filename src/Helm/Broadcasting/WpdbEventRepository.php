@@ -7,10 +7,10 @@ namespace Helm\Broadcasting;
 use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
+use Helm\Database\WriteFailure;
 use Helm\Lib\Date;
 use Helm\Lib\HydratesModels;
 use Helm\StellarWP\Models\Model;
-use RuntimeException;
 
 /**
  * Broadcast event repository backed by wpdb.
@@ -37,7 +37,7 @@ final class WpdbEventRepository implements EventRepository
         );
 
         if ($inserted === false) {
-            throw new RuntimeException('Unable to append broadcast event.');
+            throw new WriteFailure("Unable to append broadcast event for {$event->channel}: {$wpdb->last_error}");
         }
 
         $event->id = (int) $wpdb->insert_id;

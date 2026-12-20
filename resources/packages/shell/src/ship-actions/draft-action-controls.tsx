@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { formatError, type HelmError } from '@helm/errors';
+import { ErrorCode, formatError, type HelmError } from '@helm/errors';
 import { Button } from '@helm/ui';
 
 export function draftActionError(error?: HelmError | null) {
@@ -10,7 +10,10 @@ export function draftActionError(error?: HelmError | null) {
 	return {
 		code: error.message,
 		detail,
-		causes: [...new Set(causes)].filter((cause) => cause !== detail),
+		causes:
+			error.message === ErrorCode.ActionsUnconfirmed
+				? []
+				: [...new Set(causes)].filter((cause) => cause !== detail),
 	};
 }
 

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Contracts;
 
+use Helm\Database\LockUnavailableException;
+use Helm\Database\QueryFailure;
 use Helm\ShipLink\Models\ShipState;
-use RuntimeException;
 
 /**
  * Repository contract for ship state operations.
@@ -116,7 +117,8 @@ interface ShipStateRepository
      *
      * @param int $shipPostId
      * @return int|null
-     * @throws RuntimeException If row is locked by another transaction
+     * @throws LockUnavailableException If row is locked by another transaction.
+     * @throws QueryFailure If the lock query failed.
      */
     public function lockForUpdate(int $shipPostId): ?int;
 }

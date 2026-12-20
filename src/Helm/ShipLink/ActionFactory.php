@@ -11,6 +11,8 @@ use Psr\Log\LoggerInterface;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\QueryFailure;
+use Helm\Database\WriteFailure;
+use Helm\Navigation\EdgeReadFailure;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
@@ -116,13 +118,13 @@ final class ActionFactory
 
             // Slot is free and locked - safe to insert
             if (!$this->actionRepository->insert($action)) {
-                throw new QueryFailure('Unable to insert ship action.');
+                throw new WriteFailure('Unable to insert ship action.');
             }
 
             $state = $ship->getState();
             $state->current_action_id = $action->id;
             if (!$this->stateRepository->update($state)) {
-                throw new QueryFailure('Unable to assign ship action.');
+                throw new WriteFailure('Unable to assign ship action.');
             }
 
             // Deferred actions stay in DB - cron will pick them up when ready
@@ -166,8 +168,14 @@ final class ActionFactory
             if ($e instanceof HelmException && !$e instanceof ActionException) {
                 throw new ActionException($e->errorCode, $e->getMessage(), $e->getPrevious());
             }
-            if ($e instanceof QueryFailure) {
+            if ($e instanceof EdgeReadFailure) {
+                throw new ActionException(ErrorCode::NavigationEdgeReadFailed, __('Could not load your discovered routes.', 'helm'), $e);
+            }
+            if ($e instanceof WriteFailure) {
                 throw new ActionException(ErrorCode::ActionInsertFailed, __('Ship link failed to save the order', 'helm'), $e);
+            }
+            if ($e instanceof QueryFailure) {
+                throw new ActionException(ErrorCode::ShipReadFailed, __('Unable to load your ship. Try again later.', 'helm'), $e);
             }
             throw $e;
         }
@@ -194,18 +202,18 @@ final class ActionFactory
 
         $action->fulfill();
         if (!$this->actionRepository->update($action)) {
-            throw new QueryFailure('Unable to save immediate action.');
+            throw new WriteFailure('Unable to save immediate action.');
         }
 
         $state = $ship->getState();
         $state->current_action_id = null;
         if (!$this->stateRepository->update($state)) {
-            throw new QueryFailure('Unable to clear ship action.');
+            throw new WriteFailure('Unable to clear ship action.');
         }
 
         foreach ($ship->getLoadout()->dirtyComponents() as $component) {
             if (!$this->inventoryRepository->update($component)) {
-                throw new QueryFailure('Unable to save fitted component.');
+                throw new WriteFailure('Unable to save fitted component.');
             }
         }
 

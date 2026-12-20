@@ -6,6 +6,6 @@ namespace Helm\Database;
 
 use RuntimeException;
 
-final class QueryFailure extends RuntimeException
+class QueryFailure extends RuntimeException
 {
 }

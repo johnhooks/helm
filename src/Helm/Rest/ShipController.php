@@ -6,9 +6,6 @@ namespace Helm\Rest;
 
 use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
-use Helm\Database\LockUnavailableException;
-use Helm\Database\QueryFailure;
-use Helm\Database\Transaction;
 use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -16,12 +13,10 @@ use Helm\Inventory\Models\Item;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\Components\PowerMode;
 use Helm\ShipLink\Models\ShipState;
-use Helm\ShipLink\Refit;
+use Helm\ShipLink\LoadoutAccess;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipConfiguration;
 use Helm\ShipLink\ShipFactory;
-use Psr\Log\LoggerInterface;
-use RuntimeException;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -47,8 +42,7 @@ final class ShipController
         private readonly ShipConfiguration $configuration,
         private readonly InventoryRepository $inventory,
         private readonly ProductRepository $products,
-        private readonly Refit $refit,
-        private readonly LoggerInterface $logger,
+        private readonly LoadoutAccess $loadout,
     ) {
     }
 
@@ -168,46 +162,24 @@ final class ShipController
     public function loadout(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $id = (int) $request->get_url_params()['id'];
-        $owner = get_current_user_id();
-        try {
-            if ($request->get_method() === 'POST') {
-                $body = $request->get_json_params();
-                $item = $body['inventory_id'] ?? null;
-                if (
-                    !is_string($body['slot'] ?? null) || !is_string($body['revision'] ?? null)
-                    || !is_int($item) || $item <= 0
-                    || array_diff_key($body, array_flip(['slot', 'revision', 'inventory_id'])) !== []
-                ) {
-                    return new WP_Error('rest_invalid_param', __('Invalid swap request.', 'helm'), ['status' => 400]);
-                }
-                $snapshot = $this->refit->swap($id, $owner, $body['revision'], $body['slot'], $item);
-            } else {
-                $snapshot = Transaction::run(fn () => $this->refit->read($id, $owner));
+        if ($request->get_method() === 'POST') {
+            $body = $request->get_json_params();
+            $item = $body['inventory_id'] ?? null;
+            if (
+                !is_string($body['slot'] ?? null) || !is_string($body['revision'] ?? null)
+                || !is_int($item) || $item <= 0
+                || array_diff_key($body, array_flip(['slot', 'revision', 'inventory_id'])) !== []
+            ) {
+                return new WP_Error('rest_invalid_param', __('Invalid swap request.', 'helm'), ['status' => 400]);
             }
-            return new WP_REST_Response($snapshot->toArray(), 200, ['Cache-Control' => 'private, no-store']);
-        } catch (HelmException $exception) {
-            return $exception->toRestError();
-        } catch (LockUnavailableException $error) {
-            return ErrorCode::LoadoutBusy->error(
-                __('Ship is busy. Refresh to try again.', 'helm'),
-                ['status' => ErrorCode::LoadoutBusy->httpStatus()]
-            );
-        } catch (RuntimeException $error) {
-            $this->logger->error('Failed to read loadout for ship {ship_id}', [
-                'ship_id' => $id,
-                'exception' => $error,
-            ]);
-            if ($error instanceof QueryFailure) {
-                return ErrorCode::ShipReadFailed->error(
-                    __('Unable to load your ship. Try again later.', 'helm'),
-                    ['status' => ErrorCode::ShipReadFailed->httpStatus()]
-                );
-            }
-            return ErrorCode::LoadoutUnavailable->error(
-                __('Unable to verify ship loadout. Refresh to try again.', 'helm'),
-                ['status' => ErrorCode::LoadoutUnavailable->httpStatus()]
-            );
+            $snapshot = $this->loadout->swap($id, $body['revision'], $body['slot'], $item);
+        } else {
+            $snapshot = $this->loadout->read($id);
         }
+
+        return $snapshot instanceof WP_Error
+            ? $snapshot
+            : new WP_REST_Response($snapshot->toArray(), 200, ['Cache-Control' => 'private, no-store']);
     }
 
     /**

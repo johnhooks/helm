@@ -43,6 +43,21 @@ type Story = StoryObj<typeof meta>;
 export const Draft: Story = {
 	render: () => <RealActionStory scenario={{ kind: 'jump', draft }} />,
 };
+export const Unconfirmed: Story = {
+	render: () => (
+		<RealActionStory
+			scenario={{
+				kind: 'jump',
+				draft,
+				createError: HelmError.safe(
+					ErrorCode.ActionsUnconfirmed,
+					'Ship link could not confirm whether the order was accepted'
+				),
+			}}
+		/>
+	),
+};
+
 export const InsufficientPower: Story = {
 	render: () => (
 		<RealActionStory

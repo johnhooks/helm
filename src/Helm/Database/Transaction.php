@@ -149,7 +149,7 @@ final class Transaction
         } catch (Throwable $e) {
             // Rollback issues another query and clears the driver error number.
             $errno = $wpdb->last_error !== '' && $wpdb->dbh instanceof mysqli ? $wpdb->dbh->errno : 0;
-            if (in_array($errno, [1205, 1213, 3572], true)) {
+            if (LockUnavailableException::isContention($errno)) {
                 $e = new LockUnavailableException('Database lock contention during transaction.', $errno, $e);
             }
             if ($e instanceof LockUnavailableException && end(self::$usedSavepoint) && !self::isInTransaction()) {
