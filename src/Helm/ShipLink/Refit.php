@@ -52,14 +52,12 @@ final class Refit
             if ($before->toArray()['revision'] !== $revision) {
                 throw new HelmException(ErrorCode::LoadoutConflict, __('Ship or inventory changed. Refresh before swapping.', 'helm'));
             }
-            $old = $before->fitted[$slot] ?? null;
-            $spare = $before->spares[$itemId] ?? null;
-            if (
-                $old === null || !$old->slot()->isRequired()
-                || $spare === null || $spare->product()->type !== $slot || $spare->condition() <= 0
-            ) {
+            $spare = $before->replacement($slot, $itemId);
+            if ($spare === null) {
                 throw new HelmException(ErrorCode::LoadoutConflict, __('Choose an available, compatible replacement.', 'helm'));
             }
+
+            $old = $before->fitted[$slot];
 
             // Both parts stay aboard, so used cargo and capacity change by the same amount.
             if ($before->cargoUsed > (new Loadout($before->fitted))->cargoCapacity() + 1e-8) {

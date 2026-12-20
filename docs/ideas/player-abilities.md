@@ -12,19 +12,9 @@ explores a separate question of how much authority a pilot might delegate.
 > give me a better chance on the next attempt?
 
 Pilots can inspect the ship, forecast route scans and change power mode.
-Use the current loadout for forecasts. Comparing hypothetical equipment
-without installing it first remains an open question.
-
-## Make the hold and loadout useful
-
-| Proposal | Decision it supports |
-| --- | --- |
-| Add `helm/swap-component` | Fit a compatible spare from this idle ship's hold and return the displaced component to cargo. |
-
-Product IDs identify blueprints. A swap needs the specific inventory item,
-slot and loadout revision. Preserve the Bridge's ownership and stale
-revision checks. If a comparison goes stale, show the current loadout
-before the pilot chooses again.
+Compare a spare's projected changes before installing it. Forecasts
+still use the ship's current equipment. Forecasting a hypothetical
+loadout remains an open question.
 
 ## Make discoveries easier to use
 

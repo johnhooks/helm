@@ -67,6 +67,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/inspect-ship`      | `ship_id`                                            | State, position, equipment, power, shields, recovery rates, core life and ranges |
 | `helm/inspect-cargo` | `ship_id` [`page`, `per_page`] | Loose inventory items and whole-hold totals |
 | `helm/inspect-loadout` | `ship_id` | Fitted items, compatible spares, revision and projected changes |
+| `helm/swap-component` | `ship_id`, `slot`, `inventory_id`, `revision` | Updated loadout after a single refit |
 | `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
@@ -112,6 +113,11 @@ current power mode. Add these changes to `readings`. Accuracy and navigation
 changes are percentage points. Capacity and footprint are in cubic metres.
 Two spares with the same product ID can have different condition and
 inventory IDs. Comparing them leaves the ship unchanged.
+
+For `helm/swap-component`, use a spare's slot and inventory ID with
+the revision from the same inspection. Only an idle ship can swap.
+The displaced item returns to cargo. If the revision changed or the
+response was lost, inspect again before choosing another swap.
 
 ### Exploration and resources
 

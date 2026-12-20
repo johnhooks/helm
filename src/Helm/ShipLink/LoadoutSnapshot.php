@@ -84,6 +84,16 @@ final class LoadoutSnapshot
         return new self($state, $fitted, $spares, $used, $cargo);
     }
 
+    public function replacement(string $slot, int $inventoryId): ?FittedComponent
+    {
+        $spare = $this->spares[$inventoryId] ?? null;
+        if (!isset($this->fitted[$slot]) || $spare === null || $spare->product()->type !== $slot) {
+            return null;
+        }
+
+        return $spare->condition() > 0 ? $spare : null;
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {

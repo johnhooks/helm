@@ -32,7 +32,7 @@ final class LoadoutResource extends Resource
         $spares = [];
         foreach ($snapshot->spares as $component) {
             $slot = $component->product()->type;
-            if (!isset($snapshot->fitted[$slot]) || $component->condition() <= 0) {
+            if ($snapshot->replacement($slot, $component->id()) === null) {
                 continue;
             }
 

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 depends_on:
@@ -27,3 +27,7 @@ inspect again before choosing a replacement.
 -   Busy ships, foreign or absent items, incompatible slots and stale revisions cause no inventory changes.
 -   Two submissions with the same revision cannot both succeed. Never retry a stale choice automatically.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+17 focused WordPress tests passed with 240 assertions. PHPStan and PHPCS passed. Two concurrent authenticated MCP calls with one revision produced one swap and one conflict. Checked busy, wrong slot, wrong owner, stale revision, inventory and charge. An open Bridge loadout updated from 24 to 19.44 LY per day and back after MCP swaps without a page reload.
