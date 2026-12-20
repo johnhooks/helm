@@ -35,6 +35,11 @@ final class Propulsion implements PropulsionContract
     ) {
     }
 
+    public function speedPerDay(): float
+    {
+        return $this->getEffectiveAmplitude() * DAY_IN_SECONDS / self::BASE_SECONDS_PER_LY;
+    }
+
     public function getJumpDuration(float $distanceLy): int
     {
         $effectiveAmplitude = $this->getEffectiveAmplitude();

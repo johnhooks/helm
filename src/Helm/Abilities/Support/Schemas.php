@@ -56,6 +56,45 @@ final class Schemas
     }
 
     /** @return array<string, mixed> */
+    public static function loadout(): array
+    {
+        $id = ['type' => 'integer', 'minimum' => 1];
+        $stats = [
+            'speed_ly_per_day', 'jump_range_ly', 'recharge_per_hour', 'sensor_range_ly',
+            'accuracy_percent', 'nav_skill_percent', 'nav_efficiency_percent',
+            'shield_capacity', 'shield_regen_per_hour', 'cargo_capacity',
+        ];
+        $readings = [
+            'type' => 'object',
+            'properties' => array_fill_keys($stats, ['type' => 'number']),
+            'required' => $stats,
+        ];
+        $fields = [
+            'slot' => ['type' => 'string'],
+            'inventory_id' => $id,
+            'product_id' => $id,
+            'label' => ['type' => 'string'],
+            'life' => ['type' => ['integer', 'null']],
+            'condition' => ['type' => 'number'],
+            'footprint' => ['type' => 'number'],
+        ];
+        $part = ['type' => 'object', 'properties' => $fields, 'required' => array_keys($fields)];
+        $spare = $part;
+        $spare['properties']['delta'] = $readings;
+        $spare['required'][] = 'delta';
+        $properties = [
+            'ship_id' => $id,
+            'revision' => ['type' => 'string'],
+            'power_mode' => ['type' => 'string'],
+            'current_action_id' => ['type' => ['integer', 'null']],
+            'fitted' => ['type' => 'array', 'items' => $part],
+            'spares' => ['type' => 'array', 'items' => $spare],
+            'readings' => $readings,
+        ];
+        return ['type' => 'object', 'properties' => $properties, 'required' => array_keys($properties)];
+    }
+
+    /** @return array<string, mixed> */
     public static function systemExploration(): array
     {
         $scan = [

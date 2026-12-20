@@ -27,7 +27,7 @@ abilities and extends four. Each change includes its own MCP support.
 | [ABILITY-04](tasks/ability-04-select-route-scan-intensity.md) done | Extend `helm/scan-route` | 03 |
 | [ABILITY-05](tasks/ability-05-complete-system-scan-quotes.md) done | Extend `helm/system-discoveries` | None |
 | [ABILITY-06](tasks/ability-06-inspect-ship-cargo-hold.md) done | Add `helm/inspect-cargo` | None |
-| [ABILITY-07](tasks/ability-07-inspect-loadout-and-spares.md) | Add `helm/inspect-loadout` | None |
+| [ABILITY-07](tasks/ability-07-inspect-loadout-and-spares.md) done | Add `helm/inspect-loadout` | None |
 | [ABILITY-08](tasks/ability-08-swap-carried-ship-components.md) | Add `helm/swap-component` | 06, 07 |
 | [ABILITY-09](tasks/ability-09-list-private-navigation-discoveries.md) | Add `helm/list-known-nodes` and extend `helm/list-known-edges` | None |
 | [ABILITY-10](tasks/ability-10-search-visible-star-systems.md) | Add `helm/search-stars` | None |

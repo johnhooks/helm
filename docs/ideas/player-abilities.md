@@ -19,7 +19,6 @@ without installing it first remains an open question.
 
 | Proposal | Decision it supports |
 | --- | --- |
-| Add `helm/inspect-loadout` | Which components fit each slot? Which spares are aboard, and what would change if I installed one? |
 | Add `helm/swap-component` | Fit a compatible spare from this idle ship's hold and return the displaced component to cargo. |
 
 Product IDs identify blueprints. A swap needs the specific inventory item,

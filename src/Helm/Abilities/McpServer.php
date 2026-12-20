@@ -34,6 +34,7 @@ final class McpServer
                 'helm/configure-ship',
                 'helm/preview-route-scan',
                 'helm/inspect-cargo',
+                'helm/inspect-loadout',
                 'helm/inspect-system', 'helm/list-products', 'helm/get-product',
             ],
             [],

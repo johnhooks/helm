@@ -66,6 +66,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/list-ships`        | [`page`, `per_page`]                                 | The pilot’s ship ID and name in the `ships` list                                      |
 | `helm/inspect-ship`      | `ship_id`                                            | State, position, equipment, power, shields, recovery rates, core life and ranges |
 | `helm/inspect-cargo` | `ship_id` [`page`, `per_page`] | Loose inventory items and whole-hold totals |
+| `helm/inspect-loadout` | `ship_id` | Fitted items, compatible spares, revision and projected changes |
 | `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
@@ -104,6 +105,13 @@ Use `helm/inspect-cargo` for individual items, newest IDs first. Each
 item's `volume` covers the entire stack. `capacity`, `used` and `free`
 measure the whole hold in cubic metres on every page. Components with
 a rated life report `condition` as a fraction. Fitted items are excluded.
+
+Use `helm/inspect-loadout` even while an action runs. Each spare lists
+a compatible slot and a `delta` for replacing that one component at the
+current power mode. Add these changes to `readings`. Accuracy and navigation
+changes are percentage points. Capacity and footprint are in cubic metres.
+Two spares with the same product ID can have different condition and
+inventory IDs. Comparing them leaves the ship unchanged.
 
 ### Exploration and resources
 
