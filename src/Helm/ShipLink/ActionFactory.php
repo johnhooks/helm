@@ -112,6 +112,7 @@ final class ActionFactory
             $ship = $this->shipFactory->build($shipPostId);
             $action->created_at = $ship->now();
             $validator->validate($action, $ship);
+            $initialPower = $this->diagnostics->initialPower($ship, $action);
             $handler->handle($action, $ship);
 
             // Slot is free and locked - safe to insert
@@ -142,6 +143,7 @@ final class ActionFactory
                     'ship' => $ship,
                     'action' => $action,
                     'checkpoint_at' => $action->created_at,
+                    'power_before_mj' => $initialPower,
                 ]);
             }
             $this->logger->info('Action {action_id} queued for ship {ship_id}', [
@@ -190,7 +192,6 @@ final class ActionFactory
             );
         }
 
-        /** @var ActionHandler $resolver */
         $resolver = $this->container->get($resolverClass);
         $resolver->handle($action, $ship);
 

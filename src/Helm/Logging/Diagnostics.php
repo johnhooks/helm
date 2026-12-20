@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Logging;
 
+use Helm\ShipLink\Ship;
 use Helm\Lib\GameClock;
 use Helm\ShipLink\Models\Action;
 use Psr\Log\LoggerInterface;
@@ -14,6 +15,19 @@ final readonly class Diagnostics
 {
     public function __construct(private LoggerInterface $logger, public bool $enabled = false)
     {
+    }
+
+    public function initialPower(Ship $ship, Action $action): ?float
+    {
+        if (!$this->enabled) {
+            return null;
+        }
+
+        try {
+            return $ship->power()->getCurrentPower($action->created_at);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     public function begin(Action $action, GameClock $clock): ?Checkpoint

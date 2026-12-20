@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\Salvage;
 
+use Helm\Logging\Checkpoint;
 use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
 use Helm\ShipLink\Actions\AcquisitionCycle;
@@ -16,12 +17,12 @@ use Helm\Logistics\CargoSpace;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Actions\SystemOperationValidator;
-use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\ShipLink\Contracts\CheckpointHandler;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
 use RuntimeException;
 
-final class Resolver implements ActionHandler
+final class Resolver implements CheckpointHandler
 {
     public function __construct(
         private readonly SystemOperationValidator $systems,
@@ -34,7 +35,7 @@ final class Resolver implements ActionHandler
     ) {
     }
 
-    public function handle(Action $action, Ship $ship): void
+    public function handle(Action $action, Ship $ship, ?Checkpoint $trace = null): void
     {
         if ($action->deferred_until === null || $action->deferred_until > $ship->now()) {
             return;
@@ -53,6 +54,7 @@ final class Resolver implements ActionHandler
             throw new RuntimeException('Discovered derelict is missing.');
         }
         $wreckId = (int) $wreck['ship_post_id'];
+        $trace?->add('salvage', ['wreck_id' => $wreckId, 'discovery_key' => $key, 'awarded' => false]);
         // Recheck explicit eligibility against the current ship snapshot.
         if (!$this->salvageEligibility->allows($wreck, $nodeId)) {
             $observation = $observation->withWreckStatus($wreck['status'] === 'stripped' ? 'stripped' : 'unavailable', $action->deferred_until);
@@ -78,7 +80,16 @@ final class Resolver implements ActionHandler
         if ($product === null) {
             throw new RuntimeException('Salvage component is missing.');
         }
-        if (!$this->cargoSpace->canAccept($ship->getOwnerId(), LocationType::Ship, $ship->getId(), $ship->getLoadout()->cargoCapacity(), $this->cargoSpace->itemVolume($item))) {
+        if (
+            !$this->cargoSpace->canAccept(
+                $ship->getOwnerId(),
+                LocationType::Ship,
+                $ship->getId(),
+                $ship->getLoadout()->cargoCapacity(),
+                $this->cargoSpace->itemVolume($item),
+                $trace,
+            )
+        ) {
             $action->result = $result->toArray();
             $this->cycle->stop($action, 'cargo_full');
             return;
@@ -92,6 +103,12 @@ final class Resolver implements ActionHandler
         }
         $remaining = $this->inventory->findAtLocation(0, LocationType::Ship, $wreckId, true);
         $status = $remaining === [] ? 'stripped' : 'salvageable';
+        $trace?->add('salvage', [
+            'awarded' => true,
+            'inventory_id' => $item->id,
+            'product_id' => $product->id,
+            'remaining' => count($remaining),
+        ]);
         $this->repository->setWreckStatus($nodeId, $key, $status);
         $this->repository->updateObservation($ship->getOwnerId(), $nodeId, $observation->withWreckStatus($status, $action->deferred_until));
         $result->items = [...($result->items ?? []), ['inventory_id' => $item->id, 'product_id' => $product->id, 'label' => $product->label]];
@@ -101,7 +118,17 @@ final class Resolver implements ActionHandler
             $this->cycle->stop($action, 'target_exhausted', true);
             return;
         }
-        if (!$this->cargoSpace->canAccept($ship->getOwnerId(), LocationType::Ship, $ship->getId(), $ship->getLoadout()->cargoCapacity(), $this->cargoSpace->itemVolume($remaining[0]))) {
+        if (
+            !$this->cargoSpace->canAccept(
+                $ship->getOwnerId(),
+                LocationType::Ship,
+                $ship->getId(),
+                $ship->getLoadout()->cargoCapacity(),
+                $this->cargoSpace->itemVolume($remaining[0]),
+                $trace,
+                next: true,
+            )
+        ) {
             $this->cycle->stop($action, 'cargo_full');
             return;
         }

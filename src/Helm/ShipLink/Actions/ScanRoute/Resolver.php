@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\ScanRoute;
 
+use Helm\Logging\Checkpoint;
 use Helm\Core\ErrorCode;
 use Psr\Log\LoggerInterface;
 use Helm\Lib\Date;
@@ -11,11 +12,11 @@ use Helm\Navigation\Contracts\RandomSource;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NavigationService;
 use Helm\ShipLink\ActionStatus;
-use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\ShipLink\Contracts\CheckpointHandler;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
 
-final class Resolver implements ActionHandler
+final class Resolver implements CheckpointHandler
 {
     public function __construct(
         private readonly Rules $rules,
@@ -26,7 +27,7 @@ final class Resolver implements ActionHandler
     ) {
     }
 
-    public function handle(Action $action, Ship $ship): void
+    public function handle(Action $action, Ship $ship, ?Checkpoint $trace = null): void
     {
         if ($action->status->isFinalState() || $action->deferred_until === null || $action->deferred_until > $ship->now()) {
             return;
@@ -51,6 +52,18 @@ final class Resolver implements ActionHandler
             'action_id' => $action->id,
             'ship_id' => $ship->getId(),
         ];
+        if ($trace !== null) {
+            $context['attempt_id'] = $trace->attemptId();
+            $trace->add('route', [
+                'work_before' => $state->work,
+                'required_work' => $state->requiredWork,
+                'work_per_hour' => $state->workPerHour,
+                'draw_mj_per_hour' => $state->powerPerHour,
+                'cycle_seconds' => $state->cycleSeconds,
+                'sweep_started_at' => $state->sweepStartedAt,
+                'missed_sweeps' => $state->missedSweeps,
+            ]);
+        }
         $reason = ($ship->power()->getCurrentPower($action->deferred_until) < $state->powerPerHour * $state->cycleSeconds / 3600 ? StopReason::Resources : null);
         if ($reason !== null) {
             $this->finish($action, $state, $reason);
@@ -73,6 +86,15 @@ final class Resolver implements ActionHandler
         $sweepPhase = Rules::phase($state, $action->deferred_until->getTimestamp());
         $discoveryChance = Rules::chanceAt($state, $state->work, $action->deferred_until->getTimestamp());
         $discoveryRoll = $this->random->next();
+        $trace?->add('route', [
+            'source_node_id' => $source,
+            'distance_ly' => $result->distanceLy,
+            'work_tested' => $workAfter,
+            'chance' => $discoveryChance,
+            'sweep_fraction' => $sweepPhase,
+            'success' => $discoveryRoll < $discoveryChance,
+            'spent_mj' => $cost,
+        ]);
         if ($discoveryRoll < $discoveryChance) {
             $phase = $this->navigation->scanNextHop(
                 fromNodeId: $source,
@@ -100,6 +122,12 @@ final class Resolver implements ActionHandler
             $state->sweepStartedAt = $action->deferred_until->getTimestamp();
             $discovered = $phase->node->id;
             $reached = $phase->complete;
+            $trace?->add('route', [
+                'node_id' => $discovered,
+                'edge_id' => $phase->edge->id,
+                'reached' => $reached,
+                'revisited' => $revisited,
+            ]);
             $this->logger->info('Scan {action_id} discovered node {node_id} through edge {edge_id}', $context + [
                 'event' => 'scan.discovery',
                 'cycle' => $state->completed,

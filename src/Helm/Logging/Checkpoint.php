@@ -47,6 +47,17 @@ final class Checkpoint
         ];
     }
 
+    public function attemptId(): string
+    {
+        return $this->data['attempt_id'];
+    }
+
+    /** @param array<string, scalar|null> $facts */
+    public function add(string $section, array $facts): void
+    {
+        $this->data[$section] = array_replace($this->data[$section] ?? [], $facts);
+    }
+
     public function before(Action $action, Ship $ship): void
     {
         $this->depth = Transaction::depth();

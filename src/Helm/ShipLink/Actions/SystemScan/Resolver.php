@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\SystemScan;
 
+use Helm\Logging\Checkpoint;
 use DateTimeImmutable;
 use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\DiscoveryService;
@@ -13,12 +14,12 @@ use Helm\Discovery\Systems\SearchKind;
 use Helm\Discovery\Systems\SystemSearch;
 use Helm\Lib\Date;
 use Helm\ShipLink\ActionException;
-use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\ShipLink\Contracts\CheckpointHandler;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
 use RuntimeException;
 
-final class Resolver implements ActionHandler
+final class Resolver implements CheckpointHandler
 {
     public function __construct(
         private readonly DiscoveryService $discoveries,
@@ -28,7 +29,7 @@ final class Resolver implements ActionHandler
     ) {
     }
 
-    public function handle(Action $action, Ship $ship): void
+    public function handle(Action $action, Ship $ship, ?Checkpoint $trace = null): void
     {
         $params = Params::fromArray($action->params);
         $at = $action->deferred_until;
@@ -50,7 +51,20 @@ final class Resolver implements ActionHandler
         $level = max(0.0, min($ship->power()->getMaxPower(), $runtime->powerAtStart - $netDraw * $hours));
         $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtForLevel($level, $end);
         $focus = $params->focus;
-        $findings = $this->advanceScan($ship, $focus, $runtime, $hours, $end);
+        $trace?->add('interval', [
+            'start_at' => $start->format(DATE_ATOM),
+            'powered_seconds' => $hours * 3600,
+            'power_start_mj' => $runtime->powerAtStart,
+            'draw_mj_per_hour' => $runtime->powerPerHour,
+            'recharge_mj_per_hour' => $runtime->rechargePerHour,
+            'spent_mj' => $runtime->powerPerHour * $hours,
+            'power_end_mj' => $level,
+            'exhausted' => $exhausted,
+            'work_per_hour' => $runtime->workPerHour,
+            'resources_per_hour' => $runtime->resourceRate,
+            'salvage_per_hour' => $runtime->salvageRate,
+        ]);
+        $findings = $this->advanceScan($ship, $focus, $runtime, $hours, $end, $trace);
         $runtime->spent += $runtime->powerPerHour * $hours;
         $runtime->completed++;
         $quote = $this->rules->quote($ship, $focus, $findings['survey_work'], $level);
@@ -89,15 +103,16 @@ final class Resolver implements ActionHandler
      * Commit effort and only actual discoveries. Empty checkpoints produce no history rows.
      * @return array<string, mixed>
      */
-    private function advanceScan(Ship $ship, ScanFocus $focus, RuntimeState $runtime, float $hours, DateTimeImmutable $end): array
+    private function advanceScan(Ship $ship, ScanFocus $focus, RuntimeState $runtime, float $hours, DateTimeImmutable $end, ?Checkpoint $trace): array
     {
         $nodeId = (int) $ship->getState()->node_id;
         $userId = $ship->getOwnerId();
         $this->repository->lockSystem($nodeId);
         $work = $this->repository->addScanWork($userId, $nodeId, $focus->value, $runtime->workPerHour * $hours);
+        $trace?->add('interval', ['work_after' => $work, 'work_gain' => $runtime->workPerHour * $hours]);
         if ($focus === ScanFocus::System) {
-            $resources = $this->search->advance($userId, $nodeId, SearchKind::Resources, $runtime->resourceRate * $hours, $end);
-            $salvage = $this->search->advance($userId, $nodeId, SearchKind::Salvage, $runtime->salvageRate * $hours, $end);
+            $resources = $this->search->advance($userId, $nodeId, SearchKind::Resources, $runtime->resourceRate * $hours, $end, $trace);
+            $salvage = $this->search->advance($userId, $nodeId, SearchKind::Salvage, $runtime->salvageRate * $hours, $end, $trace);
             $finds = [];
             foreach ([$resources['discovery'], $salvage['discovery']] as $discovery) {
                 if ($discovery !== null) {
@@ -116,6 +131,7 @@ final class Resolver implements ActionHandler
         }
 
         $coverage = $this->discoveries->surveyCoverage($userId, $nodeId);
+        $trace?->add('survey', ['known_before' => $coverage->progress()['survey_discovered']]);
         $new = [];
         $duplicates = [];
         foreach ($coverage->remaining() as $candidate) {
@@ -143,6 +159,7 @@ final class Resolver implements ActionHandler
                 $coverage->markKnown($key);
             }
         }
+        $trace?->add('survey', ['new' => count($new)] + $coverage->progress());
         return [...$coverage->progress(), 'survey_work' => $work, 'discoveries' => $new];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\ShipLink\Contracts\CheckpointHandler;
 use Helm\ShipLink\Actions\AcquisitionCancellationHandler;
 use Helm\ShipLink\Actions\Mine\Handler as MineHandler;
 use Helm\ShipLink\Actions\Salvage\Handler as SalvageHandler;
@@ -111,7 +112,7 @@ enum ActionType: string
     /**
      * Get the resolver class for this action type.
      *
-     * @return class-string<ActionHandler>|null
+     * @return class-string<CheckpointHandler>|null
      */
     public function getResolverClass(): ?string
     {

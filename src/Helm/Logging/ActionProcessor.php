@@ -75,10 +75,16 @@ final readonly class ActionProcessor implements ProcessorInterface
         if (in_array($intensity, ['economy', 'normal', 'fast'], true)) {
             $fields['intensity'] = $intensity;
         }
-        foreach (['completed_cycles', 'spent_power', 'resource_work', 'salvage_work', 'survey_work'] as $key) {
+        foreach (['completed_cycles', 'spent_power', 'resource_work', 'salvage_work', 'survey_work', 'power_cost', 'power_per_hour', 'sustained'] as $key) {
             $value = $action->result[$key] ?? null;
-            if (is_float($value) || is_int($value)) {
+            if (is_float($value) || is_int($value) || is_bool($value)) {
                 $fields[$key] = $value;
+            }
+        }
+        foreach (['work', 'missedSweeps', 'completed', 'spent', 'powerPerHour', 'resourceRate', 'salvageRate'] as $key) {
+            $value = $action->runtime_state[$key] ?? null;
+            if (is_float($value) || is_int($value) || is_bool($value)) {
+                $fields['runtime'][$key] = $value;
             }
         }
         $reason = $action->result['stop_reason'] ?? null;

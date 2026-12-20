@@ -27,3 +27,22 @@ that its parent committed, so it reports `unknown`, as does an uncertain commit.
 Check `action.retry_scheduled` for the real retry deadline and saved flag.
 `action.failed`, `action.stopped` and `worker.batch` describe terminal failures,
 player cancellation and nonempty queue passes.
+
+## Reading decisions
+
+-   For a system scan, read `interval` for the rates actually used, including a
+    shortened final interval. The action runtime after the checkpoint holds the next
+    quote. Compare `resources` and `salvage` independently. Each records prior work,
+    gain, threshold tested, next threshold and the source of a find. `survey`
+    instead reports structural coverage.
+-   For a route, compare `route.work_tested` and `after.action.runtime.work` to see
+    resets and retunes. Match existing scan events by `attempt_id`. Probability is
+    recorded without the random draw.
+-   For a jump, compare the initial charge on `action.started` with the ship's power
+    after reserving the first leg. Each `leg` records arrival, wear and any
+    reservation for the following leg.
+-   For mining and salvage, distinguish `batch` from `next_batch`. A full hold can
+    prevent the next cycle after the current one delivered cargo. Use
+    `mining.awarded` or `salvage.awarded` on committed checkpoints only.
+-   Follow equipment IDs across `ship.refitted` and charge across
+    `ship.power_mode_changed`. No record copies the full hold or action history.

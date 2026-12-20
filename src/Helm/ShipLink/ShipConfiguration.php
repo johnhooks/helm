@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Logging\Diagnostics;
 use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\Transaction;
@@ -31,6 +32,7 @@ final readonly class ShipConfiguration
         private ActionRepository $actions,
         private LoadoutFactory $loadouts,
         private EventDispatcher $events,
+        private Diagnostics $diagnostics,
         private LoggerInterface $logger,
     ) {
     }
@@ -38,12 +40,12 @@ final readonly class ShipConfiguration
     public function setPowerMode(int $shipId, PowerMode $mode): ShipState
     {
         try {
-            return Transaction::run(function () use ($shipId, $mode): ShipState {
+            [$updated, $change] = Transaction::run(function () use ($shipId, $mode): array {
                 // Serialize with refits before reading the core's charge and regeneration rate.
                 $this->states->lockForUpdate($shipId);
                 $state = $this->states->requireOperational($shipId);
                 if ($state->power_mode === $mode) {
-                    return $state;
+                    return [$state, null];
                 }
 
                 $action = null;
@@ -67,14 +69,26 @@ final readonly class ShipConfiguration
 
                 $power = new Power($state, $this->loadouts->build($shipId), $this->gameClock);
                 $charge = $power->getCurrentPower($now);
+                $old = $state->power_mode;
                 $state->power_mode = $mode;
                 $state->power_full_at = $power->calculatePowerFullAtForLevel($charge, $now);
                 if (!$this->states->update($state)) {
                     throw new RuntimeException('Failed to update power mode.');
                 }
                 $this->events->dispatch(new ShipStateUpdated($state));
-                return $state;
+                return [$state, [
+                    'ship_id' => $shipId,
+                    'action_id' => $state->current_action_id,
+                    'before' => $old->value,
+                    'after' => $mode->value,
+                    'power_mj' => $charge,
+                    'effective_at' => $now->format(DATE_ATOM),
+                ]];
             });
+            if ($change !== null) {
+                $this->diagnostics->record('ship.power_mode_changed', $change);
+            }
+            return $updated;
         } catch (HelmException $error) {
             throw $error;
         } catch (LockUnavailableException $error) {

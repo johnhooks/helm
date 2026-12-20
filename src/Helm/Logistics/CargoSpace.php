@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Logistics;
 
+use Helm\Logging\Checkpoint;
 use Helm\Generation\ResourceType;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -50,8 +51,23 @@ final class CargoSpace
         return (ResourceType::tryFrom($product->slug)?->volume() ?? $product->footprint) * $item->quantity;
     }
 
-    public function canAccept(int $ownerId, LocationType $locationType, int $locationId, float $capacity, float $incomingVolume): bool
-    {
-        return $this->usedVolume($ownerId, $locationType, $locationId) + $incomingVolume <= $capacity;
+    public function canAccept(
+        int $ownerId,
+        LocationType $locationType,
+        int $locationId,
+        float $capacity,
+        float $incomingVolume,
+        ?Checkpoint $trace = null,
+        bool $next = false,
+    ): bool {
+        $used = $this->usedVolume($ownerId, $locationType, $locationId);
+        $fits = $used + $incomingVolume <= $capacity;
+        $trace?->add($next ? 'next_batch' : 'batch', [
+            'used_m3' => $used,
+            'free_m3' => $capacity - $used,
+            'incoming_m3' => $incomingVolume,
+            'fits' => $fits,
+        ]);
+        return $fits;
     }
 }

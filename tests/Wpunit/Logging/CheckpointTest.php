@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Logging;
 
+use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Discovery\Systems\SearchProgress;
+use Helm\Discovery\Systems\SearchKind;
 use Helm\Database\Contracts\Transactions;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
@@ -84,6 +87,9 @@ final class CheckpointTest extends WPTestCase
         $this->assertNotSame($first->context['attempt_id'], $second->context['attempt_id']);
         $this->assertEqualsWithDelta(600, $first->context['game_lag_seconds'], 1);
         $this->assertEqualsWithDelta(300, $second->context['game_lag_seconds'], 1);
+        $this->assertFalse($first->context['resources']['crossed']);
+        $this->assertGreaterThan(0, $first->context['salvage']['threshold']);
+        $this->assertEqualsWithDelta($first->context['resources']['work_after'], $second->context['resources']['work_before'], 1e-10);
         $this->assertSame(1, $first->context['after']['action']['completed_cycles']);
         $this->assertSame(2, $second->context['after']['action']['completed_cycles']);
         $this->assertSame($this->nodeId, $second->context['before']['ship']['node_id']);
@@ -118,5 +124,32 @@ final class CheckpointTest extends WPTestCase
         $this->assertArrayNotHasKey('after', $failed->context);
         $this->assertSame($failed->context['checkpoint_at'], $success->context['checkpoint_at']);
         $this->assertSame(1, $retry->result['completed_cycles']);
+    }
+
+    public function test_actual_search_thresholds_and_awards_are_private_to_one_checkpoint(): void
+    {
+        $repository = helm(DiscoveryRepository::class);
+        foreach (SearchKind::cases() as $kind) {
+            $repository->saveProgress(1, $this->nodeId, $kind, new SearchProgress(nextWork: 0.01));
+        }
+        $action = helm(ActionFactory::class)->create($this->shipId, ActionType::Survey, [
+            'node_id' => $this->nodeId, 'focus' => 'system',
+        ]);
+        Date::setTestNow($action->deferred_until);
+        $result = $this->resolver()->resolve($action->id);
+        $trace = $this->records->getRecords()[0]->context;
+        foreach (SearchKind::cases() as $kind) {
+            $progress = $repository->progress(1, $this->nodeId, $kind);
+            $channel = $trace[$kind->value];
+            $this->assertSame(0.01, $channel['threshold']);
+            $this->assertTrue($channel['crossed']);
+            $this->assertSame('generated', $channel['source']);
+            $this->assertEqualsWithDelta($progress->nextWork, $channel['next_threshold'], 0.00001);
+            $this->assertEqualsWithDelta($progress->work, $channel['gain'], 0.00001);
+        }
+        $this->assertCount(2, $result->result['discoveries']);
+        $this->assertSame($result->result['spent_power'], $trace['interval']['spent_mj']);
+        $this->assertStringNotContainsString('threshold', wp_json_encode($result->result));
+        $this->assertStringNotContainsString('discoveries', wp_json_encode($trace));
     }
 }

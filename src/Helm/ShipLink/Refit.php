@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Logging\Diagnostics;
 use Helm\Core\ErrorCode;
 use Helm\Database\Transaction;
 use Helm\Events\Contracts\EventDispatcher;
@@ -26,6 +27,7 @@ final class Refit
         private readonly ShipStateRepository $states,
         private readonly InventoryRepository $inventory,
         private readonly ProductRepository $products,
+        private readonly Diagnostics $diagnostics,
         private readonly EventDispatcher $events,
     ) {
     }
@@ -42,7 +44,7 @@ final class Refit
         string $slot,
         int $itemId,
     ): LoadoutSnapshot {
-        return Transaction::run(function () use ($ship, $owner, $revision, $slot, $itemId) {
+        [$snapshot, $oldId] = Transaction::run(function () use ($ship, $owner, $revision, $slot, $itemId) {
             if ($this->states->lockForUpdate($ship) !== null) {
                 throw new HelmException(ErrorCode::LoadoutBusy, __('Ship busy. Wait until the current action finishes.', 'helm'));
             }
@@ -81,8 +83,16 @@ final class Refit
                 throw new HelmException(ErrorCode::LoadoutUnavailable, __('Unable to save the new loadout.', 'helm'));
             }
             $this->events->dispatch(new ShipStateUpdated($after->state, true));
-            return $after;
+            return [$after, $old->id()];
         });
+        $this->diagnostics->record('ship.refitted', [
+            'ship_id' => $ship,
+            'slot' => $slot,
+            'removed_inventory_id' => $oldId,
+            'installed_inventory_id' => $itemId,
+            'cargo_used_m3' => $snapshot->cargoUsed,
+        ]);
+        return $snapshot;
     }
 
     private function preserveCharge(string $slot, LoadoutSnapshot $before, LoadoutSnapshot $after): void

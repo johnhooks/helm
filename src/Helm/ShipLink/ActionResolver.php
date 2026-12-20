@@ -16,7 +16,7 @@ use Helm\Lib\GameClock;
 use Helm\lucatume\DI52\Container;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
-use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\ShipLink\Contracts\CheckpointHandler;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\Action;
@@ -82,7 +82,6 @@ final class ActionResolver
             throw $error;
         }
 
-        /** @var ActionHandler $resolver */
         $resolver = $this->container->get($resolverClass);
 
         try {
@@ -115,7 +114,7 @@ final class ActionResolver
         }
     }
 
-    private function resolveAndDispatch(Action $action, ActionHandler $resolver): Action
+    private function resolveAndDispatch(Action $action, CheckpointHandler $resolver): Action
     {
         $trace = $this->diagnostics->begin($action, $this->gameClock);
         try {
@@ -128,7 +127,7 @@ final class ActionResolver
         return $result;
     }
 
-    private function applyCheckpoint(Action $action, ActionHandler $resolver, ?Checkpoint $trace): Action
+    private function applyCheckpoint(Action $action, CheckpointHandler $resolver, ?Checkpoint $trace): Action
     {
         return $this->transactions->run(function () use ($action, $resolver, $trace): Action {
             // Build only after locking, so calculations and writes share one snapshot.
@@ -138,7 +137,7 @@ final class ActionResolver
             $trace?->before($action, $ship);
 
             // Resolver mutates action.result and ship state/systems
-            $resolver->handle($action, $ship);
+            $resolver->handle($action, $ship, $trace);
             $action->attempts = 0;
             $action->retry_at = null;
 

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\Jump;
 
+use Helm\Logging\Checkpoint;
 use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
 use Helm\Navigation\UserEdge;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionStatus;
-use Helm\ShipLink\Contracts\ActionHandler;
+use Helm\ShipLink\Contracts\CheckpointHandler;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
 use Helm\ShipLog\DepartureLog;
@@ -19,14 +20,14 @@ use Helm\ShipLog\DepartureLog;
  *
  * Executes jump work and builds action result data as progress happens.
  */
-final class Resolver implements ActionHandler
+final class Resolver implements CheckpointHandler
 {
     public function __construct(
         private readonly ?DepartureLog $log = null,
     ) {
     }
 
-    public function handle(Action $action, Ship $ship): void
+    public function handle(Action $action, Ship $ship, ?Checkpoint $trace = null): void
     {
         if ($action->status->isFinalState() || ($action->deferred_until !== null && $action->deferred_until > $ship->now())) {
             return;
@@ -51,7 +52,7 @@ final class Resolver implements ActionHandler
             );
         }
 
-        $this->handleRouteLeg($action, $ship, $edges);
+        $this->handleRouteLeg($action, $ship, $edges, $trace);
     }
 
     /**
@@ -59,7 +60,7 @@ final class Resolver implements ActionHandler
      *
      * @param list<UserEdge> $route
      */
-    private function handleRouteLeg(Action $action, Ship $ship, array $route): void
+    private function handleRouteLeg(Action $action, Ship $ship, array $route, ?Checkpoint $trace): void
     {
         $phaseDueAt = $action->deferred_until ?? $ship->now();
         $result = Result::fromArray($action->result ?? []);
@@ -83,6 +84,15 @@ final class Resolver implements ActionHandler
         $coreComponent = $ship->getLoadout()->core()->component();
         $currentCoreLife = $coreComponent->life ?? 0;
 
+        $trace?->add('leg', [
+            'index' => $phaseIndex,
+            'edge_id' => $route[$phaseIndex]->edgeId,
+            'from_node_id' => $leg->fromNodeId,
+            'to_node_id' => $leg->toNodeId,
+            'distance_ly' => $leg->distance(),
+            'core_cost' => $coreCost,
+            'core_before' => $currentCoreLife,
+        ]);
         if ($coreCost > $currentCoreLife) {
             throw new ActionException(
                 ErrorCode::ShipInsufficientCore,
@@ -97,6 +107,7 @@ final class Resolver implements ActionHandler
 
         $newCoreLife = max(0, $currentCoreLife - (int) ceil($coreCost));
 
+        $trace?->add('leg', ['core_after' => $newCoreLife]);
         $ship->getState()->node_id = $leg->toNodeId;
         $coreComponent->life = $newCoreLife;
 
@@ -125,6 +136,7 @@ final class Resolver implements ActionHandler
         }
 
         $powerCost = $ship->propulsion()->calculatePowerCost($leg->nextEdge->distance);
+        $trace?->add('leg', ['next_cost_mj' => $powerCost]);
         if ($ship->power()->getCurrentPower($phaseDueAt) < $powerCost) {
             $this->log?->arrive($action, $ship, $leg->fromNodeId, $leg->toNodeId);
             $action->fail(ErrorCode::ShipInsufficientPower->error(__('Insufficient power to continue the route. Recharge before starting another jump.', 'helm')));
@@ -133,6 +145,7 @@ final class Resolver implements ActionHandler
         $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($powerCost, $phaseDueAt);
 
         $nextDuration = $ship->propulsion()->getJumpDuration($leg->nextEdge->distance);
+        $trace?->add('leg', ['next_duration_seconds' => $nextDuration, 'reserved_mj' => $powerCost]);
         $action->status = ActionStatus::Running;
         $action->deferred_until = Date::addSeconds($phaseDueAt, $nextDuration);
     }
