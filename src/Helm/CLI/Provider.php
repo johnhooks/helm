@@ -16,6 +16,7 @@ final class Provider extends ServiceProvider
     {
         $this->container->singleton(StarCommand::class);
         $this->container->singleton(OriginCommand::class);
+        $this->container->singleton(ClockCommand::class);
         $this->container->singleton(StatusCommand::class);
         $this->container->singleton(ShipCommand::class);
         $this->container->singleton(DbCommand::class);
@@ -40,6 +41,7 @@ final class Provider extends ServiceProvider
     public function registerCommands(): void
     {
         WP_CLI::add_command('helm origin', $this->container->get(OriginCommand::class));
+        WP_CLI::add_command('helm clock', $this->container->get(ClockCommand::class));
         WP_CLI::add_command('helm star', $this->container->get(StarCommand::class));
         WP_CLI::add_command('helm status', $this->container->get(StatusCommand::class));
         WP_CLI::add_command('helm ship', $this->container->get(ShipCommand::class));

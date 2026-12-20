@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 depends_on:
@@ -24,3 +24,10 @@ reload any open tabs.
 Verify 1× and 60× across separate CLI invocations and a worker restart. Returning to
 1× keeps accrued progress. Keep player commands, MCP, browser settings and the
 detached simulator free of speed controls.
+
+## Verification
+
+10 CLI and clock tests passed. Fresh readers report five minutes of gameplay after
+five real seconds at 60×. The operator command checks the WordPress environment
+before mutation and accepts 1–3600×. Separate live invocations and worker restart
+follow in CLOCK-06.

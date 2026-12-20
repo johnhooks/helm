@@ -129,7 +129,7 @@ class ActionCommandTest extends TestCase
         $table = $wpdb->prefix . Schema::TABLE_SHIP_ACTIONS;
         $wpdb->update(
             $table,
-            ['updated_at' => $updatedAt],
+            ['recorded_at' => $updatedAt],
             ['id' => $action->id]
         );
 

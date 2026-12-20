@@ -106,3 +106,8 @@ cadence and observed lag separately from the predicted real wait.
     forecast shows game and real duration at accelerated speed. Expired countdowns
     wait for server confirmation. TypeScript and changed-file ESLint passed. Two-tab
     live verification follows in CLOCK-06.
+
+-   **CLOCK-05** 10 CLI and clock tests passed. Fresh readers report five minutes of
+    gameplay after five real seconds at 60×. The operator command checks the
+    WordPress environment before mutation and accepts 1–3600×. Separate live
+    invocations and worker restart follow in CLOCK-06.
