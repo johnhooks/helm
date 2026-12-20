@@ -90,6 +90,29 @@ final class DepartureLogTest extends WPTestCase
         $this->assertSame('', $comments[0]->comment_author_email);
     }
 
+    public function test_accelerated_departure_keeps_the_real_publication_delay(): void
+    {
+        $this->scan($this->target, null, true);
+        Date::withTestNow('2032-08-14 10:47:00', function (): void {
+            $clock = helm(GameClock::class);
+            $start = Date::now();
+            $clock->changeSpeed(60);
+            try {
+                Date::advanceTestNow(120);
+                $jump = $this->depart();
+                $due = Date::fromString('2032-08-14 12:00:00')->getTimestamp();
+                $this->assertSame($due, as_next_scheduled_action(DepartureLog::HOOK, [$jump->id], 'helm'));
+
+                // Game time already passed noon, but it is only 10:49 UTC.
+                do_action(DepartureLog::HOOK, $jump->id);
+                $this->assertSame([], get_comments(['post_id' => $this->star]));
+            } finally {
+                Date::setTestNow($start);
+                $clock->changeSpeed(1);
+            }
+        });
+    }
+
     public function test_two_ships_in_the_same_hour_each_get_a_log(): void
     {
         Date::withTestNow('2032-08-14 10:00:00', function (): void {
@@ -502,7 +525,7 @@ final class DepartureLogTest extends WPTestCase
             'ship_post_id' => $this->ship,
             'type' => ActionType::Jump,
             'params' => ['from_node_id' => $this->origin, 'target_node_id' => $this->target, 'route' => [$this->edge]],
-            'deferred_until' => Date::now(),
+            'deferred_until' => helm(GameClock::class)->now(),
         ]);
         $this->assertTrue($this->actions->insert($jump));
         return helm(ActionResolver::class)->resolve($jump->id);

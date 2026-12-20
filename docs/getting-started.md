@@ -151,6 +151,29 @@ Check both the service state and the timestamp. A successful idle run is healthy
 stopped service can leave a recent timestamp behind. Each poll boots a fresh
 WordPress process and flushes committed events on shutdown.
 
+### Accelerated local playtests
+
+On a `local` or `development` WordPress site, check the Origin clock and set the
+game speed before opening the Bridge. The default is 1×. All pilots on this site
+share the setting, including offline pilots.
+
+```sh
+wp helm clock status
+wp helm clock speed 60
+```
+
+Reload open Bridge tabs after every change. The speed is a whole number from 1
+to 3600. At 60×, a five-minute scan cycle comes due in five real seconds. The next
+worker poll processes it. Allow for WordPress startup and processing time in
+addition to the sleep interval. To reduce that delay during testing, shorten the
+worker sleep independently and restart the worker.
+
+Run `wp helm clock speed 1` when finished and restore any worker interval you
+changed. Game time continues from the current instant, retaining the elapsed game
+time even after restarts. Existing orders keep their game deadlines. Worker leases,
+technical retries and public log delays follow real time. See
+[queue timing](dev/ship-actions.md#queue-timing).
+
 ### Diagnostics and recovery
 
 -   `wp helm action stats` shows queue counts.

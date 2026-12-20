@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Helm\CLI\ActionCommand;
 use Helm\Database\Schema;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
@@ -50,18 +51,28 @@ class ActionCommandTest extends TestCase
                 : $sql;
         $previous = WP_CLI::get_logger();
         $output = new Execution();
+        $clock = $this->container->get(GameClock::class);
+        $start = Date::now();
+        $clock->changeSpeed(60);
         WP_CLI::set_logger($output);
         add_filter('query', $busy);
         try {
+            Date::advanceTestNow(5);
             $this->command->process([], []);
+            $this->assertEquals(Date::addSeconds(Date::now(), 60), $this->repository->find($action->id)->retry_at);
+            Date::advanceTestNow(59);
+            $this->assertFalse($this->repository->claim($action->id));
+            Date::advanceTestNow(1);
+            $this->assertTrue($this->repository->claim($action->id));
         } finally {
             remove_filter('query', $busy);
             WP_CLI::set_logger($previous);
+            Date::setTestNow($start);
+            $clock->changeSpeed(1);
         }
 
         $this->assertStringNotContainsString('No actions ready', $output->stdout);
         $this->assertStringContainsString('0 succeeded, 0 failed, 1 scheduled for retry', $output->stderr);
-        $this->assertEquals(Date::addSeconds(Date::now(), 60), $this->repository->find($action->id)->retry_at);
     }
 
     public function test_prune_uses_default_thirty_day_retention(): void

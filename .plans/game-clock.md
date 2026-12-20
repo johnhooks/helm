@@ -5,7 +5,8 @@ minute. Use the ordinary Bridge, abilities, ship queue and live updates for the
 whole session. Every pilot experiences the same elapsed game time. Orders, energy
 costs, chances and yields follow the same rules at every speed.
 
-Implementation starts with [DEV-01](tasks/dev-01-time-scale-constant.md).
+All seven tasks are complete locally. See the
+[playtest guide](../docs/getting-started.md#accelerated-local-playtests).
 
 ## Which clock answers the question?
 
@@ -68,8 +69,7 @@ that need to jump directly to a particular instant.
 | [CLOCK-05](tasks/clock-05-control-local-game-speed.md)      | Local WP-CLI speed controls                               |
 | [CLOCK-06](tasks/clock-06-verify-accelerated-gameplay.md)   | Two-pilot verification and operator guide                 |
 
-Keep normal operation at 1× until all consumers agree. Use explicit clock fixtures
-during implementation.
+Leave normal operation at 1×. Use explicit clock fixtures in tests.
 
 ## Acceptance
 
@@ -111,3 +111,14 @@ cadence and observed lag separately from the predicted real wait.
     gameplay after five real seconds at 60×. The operator command checks the
     WordPress environment before mutation and accepts 1–3600×. Separate live
     invocations and worker restart follow in CLOCK-06.
+
+-   **CLOCK-06** On `ad5be63`, two pilots at 60× split 15 ore into 10 and 5. REST
+    and authenticated MCP reported zero wait while the worker was stopped. Both
+    Bridge tabs caught up after reconnect. Two 288-game-second jumps finished 1.22
+    and 1.17 real seconds after their deadlines. Median poll intervals were 1.37
+    seconds under load with a one-second sleep and 5.23 seconds idle with the
+    default five-second sleep. Five pilots then completed 100 rounds at 3600×,
+    making 1,422 MCP calls and submitting 154 orders. All three cancellation
+    conflicts cleared the next round. Restored 1× and default polling. Controlled
+    tests verified real retry and publication delays. All 1,229 plugin tests, 1,408
+    JS tests, 59 browser checks, lint, static checks and build passed.

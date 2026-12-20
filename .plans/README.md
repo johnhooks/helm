@@ -3,7 +3,8 @@
 This is the repo-native tracking document for current Helm implementation tasks.
 Completed tasks are archived in `.plans/tasks/.archive/`.
 
-The [game clock milestone](game-clock.md) covers accelerated local playtesting.
+The [game clock milestone](game-clock.md) is complete locally. See the
+[playtest guide](../docs/getting-started.md#accelerated-local-playtests).
 
 Completed locally:
 [Complete player abilities for WordPress and MCP](player-abilities.md).
@@ -71,9 +72,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
     Refactor scan resolver test to stub navigation service. `testing` `p2`
 
 ## Draft
-
--   [clock-06-verify-accelerated-gameplay](tasks/clock-06-verify-accelerated-gameplay.md) -
-    Verify accelerated gameplay across clients. `testing` `p2`
 
 -   [ship-03-create-ship-on-user-registration](tasks/ship-03-create-ship-on-user-registration.md) -
     Create a ship when a user registers. `dev` `p2`
@@ -186,6 +184,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [clock-06-verify-accelerated-gameplay](tasks/clock-06-verify-accelerated-gameplay.md) -
+    Verify accelerated gameplay across clients. `testing` `p2`
 -   [clock-05-control-local-game-speed](tasks/clock-05-control-local-game-speed.md) -
     Control local game speed through WP-CLI. `dev` `p2`
 -   [clock-04-synchronize-bridge-game-time](tasks/clock-04-synchronize-bridge-game-time.md) -
