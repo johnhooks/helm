@@ -29,11 +29,9 @@ final class Provider extends ServiceProvider
         ));
         $this->container->singleton(LoggerInterface::class, static function (): LoggerInterface {
             $local = wp_get_environment_type() === 'local';
-            $directory = getenv('HELM_LOG_DIR');
-            if ($directory === false || $directory === '') {
-                $directory = $local ? dirname(__DIR__, 3) . '/tmp/logs' : '';
-            }
-            $triggerLevel = Level::fromName(self::setting('HELM_LOG_LEVEL', 'warning'));
+            $directory = self::setting('HELM_LOG_DIR', $local ? dirname(__DIR__, 3) . '/tmp/logs' : '');
+            $level = strtoupper(self::setting('HELM_LOG_LEVEL', 'warning'));
+            $triggerLevel = in_array($level, Level::NAMES, true) ? Level::fromName($level) : Level::Warning;
             $bufferSize = max(1, min(10000, (int) self::setting('HELM_LOG_BUFFER_SIZE', '200')));
             $handler = $directory !== ''
                 ? new RotatingFileHandler($directory . '/helm.log', 7, Level::Debug, true, 0600)
@@ -71,7 +69,7 @@ final class Provider extends ServiceProvider
 
     private static function setting(string $name, string $default): string
     {
-        $value = getenv($name);
-        return $value === false || $value === '' ? $default : $value;
+        $value = defined($name) ? constant($name) : getenv($name);
+        return is_scalar($value) && (string) $value !== '' ? (string) $value : $default;
     }
 }

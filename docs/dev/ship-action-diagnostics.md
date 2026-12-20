@@ -5,10 +5,28 @@ before interpolation and buffering. Use the keys `ship` and `action` to supply
 `ship_id` and `action_id`. Other top-level keys retain just the ID. Never pass an
 object graph, credentials or a raw command payload as diagnostic context.
 
-Set `HELM_LOG_DIAGNOSTICS=true` for private, allowlisted snapshots. It defaults to
-off. Include a game instant as `checkpoint_at` to evaluate power and shields.
-Projection reads the existing models and recovery anchors. A mismatched ID or failed
-projection omits the snapshot and marks the record.
+## WordPress configuration
+
+Define logging constants in `wp-config.php` before loading `wp-settings.php`. Each
+constant takes precedence over its matching process environment variable. A site can
+explicitly disable private snapshots even if the host enables them.
+
+```php
+define('HELM_LOG_DIR', '/private/helm-logs');
+define('HELM_LOG_LEVEL', 'warning');
+define('HELM_LOG_BUFFER_SIZE', 200);
+define('HELM_LOG_DIAGNOSTICS', false);
+```
+
+Use a writable directory outside the web root. Unknown levels use `warning`. For a
+diagnostic run, change the level to `debug`, set `HELM_LOG_DIAGNOSTICS` to `true`
+and add `define('HELM_LOG_RUN_ID', 'flight-example');`. Keep web and worker
+configuration in sync.
+
+Private, allowlisted snapshots default to off. Include a game instant as
+`checkpoint_at` to evaluate power and shields. Projection reads the existing models
+and recovery anchors. A mismatched ID or failed projection omits the snapshot and
+marks the record.
 
 The existing [logging settings](route-scan-work.md) still control output.
 `HELM_LOG_LEVEL=debug` writes immediately. The default warning trigger can discard a
@@ -82,8 +100,9 @@ jq -r --arg run "$HELM_LOG_RUN_ID" --argjson action 1 '
 ' "$HELM_LOG_DIR"/helm-*.log
 ```
 
-Unset the three diagnostic settings and restart the processes when finished. Keep
-raw evidence local. Publish aggregate counts and timings only.
+Restore the original settings when finished. Restart any processes that inherited
+the diagnostic environment. Keep raw evidence local. Publish aggregate counts and
+timings only.
 
 ## Local verification
 

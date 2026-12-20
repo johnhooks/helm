@@ -56,12 +56,22 @@ class ProviderTest extends WPTestCase
         }
     }
 
-    public function test_buffers_lower_levels_until_trigger_and_limits_retained_records(): void
+    /** @return array<string, array{string}> */
+    public static function warningLevels(): array
+    {
+        return [
+            'explicit warning' => ['warning'],
+            'invalid level uses warning' => ['invalid'],
+        ];
+    }
+
+    /** @dataProvider warningLevels */
+    public function test_buffers_lower_levels_until_trigger_and_limits_retained_records(string $level): void
     {
         $directory = sys_get_temp_dir() . '/helm-buffer-' . uniqid();
         $settings = [
             'HELM_LOG_DIR' => $directory,
-            'HELM_LOG_LEVEL' => 'warning',
+            'HELM_LOG_LEVEL' => $level,
             'HELM_LOG_BUFFER_SIZE' => '3',
         ];
         $previous = [];

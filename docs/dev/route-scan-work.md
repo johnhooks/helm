@@ -227,14 +227,16 @@ after resolution returns successfully.
 
 Local logs go to `tmp/logs/helm-YYYY-MM-DD.log`, also mounted at `/var/log/helm` in
 Lando. Each event is one JSON line, including its context and exception details.
-Rotation retains seven daily files. Configuration:
+Rotation retains seven daily files. Set these in
+[`wp-config.php`](ship-action-diagnostics.md#wordpress-configuration) or use the
+matching environment variables when the constants are undefined.
 
--   `HELM_LOG_DIR`: output directory; local defaults to `tmp/logs`, otherwise
-    stderr.
--   `HELM_LOG_LEVEL`: level that flushes the buffer; defaults to `warning`. Lando
-    sets `debug` to write all records immediately.
--   `HELM_LOG_BUFFER_SIZE`: retained records before activation; defaults to 200,
-    bounded to 1–10,000. Oldest records are dropped when full.
+-   `HELM_LOG_DIR` selects the output directory. Local sites default to `tmp/logs`.
+    Other sites default to stderr.
+-   `HELM_LOG_LEVEL` sets the level that flushes the buffer. It defaults to
+    `warning`. Standalone Lando sets `debug` to write all records immediately.
+-   `HELM_LOG_BUFFER_SIZE` limits retained records before activation. It defaults to
+    200 and accepts 1–10,000. Oldest records are dropped when full.
 
 The fingers-crossed handler buffers lower-level records until a trigger arrives,
 then writes the retained context and subsequent records. Set `HELM_LOG_LEVEL=debug`

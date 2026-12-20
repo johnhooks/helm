@@ -286,11 +286,10 @@ Security Policy is present, its `connect-src` must allow the public WSS address.
 
 Configure the WP-CLI ship worker and general cron separately as described in
 [background jobs](../getting-started.md#background-jobs). Reverb does not run the
-game scheduler. Configure log ownership and rotation on the host: `HELM_LOG_DIR`
-selects Helm's log directory, `HELM_LOG_LEVEL` defaults to `warning`, and
-`HELM_LOG_BUFFER_SIZE` defaults to `200`. These variables must also be present for
-background PHP if used. The local cron wrapper's debug logging and paths are
-specific to Lando; do not install that wrapper unchanged on a production host.
+game scheduler. Configure log ownership and rotation on the host. Use the same
+[WordPress logging constants](ship-action-diagnostics.md#wordpress-configuration) or
+fallback environment variables for web and background PHP. The local cron wrapper's
+debug logging and paths are specific to Lando.
 
 Start `../helm-reverb` with `lando start`. Its HTTPS health endpoint is
 `https://helm-reverb.lndo.site/up`. The local Helm installation loads credentials
