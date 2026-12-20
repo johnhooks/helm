@@ -61,6 +61,10 @@ between server and client.
 Use `HelmException::toRestError()` at a request boundary to include the mapped
 status. `toWpError()` preserves the error chain without setting an HTTP status.
 
+When an ability receives an existing `WP_Error`, merge the mapped status with its
+data. Route planning keeps node IDs and search limits. A valid plan with no known
+path still returns HTTP 200 with `reachable: false`.
+
 When a ship action write fails, capture the database cause before rollback.
 `ActionFactory` logs the ship ID and any assigned action ID and returns
 `helm.action.insert_failed` through the submission boundary with HTTP 500. A
@@ -112,6 +116,10 @@ A native exception stays unsafe even if it has a string `code`. Validate the RES
 entry before trusting its message. Keep valid entries in `additional_errors` and
 ignore malformed siblings. For raw responses, retain the HTTP status when the body
 omits it.
+
+Use `asyncFrom` before wrapping failures from paginated map requests and HEAD
+requests. A bodyless failure still has a status. Keep the last complete map until
+every page of a refresh succeeds.
 
 ### Typical store pattern
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiFetch from '@wordpress/api-fetch';
-import { ErrorCode, HelmError } from '@helm/errors';
+import { ErrorCode, HelmError, formatError } from '@helm/errors';
 import {
 	fetchAllEdges,
 	fetchEdgesByIds,
@@ -30,6 +30,41 @@ function createResponse(totalPages: number, rows: unknown[]): MockResponse {
 describe('fetchAllEdges', () => {
 	beforeEach(() => {
 		vi.mocked(apiFetch).mockReset();
+	});
+
+	it('retains the server rejection for an edge lookup', async () => {
+		const body = {
+			code: 'helm.navigation.edge_read_failed',
+			message: 'Could not load your discovered routes.',
+		};
+		vi.mocked(apiFetch).mockRejectedValueOnce(
+			Response.json(body, { status: 500 })
+		);
+		const request = fetchEdgesByIds([12]);
+		await expect(request).rejects.toMatchObject({
+			cause: { message: body.code, status: 500, isSafe: true },
+		});
+		await request.catch((error) =>
+			expect(formatError(error).causes).toEqual([body.message])
+		);
+	});
+
+	it('keeps the HTTP status when HEAD has no error body', async () => {
+		vi.mocked(apiFetch).mockRejectedValueOnce(
+			new Response(null, { status: 503 })
+		);
+		await expect(fetchEdgeFreshness()).rejects.toMatchObject({
+			cause: { status: 503, isSafe: false },
+		});
+	});
+
+	it('keeps invalid response bodies out of edge messages', async () => {
+		vi.mocked(apiFetch).mockRejectedValueOnce(
+			new Response('gateway diagnostic', { status: 502 })
+		);
+		await expect(fetchAllEdges()).rejects.toMatchObject({
+			cause: { status: 502, isSafe: false },
+		});
 	});
 
 	it('fetches edge freshness from collection headers', async () => {

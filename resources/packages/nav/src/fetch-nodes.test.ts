@@ -1,11 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiFetch from '@wordpress/api-fetch';
 import { ErrorCode, HelmError } from '@helm/errors';
-import { fetchNodesByIds } from './fetch-nodes';
+import { fetchAllNodes, fetchNodesByIds } from './fetch-nodes';
 
 vi.mock('@wordpress/api-fetch', () => ({
 	default: vi.fn(),
 }));
+
+it('rejects an incomplete node collection with the structured page error', async () => {
+	const error = {
+		code: 'helm.navigation.node_read_failed',
+		message: 'Could not load your navigation nodes.',
+		data: { status: 500 },
+	};
+	vi.mocked(apiFetch)
+		.mockResolvedValueOnce(
+			Response.json([{ id: 1 }], { headers: { 'X-WP-TotalPages': '2' } })
+		)
+		.mockRejectedValueOnce(Response.json(error, { status: 500 }));
+	await expect(fetchAllNodes()).rejects.toMatchObject({
+		message: ErrorCode.CacheFetchFailed,
+		cause: {
+			message: error.code,
+			detail: error.message,
+			status: 500,
+			isSafe: true,
+		},
+	});
+	expect(apiFetch).toHaveBeenCalledTimes(2);
+});
 
 describe('fetchNodesByIds', () => {
 	beforeEach(() => {

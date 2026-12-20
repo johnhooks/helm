@@ -36,7 +36,7 @@ export async function fetchEdgeFreshness(): Promise<EdgeFreshness> {
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
 			__('Failed to fetch edge freshness from the server.', 'helm'),
-			error
+			await HelmError.asyncFrom(error)
 		);
 	}
 }
@@ -58,7 +58,7 @@ export async function fetchAllEdges(): Promise<UserEdge[]> {
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
 			__('Failed to fetch edge data from the server.', 'helm'),
-			error
+			await HelmError.asyncFrom(error)
 		);
 	}
 }
@@ -100,7 +100,7 @@ export async function fetchEdgesByIds(
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
 			__('Failed to fetch edge data from the server.', 'helm'),
-			error
+			await HelmError.asyncFrom(error)
 		);
 	}
 }

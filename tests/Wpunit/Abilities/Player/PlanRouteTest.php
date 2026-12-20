@@ -146,6 +146,27 @@ class PlanRouteTest extends WPTestCase
         $this->assertTrue(ErrorCode::ShipNoPosition->matches($ability->execute($this->input())));
     }
 
+    public function test_search_limit_preserves_route_context_through_rest(): void
+    {
+        $nodes = helm(NodeRepository::class);
+        $from = $this->origin;
+        for ($i = 1; $i <= NavigationService::MAX_PATH_EXPANSIONS; ++$i) {
+            $next = $nodes->create(0, $i, 0)->id;
+            $this->connect($from, $next, 1);
+            $from = $next;
+        }
+
+        $request = new WP_REST_Request('GET', '/wp-abilities/v1/abilities/helm/plan-route/run');
+        $request->set_param('input', $this->input());
+        $response = rest_do_request($request);
+        $this->assertSame(400, $response->get_status());
+        $this->assertSame(ErrorCode::NavigationSearchLimit->code(), $response->get_data()['code']);
+        $data = $response->get_data()['data'];
+        $this->assertSame(NavigationService::MAX_PATH_EXPANSIONS, $data['max_expansions']);
+        $this->assertSame($this->origin, $data['from_node_id']);
+        $this->assertSame($this->target, $data['target_node_id']);
+    }
+
     public function test_search_limit_is_forwarded_without_claiming_unreachable(): void
     {
         $error = ErrorCode::NavigationSearchLimit->error('Search incomplete.', ['max_expansions' => 1000]);

@@ -35,7 +35,7 @@ export async function fetchAllNodes(
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
 			__('Failed to fetch node data from the server.', 'helm'),
-			error
+			await HelmError.asyncFrom(error)
 		);
 	}
 }
@@ -62,7 +62,7 @@ export async function fetchNodesByIds(
 		throw HelmError.safe(
 			ErrorCode.CacheFetchFailed,
 			__('Failed to fetch node data from the server.', 'helm'),
-			error
+			await HelmError.asyncFrom(error)
 		);
 	}
 }

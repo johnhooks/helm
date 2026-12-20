@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p1
 ---
@@ -42,3 +42,11 @@ before wrapping them in navigation context.
 -   Exercise a rejected page, an edge lookup and a bodyless HEAD request. Preserve
     safe JSON detail when available and status on empty or invalid bodies. A failed
     refresh must leave the last complete navigation data intact.
+
+## Verification
+
+WordPress passed 67 tests (454 assertions), including failed counts and reads,
+visibility, empty and missing nodes, and real ability requests for an unreachable
+destination, invalid target, 1,000 expansions and a failed query. All 48 navigation
+client tests passed, including partial pages, edge lookup, HEAD and retaining local
+data. PHPStan, PHPCS error checks, ESLint and TypeScript passed.

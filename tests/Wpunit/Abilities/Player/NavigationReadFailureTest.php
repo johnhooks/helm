@@ -159,7 +159,14 @@ class NavigationReadFailureTest extends WPTestCase
     {
         global $wpdb;
         $plan = ['ship_id' => $this->ship, 'target_node_id' => $this->target];
-        $this->assertFalse(wp_get_ability('helm/plan-route')->execute($plan)['reachable']);
+        $response = rest_do_request($this->ability('plan-route', $plan));
+        $this->assertSame(200, $response->get_status());
+        $this->assertFalse($response->get_data()['reachable']);
+        $invalid = ['ship_id' => $this->ship, 'target_node_id' => 99999999];
+        $response = rest_do_request($this->ability('plan-route', $invalid));
+        $this->assertSame(422, $response->get_status());
+        $this->assertSame(ErrorCode::NavigationInvalidTarget->code(), $response->get_data()['code']);
+        $this->assertSame(99999999, $response->get_data()['data']['node_id']);
         $this->assertNull(helm(NodeRepository::class)->get(99999999));
         $this->failRead("helm_nav_nodes` WHERE id = {$this->target}", function () use ($plan): void {
             $this->assertFailure($this->ability('plan-route', $plan), ErrorCode::NavigationRouteReadFailed);
@@ -256,6 +263,25 @@ class NavigationReadFailureTest extends WPTestCase
             }
         });
         $this->assertSame($ids[1], $list->execute($input + ['before' => $cursor])['actions'][0]['id']);
+    }
+
+    public function test_node_collection_count_and_row_failures_return_safe_errors(): void
+    {
+        global $wpdb;
+        $path = '/helm/v1/nodes';
+        $code = ErrorCode::NavigationNodeReadFailed;
+        $this->failRead("SELECT COUNT(*) FROM `{$wpdb->prefix}helm_nav_nodes` n", function () use ($path, $code): void {
+            $this->assertFailure(new WP_REST_Request('GET', $path), $code);
+            $this->assertFailure(new WP_REST_Request('HEAD', $path), $code);
+        });
+        $this->failRead('SELECT n.*, u.discovered_at', function () use ($path, $code): void {
+            $this->assertFailure(new WP_REST_Request('GET', $path), $code);
+            $included = new WP_REST_Request('GET', $path);
+            $included->set_param('include', [$this->origin]);
+            $this->assertFailure($included, $code);
+            $this->assertFailure(new WP_REST_Request('GET', "{$path}/{$this->origin}"), $code);
+            $this->assertFailure(new WP_REST_Request('GET', "{$path}/{$this->origin}/stars"), $code);
+        });
     }
 
     public function test_node_read_failure_keeps_database_details_private(): void

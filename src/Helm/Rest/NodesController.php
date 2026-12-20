@@ -12,6 +12,8 @@ use Helm\Navigation\Node;
 use Helm\Navigation\NodeType;
 use Helm\Navigation\NodeVisibility;
 use Helm\Navigation\UserNode;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -28,6 +30,7 @@ final class NodesController
     public function __construct(
         private readonly UserNodeRepository $nodeRepository,
         private readonly CelestialService $celestialService,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -135,9 +138,18 @@ final class NodesController
      * List nodes.
      *
      * @param WP_REST_Request<array<string, mixed>> $request
-     * @return WP_REST_Response
      */
-    public function index(WP_REST_Request $request): WP_REST_Response
+    public function index(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        try {
+            return $this->collection($request);
+        } catch (RuntimeException $error) {
+            return $this->readFailure($request, $error);
+        }
+    }
+
+    /** @param WP_REST_Request<array<string, mixed>> $request */
+    private function collection(WP_REST_Request $request): WP_REST_Response
     {
         $include = $this->resolveInclude($request->get_param('include'));
         $userId = get_current_user_id();
@@ -194,12 +206,9 @@ final class NodesController
     {
         $nodeId = (int) $request->get_param('id');
 
-        $node = $this->nodeRepository->get(get_current_user_id(), $nodeId)?->node;
-        if ($node === null) {
-            return ErrorCode::NodeNotFound->error(
-                __('Node not found.', 'helm'),
-                ['status' => ErrorCode::NodeNotFound->httpStatus()]
-            );
+        $node = $this->visibleNode($request);
+        if ($node instanceof WP_Error) {
+            return $node;
         }
 
         $embeddedStars = $this->shouldEmbedStars($request)
@@ -219,18 +228,49 @@ final class NodesController
     {
         $nodeId = (int) $request->get_param('id');
 
-        $node = $this->nodeRepository->get(get_current_user_id(), $nodeId)?->node;
-        if ($node === null) {
-            return ErrorCode::NodeNotFound->error(
-                __('Node not found.', 'helm'),
-                ['status' => ErrorCode::NodeNotFound->httpStatus()]
-            );
+        $node = $this->visibleNode($request);
+        if ($node instanceof WP_Error) {
+            return $node;
         }
 
         return new WP_REST_Response(
             $this->celestialService->serializeStarsForNode($nodeId),
             200,
             ['Cache-Control' => 'private, no-store']
+        );
+    }
+
+    /** @param WP_REST_Request<array<string, mixed>> $request */
+    private function visibleNode(WP_REST_Request $request): Node|WP_Error
+    {
+        $nodeId = (int) $request->get_param('id');
+        try {
+            $node = $this->nodeRepository->get(get_current_user_id(), $nodeId)?->node;
+        } catch (RuntimeException $error) {
+            return $this->readFailure($request, $error);
+        }
+
+        return $node ?? ErrorCode::NodeNotFound->error(
+            __('Node not found.', 'helm'),
+            ['status' => ErrorCode::NodeNotFound->httpStatus()]
+        );
+    }
+
+    /** @param WP_REST_Request<array<string, mixed>> $request */
+    private function readFailure(WP_REST_Request $request, RuntimeException $error): WP_Error
+    {
+        $this->logger->error('Operation {event} failed', [
+            'event' => 'navigation.node_read_failed',
+            'route' => $request->get_route(),
+            'user_id' => get_current_user_id(),
+            'node_ids' => $this->resolveInclude($request->get_param('id') ?? $request->get_param('include')),
+            'page' => $request->get_param('page'),
+            'exception' => $error,
+        ]);
+
+        return ErrorCode::NavigationNodeReadFailed->error(
+            __('Could not load your navigation nodes.', 'helm'),
+            ['status' => ErrorCode::NavigationNodeReadFailed->httpStatus()]
         );
     }
 

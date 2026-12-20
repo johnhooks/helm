@@ -80,7 +80,16 @@ final class PlanRoute
         $shipId = (int) $input['ship_id'];
         $target = (int) $input['target_node_id'];
         try {
-            return $this->plan($shipId, $target);
+            $result = $this->plan($shipId, $target);
+            if ($result instanceof WP_Error) {
+                foreach (ErrorCode::cases() as $code) {
+                    if ($code->matches($result)) {
+                        $result->add_data(['status' => $code->httpStatus()] + (array) $result->get_error_data());
+                        break;
+                    }
+                }
+            }
+            return $result;
         } catch (HelmException $error) {
             return $error->toRestError();
         } catch (RuntimeException $error) {
