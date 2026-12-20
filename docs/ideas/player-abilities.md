@@ -20,8 +20,6 @@ loadout remains an open question.
 
 | Proposal | Decision it supports |
 | --- | --- |
-| Add `helm/list-known-nodes` | Which waypoints and hidden systems have I discovered, including those with no known edge? |
-| Extend `helm/list-known-edges` | When did I discover each connection between the listed endpoints? |
 | Add `helm/search-stars` | Where is a visible star by name or catalog ID, even outside the nearby list? |
 | Add `helm/list-observations` | What drive activity did this ship observe, where and when? |
 | Add `helm/preview-jump` | Can this ship fly the proposed legs? Estimate elapsed time, power and core wear. |

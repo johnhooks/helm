@@ -39,6 +39,7 @@ class ListKnownEdgesTest extends WPTestCase
         $ability = wp_get_ability('helm/list-known-edges');
         $result = $ability->execute([]);
         $this->assertSame([$this->edge], array_column($result['edges'], 'id'));
+        $this->assertNotEmpty($result['edges'][0]['discovered_at']);
         wp_set_current_user($this->other);
         $result = $ability->execute([]);
         $this->assertSame([], $result['edges']);

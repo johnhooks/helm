@@ -44,6 +44,7 @@ enum ErrorCode: string
     case NavigationInvalidTarget = 'navigation.invalid_target';
     case NavigationMissingTarget = 'navigation.missing_target';
     case NavigationNoRoute = 'navigation.no_route';
+    case NavigationNodeReadFailed = 'navigation.node_read_failed';
     case NavigationEdgeReadFailed = 'navigation.edge_read_failed';
     case NavigationSearchLimit = 'navigation.search_limit';
     case NavigationRouteLost = 'navigation.route_lost';
@@ -146,6 +147,7 @@ enum ErrorCode: string
 
             // Server error
             self::SystemExplorationReadFailed,
+            self::NavigationNodeReadFailed,
             self::NavigationEdgeReadFailed,
             self::StarCatalogInvalid,
             self::ShipUpdateFailed,

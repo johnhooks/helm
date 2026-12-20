@@ -36,6 +36,7 @@ final class McpServer
                 'helm/inspect-cargo',
                 'helm/inspect-loadout',
                 'helm/swap-component',
+                'helm/list-known-nodes',
                 'helm/inspect-system', 'helm/list-products', 'helm/get-product',
             ],
             [],

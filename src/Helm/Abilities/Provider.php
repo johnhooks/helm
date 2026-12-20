@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities;
 
 use Helm\Abilities\Player\CancelAction;
+use Helm\Abilities\Player\ListKnownNodes;
 use Helm\Abilities\Player\SwapComponent;
 use Helm\Abilities\Player\InspectLoadout;
 use Helm\Abilities\Player\InspectCargo;
@@ -45,6 +46,7 @@ final class Provider extends ServiceProvider
         GetAction::class,
         ListActions::class,
         CancelAction::class,
+        ListKnownNodes::class,
         SwapComponent::class,
         InspectLoadout::class,
         InspectCargo::class,

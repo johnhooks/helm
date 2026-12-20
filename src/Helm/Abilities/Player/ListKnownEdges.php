@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\Schemas;
+use Helm\Core\ErrorCode;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\UserEdge;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use WP_Error;
 
 final class ListKnownEdges
 {
     public function __construct(
         private readonly UserEdgeRepository $edges,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -33,8 +38,14 @@ final class ListKnownEdges
             ],
             'output_schema' => Schemas::collection('edges', [
                 'type' => 'object',
-                'properties' => ['id' => $id, 'node_a_id' => $id, 'node_b_id' => $id, 'distance_ly' => ['type' => 'number']],
-                'required' => ['id', 'node_a_id', 'node_b_id', 'distance_ly'],
+                'properties' => [
+                    'id' => $id,
+                    'node_a_id' => $id,
+                    'node_b_id' => $id,
+                    'distance_ly' => ['type' => 'number'],
+                    'discovered_at' => ['type' => 'string'],
+                ],
+                'required' => ['id', 'node_a_id', 'node_b_id', 'distance_ly', 'discovered_at'],
             ]),
             'execute_callback' => [$this, 'execute'],
             'permission_callback' => [$this, 'canExecute'],
@@ -58,17 +69,31 @@ final class ListKnownEdges
 
     /**
      * @param array<string, mixed> $input
-     * @return array<string, mixed>
+     * @return array<string, mixed>|WP_Error
      */
-    public function execute(array $input): array
+    public function execute(array $input): array|WP_Error
     {
         $page = (int) ($input['page'] ?? 1);
         $perPage = (int) ($input['per_page'] ?? 20);
-        $result = $this->edges->paginate(get_current_user_id(), $page, $perPage);
+        $userId = get_current_user_id();
+        try {
+            $result = $this->edges->paginate($userId, $page, $perPage);
+        } catch (RuntimeException $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'navigation.edge_read_failed',
+                'user_id' => $userId,
+                'exception' => $error,
+            ]);
+            return ErrorCode::NavigationEdgeReadFailed->error(
+                __('Could not load your discovered routes.', 'helm'),
+                ['status' => ErrorCode::NavigationEdgeReadFailed->httpStatus()]
+            );
+        }
         return [
             'edges' => array_map(static fn (UserEdge $edge): array => [
                 'id' => $edge->edgeId, 'node_a_id' => $edge->nodeAId,
                 'node_b_id' => $edge->nodeBId, 'distance_ly' => $edge->distance,
+                'discovered_at' => $edge->discoveredAt,
             ], $result['edges']),
             'total' => $result['total'], 'page' => $page,
             'has_more' => $page * $perPage < $result['total'],

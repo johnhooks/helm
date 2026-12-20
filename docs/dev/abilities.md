@@ -70,7 +70,8 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/swap-component` | `ship_id`, `slot`, `inventory_id`, `revision` | Updated loadout after a single refit |
 | `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
-| `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
+| `helm/list-known-nodes` | [`page`, `per_page`] | Private waypoints and hidden systems, even without a known edge |
+| `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections, distances and discovery times                                     |
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
 | `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast |
 | `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                    |
@@ -118,6 +119,11 @@ For `helm/swap-component`, use a spare's slot and inventory ID with
 the revision from the same inspection. Only an idle ship can swap.
 The displaced item returns to cargo. If the revision changed or the
 response was lost, inspect again before choosing another swap.
+
+Use `helm/list-known-nodes` for privately discovered locations. Public
+catalog stars do not require discovery. Join `node_id` with the two endpoint
+IDs in `helm/list-known-edges`. Both lists report the signed-in pilot's
+`discovered_at` in UTC.
 
 ### Exploration and resources
 
