@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Simulation;
 
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
@@ -36,7 +37,7 @@ class SimulationTest extends WPTestCase
 {
     private function scanResult(Action $action): array
     {
-        return (new ActionResource($action))->toArray()['result'];
+        return (new ActionResource($action, helm(GameClock::class)->sample()))->toArray()['result'];
     }
 
     private Simulation $sim;

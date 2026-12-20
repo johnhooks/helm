@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
+use Helm\Lib\GameClock;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
 use Helm\Core\ErrorCode;
@@ -18,6 +19,7 @@ use WP_Error;
 final class InspectShip
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipFactory $ships,
         private readonly PlayerPermissions $permissions,
         private readonly UserNodeRepository $nodes,
@@ -44,6 +46,7 @@ final class InspectShip
             'output_schema' => [
                 'type' => 'object',
                 'properties' => [
+                    'clock' => Schemas::clock(),
                     'ship_id' => $id, 'name' => ['type' => 'string'], 'state' => ['type' => 'object'],
                     'position' => Schemas::position(true),
                     'equipment' => [
@@ -72,7 +75,7 @@ final class InspectShip
                     'sensor_range_ly' => ['type' => 'number'], 'jump_range_ly' => ['type' => 'number'],
                 ],
                 'required' => [
-                    'ship_id', 'name', 'state', 'position', 'equipment', 'power', 'core_life',
+                    'clock', 'ship_id', 'name', 'state', 'position', 'equipment', 'power', 'core_life',
                     'recharge_per_hour', 'output_multiplier', 'shields', 'shield_regen_per_hour',
                     'sensor_range_ly', 'jump_range_ly',
                 ],
@@ -100,6 +103,7 @@ final class InspectShip
     {
         try {
             $ship = $this->ships->build((int) $input['ship_id']);
+            $clock = $this->gameClock->sample();
         } catch (HelmException $error) {
             return $error->toRestError();
         }
@@ -120,10 +124,11 @@ final class InspectShip
         }
 
         $loadout = $ship->getLoadout();
-        $now = $ship->now();
+        $now = $clock->game;
         $power = $ship->power();
         $shields = $ship->shields();
         return [
+            'clock' => $clock->toArray(),
             'position' => $node === null ? null : ['x' => $node->x, 'y' => $node->y, 'z' => $node->z],
             'equipment' => [
                 'core' => $loadout->core()->product()->id,

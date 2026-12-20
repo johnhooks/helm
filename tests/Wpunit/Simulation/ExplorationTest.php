@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Simulation;
 
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
@@ -30,7 +31,7 @@ class ExplorationTest extends WPTestCase
 {
     private function scanResult(Action $action): array
     {
-        return (new ActionResource($action))->toArray()['result'];
+        return (new ActionResource($action, helm(GameClock::class)->sample()))->toArray()['result'];
     }
 
     public function _before(): void
@@ -90,7 +91,7 @@ class ExplorationTest extends WPTestCase
             $this->assertEquals($intent, $scan->params);
             $this->assertSame(1, $this->tester->grabSimulationShip($ship->getId())->navigation()->getCurrentPosition());
             $this->assertSame($startedAt->getTimestamp() + $cycleSeconds * $cycle, Date::now()->getTimestamp());
-            $this->assertArrayNotHasKey('runtime_state', (new ActionResource($scan))->toArray());
+            $this->assertArrayNotHasKey('runtime_state', (new ActionResource($scan, helm(GameClock::class)->sample()))->toArray());
             $this->assertSame($cycle, helm(UserEdgeRepository::class)->count(1));
             $this->assertSame(0, helm(UserEdgeRepository::class)->count(2));
             $known = helm(UserNodeRepository::class);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
+use Helm\Lib\GameClock;
 use Helm\Abilities\Support\Schemas;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ActionCancellation;
@@ -14,6 +15,7 @@ use WP_Error;
 final class CancelAction
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ActionCancellation $cancellation,
         private readonly PlayerPermissions $permissions,
     ) {
@@ -57,7 +59,7 @@ final class CancelAction
     public function execute(array $input): array|WP_Error
     {
         try {
-            return (new ActionResource($this->cancellation->cancel((int) $input['action_id'])))->resolve();
+            return (new ActionResource($this->cancellation->cancel((int) $input['action_id']), $this->gameClock->sample()))->resolve();
         } catch (ActionException $exception) {
             $error = $exception->toWpError();
             $error->add_data(['status' => $exception->errorCode->httpStatus()]);

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: rest
 priority: p2
 depends_on:
@@ -24,3 +24,10 @@ Supply the current clock at page load and on relevant ability reads. Keep Heartb
 and WebSocket delivery on their usual real-time schedules. Check response schemas,
 REST links and owner checks. Verify the same order through REST and authenticated
 MCP, including a due but unresolved action.
+
+## Verification
+
+453 tests passed. REST and abilities returned matching action samples. The same
+order showed 300 seconds at 1×, five at 60× and zero when due without resolving it.
+Broadcast projections use the same resource. Live MCP verification follows in
+CLOCK-06.

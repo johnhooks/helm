@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
+use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\QueryFailure;
@@ -40,6 +41,7 @@ final class ShipController
     private const PATCHABLE_FIELDS = ['power_mode'];
 
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipPermissions $permissions,
         private readonly ShipFactory $ships,
         private readonly ShipConfiguration $configuration,
@@ -108,11 +110,10 @@ final class ShipController
         $shipPostId = (int) $request->get_param('id');
         try {
             $ship = $this->ships->build($shipPostId);
+            return $this->shipResponse($ship->getState());
         } catch (HelmException $error) {
             return $error->toRestError();
         }
-
-        return $this->shipResponse($ship->getState());
     }
 
     /**
@@ -251,7 +252,10 @@ final class ShipController
     private function shipResponse(ShipState $state): WP_REST_Response
     {
         $path = Provider::REST_NAMESPACE . '/ships/' . $state->ship_post_id;
-        $response = new WP_REST_Response((new ShipStateResource($state))->resolve());
+        $response = new WP_REST_Response([
+            ...(new ShipStateResource($state))->resolve(),
+            'clock' => $this->gameClock->sample()->toArray(),
+        ]);
         $response->add_link('self', rest_url($path));
         $response->add_link(LinkRel::Systems->value, rest_url($path . '/systems'), ['embeddable' => true]);
 

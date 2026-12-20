@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Resources;
 
+use Helm\Lib\ClockSample;
 use Helm\Resources\Resource;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ActionType;
@@ -20,7 +21,7 @@ use Helm\ShipLink\Actions\ScanRoute\StopReason;
  */
 final class ActionResource extends Resource
 {
-    public function __construct(Action $action)
+    public function __construct(Action $action, private readonly ClockSample $clock)
     {
         parent::__construct($action);
     }
@@ -36,9 +37,10 @@ final class ActionResource extends Resource
             $result = Result::fromArray($result ?? [])->toPublicArray(Params::fromArray($action->params));
             $stopReason = isset($result['stop_reason']) ? StopReason::from($result['stop_reason']) : null;
             $result['progress'] = [
-                ...helm(Rules::class)->progress(
+                ...Rules::progress(
                     RuntimeState::fromArray($action->runtime_state),
                     $action,
+                    $this->clock->game,
                     $stopReason,
                 ),
             ];
@@ -53,6 +55,10 @@ final class ActionResource extends Resource
             'status'         => $action->status->value,
             'params'         => $action->params,
             'result'         => $result,
+            'clock'          => $this->clock->toArray(),
+            'real_seconds_until_checkpoint' => $action->status->isFinalState()
+                ? null
+                : $this->clock->realSecondsUntil($action->deferred_until),
             'deferred_until' => $action->deferred_until?->format('c'),
             'created_at'     => $action->created_at->format('c'),
             'updated_at'     => $action->updated_at->format('c'),

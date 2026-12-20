@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Abilities\Player;
 
+use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Ships\ShipPost;
 use Helm\ShipLink\Contracts\ActionRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
@@ -21,9 +23,16 @@ class GetActionTest extends WPTestCase
     private int $target;
     private ShipPost $ship;
 
+    public function tear_down(): void
+    {
+        Date::setTestNow();
+        parent::tear_down();
+    }
+
     public function set_up(): void
     {
         parent::set_up();
+        Date::setTestNow('2030-01-01 00:00:00');
         $this->tester->haveOrigin();
         $this->owner = self::factory()->user->create(['role' => 'subscriber']);
         $this->other = self::factory()->user->create(['role' => 'subscriber']);
@@ -65,6 +74,36 @@ class GetActionTest extends WPTestCase
         $afterRead = $repository->find($action->id);
         $this->assertSame($stored->runtime_state, $afterRead->runtime_state);
         $this->assertSame($stored->result, $afterRead->result);
+    }
+
+    public function test_read_recalculates_the_real_wait_without_advancing_an_overdue_action(): void
+    {
+        $clock = helm(GameClock::class);
+        $created = wp_get_ability('helm/scan-route')->execute([
+            'ship_id' => $this->ship->postId(), 'target_node_id' => $this->target,
+        ]);
+        $this->assertSame(300, $created['real_seconds_until_checkpoint']);
+        $read = wp_get_ability('helm/get-action');
+        $input = ['action_id' => $created['id']];
+        $clock->changeSpeed(60);
+        try {
+            $fast = $read->execute($input);
+            $this->assertSame(5, $fast['real_seconds_until_checkpoint']);
+            $this->assertSame(60, $fast['clock']['speed']);
+            Date::advanceTestNow(5);
+            $due = $read->execute($input);
+            $rest = rest_do_request('/helm/v1/actions/' . $created['id'])->get_data();
+            $this->assertSame($due, $rest);
+            $this->assertSame('2030-01-01T00:00:05.000+00:00', $due['clock']['server_time']);
+            $this->assertSame('2030-01-01T00:05:00.000+00:00', $due['clock']['game_time']);
+            $this->assertSame(0, $due['real_seconds_until_checkpoint']);
+            $this->assertSame($created['deferred_until'], $due['deferred_until']);
+            $this->assertSame($created['status'], $due['status']);
+            $this->assertSame(0, $due['result']['progress']['completed_cycles']);
+        } finally {
+            Date::setTestNow('2030-01-01 00:00:00');
+            $clock->changeSpeed(1);
+        }
     }
 
     public function test_reads_public_action_and_rejects_other_players(): void

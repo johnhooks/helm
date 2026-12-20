@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Abilities\Player;
 
+use Helm\Lib\Date;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -22,9 +23,16 @@ class ListActionsTest extends WPTestCase
     private int $other;
     private int $shipId;
 
+    public function tear_down(): void
+    {
+        Date::setTestNow();
+        parent::tear_down();
+    }
+
     public function set_up(): void
     {
         parent::set_up();
+        Date::setTestNow('2030-01-01 00:00:00');
         $this->tester->haveOrigin();
         $this->owner = self::factory()->user->create(['role' => 'subscriber']);
         $this->other = self::factory()->user->create(['role' => 'subscriber']);

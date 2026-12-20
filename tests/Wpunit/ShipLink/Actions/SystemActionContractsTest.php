@@ -7,6 +7,7 @@ namespace Tests\Wpunit\ShipLink\Actions;
 use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\ScanFocus;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Actions\Mine\Params as MineParams;
 use Helm\ShipLink\Actions\Mine\Result as MineResult;
@@ -48,7 +49,7 @@ class SystemActionContractsTest extends WPTestCase
             $action->result = $facts;
             $action->fail($error);
             $action->result = $resultClass::fromArray($action->result)->toArray();
-            $public = (new ActionResource($action))->resolve();
+            $public = (new ActionResource($action, helm(GameClock::class)->sample()))->resolve();
             $this->assertSame('failed', $public['status']);
             $this->assertSame($expected, $public['result']['error']);
             foreach ($facts as $key => $value) {

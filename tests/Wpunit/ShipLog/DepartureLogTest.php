@@ -7,6 +7,7 @@ namespace Tests\Wpunit\ShipLog;
 use Helm\Celestials\CelestialService;
 use Helm\Database\Contracts\Transactions;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\ShipLink\ActionResolver;
@@ -62,7 +63,7 @@ final class DepartureLogTest extends WPTestCase
         $jump = Date::withTestNow('2032-08-14 10:47:00', fn () => $this->depart());
         $due = Date::fromString('2032-08-14 12:00:00')->getTimestamp();
         $this->assertSame($due, as_next_scheduled_action(DepartureLog::HOOK, [$jump->id], 'helm'));
-        $this->assertArrayNotHasKey('runtime_state', (new ActionResource($jump))->toArray());
+        $this->assertArrayNotHasKey('runtime_state', (new ActionResource($jump, helm(GameClock::class)->sample()))->toArray());
 
         Date::withTestNow('2032-08-14 11:59:59', fn () => do_action(DepartureLog::HOOK, $jump->id));
         $this->assertSame([], get_comments(['post_id' => $this->star]));

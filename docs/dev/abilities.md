@@ -404,9 +404,16 @@ actions. The worker runs `wp helm action run`. For diagnostics,
 advance time.
 
 Submissions are not idempotent. After an ambiguous transport failure, inspect the
-ship's `state.current_action_id` and read that action before retrying. Do not poll
-continuously: check at or after the returned checkpoint. Time acceleration is
-planned in the [game clock milestone](../../.plans/game-clock.md).
+ship's `state.current_action_id` and read that action before retrying. Use the
+action's `real_seconds_until_checkpoint` to schedule the next check. A zero means
+the checkpoint is due and the worker may still be processing it. A null means there
+is no upcoming checkpoint. Read the action again after a rate change.
+
+`helm/inspect-ship`, the REST ship response and public action projections carry a
+`clock` sample with UTC `server_time`, UTC `game_time` and integer `speed`.
+Deadlines, recharge and durations use game time. A five-minute scan cycle takes
+about five real seconds at 60×, plus worker and delivery latency. A replayed event
+carries its original sample. Use a fresh read for current estimates.
 
 ## Remote AI clients
 

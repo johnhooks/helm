@@ -96,3 +96,8 @@ cadence and observed lag separately from the predicted real wait.
     game time at 1× and 60× produced both finds at the same checkpoint, equal work
     and power spend, full shield and power recovery, and ten ore for 2 MJ. Pruning
     followed real time. PHPStan and PHPCS passed.
+
+-   **CLOCK-03** 453 tests passed. REST and abilities returned matching action
+    samples. The same order showed 300 seconds at 1×, five at 60× and zero when due
+    without resolving it. Broadcast projections use the same resource. Live MCP
+    verification follows in CLOCK-06.

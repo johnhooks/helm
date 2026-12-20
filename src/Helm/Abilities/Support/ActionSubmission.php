@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Support;
 
+use Helm\Lib\GameClock;
 use Psr\Log\LoggerInterface;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionFactory;
@@ -15,6 +16,7 @@ use WP_Error;
 final class ActionSubmission
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ActionFactory $actions,
         private readonly LoggerInterface $logger,
     ) {
@@ -27,7 +29,7 @@ final class ActionSubmission
     public function submit(int $shipId, ActionType $type, array $params): array|WP_Error
     {
         try {
-            return (new ActionResource($this->actions->create($shipId, $type, $params)))->resolve();
+            return (new ActionResource($this->actions->create($shipId, $type, $params), $this->gameClock->sample()))->resolve();
         } catch (ActionException $error) {
             $this->logger->warning('Ability request rejected: {reason}', [
                 'event' => 'ability.action_rejected',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
@@ -25,6 +26,7 @@ use RuntimeException;
 final class ActionCancellation
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ActionRepository $actions,
         private readonly ShipStateRepository $states,
         private readonly ShipFactory $ships,
@@ -85,7 +87,7 @@ final class ActionCancellation
 
         // Persist the cleared slot before a replacement order can publish a newer state.
         $this->events->dispatch(new ShipStateUpdated($state));
-        $this->events->dispatch(new ShipActionUpdated($action));
+        $this->events->dispatch(new ShipActionUpdated($action, $this->gameClock->sample()));
         $this->logger->info('Action {action_id} canceled by player request', [
             'event' => 'action.canceled',
             'action_id' => $action->id,

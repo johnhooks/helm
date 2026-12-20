@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\ShipLink;
 
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Components\PowerMode;
@@ -44,7 +45,7 @@ class ResourcesTest extends WPTestCase
             'updated_at' => Date::now(),
         ]);
 
-        $resource = (new ActionResource($action))->resolve();
+        $resource = (new ActionResource($action, helm(GameClock::class)->sample()))->resolve();
 
         $this->assertSame(123, $resource['id']);
         $this->assertSame(45, $resource['ship_post_id']);
@@ -70,11 +71,11 @@ class ResourcesTest extends WPTestCase
             'updated_at' => Date::now(),
         ]);
 
-        $resource = (new ActionResource($action))->resolve();
+        $resource = (new ActionResource($action, helm(GameClock::class)->sample()))->resolve();
 
         $this->assertArrayNotHasKey('runtime_state', $resource);
         $this->assertSame(
-            ['id', 'ship_post_id', 'type', 'status', 'params', 'result', 'deferred_until', 'created_at', 'updated_at'],
+            ['id', 'ship_post_id', 'type', 'status', 'params', 'result', 'clock', 'real_seconds_until_checkpoint', 'deferred_until', 'created_at', 'updated_at'],
             array_keys($resource)
         );
     }

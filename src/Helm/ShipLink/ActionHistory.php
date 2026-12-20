@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
+use Helm\Exceptions\HelmException;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Resources\ActionResource;
@@ -19,6 +21,7 @@ use WP_Error;
 final readonly class ActionHistory
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private ActionRepository $actions,
         private LoggerInterface $logger,
     ) {
@@ -57,7 +60,14 @@ final readonly class ActionHistory
     public function get(int $actionId, ?int $shipId = null): array|WP_Error
     {
         $action = $this->lookup($actionId, $shipId);
-        return is_wp_error($action) ? $action : (new ActionResource($action))->resolve();
+        if (is_wp_error($action)) {
+            return $action;
+        }
+        try {
+            return (new ActionResource($action, $this->gameClock->sample()))->resolve();
+        } catch (HelmException $error) {
+            return $error->toRestError();
+        }
     }
 
     /** @return array{actions: array<array<string, mixed>>, has_more: bool, next_before: int|null}|WP_Error */
@@ -65,6 +75,9 @@ final readonly class ActionHistory
     {
         try {
             $page = $this->actions->findForShipPaginated($shipId, $perPage, $before);
+            $sample = $this->gameClock->sample();
+        } catch (HelmException $error) {
+            return $error->toRestError();
         } catch (RuntimeException | InvalidArgumentException | JsonException | ValueError $error) {
             $this->logger->error('Failed to read history for ship {ship_id}', [
                 'event' => 'action.history_read_failed',
@@ -81,7 +94,7 @@ final readonly class ActionHistory
 
         return [
             'actions' => array_map(
-                static fn (Action $action): array => (new ActionResource($action))->resolve(),
+                static fn (Action $action): array => (new ActionResource($action, $sample))->resolve(),
                 $page['actions']
             ),
             'has_more' => $page['has_more'],

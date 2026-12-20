@@ -128,9 +128,10 @@ final class ScanRunner
                 $action = $simulation->findAction($action->id);
                 assert($action !== null);
                 $stopReason = isset($action->result['stop_reason']) ? StopReason::from($action->result['stop_reason']) : null;
-                $progress = $container->get(Rules::class)->progress(
+                $progress = Rules::progress(
                     RuntimeState::fromArray($action->runtime_state ?? []),
                     $action,
+                    $ship->now(),
                     $stopReason,
                 );
                 $endedAt = $action->deferred_until ?? Date::now();

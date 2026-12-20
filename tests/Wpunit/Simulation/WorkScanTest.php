@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Simulation;
 
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Products\Contracts\ProductRepository;
@@ -109,7 +110,7 @@ class WorkScanTest extends WPTestCase
 
     private function scanResult(Action $action): array
     {
-        return (new ActionResource($action))->toArray()['result'];
+        return (new ActionResource($action, helm(GameClock::class)->sample()))->toArray()['result'];
     }
 
     private function scenario(float $distance = 0.5): array
@@ -203,7 +204,7 @@ class WorkScanTest extends WPTestCase
         $this->assertSame($result, $action->result);
         $this->assertEquals($core, $ship->power()->getCoreLife());
         $state = $action->runtime_state;
-        $public = (new ActionResource($action))->toArray();
+        $public = (new ActionResource($action, helm(GameClock::class)->sample()))->toArray();
         $this->assertSame($state, $action->runtime_state);
         $this->assertArrayNotHasKey('runtime_state', $public);
         $this->assertArrayNotHasKey('progress', $action->result);

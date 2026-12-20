@@ -202,6 +202,21 @@ final class Schemas
     }
 
     /** @return array<string, mixed> */
+    public static function clock(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'server_time' => ['type' => 'string', 'format' => 'date-time'],
+                'game_time' => ['type' => 'string', 'format' => 'date-time'],
+                'speed' => ['type' => 'integer', 'minimum' => 1],
+            ],
+            'required' => ['server_time', 'game_time', 'speed'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    /** @return array<string, mixed> */
     public static function action(): array
     {
         return [
@@ -211,10 +226,15 @@ final class Schemas
                 'type' => ['type' => 'string'],
                 'status' => ['type' => 'string', 'enum' => ['pending', 'running', 'fulfilled', 'partial', 'failed']],
                 'params' => ['type' => 'object'], 'result' => ['type' => ['object', 'null']],
+                'clock' => self::clock(),
+                'real_seconds_until_checkpoint' => [
+                    'type' => ['integer', 'null'],
+                    'description' => 'Estimated real wait until due. Zero can still mean awaiting processing.',
+                ],
                 'deferred_until' => ['type' => ['string', 'null']],
                 'created_at' => ['type' => 'string'], 'updated_at' => ['type' => 'string'],
             ],
-            'required' => ['id', 'ship_post_id', 'type', 'status', 'params', 'result', 'deferred_until', 'created_at', 'updated_at'],
+            'required' => ['id', 'ship_post_id', 'type', 'status', 'params', 'result', 'deferred_until', 'created_at', 'updated_at', 'clock', 'real_seconds_until_checkpoint'],
             'additionalProperties' => false,
         ];
     }

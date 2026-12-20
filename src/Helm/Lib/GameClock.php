@@ -35,6 +35,13 @@ final class GameClock
         return $this->project($real, $this->state());
     }
 
+    public function sample(): ClockSample
+    {
+        $state = $this->state();
+        $real = $this->clock->now();
+        return new ClockSample($real, $this->project($real, $state), $state->speed);
+    }
+
     public function state(): ClockState
     {
         try {

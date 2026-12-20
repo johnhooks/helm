@@ -10,6 +10,7 @@ use Helm\Database\LockUnavailableException;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\lucatume\DI52\Container;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
@@ -31,6 +32,7 @@ use Throwable;
 final class ActionResolver
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly Container $container,
         private readonly ActionRepository $actionRepository,
         private readonly ShipStateRepository $stateRepository,
@@ -254,7 +256,7 @@ final class ActionResolver
     private function dispatchUpdates(?Action $action, ?ShipState $state): void
     {
         if ($action !== null) {
-            $this->events->dispatch(new ShipActionUpdated($action));
+            $this->events->dispatch(new ShipActionUpdated($action, $this->gameClock->sample()));
         }
 
         if ($state !== null) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
 use Psr\Log\LoggerInterface;
 use Helm\Database\Contracts\Transactions;
@@ -33,6 +34,7 @@ use Throwable;
 final class ActionFactory
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly Container $container,
         private readonly ActionRepository $actionRepository,
         private readonly ShipStateRepository $stateRepository,
@@ -205,7 +207,7 @@ final class ActionFactory
 
     private function dispatchUpdates(Action $action, ShipState $state): void
     {
-        $this->events->dispatch(new ShipActionUpdated($action));
+        $this->events->dispatch(new ShipActionUpdated($action, $this->gameClock->sample()));
         $this->events->dispatch(new ShipStateUpdated($state));
     }
 }

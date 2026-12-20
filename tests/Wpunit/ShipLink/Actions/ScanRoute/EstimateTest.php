@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\ShipLink\Actions\ScanRoute;
 
+use Helm\Lib\GameClock;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Resources\ActionResource;
@@ -18,7 +19,7 @@ class EstimateTest extends WPTestCase
         $ship = $this->tester->haveSimulationShip('Explorer', 1, $origin->id);
         $action = $simulation->dispatch($ship->getId(), ActionType::ScanRoute, ['target_node_id' => $target->id]);
         $before = $action->runtime_state;
-        $public = (new ActionResource($action))->toArray();
+        $public = (new ActionResource($action, helm(GameClock::class)->sample()))->toArray();
         $this->assertSame(3600, $public['result']['progress']['estimated_peak_seconds']);
         $this->assertSame(0.85, $public['result']['progress']['retune_retention']);
         $this->assertSame($before, $action->runtime_state);

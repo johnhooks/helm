@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
+use Helm\Lib\GameClock;
 use Helm\Exceptions\HelmException;
 use Helm\ShipLink\ActionCancellation;
 use Helm\ShipLink\ActionFactory;
@@ -31,6 +32,7 @@ final class ShipActionsController
     private const string ROUTE = '/ships/(?P<id>\d+)/actions';
 
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipPermissions $permissions,
         private readonly ActionFactory $actionFactory,
         private readonly ActionCancellation $cancellation,
@@ -181,7 +183,7 @@ final class ShipActionsController
     {
         try {
             $action = $this->cancellation->cancel((int) $request->get_param('actionId'));
-            return new WP_REST_Response((new ActionResource($action))->resolve());
+            return new WP_REST_Response((new ActionResource($action, $this->gameClock->sample()))->resolve());
         } catch (HelmException $exception) {
             return $exception->toRestError();
         }
@@ -244,7 +246,7 @@ final class ShipActionsController
             return $error;
         }
 
-        return new WP_REST_Response((new ActionResource($action))->resolve(), 201);
+        return new WP_REST_Response((new ActionResource($action, $this->gameClock->sample()))->resolve(), 201);
     }
 
     /**

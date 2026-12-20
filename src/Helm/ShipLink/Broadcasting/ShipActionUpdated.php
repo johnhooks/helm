@@ -6,6 +6,7 @@ namespace Helm\ShipLink\Broadcasting;
 
 use Helm\Broadcasting\Broadcastable;
 use Helm\Broadcasting\Channel;
+use Helm\Lib\ClockSample;
 use Helm\Broadcasting\EventType;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Resources\ActionResource;
@@ -17,6 +18,7 @@ final class ShipActionUpdated implements Broadcastable
 {
     public function __construct(
         private readonly Action $action,
+        private readonly ClockSample $clock,
     ) {
     }
 
@@ -36,7 +38,7 @@ final class ShipActionUpdated implements Broadcastable
     public function payload(): array
     {
         return [
-            'action' => (new ActionResource($this->action))->resolve(),
+            'action' => (new ActionResource($this->action, $this->clock))->resolve(),
         ];
     }
 

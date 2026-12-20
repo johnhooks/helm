@@ -7,6 +7,7 @@ namespace Tests\Wpunit\ShipLink\Actions\ScanRoute;
 use Codeception\Stub;
 use Psr\Log\NullLogger;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\ShipLink\Actions\ScanRoute\Rules;
 use Helm\Navigation\Contracts\EdgeRepository;
@@ -124,7 +125,7 @@ class UserEdgeUpsertTest extends WPTestCase
             static fn ($ue) => $ue->edgeId,
             $this->userEdgeRepository->paginate($userId, 1, 100)['edges'],
         );
-        $this->assertContains((new ActionResource($action))->toArray()['result']['discovered_edge_ids'][0], $knownEdgeIds);
+        $this->assertContains((new ActionResource($action, helm(GameClock::class)->sample()))->toArray()['result']['discovered_edge_ids'][0], $knownEdgeIds);
     }
 
     public function test_resolver_upserts_only_for_the_ships_owner(): void

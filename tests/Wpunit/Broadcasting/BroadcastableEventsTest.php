@@ -8,6 +8,7 @@ use Helm\Broadcasting\EventType;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Components\PowerMode;
@@ -43,7 +44,7 @@ class BroadcastableEventsTest extends WPTestCase
             'updated_at' => Date::now(),
         ]);
 
-        $event = new ShipActionUpdated($action);
+        $event = new ShipActionUpdated($action, helm(GameClock::class)->sample());
         $payload = $event->payload();
 
         $this->assertSame('private-ship.45', $event->channel());

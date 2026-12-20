@@ -11,6 +11,7 @@ use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\Broadcasting\EventType;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
@@ -45,7 +46,7 @@ class BroadcasterTest extends WPTestCase
     {
         Date::setTestNow(new DateTimeImmutable('2026-06-07 12:34:56', new DateTimeZone('UTC')));
 
-        $event = $this->broadcaster->broadcast(new ShipActionUpdated($this->action()));
+        $event = $this->broadcaster->broadcast(new ShipActionUpdated($this->action(), helm(GameClock::class)->sample()));
 
         $this->assertIsInt($event->id);
         $this->assertSame('private-ship.45', $event->channel);
@@ -72,7 +73,7 @@ class BroadcasterTest extends WPTestCase
     {
         Date::setTestNow(new DateTimeImmutable('2026-06-07 12:34:56', new DateTimeZone('UTC')));
 
-        $this->dispatcher->dispatch(new ShipActionUpdated($this->action()));
+        $this->dispatcher->dispatch(new ShipActionUpdated($this->action(), helm(GameClock::class)->sample()));
 
         $events = $this->events->findAfterCursorForChannel('private-ship.45', 0);
 

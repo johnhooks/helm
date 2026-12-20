@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Helm\Admin;
 
+use Helm\Lib\GameClock;
 use Helm\Broadcasting\Channel;
 use Helm\Broadcasting\EventStream;
 use Helm\lucatume\DI52\ServiceProvider;
+use Helm\Exceptions\HelmException;
 use Helm\Origin\Origin;
 use Helm\Rest\CatalogController;
 use Helm\Rest\LinkRel;
@@ -180,6 +182,12 @@ final class Provider extends ServiceProvider
      */
     private function enqueueHelmGlobals(string $handle, ?int $shipPostId, ?array $diagnostics = null): void
     {
+        try {
+            $clock = $this->container->get(GameClock::class)->sample()->toArray();
+        } catch (HelmException $error) {
+            wp_die(esc_html($error->getMessage()), esc_html__('Unable to load Helm', 'helm'), ['response' => 503]);
+        }
+
         // Capture the cursor before preloading ship state so concurrent updates can replay.
         $liveCursors = [];
         if ($shipPostId !== null) {
@@ -199,7 +207,7 @@ final class Provider extends ServiceProvider
             $liveCursors[$channel] = $initial['cursor'];
         }
 
-        add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId, $diagnostics, $liveCursors): void {
+        add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId, $diagnostics, $liveCursors, $clock): void {
             $origin = $this->container->get(Origin::class);
             $originId = $origin->isInitialized() ? $origin->config()->id : null;
 
@@ -207,6 +215,7 @@ final class Provider extends ServiceProvider
                 $handle,
                 'window.helm = window.helm || {};'
                 . 'window.helm.settings = ' . wp_json_encode([
+                    'clock'        => $clock,
                     'diagnostics'  => $diagnostics,
                     'starCatalog'  => $this->container->get(CatalogController::class)->manifest(),
                     'datacoreNamespace' => home_url('/') . '#' . $originId,
