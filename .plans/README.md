@@ -3,7 +3,7 @@
 This is the repo-native tracking document for current Helm implementation tasks.
 Completed tasks are archived in `.plans/tasks/.archive/`.
 
-[Ship action diagnostics](ship-action-diagnostics.md) is in progress.
+[Ship action diagnostics](ship-action-diagnostics.md) is complete locally.
 
 The [game clock milestone](game-clock.md) is complete locally. See the
 [playtest guide](../docs/getting-started.md#accelerated-local-playtests).
@@ -61,9 +61,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
     established stub pattern.
 
 ## Ready
-
--   [actions-25-verify-ship-diagnostic-isolation](tasks/actions-25-verify-ship-diagnostic-isolation.md) -
-    Verify ship diagnostic isolation and overhead. `testing` `p1`
 
 -   [actions-06-store-private-action-state](tasks/actions-06-store-private-action-state.md) -
     Store private runtime state on actions. `dev` `p1`
@@ -191,6 +188,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [actions-25-verify-ship-diagnostic-isolation](tasks/actions-25-verify-ship-diagnostic-isolation.md) -
+    Verify ship diagnostic isolation and overhead. `testing` `p1`
 -   [actions-24-connect-playtests-to-ship-diagnostics](tasks/actions-24-connect-playtests-to-ship-diagnostics.md) -
     Connect playtests to ship diagnostics. `testing` `p1`
 -   [actions-23-explain-ship-action-calculations](tasks/actions-23-explain-ship-action-calculations.md) -

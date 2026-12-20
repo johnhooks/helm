@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 area: testing
 priority: p1
 depends_on:
@@ -23,3 +23,12 @@ checks and confirm integration on the delivered revision.
 
 Follow the [ship action diagnostics milestone](../ship-action-diagnostics.md) and
 the [design proposal](../../docs/ideas/ship-action-diagnostics.md).
+
+## Verification
+
+Ran the WordPress suite with ordinary and detailed logging separately. Both passed
+1,236 tests and 13,309 assertions. Passed 1,409 JavaScript tests, nine site tests,
+PHPStan, PHPCS, TypeScript, JavaScript and Markdown lint, the build, site health and
+browser checks. Webpack retained bundle-size warnings. Controlled replay used 44
+queries per pair with identical outcomes, including a throwing sink. See the
+operator guide for the local timing sample.

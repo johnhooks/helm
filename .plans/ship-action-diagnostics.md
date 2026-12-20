@@ -28,3 +28,11 @@ actually used. Separate a rejected or retried operation from an applied change. 
 that logging can fail without affecting an order. Demonstrate the same logical
 progress at normal and accelerated speed, and join a live pilot's decision to the
 corresponding records without exposing hidden evidence to the pilot.
+
+## Verification
+
+Completed locally. See the [operator guide](../docs/dev/ship-action-diagnostics.md)
+for the capture procedure, live two-pilot results, query comparison and cost
+measurements. The real worker ran at 600×. Controlled replays covered both 1× and
+600×, including a failing logger. Private logs and pilot credentials stay outside
+the repository.

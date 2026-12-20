@@ -98,3 +98,24 @@ checkpoints per pass. All 101 attempt IDs were distinct and deadlines joined wit
 gaps. The checkpoint lines used 353,825 bytes in total, with a median of 3,429
 bytes. These figures exclude other log events. The session exercised route scanning
 and structural survey, not a full equipment or salvage campaign.
+
+## Cost and isolation
+
+The [checkpoint regression test](../../tests/Wpunit/Logging/CheckpointTest.php)
+replays two due intervals inside savepoints at 1× and 600×. The first discovers a
+deposit and the second earns work without a find. The test compares persisted ship
+state, next deadline, action result, runtime, discovery records, search progress and
+query counts with diagnostics disabled, enabled and throwing on every write. A
+separate failed event write rolls back the attempt before retry.
+
+A local timing probe repeated this scenario 50 times per speed and mode after
+warming caches. Two resolver calls issued 44 queries in every run. Median elapsed
+time for the pair was 2.76 ms disabled and 3.21 ms with an in-memory test handler
+and a local JSON file. This measures the two calls together, including output. The
+`execution_ms` on an individual attempt ends before emission. These timings are a
+local sample, not a performance guarantee. Filesystem latency, rotation and
+concurrent workers can change the cost.
+
+Both the normal and detailed WordPress suites passed on the same gameplay code. The
+detached simulator kept its disabled logger. No new data is stored on ships, actions
+or discovery records.
