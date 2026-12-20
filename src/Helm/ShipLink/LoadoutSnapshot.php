@@ -9,7 +9,6 @@ use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
-use Helm\Logistics\CargoSpace;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\Products\ProductResource;
 use Helm\ShipLink\Contracts\ShipStateRepository;
@@ -22,12 +21,14 @@ final class LoadoutSnapshot
     /**
      * @param array<string, FittedComponent> $fitted
      * @param array<int, FittedComponent> $spares
+     * @param array<int, CargoItem> $cargo
      */
     private function __construct(
         public readonly ShipState $state,
         public readonly array $fitted,
         public readonly array $spares,
         public readonly float $cargoUsed,
+        public readonly array $cargo,
     ) {
     }
 
@@ -47,6 +48,7 @@ final class LoadoutSnapshot
         $products = $catalog->findByIds(array_map(static fn (Item $item): int => $item->product_id, $items));
         $fitted = [];
         $spares = [];
+        $cargo = [];
         $used = 0.0;
         foreach ($items as $item) {
             $product = $products[$item->product_id] ?? null;
@@ -54,7 +56,8 @@ final class LoadoutSnapshot
                 throw new HelmException(ErrorCode::LoadoutUnavailable, __('Unable to verify cargo. Refresh to try again.', 'helm'));
             }
             if ($item->slot === null) {
-                $used += CargoSpace::volume($item, $product);
+                $cargo[$item->id] = new CargoItem($item, $product);
+                $used += $cargo[$item->id]->volume;
                 if ($item->quantity === 1 && ShipFittingSlot::tryFrom($product->type)?->isRequired()) {
                     $spares[$item->id] = new FittedComponent($item, $product);
                 }
@@ -77,7 +80,8 @@ final class LoadoutSnapshot
         }
         ksort($fitted);
         ksort($spares);
-        return new self($state, $fitted, $spares, $used);
+        krsort($cargo);
+        return new self($state, $fitted, $spares, $used, $cargo);
     }
 
     /** @return array<string, mixed> */

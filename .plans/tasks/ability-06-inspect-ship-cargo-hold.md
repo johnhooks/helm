@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 ---
@@ -24,3 +24,7 @@ Return product references, condition where applicable and bounded results.
 -   Totals cover the entire hold even when the item list spans pages. Installed components are excluded.
 -   A recovery changes the next read exactly once. Read access works during an action and rejects another pilot's ship.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+67 focused WordPress tests passed with 371 assertions. PHPStan and PHPCS passed. Two local pilots checked empty, full, mixed and paginated cargo through MCP, REST and the Bridge endpoints. An accelerated mining checkpoint added ten copper units and exactly one cubic metre. Busy reads worked and foreign reads failed.

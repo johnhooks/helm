@@ -33,6 +33,7 @@ final class McpServer
                 'helm/system-discoveries', 'helm/survey-system', 'helm/mine-deposit', 'helm/salvage-wreck',
                 'helm/configure-ship',
                 'helm/preview-route-scan',
+                'helm/inspect-cargo',
                 'helm/inspect-system', 'helm/list-products', 'helm/get-product',
             ],
             [],

@@ -47,7 +47,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [ability-06-inspect-ship-cargo-hold](tasks/ability-06-inspect-ship-cargo-hold.md) - Inspect cargo and remaining capacity. `dev` `p2`
 -   [ability-07-inspect-loadout-and-spares](tasks/ability-07-inspect-loadout-and-spares.md) - Compare installed components and spares. `dev` `p2`
 -   [ability-08-swap-carried-ship-components](tasks/ability-08-swap-carried-ship-components.md) - Swap components from the hold. `dev` `p2`
 -   [ability-09-list-private-navigation-discoveries](tasks/ability-09-list-private-navigation-discoveries.md) - List private navigation discoveries. `navigation` `p2`
@@ -111,6 +110,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [ability-06-inspect-ship-cargo-hold](tasks/ability-06-inspect-ship-cargo-hold.md) - Inspect cargo and remaining capacity. `dev` `p2`
 -   [ability-05-complete-system-scan-quotes](tasks/ability-05-complete-system-scan-quotes.md) - Expose retained system scan progress. `exploration` `p1`
 -   [ability-04-select-route-scan-intensity](tasks/ability-04-select-route-scan-intensity.md) - Choose route scan intensity. `navigation` `p1`
 -   [ability-03-preview-route-scan-costs](tasks/ability-03-preview-route-scan-costs.md) - Preview route scans with retained work. `navigation` `p1`

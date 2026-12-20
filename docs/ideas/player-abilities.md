@@ -19,7 +19,6 @@ without installing it first remains an open question.
 
 | Proposal | Decision it supports |
 | --- | --- |
-| Add `helm/inspect-cargo` | What am I carrying, in what condition, and how much room remains for another mining or salvage cycle? |
 | Add `helm/inspect-loadout` | Which components fit each slot? Which spares are aboard, and what would change if I installed one? |
 | Add `helm/swap-component` | Fit a compatible spare from this idle ship's hold and return the displaced component to cargo. |
 

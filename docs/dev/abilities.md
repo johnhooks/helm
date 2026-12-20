@@ -65,6 +65,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `helm/list-ships`        | [`page`, `per_page`]                                 | The pilot’s ship ID and name in the `ships` list                                      |
 | `helm/inspect-ship`      | `ship_id`                                            | State, position, equipment, power, shields, recovery rates, core life and ranges |
+| `helm/inspect-cargo` | `ship_id` [`page`, `per_page`] | Loose inventory items and whole-hold totals |
 | `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections and distances                                     |
@@ -98,6 +99,11 @@ A waypoint changes the next leg. Preview again after a discovery.
 for normal operation. Submission always checks the latest ship and target.
 After a power failure, a retry from the same origin toward the same target
 keeps work on the current leg. A manual stop clears that work.
+
+Use `helm/inspect-cargo` for individual items, newest IDs first. Each
+item's `volume` covers the entire stack. `capacity`, `used` and `free`
+measure the whole hold in cubic metres on every page. Components with
+a rated life report `condition` as a fraction. Fitted items are excluded.
 
 ### Exploration and resources
 
