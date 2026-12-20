@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 ---
@@ -24,3 +24,7 @@ proximity, reachability and route discovery separate.
 -   An exact ID, partial name and result count cannot reveal an undiscovered system. A missing match returns an empty list.
 -   Lookups create no discoveries and the returned node ID works with the existing route planner.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+14 focused WordPress tests passed with 199 assertions. PHPStan and PHPCS passed. Found Vega outside the nearby list by name and catalog ID over authenticated MCP and REST. The route planner accepted its destination. A second pilot could not infer a hidden star from its exact ID, name, partial name or result limit.

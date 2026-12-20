@@ -6,6 +6,7 @@ namespace Helm\Stars;
 
 use Helm\lucatume\DI52\ServiceProvider;
 use Helm\Stars\Contracts\CatalogRepository;
+use Helm\Stars\Contracts\StarSearchRepository;
 
 /**
  * Service provider for Stars components.
@@ -18,6 +19,7 @@ final class Provider extends ServiceProvider
             ->needs('$catalogPath')
             ->give(HELM_PATH . 'data/stars_100ly.json');
 
+        $this->container->singleton(StarSearchRepository::class, WpdbStarSearchRepository::class);
         $this->container->singletonDecorators(CatalogRepository::class, [
             CachedCatalogRepository::class,
             WpdbCatalogRepository::class,

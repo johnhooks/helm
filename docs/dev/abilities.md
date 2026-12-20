@@ -69,6 +69,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/inspect-loadout` | `ship_id` | Fitted items, compatible spares, revision and projected changes |
 | `helm/swap-component` | `ship_id`, `slot`, `inventory_id`, `revision` | Updated loadout after a single refit |
 | `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
+| `helm/search-stars` | `query` [`limit`] | Visible star names, catalog IDs and destination node IDs |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-nodes` | [`page`, `per_page`] | Private waypoints and hidden systems, even without a known edge |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections, distances and discovery times                                     |
@@ -124,6 +125,11 @@ Use `helm/list-known-nodes` for privately discovered locations. Public
 catalog stars do not require discovery. Join `node_id` with the two endpoint
 IDs in `helm/list-known-edges`. Both lists report the signed-in pilot's
 `discovered_at` in UTC.
+
+Search with a name or catalog ID, for example `Tau Ceti` or `HIP_8102`.
+`helm/search-stars` returns up to 20 matches by default (maximum 50).
+If `has_more` is true, narrow the query. Several stars can share a node.
+Use its `node_id` to plan a route or preview a scan.
 
 ### Exploration and resources
 
