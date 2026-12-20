@@ -11,15 +11,52 @@ class ProviderTest extends WPTestCase
 {
     public function test_registers_discoverable_abilities_with_correct_annotations(): void
     {
-        foreach (['list-actions', 'plan-route', 'preview-jump', 'list-observations', 'search-stars', 'list-known-nodes', 'swap-component', 'inspect-loadout', 'inspect-cargo', 'preview-route-scan', 'configure-ship', 'list-ships', 'inspect-ship', 'list-scan-targets', 'list-known-edges', 'get-action', 'cancel-action', 'scan-route', 'jump', 'inspect-system', 'list-products', 'get-product'] as $name) {
+        $reads = [
+            'get-action',
+            'get-product',
+            'inspect-cargo',
+            'inspect-loadout',
+            'inspect-ship',
+            'inspect-system',
+            'list-actions',
+            'list-known-edges',
+            'list-known-nodes',
+            'list-observations',
+            'list-products',
+            'list-scan-targets',
+            'list-ships',
+            'plan-route',
+            'preview-jump',
+            'preview-route-scan',
+            'search-stars',
+            'simulate-scan',
+            'system-discoveries',
+        ];
+        $writes = [
+            'cancel-action',
+            'configure-ship',
+            'jump',
+            'mine-deposit',
+            'salvage-wreck',
+            'scan-route',
+            'survey-system',
+            'swap-component',
+        ];
+        foreach (array_merge($reads, $writes) as $name) {
             $ability = wp_get_ability('helm/' . $name);
             $this->assertNotNull($ability);
             $this->assertSame('helm', $ability->get_category());
             $this->assertTrue($ability->get_meta_item('show_in_rest'));
             $this->assertTrue($ability->get_meta_item('mcp')['public']);
-            $readonly = ! in_array($name, ['scan-route', 'jump', 'cancel-action', 'configure-ship', 'swap-component'], true);
-            $this->assertSame($readonly, $ability->get_meta_item('annotations')['readonly']);
-            $this->assertSame($readonly || in_array($name, ['cancel-action', 'configure-ship'], true), $ability->get_meta_item('annotations')['idempotent']);
+            $annotations = $ability->get_meta_item('annotations');
+            $readonly = in_array($name, $reads, true);
+            $this->assertSame($readonly, $annotations['readonly'], $name);
+            $this->assertSame(!$readonly && $name !== 'configure-ship', $annotations['destructive'], $name);
+            $this->assertSame(
+                $readonly || in_array($name, ['cancel-action', 'configure-ship'], true),
+                $annotations['idempotent'],
+                $name
+            );
         }
     }
 }

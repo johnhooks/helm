@@ -3,8 +3,8 @@
 Helm registers gameplay operations, catalog reads and a local simulator
 through the WordPress Abilities API. The [available operations](#available-operations)
 also form the [local MCP server](#local-mcp-server-lando) tool list.
-See [proposed player abilities](../ideas/player-abilities.md) for gaps and
-possible additions.
+See the [verification flight](../../.plans/player-abilities.md#verification-flight)
+for an example of how to combine these tools.
 
 Player orders affect the running game. They use the same action factory
 and public action serializer as the Bridge.
@@ -61,24 +61,24 @@ in place of the slash. For example, call `helm-inspect-ship` over MCP for
 Helm supports one ship per pilot. Use `helm/list-ships` to look up your
 ship ID. The response contains an empty `ships` list if you have no ship.
 
-| Ability                  | Inputs                                               | Result                                                                               |
-| ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `helm/list-ships`        | [`page`, `per_page`]                                 | The pilot’s ship ID and name in the `ships` list                                      |
-| `helm/inspect-ship`      | `ship_id`                                            | State, position, equipment, power, shields, recovery rates, core life and ranges |
-| `helm/inspect-cargo` | `ship_id` [`page`, `per_page`] | Loose inventory items and whole-hold totals |
-| `helm/inspect-loadout` | `ship_id` | Fitted items, compatible spares, revision and projected changes |
-| `helm/swap-component` | `ship_id`, `slot`, `inventory_id`, `revision` | Updated loadout after a single refit |
-| `helm/configure-ship`    | `ship_id`, `power_mode`                              | Updated operational ship state                                                       |
-| `helm/search-stars` | `query` [`limit`] | Visible star names, catalog IDs and destination node IDs |
-| `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
-| `helm/list-known-nodes` | [`page`, `per_page`] | Private waypoints and hidden systems, even without a known edge |
-| `helm/list-observations` | `ship_id` | Latest passive drive observations |
-| `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections, distances and discovery times                                     |
-| `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
-| `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast |
-| `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                    |
-| `helm/preview-jump` | `ship_id`, `from_node_id`, `target_node_id`, `route` | Directed legs, costs and first resource shortfall |
-| `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges                                           |
+| Ability                   | Inputs                                                      | Result                                                                               |
+| ------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `helm/list-ships`         | [`page`, `per_page`]                                        | The pilot’s ship ID and name in the `ships` list                                     |
+| `helm/inspect-ship`       | `ship_id`                                                   | State, position, equipment, power, shields, recovery rates, core life and ranges     |
+| `helm/inspect-cargo`      | `ship_id` [`page`, `per_page`]                              | Loose inventory items and whole-hold totals                                          |
+| `helm/inspect-loadout`    | `ship_id`                                                   | Fitted items, compatible spares, revision and projected changes                      |
+| `helm/swap-component`     | `ship_id`, `slot`, `inventory_id`, `revision`               | Updated loadout after a single refit                                                 |
+| `helm/configure-ship`     | `ship_id`, `power_mode`                                     | Updated operational ship state                                                       |
+| `helm/search-stars`       | `query` [`limit`]                                           | Visible star names, catalog IDs and destination node IDs                             |
+| `helm/list-scan-targets`  | `ship_id` [`page`, `per_page`, `radius_ly`]                 | Nearby systems, positions and discovery flags                                        |
+| `helm/list-known-nodes`   | [`page`, `per_page`]                                        | Private waypoints and hidden systems, even without a known edge                      |
+| `helm/list-observations`  | `ship_id`                                                   | Latest passive drive observations                                                    |
+| `helm/list-known-edges`   | [`page`, `per_page`]                                        | The pilot's discovered connections, distances and discovery times                    |
+| `helm/plan-route`         | `ship_id`, `target_node_id`                                 | Shortest known path by distance, ordered legs and edge IDs for a jump                |
+| `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast            |
+| `helm/scan-route`         | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                    |
+| `helm/preview-jump`       | `ship_id`, `from_node_id`, `target_node_id`, `route`        | Directed legs, costs and first resource shortfall                                    |
+| `helm/jump`               | `ship_id`, `from_node_id`, `target_node_id`, `route`        | Queued jump along ordered discovered edges                                           |
 
 `helm/inspect-ship` reports current `power` in MJ and `shields` in shield
 units at the same instant. `recharge_per_hour` and `shield_regen_per_hour`
@@ -342,8 +342,8 @@ cleared and the ship is available immediately. A subsequent scan retains known
 connections but starts with zero accumulated route work.
 
 System scans report top-level `stop_reason: "player_stopped"` and become `partial`.
-Their study work persists per player, system and focus; restarting does not reset
-depth or draw. The system scan timeline card has a working **Stop scanning** control.
+Their accumulated work persists per player, system and focus. Restarting
+retains depth and draw. The system scan timeline card has a working **Stop scanning** control.
 
 Stopping mining or salvage keeps cargo from completed cycles. The unfinished
 cycle stays paid and yields no more cargo. The action becomes `partial`
@@ -374,6 +374,12 @@ wp --user=admin eval-file bin/run-ability.php helm/list-ships '{}'
 wp --user=admin eval-file bin/run-ability.php helm/inspect-ship '{"ship_id":42}'
 wp --user=admin eval-file bin/run-ability.php helm/list-scan-targets '{"ship_id":42}'
 wp --user=admin eval-file bin/run-ability.php helm/list-known-edges '{}'
+wp --user=admin eval-file bin/run-ability.php helm/search-stars '{"query":"Tau Ceti"}'
+wp --user=admin eval-file bin/run-ability.php helm/inspect-loadout '{"ship_id":42}'
+wp --user=admin eval-file bin/run-ability.php helm/preview-route-scan \
+  '{"ship_id":42,"target_node_id":9,"intensity":"fast"}'
+wp --user=admin eval-file bin/run-ability.php helm/preview-jump \
+  '{"ship_id":42,"from_node_id":1,"target_node_id":9,"route":[12,15]}'
 ```
 
 For this repository's running Lando app:
@@ -384,9 +390,11 @@ docker exec --user www-data \
   wp --user=admin eval-file bin/run-ability.php helm/list-ships '{}'
 ```
 
-Use returned IDs when submitting actions. These examples change game state:
+Use the IDs returned for your own ship and discoveries. These examples change game state.
 
 ```bash
+wp --user=admin eval-file bin/run-ability.php helm/configure-ship \
+  '{"ship_id":42,"power_mode":"efficiency"}'
 wp --user=admin eval-file bin/run-ability.php helm/scan-route \
   '{"ship_id":42,"target_node_id":9}'
 wp --user=admin eval-file bin/run-ability.php helm/get-action '{"action_id":123}'

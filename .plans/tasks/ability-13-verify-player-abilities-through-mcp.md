@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: testing
 priority: p1
 depends_on:
@@ -33,3 +33,7 @@ conditions. Record the setup, results and limitations in the milestone.
 -   Compare registered abilities, advertised tool names and schemas. Exercise every changed operation and check anonymous, wrong-owner and stale requests.
 -   Verify error results, annotations and read-only behavior. With the adapter absent or Helm's server disabled, WordPress abilities still work.
 -   Record the end-to-end results, resolve discrepancies and reconcile the developer reference and proposal. Keep credentials and private logs out of version control.
+
+## Verification
+
+Verified the full two-pilot flight through authenticated MCP, Abilities REST and the Bridge. All 27 names, schemas and annotations agreed. The independent plugin and site suites, JS suite, static checks, build and clean installation checks passed. See [local results and limitations](../player-abilities.md#local-verification-results) for details.

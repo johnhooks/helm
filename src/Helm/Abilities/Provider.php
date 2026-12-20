@@ -5,30 +5,30 @@ declare(strict_types=1);
 namespace Helm\Abilities;
 
 use Helm\Abilities\Player\CancelAction;
-use Helm\Abilities\Player\PreviewJump;
-use Helm\Abilities\Player\ListObservations;
-use Helm\Abilities\Player\SearchStars;
-use Helm\Abilities\Player\ListKnownNodes;
-use Helm\Abilities\Player\SwapComponent;
-use Helm\Abilities\Player\InspectLoadout;
-use Helm\Abilities\Player\InspectCargo;
-use Helm\Abilities\Player\PreviewRouteScan;
 use Helm\Abilities\Player\ConfigureShip;
 use Helm\Abilities\Player\ExploreSystem;
 use Helm\Abilities\Player\GetAction;
+use Helm\Abilities\Player\InspectCargo;
+use Helm\Abilities\Player\InspectLoadout;
 use Helm\Abilities\Player\InspectShip;
 use Helm\Abilities\Player\Jump;
-use Helm\Abilities\Player\ListKnownEdges;
 use Helm\Abilities\Player\ListActions;
+use Helm\Abilities\Player\ListKnownEdges;
+use Helm\Abilities\Player\ListKnownNodes;
+use Helm\Abilities\Player\ListObservations;
 use Helm\Abilities\Player\ListScanTargets;
 use Helm\Abilities\Player\ListShips;
 use Helm\Abilities\Player\PlanRoute;
+use Helm\Abilities\Player\PreviewJump;
+use Helm\Abilities\Player\PreviewRouteScan;
 use Helm\Abilities\Player\ScanRoute;
-use Helm\Abilities\System\GetProduct;
+use Helm\Abilities\Player\SearchStars;
+use Helm\Abilities\Player\SwapComponent;
 use Helm\Abilities\Simulation\SimulateScan;
+use Helm\Abilities\Support\PlayerPermissions;
+use Helm\Abilities\System\GetProduct;
 use Helm\Abilities\System\InspectSystem;
 use Helm\Abilities\System\ListProducts;
-use Helm\Abilities\Support\PlayerPermissions;
 use Helm\lucatume\DI52\ServiceProvider;
 
 /**
@@ -37,30 +37,30 @@ use Helm\lucatume\DI52\ServiceProvider;
 final class Provider extends ServiceProvider
 {
     private const ABILITIES = [
-        ExploreSystem::class,
-        ListShips::class,
-        InspectShip::class,
-        ListScanTargets::class,
-        ListKnownEdges::class,
-        PlanRoute::class,
-        SimulateScan::class,
-        ScanRoute::class,
-        Jump::class,
-        GetAction::class,
-        ListActions::class,
         CancelAction::class,
-        PreviewJump::class,
-        ListObservations::class,
-        SearchStars::class,
-        ListKnownNodes::class,
-        SwapComponent::class,
-        InspectLoadout::class,
-        InspectCargo::class,
-        PreviewRouteScan::class,
         ConfigureShip::class,
-        InspectSystem::class,
-        ListProducts::class,
+        ExploreSystem::class,
+        GetAction::class,
         GetProduct::class,
+        InspectCargo::class,
+        InspectLoadout::class,
+        InspectShip::class,
+        InspectSystem::class,
+        Jump::class,
+        ListActions::class,
+        ListKnownEdges::class,
+        ListKnownNodes::class,
+        ListObservations::class,
+        ListProducts::class,
+        ListScanTargets::class,
+        ListShips::class,
+        PlanRoute::class,
+        PreviewJump::class,
+        PreviewRouteScan::class,
+        ScanRoute::class,
+        SearchStars::class,
+        SimulateScan::class,
+        SwapComponent::class,
     ];
 
     public function register(): void
