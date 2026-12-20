@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 area: dev
 priority: p2
 ---
@@ -26,3 +26,9 @@ Test a clean Origin, elapsed time offline, two independent readers and changes f
 1× to 60× to 1× with no discontinuity. Reject invalid speeds without changing saved
 state. Verify a detached simulation can advance independently. Keep the live speed
 control for CLOCK-05.
+
+## Verification
+
+Origin and clock checks passed (54 tests). Two readers agreed after a minute at 60×.
+Returning to 1× preserved the offset and fractional seconds. Invalid input left the
+saved clock unchanged and an injected read failure returned 503.

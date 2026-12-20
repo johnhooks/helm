@@ -63,8 +63,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
     Store private runtime state on actions. `dev` `p1`
 -   [broadcast-04-handle-stale-event-cursors](tasks/broadcast-04-handle-stale-event-cursors.md) -
     Handle stale broadcast cursors. `dev` `p1`
--   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Introduce an
-    Origin game clock. `dev` `p2`
 -   [nav-21-add-multiphase-route-scan](tasks/nav-21-add-multiphase-route-scan.md) -
     Add multiphase route scan. `navigation` `p2`
 -   [rest-01-add-response-schemas](tasks/rest-01-add-response-schemas.md) - Add
@@ -198,6 +196,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Introduce an
+    Origin game clock. `dev` `p2`
 -   [db-03-stop-on-unreadable-ship-state](tasks/db-03-stop-on-unreadable-ship-state.md) -
     Stop ship operations when state cannot be read. `dev` `p1`
 -   [db-04-reject-failed-loadout-queries](tasks/db-04-reject-failed-loadout-queries.md) -

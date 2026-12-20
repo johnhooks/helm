@@ -5,8 +5,7 @@ minute. Use the ordinary Bridge, abilities, ship queue and live updates for the
 whole session. Every pilot experiences the same elapsed game time. Orders, energy
 costs, chances and yields follow the same rules at every speed.
 
-This is a proposal. Helm currently runs at real time. Start with
-[DEV-01](tasks/dev-01-time-scale-constant.md).
+Implementation starts with [DEV-01](tasks/dev-01-time-scale-constant.md).
 
 ## Which clock answers the question?
 
@@ -80,3 +79,10 @@ restart, a missed ship update and a worker retry. Test continuity across a speed
 change with a fixed clock. Run the normal suite at 1×. Verify the active Origin
 through WordPress, the Bridge and authenticated MCP. Record the actual worker
 cadence and observed lag separately from the predicted real wait.
+
+## Verification record
+
+-   **DEV-01** Origin and clock checks passed (54 tests). Two readers agreed after a
+    minute at 60×. Returning to 1× preserved the offset and fractional seconds.
+    Invalid input left the saved clock unchanged and an injected read failure
+    returned 503.

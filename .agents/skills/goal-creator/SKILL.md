@@ -56,7 +56,9 @@ otherwise.
    uncommitted. Stop and report the remaining issues, their impact, attempted fixes
    and what needs a decision.
 5. Update the relevant documentation and tracking records with verification results.
-   Commit the completed task with `helm-commit` and continue automatically.
+   Use `helm-commit` to make one local commit per completed task. If review uncovers
+   a correction to the most recent task, retest and amend its local commit before
+   continuing. Keep unrelated changes out of the amendment. Continue automatically.
 
 ## Verify the outcome
 

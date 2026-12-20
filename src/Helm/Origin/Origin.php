@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Origin;
 
+use Helm\Database\QueryFailure;
 use RuntimeException;
 
 /**
@@ -15,7 +16,10 @@ use RuntimeException;
  */
 final class Origin
 {
+    private const CLOCK_OPTION = 'helm_game_clock';
     private const OPTION_NAME = 'helm_origin';
+
+    private bool $detached = false;
 
     private ?OriginConfig $config = null;
 
@@ -24,6 +28,7 @@ final class Origin
     {
         $origin = new self();
         $origin->config = $config;
+        $origin->detached = true;
         return $origin;
     }
 
@@ -77,6 +82,57 @@ final class Origin
         $this->config = $config;
 
         return $config;
+    }
+
+    /** Read directly so a database failure cannot masquerade as an unconfigured clock. */
+    public function clockState(bool $forUpdate = false): ClockState
+    {
+        if ($this->detached) {
+            return new ClockState();
+        }
+
+        global $wpdb;
+
+        $sql = $wpdb->prepare('SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, self::CLOCK_OPTION);
+        $row = $wpdb->get_row($forUpdate ? $sql . ' FOR UPDATE' : $sql);
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure('Unable to read Origin clock: ' . $wpdb->last_error);
+        }
+        if ($row === null) {
+            return new ClockState();
+        }
+
+        $data = json_decode($row->option_value, true);
+        if (
+            !is_int($data['realAnchor'] ?? null) || !is_int($data['gameAnchor'] ?? null)
+            || !is_int($data['speed'] ?? null) || $data['speed'] < 1
+        ) {
+            throw new QueryFailure('Invalid stored Origin clock.');
+        }
+
+        return new ClockState($data['realAnchor'], $data['gameAnchor'], $data['speed']);
+    }
+
+    public function saveClockState(ClockState $state): void
+    {
+        if ($this->detached) {
+            throw new RuntimeException('Cannot change the Origin clock from a simulation.');
+        }
+
+        global $wpdb;
+
+        $saved = $wpdb->query($wpdb->prepare(
+            "INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, %s, 'no')
+            ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)",
+            $wpdb->options,
+            self::CLOCK_OPTION,
+            wp_json_encode($state)
+        ));
+
+        if ($saved === false) {
+            throw new QueryFailure('Unable to save Origin clock: ' . $wpdb->last_error);
+        }
     }
 
     /**

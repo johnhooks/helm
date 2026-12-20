@@ -42,6 +42,7 @@ export enum ServerErrorCode {
 	ShipInvalidState = 'helm.ship.invalid_state',
 	ShipInsufficientCore = 'helm.ship.insufficient_core',
 	ShipSystemsNotFound = 'helm.ship.systems_not_found',
+	ClockUnavailable = 'helm.clock.unavailable',
 	ShipReadFailed = 'helm.ship.read_failed',
 	ShipUpdateFailed = 'helm.ship.update_failed',
 	ShipInvalidPowerMode = 'helm.ship.invalid_power_mode',

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Simulation;
 
+use Helm\Lib\Clock;
+use Helm\Lib\GameClock;
 use Helm\Database\Contracts\Transactions;
 use Helm\Simulation\Memory\MemoryTransactions;
 use Helm\Simulation\Memory\TransactionalStore;
@@ -59,6 +61,8 @@ final class Provider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->container->singleton(Clock::class);
+        $this->container->singleton(GameClock::class);
         $this->container->singleton(RandomSource::class, SimulationRandomSource::class);
 
         $this->container->singleton(LoggerInterface::class, NullLogger::class);

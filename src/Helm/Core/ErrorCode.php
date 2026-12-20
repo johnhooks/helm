@@ -76,6 +76,7 @@ enum ErrorCode: string
     // Broadcast errors
     case BroadcastChannelForbidden = 'broadcast.channel_forbidden';
     case BroadcastTooManyChannels = 'broadcast.too_many_channels';
+    case ClockUnavailable = 'clock.unavailable';
     case BroadcastUnavailable = 'broadcast.unavailable';
 
     // Product errors
@@ -147,6 +148,7 @@ enum ErrorCode: string
             self::LoadoutUnavailable => 409,
 
             // Service unavailable
+            self::ClockUnavailable,
             self::BroadcastUnavailable => 503,
 
             // Server error
