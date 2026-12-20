@@ -75,6 +75,20 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
+-   [mcp-01-distinguish-live-scans-from-simulation](tasks/mcp-01-distinguish-live-scans-from-simulation.md) -
+    Distinguish live system scans from surveys and simulations. `exploration` `p1`
+-   [mcp-02-carry-planned-edges-into-jumps](tasks/mcp-02-carry-planned-edges-into-jumps.md) -
+    Explain how to pass a planned route into a jump. `navigation` `p1`
+-   [mcp-03-surface-required-tool-inputs](tasks/mcp-03-surface-required-tool-inputs.md) -
+    Show required inputs before pilots call tools. `testing` `p1`
+-   [mcp-04-verify-orders-before-reporting-success](tasks/mcp-04-verify-orders-before-reporting-success.md) -
+    Verify accepted orders in pilot reports. `testing` `p2`
+-   [mcp-05-explain-busy-ships-and-cancellation](tasks/mcp-05-explain-busy-ships-and-cancellation.md) -
+    Explain how to stop scanning before recovery. `exploration` `p2`
+-   [mcp-06-explain-route-scan-progress](tasks/mcp-06-explain-route-scan-progress.md) -
+    Explain changing route scan odds through MCP. `navigation` `p2`
+-   [mcp-07-compare-sensors-for-wreck-searches](tasks/mcp-07-compare-sensors-for-wreck-searches.md) -
+    Help pilots compare sensors for wreck searches. `exploration` `p2`
 -   [station-01-design-npc-station-cargo-storage](tasks/station-01-design-npc-station-cargo-storage.md) -
     Design cargo storage at NPC stations. `economy` `p1`
 -   [ship-03-create-ship-on-user-registration](tasks/ship-03-create-ship-on-user-registration.md) -
