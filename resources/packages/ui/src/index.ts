@@ -150,7 +150,7 @@ export type { ErrorPageProps } from './components/error-display';
 export { ErrorModal } from './components/error-display';
 export type { ErrorModalProps } from './components/error-display';
 
-export { Countdown, formatTime } from './components/countdown';
+export { Countdown, formatCountdown, formatTime } from './components/countdown';
 export type { CountdownProps } from './components/countdown';
 
 export { SideDrawer } from './components/side-drawer';
@@ -177,7 +177,7 @@ export type {
 	StellarType,
 } from './components/glyphs';
 
-export { RouteItinerary } from './components/route-itinerary';
+export { RouteItinerary, RouteSegment } from './components/route-itinerary';
 export type {
 	RouteItineraryProps,
 	RouteItineraryNode,

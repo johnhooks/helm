@@ -125,13 +125,13 @@ describe('ActiveScanCard', () => {
 
 	it('keeps the server sweep estimate in details and the check countdown in Now', () => {
 		render(<ActiveScanCard action={action} targetName={TARGET_NAME} />);
-		expect(screen.getByRole('timer')).toHaveTextContent('3m 30s');
+		expect(screen.getByRole('timer')).toHaveTextContent('3:30');
 		fireEvent.click(screen.getByRole('button', { name: /Details/ }));
 		expect(screen.getByText('Sweep crest')).toBeVisible();
 		expect(screen.getByText('1.2').closest('dl')).toHaveTextContent('HR');
 	});
 
-	it('warns only for a projected shortfall before an upcoming check', () => {
+	it('holds the check readings and warning while the worker catches up', () => {
 		const { rerender } = render(
 			<ActiveScanCard
 				action={action}
@@ -152,12 +152,12 @@ describe('ActiveScanCard', () => {
 		expect(screen.getByText('0.67').closest('dl')).toHaveTextContent('MJ');
 		expect(screen.getByText(/Insufficient power/)).toBeVisible();
 		act(() => vi.advanceTimersByTime(211000));
-		expect(screen.getByText('Awaiting update')).toBeVisible();
-		expect(
-			screen.queryByText(/Insufficient power/)
-		).not.toBeInTheDocument();
-		expect(screen.queryByText('Check cost')).not.toBeInTheDocument();
-		expect(screen.queryByText('At check')).not.toBeInTheDocument();
+		expect(screen.getByRole('timer')).toHaveTextContent('0:00');
+		expect(screen.getByText(/Insufficient power/)).toBeVisible();
+		expect(screen.getByText('Check cost')).toBeVisible();
+		expect(screen.getByText('1.0')).toBeVisible();
+		expect(screen.getByText('At check')).toBeVisible();
+		expect(screen.getByText('0.67')).toBeVisible();
 	});
 
 	it('renders countdown when deferred_until is set', () => {
@@ -177,8 +177,10 @@ describe('ActiveScanCard', () => {
 		const { rerender } = render(
 			<ActiveScanCard action={pending} targetName={TARGET_NAME} />
 		);
+		const timer = screen.getByRole('timer');
+		expect(timer).toHaveTextContent('0:01');
 		act(() => vi.advanceTimersByTime(2000));
-		expect(screen.getByText('Awaiting update')).toBeInTheDocument();
+		expect(timer).toHaveTextContent('0:00');
 		expect(screen.getByText('Scanning')).toBeInTheDocument();
 		rerender(
 			<ActiveScanCard
@@ -191,7 +193,7 @@ describe('ActiveScanCard', () => {
 				targetName={TARGET_NAME}
 			/>
 		);
-		expect(screen.getByRole('timer')).toHaveTextContent('7m');
+		expect(timer).toHaveTextContent('7:00');
 	});
 
 	it('does not imply total scan progress from a checkpoint', () => {

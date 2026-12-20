@@ -73,6 +73,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
+-   [station-01-design-npc-station-cargo-storage](tasks/station-01-design-npc-station-cargo-storage.md) -
+    Design cargo storage at NPC stations. `economy` `p1`
 -   [ship-03-create-ship-on-user-registration](tasks/ship-03-create-ship-on-user-registration.md) -
     Create a ship when a user registers. `dev` `p2`
 -   [scan-27-prototype-receiver-side-ship-scans](tasks/scan-27-prototype-receiver-side-ship-scans.md) -

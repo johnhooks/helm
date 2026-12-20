@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LCARS_TONES } from '../../tones';
-import { RouteItinerary } from './route-itinerary';
+import { RouteItinerary, RouteSegment } from './route-itinerary';
 import type { RouteItineraryNode } from './route-itinerary';
 
 const plannedNodes: RouteItineraryNode[] = [
@@ -92,6 +92,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const CurrentLeg: Story = {
+	render: ({ tone }) => (
+		<RouteSegment from={activeNodes[1]} to={activeNodes[2]} tone={tone} />
+	),
+};
 export const Planned: Story = {};
 export const ActiveJump: Story = { args: { nodes: activeNodes } };
 export const Completed: Story = {

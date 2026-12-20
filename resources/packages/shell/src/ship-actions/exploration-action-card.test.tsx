@@ -25,7 +25,7 @@ describe('Exploration action cards', () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(base.created_at));
 		render(<ExplorationActionCard action={base} />);
-		expect(screen.getByText('1m')).toBeInTheDocument();
+		expect(screen.getByText('1:00')).toBeInTheDocument();
 		act(() => vi.advanceTimersByTime(61000));
 		expect(screen.getByText('Awaiting update')).toBeInTheDocument();
 		expect(screen.queryByText(/Survey complete/)).not.toBeInTheDocument();

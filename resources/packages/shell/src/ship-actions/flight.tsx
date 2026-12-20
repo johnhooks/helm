@@ -62,10 +62,9 @@ export function flightPower(value?: number | null) {
 // The next check is the only debit we can project with the current loadout.
 export function useFlightPower(shipId: number, due: string | null) {
 	const at = due ? flightDate(due).getTime() : NaN;
-	const upcoming = at > gameNow();
 	return useSelect(
 		(select) => {
-			if (!upcoming) {
+			if (!Number.isFinite(at)) {
 				return undefined;
 			}
 			const source = select(ships);
@@ -84,7 +83,7 @@ export function useFlightPower(shipId: number, due: string | null) {
 			);
 			return Number.isFinite(power) ? power : undefined;
 		},
-		[shipId, at, upcoming]
+		[shipId, at]
 	);
 }
 

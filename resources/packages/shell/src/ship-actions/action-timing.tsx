@@ -1,33 +1,31 @@
-import { gameSpeed, realSeconds } from '@helm/core';
+import { realSeconds } from '@helm/core';
 import type { ReactNode } from 'react';
 import { __ } from '@wordpress/i18n';
-import { Countdown } from '@helm/ui';
+import { Countdown, formatCountdown } from '@helm/ui';
 import type { LcarsTone } from '@helm/ui';
 
 export function ActionTiming({
 	remaining,
+	holdAtZero = false,
 	tone,
 	label = __('Next update', 'helm'),
 	children,
 }: {
 	remaining: number;
+	holdAtZero?: boolean;
 	tone: LcarsTone;
 	label?: string;
 	children?: ReactNode;
 }) {
 	return (
 		<div className="helm-flex helm-items-center helm-justify-between helm-gap-x-3">
-			{remaining > 0 ? (
+			{remaining > 0 || holdAtZero ? (
 				<Countdown
-					label={
-						gameSpeed() > 1
-							? label + ' · ' + __('real time', 'helm')
-							: label
-					}
-					remaining={realSeconds(remaining)}
+					label={label}
+					remaining={formatCountdown(realSeconds(remaining))}
 					tone={tone}
 					size="sm"
-					active
+					active={remaining > 0}
 				/>
 			) : (
 				<span role="status">{__('Awaiting update', 'helm')}</span>

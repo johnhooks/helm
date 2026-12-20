@@ -439,3 +439,9 @@
 		padding-inline: 5px;
 	}
 }
+
+.helm-flight-readings > .helm-route-segment {
+	flex: 2 1 280px;
+	grid-column: 1 / -1;
+	align-self: center;
+}

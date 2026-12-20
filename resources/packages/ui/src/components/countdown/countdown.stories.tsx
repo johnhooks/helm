@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Countdown } from './countdown';
+import { Countdown, formatCountdown } from './countdown';
 import { ArcIndicator } from '../arc-indicator';
 import { StackIndicator } from '../stack-indicator';
 import { Panel } from '../panel';
@@ -42,6 +42,15 @@ export const Default: Story = {
 		tone: 'sky',
 		size: 'md',
 		layout: 'row',
+	},
+};
+
+export const NextCheck: Story = {
+	args: {
+		label: 'Next check',
+		tone: 'lilac',
+		size: 'sm',
+		remaining: formatCountdown(5),
 	},
 };
 

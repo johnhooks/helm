@@ -1,0 +1,4 @@
+interface:
+  display_name: "Helm Playtest"
+  short_description: "Run live MCP playtests with independent Luna pilots"
+  default_prompt: "Use $helm-playtest to run three rounds with Kestrel and Sable on the local Origin and report what shaped their decisions."

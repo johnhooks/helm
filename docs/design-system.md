@@ -527,12 +527,14 @@ and current leg work, then waits for the server response. **Keep scanning**, Esc
 and outside clicks dismiss without stopping. A stopped route keeps discoveries and
 spent power. Retrying starts with zero accumulated work. Jump cancellation remains
 deferred. A countdown reaching zero pauses the instrument until a server update
-arrives. One history entry represents one attempt. A checkpoint updates that entry.
+arrives. Keep the route scan timer at `0:00` and its cost and projected power
+visible during that wait. One history entry represents one attempt. A checkpoint
+updates that entry.
 
 | Action        | What the pilot needs to know                                                                                                                                                                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Route scan    | Compare the next check’s chance and cost with projected power. The inner arc times the check and the outer arc tracks the longer sweep. On a power stop, show the leg’s work percentage separately from chance. Expand for raw work, missed sweeps and the known path. |
-| Jump          | Show the next stop, leg and arrival timing. Sum actual core life changes per recorded phase. Keep the route available after interruption.                                                                                                                              |
+| Jump          | Show the current leg as a line between two named markers. Keep the full route in Details. Use readouts for core life and wear from recorded phases.                                                                                                                    |
 | System survey | Distinguish new bodies this run from total system coverage. Open system records with the action ID to highlight these discoveries.                                                                                                                                     |
 | System scan   | Pair deposit and wreck counts with Prospecting and Wreck hunting speed, draw and estimated endurance while active. Expand for discovery times and original observations.                                                                                               |
 | Mining        | Show recovered units, resource and observed units left. Cargo capacity and power can both stop recovery.                                                                                                                                                               |

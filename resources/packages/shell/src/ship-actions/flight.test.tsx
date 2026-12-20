@@ -61,7 +61,7 @@ it('groups completed actions by local day and rolls over at midnight', () => {
 	expect(screen.getByRole('heading', { name: 'Yesterday' })).toBeVisible();
 });
 
-it('projects recharge through the next check and waits for the actual boundary', () => {
+it('keeps the power projection anchored to the check after the deadline', () => {
 	vi.useFakeTimers();
 	vi.setSystemTime(new Date('2026-12-02T11:59:59.501Z'));
 	const due = '2026-12-02 12:00:00';
@@ -97,7 +97,7 @@ it('projects recharge through the next check and waits for the actual boundary',
 	vi.advanceTimersByTime(499);
 	rerender(42);
 	expect(getRemainingSeconds(due)).toBe(0);
-	expect(result.current).toBeUndefined();
+	expect(result.current).toBe(95);
 });
 
 it('keeps other entries visible when an older result has no timestamp', () => {

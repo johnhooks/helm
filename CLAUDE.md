@@ -34,6 +34,15 @@ Cancellation is action-specific. Check
 and other undecided behavior remain deferred. Do not infer gameplay rules from a
 button.
 
+## Local playtesting
+
+We learn how Helm plays by experimenting. Local test worlds are disposable. When
+asked to run a local gameplay test, reset and reseed the database first. Do not back
+it up, ask for confirmation or wait for active orders to finish. Use existing game
+data only when the request specifically calls for it.
+
+Keep resets scoped to local test data. Preserve source changes and configuration.
+
 ## Failure handling
 
 Design for normal use and expected failures. When an assumption breaks, stop the

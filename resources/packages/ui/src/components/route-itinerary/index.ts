@@ -1,4 +1,4 @@
-export { RouteItinerary } from './route-itinerary';
+export { RouteItinerary, RouteSegment } from './route-itinerary';
 export type {
 	RouteItineraryProps,
 	RouteItineraryNode,

@@ -1,8 +1,9 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button, FlightEntry, RouteItinerary } from '@helm/ui';
-import type { FlightReading, RouteItineraryProps } from '@helm/ui';
+import { Button, FlightEntry, RouteItinerary, RouteSegment } from '@helm/ui';
+import type { RouteItineraryProps } from '@helm/ui';
 import type { ShipAction } from '@helm/actions';
 import { isActive } from '@helm/actions';
+import { nodeDetails } from '../itineraries';
 import { ActionTiming } from '../action-timing';
 import { useActionTiming } from '../use-action-timing';
 import { flightDate, flightTime } from '../flight';
@@ -36,24 +37,13 @@ export function ActiveJumpCard({
 
 	const total = action.params.route.length;
 	const completed = phases?.length ?? 0;
-	const current = itinerary?.nodes.find((node) => node.current);
+	const currentId =
+		action.result?.current_node_id ?? action.params.from_node_id;
+	const current = itinerary?.nodes.find((node) => node.current) ?? {
+		id: currentId,
+		...nodeDetails(undefined, currentId),
+	};
 	const next = itinerary?.nodes[completed + 1];
-	const readings: FlightReading[] = [
-		{
-			label: __('From', 'helm'),
-			value:
-				current?.label ??
-				sprintf(
-					/* translators: %d: Current navigation node ID. */
-					__('Node #%d', 'helm'),
-					action.result?.current_node_id ?? action.params.from_node_id
-				),
-		},
-	];
-	if (next) {
-		readings.push({ label: __('Next', 'helm'), value: next.label });
-	}
-	readings.push(...jumpCoreReadings(action));
 	const outcome =
 		completed < total
 			? sprintf(
@@ -74,7 +64,8 @@ export function ActiveJumpCard({
 			target={targetName}
 			outcome={outcome}
 			progress={progress === undefined ? undefined : progress / 100}
-			readings={readings}
+			readingInstrument={<RouteSegment from={current} to={next} />}
+			readings={jumpCoreReadings(action)}
 			timing={
 				action.deferred_until && (
 					<ActionTiming

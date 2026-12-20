@@ -116,6 +116,10 @@ mistakes from missing abilities, gameplay limitations, and server processing
 failures. Model decisions will not be perfectly reproducible; preserve enough
 context to explain what happened.
 
+For the server side, see [ship action diagnostics](ship-action-diagnostics.md).
+Compare the pilot’s observations with the work performed between turns, keeping
+hidden search thresholds and other pilots’ state out of the pilot’s instructions.
+
 ## First Experiment
 
 Start with one new test account and ship, leaving the human player's ship under

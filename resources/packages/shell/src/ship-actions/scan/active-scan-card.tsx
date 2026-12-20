@@ -59,8 +59,7 @@ export function ActiveScanCard({
 			unit: '%',
 		});
 	}
-	const cost = remaining > 0 ? scan?.next_cycle_cost?.power : undefined;
-	const projected = remaining > 0 ? powerAtCheck : undefined;
+	const cost = scan?.next_cycle_cost?.power;
 	const warning =
 		powerAtCheck !== undefined && cost !== undefined && powerAtCheck < cost;
 	if (cost !== undefined) {
@@ -71,10 +70,10 @@ export function ActiveScanCard({
 			tone: 'gold',
 		});
 	}
-	if (projected !== undefined && Number.isFinite(projected)) {
+	if (powerAtCheck !== undefined && Number.isFinite(powerAtCheck)) {
 		readings.push({
 			label: __('At check', 'helm'),
-			value: formatScanPower(projected),
+			value: formatScanPower(powerAtCheck),
 			unit: 'MJ',
 			tone: warning ? 'danger' : 'gold',
 		});
@@ -118,6 +117,7 @@ export function ActiveScanCard({
 			timing={
 				<ActionTiming
 					remaining={remaining}
+					holdAtZero={Boolean(action.deferred_until)}
 					tone="lilac"
 					label={
 						scan

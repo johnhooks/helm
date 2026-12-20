@@ -70,8 +70,9 @@ it('caps scan progress at the last server deadline without claiming a discovery'
 			},
 		},
 	};
+	expect(read(scan, 9)).toMatchObject({ stamp: 'Next check · 1:00' });
 	expect(read(scan, 12)).toMatchObject({
-		stamp: 'Awaiting update',
+		stamp: 'Next check · 0:00',
 		progress: 0.5,
 		detail: '1 confirmed leg · Sweep 50% · 4.0% chance',
 	});

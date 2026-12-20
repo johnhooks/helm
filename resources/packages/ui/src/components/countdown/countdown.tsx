@@ -79,6 +79,16 @@ function formatTime(seconds: number): string {
 	return `${Math.floor(seconds % 60)}s`;
 }
 
+// Compact action timers keep the same seconds field across a checkpoint.
+export function formatCountdown(seconds: number): string {
+	const total = Math.max(0, Math.ceil(seconds));
+	const hours = Math.floor(total / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	const pad = (value: number) => String(value).padStart(2, '0');
+	const start = hours ? hours + ':' + pad(minutes) : minutes;
+	return start + ':' + pad(total % 60);
+}
+
 export function Countdown({
 	label,
 	remaining,

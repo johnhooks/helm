@@ -87,6 +87,53 @@ function Marker({ node }: { node: RouteItineraryTarget }) {
 }
 
 /**
+ * The confirmed position and, when known, the next stop.
+ */
+export function RouteSegment({
+	from,
+	to,
+	tone = 'sky',
+}: {
+	from: RouteItineraryTarget;
+	to?: RouteItineraryTarget;
+	tone?: LcarsTone;
+}) {
+	return (
+		<div className={`helm-route-segment helm-tone--${tone}`}>
+			<span className="helm-route-itinerary__marker" aria-hidden="true">
+				<Marker node={from} />
+			</span>
+			<span>
+				<span className="helm-sr-only">
+					{__('Current position', 'helm')}{' '}
+				</span>
+				{from.label}
+			</span>
+			{to && (
+				<>
+					<span
+						className="helm-route-segment__line"
+						aria-hidden="true"
+					/>
+					<span
+						className="helm-route-itinerary__marker"
+						aria-hidden="true"
+					>
+						<Marker node={to} />
+					</span>
+					<strong>
+						<span className="helm-sr-only">
+							{__('Next stop', 'helm')}{' '}
+						</span>
+						{to.label}
+					</strong>
+				</>
+			)}
+		</div>
+	);
+}
+
+/**
  * Presentational vertical route. Callers own action interpretation, current
  * position, timing, outcomes, expansion, and which nodes/legs exist.
  */

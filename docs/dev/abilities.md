@@ -437,6 +437,10 @@ enforce ownership.
 
 ## Local MCP server (Lando)
 
+For multi-pilot testing, use the
+[Helm playtest skill](../../.agents/skills/helm-playtest/SKILL.md). Each pilot has a
+separate subscriber account, ship and connection file.
+
 ```bash
 lando rebuild -y         # once after pulling the port/tooling changes
 lando mcp-setup admin    # optional argument: WordPress player login

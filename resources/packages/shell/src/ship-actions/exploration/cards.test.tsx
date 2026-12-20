@@ -20,7 +20,7 @@ describe('System action presentation', () => {
 			<SystemScanCard {...props} action={action} />
 		);
 		expect(screen.getByText('Next check')).toBeVisible();
-		expect(screen.getByText('2m 30s')).toBeVisible();
+		expect(screen.getByText('2:30')).toBeVisible();
 		expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 		rerender(<SystemScanCard {...props} remaining={0} action={action} />);
 		expect(screen.getByText('Awaiting update')).toBeInTheDocument();

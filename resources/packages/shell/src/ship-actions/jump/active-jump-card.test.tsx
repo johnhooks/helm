@@ -56,6 +56,7 @@ describe('ActiveJumpCard', () => {
 		expect(screen.getByText('Leg 2 of 2')).toBeInTheDocument();
 		expect(screen.getByText('12')).toBeInTheDocument();
 		expect(screen.getByText('Node #3')).toBeInTheDocument();
+		expect(screen.queryByText('Next stop')).toBeNull();
 	});
 
 	it('uses the previous scheduled arrival for the current leg, even after delayed processing', () => {
@@ -80,7 +81,7 @@ describe('ActiveJumpCard', () => {
 			<ActiveJumpCard action={action} targetName={TARGET_NAME} />
 		);
 		expect(screen.getByText('Next leg')).toBeVisible();
-		expect(screen.getByRole('timer')).toHaveTextContent('30m');
+		expect(screen.getByRole('timer')).toHaveTextContent('30:00');
 		expect(
 			container.querySelector('[data-action="jump"] path[transform]')
 		).toHaveAttribute('transform', 'rotate(45)');

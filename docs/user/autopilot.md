@@ -60,3 +60,21 @@ Save the returned `id` as the action ID and follow the same checks. **If the req
 times out, check the ship before sending another order.** Look at its current action
 and recent history with `helm-list-actions`. If you can’t tell whether the scan
 started, leave the decision to the pilot.
+
+## Check a system search
+
+Give your assistant the [system search guide](search-a-system.md) and ask it to
+compare saved work with new finds. For example, try this read-only request.
+
+> Check my ship and its latest system scan. What have I found here? How much wreck
+> hunting have I done in this system, and how fast am I searching? Leave my orders
+> alone.
+
+Use `helm-system-discoveries` with the ship ID at its current location. Under
+`scans.system`, `salvage_work` and `resource_work` measure work saved here in
+standard search hours. The corresponding `salvage_rate` and `resource_rate` show how
+fast the ship earns that work. These figures don’t tell you the exact time of the
+next find. Check `helm-get-action` for the order’s actual discoveries.
+
+If you authorize a search, `helm-survey-system` needs `focus` set to `system` to
+find ore and wrecks. The default `survey` charts planets and belts.

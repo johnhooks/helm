@@ -16,10 +16,15 @@ final class ListShips
         $id = ['type' => 'integer', 'minimum' => 1];
         $page = ['type' => 'integer', 'minimum' => 1, 'default' => 1];
         $perPage = ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 20];
+        $description = __('List your ships. Use the returned ship_id with other Helm abilities.', 'helm');
+        if (is_file(HELM_PATH . 'build/manual/index.html')) {
+            // translators: %s is the public URL of the pilot’s manual.
+            $description .= ' ' . sprintf(__('Pilot’s manual at %s', 'helm'), HELM_URL . 'build/manual/index.html');
+        }
 
         wp_register_ability('helm/list-ships', [
             'label' => __('List my ships', 'helm'),
-            'description' => __('List ships owned by the authenticated player. Use the returned ship_id with the other Helm abilities.', 'helm'),
+            'description' => $description,
             'category' => 'helm',
             'input_schema' => [
                 'type' => 'object',
