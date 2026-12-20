@@ -344,12 +344,13 @@ final class WpdbActionRepository implements ActionRepository
         }
         $result = $wpdb->insert($table, $row);
 
-        if ($result !== false) {
-            $action->id = (int) $wpdb->insert_id;
-            $action->syncOriginal();
+        if ($result === false) {
+            throw new QueryFailure("Unable to insert action for ship {$action->ship_post_id}: {$wpdb->last_error}");
         }
 
-        return $result !== false;
+        $action->id = (int) $wpdb->insert_id;
+        $action->syncOriginal();
+        return true;
     }
 
     /**
@@ -382,12 +383,13 @@ final class WpdbActionRepository implements ActionRepository
             ['id' => $action->id]
         );
 
-        if ($result !== false) {
-            $action->syncOriginal();
-            wp_cache_delete($action->id, self::CACHE_GROUP);
+        if ($result === false) {
+            throw new QueryFailure("Unable to update action {$action->id}: {$wpdb->last_error}");
         }
 
-        return $result !== false;
+        $action->syncOriginal();
+        wp_cache_delete($action->id, self::CACHE_GROUP);
+        return true;
     }
 
     /**

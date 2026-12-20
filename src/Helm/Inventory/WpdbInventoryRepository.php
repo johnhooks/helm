@@ -355,11 +355,12 @@ final class WpdbInventoryRepository implements InventoryRepository
             ['id' => $item->id]
         );
 
-        if ($result !== false) {
-            $item->syncOriginal();
+        if ($result === false) {
+            throw new QueryFailure("Unable to update inventory item {$item->id}: {$wpdb->last_error}");
         }
 
-        return $result !== false;
+        $item->syncOriginal();
+        return true;
     }
 
     public function transfer(Item $item, int $userId, LocationType $locationType, int $locationId, ?string $slot = null, ?array $meta = null): bool

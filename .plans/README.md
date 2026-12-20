@@ -3,6 +3,9 @@
 This is the repo-native tracking document for current Helm implementation tasks.
 Completed tasks are archived in `.plans/tasks/.archive/`.
 
+The [error handling milestone](error-handling.md) groups the remaining review
+findings into five tasks and records four regression checks.
+
 [Ship action diagnostics](ship-action-diagnostics.md) is complete locally.
 
 The [game clock milestone](game-clock.md) is complete locally. See the
@@ -75,6 +78,14 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
+-   [errors-03-validate-client-error-inputs](tasks/errors-03-validate-client-error-inputs.md) -
+    Validate client error inputs before display. `dev` `p1`
+-   [errors-04-preserve-navigation-error-details](tasks/errors-04-preserve-navigation-error-details.md) -
+    Preserve navigation failures from Origin to the map. `navigation` `p1`
+-   [errors-05-explain-failed-ship-orders](tasks/errors-05-explain-failed-ship-orders.md) -
+    Explain failed forecasts and ship orders. `ui` `p2`
+-   [errors-06-align-server-error-codes](tasks/errors-06-align-server-error-codes.md) -
+    Keep server error codes in sync. `dev` `p2`
 -   [mcp-01-distinguish-live-scans-from-simulation](tasks/mcp-01-distinguish-live-scans-from-simulation.md) -
     Distinguish live system scans from surveys and simulations. `exploration` `p1`
 -   [mcp-02-carry-planned-edges-into-jumps](tasks/mcp-02-carry-planned-edges-into-jumps.md) -
@@ -202,6 +213,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [errors-02-report-failed-action-writes](tasks/errors-02-report-failed-action-writes.md) -
+    Report failed action writes through both entry points. `dev` `p1`
 -   [actions-25-verify-ship-diagnostic-isolation](tasks/actions-25-verify-ship-diagnostic-isolation.md) -
     Verify ship diagnostic isolation and overhead. `testing` `p1`
 -   [actions-24-connect-playtests-to-ship-diagnostics](tasks/actions-24-connect-playtests-to-ship-diagnostics.md) -

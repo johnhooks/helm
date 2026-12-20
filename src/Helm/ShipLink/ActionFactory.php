@@ -23,7 +23,6 @@ use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Models\ShipState;
 use Helm\lucatume\DI52\Container;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -117,16 +116,13 @@ final class ActionFactory
 
             // Slot is free and locked - safe to insert
             if (!$this->actionRepository->insert($action)) {
-                throw new ActionException(
-                    ErrorCode::ActionInsertFailed,
-                    __('Unable to queue action', 'helm')
-                );
+                throw new QueryFailure('Unable to insert ship action.');
             }
 
             $state = $ship->getState();
             $state->current_action_id = $action->id;
             if (!$this->stateRepository->update($state)) {
-                throw new RuntimeException('Unable to persist action lifecycle state.');
+                throw new QueryFailure('Unable to assign ship action.');
             }
 
             // Deferred actions stay in DB - cron will pick them up when ready
@@ -158,6 +154,7 @@ final class ActionFactory
         } catch (Throwable $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'action.creation_failed',
+                'action_id' => $action->id,
                 'exception' => $e->getPrevious() ?? $e,
                 'ship_id' => $shipPostId,
                 'action_type' => $type->value,
@@ -170,7 +167,7 @@ final class ActionFactory
                 throw new ActionException($e->errorCode, $e->getMessage(), $e->getPrevious());
             }
             if ($e instanceof QueryFailure) {
-                throw new ActionException(ErrorCode::ActionInsertFailed, __('Unable to queue action', 'helm'), $e);
+                throw new ActionException(ErrorCode::ActionInsertFailed, __('Ship link failed to save the order', 'helm'), $e);
             }
             throw $e;
         }
@@ -197,18 +194,18 @@ final class ActionFactory
 
         $action->fulfill();
         if (!$this->actionRepository->update($action)) {
-            throw new RuntimeException('Unable to persist action lifecycle state.');
+            throw new QueryFailure('Unable to save immediate action.');
         }
 
         $state = $ship->getState();
         $state->current_action_id = null;
         if (!$this->stateRepository->update($state)) {
-            throw new RuntimeException('Unable to persist action lifecycle state.');
+            throw new QueryFailure('Unable to clear ship action.');
         }
 
         foreach ($ship->getLoadout()->dirtyComponents() as $component) {
             if (!$this->inventoryRepository->update($component)) {
-                throw new RuntimeException('Unable to persist action lifecycle state.');
+                throw new QueryFailure('Unable to save fitted component.');
             }
         }
 

@@ -58,6 +58,15 @@ responses with HTTP status codes. WordPress serializes the result as JSON with t
 shape `{ code, message, data, additional_errors }`. This JSON shape is the contract
 between server and client.
 
+Use `HelmException::toRestError()` at a request boundary to include the mapped
+status. `toWpError()` preserves the error chain without setting an HTTP status.
+
+When a ship action write fails, capture the database cause before rollback.
+`ActionFactory` logs the ship ID and any assigned action ID and returns
+`helm.action.insert_failed` through the submission boundary with HTTP 500. A
+rolled-back submission creates no ship log entry. If the response is lost, check the
+current action and history before submitting another order.
+
 ## Client Side (TypeScript)
 
 ### HelmError

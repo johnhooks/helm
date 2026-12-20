@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Rest;
 
+use Helm\Broadcasting\Channel;
+use Helm\Broadcasting\Contracts\EventRepository;
+use Helm\Core\ErrorCode;
+use Helm\Database\QueryFailure;
+use Helm\Database\Schema;
+use Helm\Inventory\Contracts\InventoryRepository;
+use Helm\Inventory\LocationType;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserNodeRepository;
@@ -269,6 +276,58 @@ class ShipActionsControllerTest extends WPRestApiTestCase
         ]);
 
         $this->assertErrorResponse('rest_invalid_param', $response, 400);
+    }
+
+    public function test_failed_ship_write_rejects_both_jump_submissions_without_side_effects(): void
+    {
+        global $wpdb;
+        $id = $this->createShip()->postId();
+        wp_set_current_user($this->ownerId);
+        $states = helm(ShipStateRepository::class);
+        $state = $states->find($id);
+        $inventory = helm(InventoryRepository::class);
+        $items = $inventory->findAtLocation($this->ownerId, LocationType::Ship, $id);
+        $events = helm(EventRepository::class);
+        $channel = Channel::privateShip($id);
+        $before = $events->findAfterCursorForChannel($channel, 0);
+        $ability = new WP_REST_Request('POST', '/wp-abilities/v1/abilities/helm/jump/run');
+        $ability->set_header('Content-Type', 'application/json');
+        $ability->set_body(wp_json_encode(['input' => ['ship_id' => $id] + $this->jumpParams()]));
+        $table = Schema::table(Schema::TABLE_SHIP_STATE);
+        $fail = static fn (string $sql): string => str_starts_with($sql, 'UPDATE') && str_contains($sql, $table)
+            ? 'SELECT helm_test_missing_column'
+            : $sql;
+
+        $requests = [
+            fn () => $this->tester->postAction($id, ['type' => 'jump', 'params' => $this->jumpParams()]),
+            fn () => rest_do_request($ability),
+        ];
+        foreach ($requests as $submit) {
+            $logs = $this->tester->fakeLogging();
+            $previous = $wpdb->suppress_errors();
+            add_filter('query', $fail);
+            try {
+                $response = $submit();
+            } finally {
+                remove_filter('query', $fail);
+                $wpdb->suppress_errors($previous);
+            }
+
+            $this->assertErrorResponse(ErrorCode::ActionInsertFailed->code(), $response, 500);
+            $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($response->get_data()));
+            $failures = array_filter($logs->getRecords(), static fn ($record) => ($record->context['event'] ?? '') === 'action.creation_failed');
+            $this->assertCount(1, $failures);
+            $context = array_first($failures)->context;
+            $this->assertSame($id, $context['ship_id']);
+            $this->assertGreaterThan(0, $context['action_id']);
+            $this->assertInstanceOf(QueryFailure::class, $context['exception']);
+            $this->assertStringContainsString('helm_test_missing_column', $context['exception']->getMessage());
+            $this->assertSame([], helm(ActionRepository::class)->findForShip($id));
+            $this->assertEquals($state, $states->find($id));
+            $this->assertEquals($items, $inventory->findAtLocation($this->ownerId, LocationType::Ship, $id));
+            $this->assertEquals($before, $events->findAfterCursorForChannel($channel, 0));
+        }
+        $this->assertTrue($states->update($state));
     }
 
     public function test_creates_action_successfully(): void

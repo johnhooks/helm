@@ -171,11 +171,12 @@ final class WpdbShipStateRepository implements ShipStateRepository
             ['ship_post_id' => $state->ship_post_id]
         );
 
-        if ($result !== false) {
-            $state->syncOriginal();
+        if ($result === false) {
+            throw new QueryFailure("Unable to update state for ship {$state->ship_post_id}: {$wpdb->last_error}");
         }
 
-        return $result !== false;
+        $state->syncOriginal();
+        return true;
     }
 
     /**
