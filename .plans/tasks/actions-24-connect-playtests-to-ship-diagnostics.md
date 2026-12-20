@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 area: testing
 priority: p1
 depends_on:
@@ -23,3 +23,10 @@ evidence including volume and worker cadence.
 
 Follow the [ship action diagnostics milestone](../ship-action-diagnostics.md) and
 the [design proposal](../../docs/ideas/ship-action-diagnostics.md).
+
+## Verification
+
+Verified private run IDs in five logging tests (48 assertions) and both documented
+jq queries. Two authenticated pilots on a fresh local Origin produced 101 committed
+checkpoints, two fulfilled orders and no logged warnings or errors. See the operator
+guide for timings and volume.

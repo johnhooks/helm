@@ -28,6 +28,11 @@ alone does not authorize live orders.
     orders, relevant cargo and discoveries. Keep passwords and authentication
     headers out of prompts and reports.
 
+For a diagnostic run, follow the
+[capture guide](../../../docs/dev/ship-action-diagnostics.md#correlating-a-playtest).
+Use the same run ID for the private decision directory, web process and worker. Keep
+diagnostic evidence out of pilot prompts.
+
 ## Give each pilot a seat
 
 Spawn one agent per pilot with `model: "gpt-6-luna"` and `fork_turns: "none"`. Use

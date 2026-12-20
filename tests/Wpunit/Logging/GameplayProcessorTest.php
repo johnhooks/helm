@@ -39,11 +39,12 @@ final class GameplayProcessorTest extends WPTestCase
         ]);
         $directory = sys_get_temp_dir() . '/helm-projection-' . uniqid();
         $previous = [];
-        foreach (['HELM_LOG_DIR', 'HELM_LOG_LEVEL', 'HELM_LOG_DIAGNOSTICS'] as $name) {
+        foreach (['HELM_LOG_DIR', 'HELM_LOG_LEVEL', 'HELM_LOG_DIAGNOSTICS', 'HELM_LOG_RUN_ID'] as $name) {
             $previous[$name] = getenv($name);
         }
 
         try {
+            putenv('HELM_LOG_RUN_ID=flight-42');
             putenv('HELM_LOG_DIR=' . $directory);
             putenv('HELM_LOG_LEVEL=warning');
             foreach (['false', 'true'] as $setting) {
@@ -68,9 +69,11 @@ final class GameplayProcessorTest extends WPTestCase
                 $this->assertStringNotContainsString('secret', $lines[$index]);
                 $context = $record['context'];
                 if ($setting === 'false') {
+                    $this->assertArrayNotHasKey('run_id', $context);
                     $this->assertArrayNotHasKey('ship', $context);
                     $this->assertArrayNotHasKey('action', $context);
                 } else {
+                    $this->assertSame('flight-42', $context['run_id']);
                     $this->assertSame(12, $context['ship']['node_id']);
                     $this->assertArrayHasKey('core', $context['ship']['equipment']);
                     $this->assertSame(0, $context['action']['completed_cycles']);

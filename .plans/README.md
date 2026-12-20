@@ -62,8 +62,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Ready
 
--   [actions-24-connect-playtests-to-ship-diagnostics](tasks/actions-24-connect-playtests-to-ship-diagnostics.md) -
-    Connect playtests to ship diagnostics. `testing` `p1`
 -   [actions-25-verify-ship-diagnostic-isolation](tasks/actions-25-verify-ship-diagnostic-isolation.md) -
     Verify ship diagnostic isolation and overhead. `testing` `p1`
 
@@ -193,6 +191,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [actions-24-connect-playtests-to-ship-diagnostics](tasks/actions-24-connect-playtests-to-ship-diagnostics.md) -
+    Connect playtests to ship diagnostics. `testing` `p1`
 -   [actions-23-explain-ship-action-calculations](tasks/actions-23-explain-ship-action-calculations.md) -
     Explain ship action calculations. `dev` `p1`
 -   [actions-22-trace-ship-checkpoint-timing](tasks/actions-22-trace-ship-checkpoint-timing.md) -

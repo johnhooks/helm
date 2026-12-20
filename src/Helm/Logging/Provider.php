@@ -12,6 +12,7 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Handler\WhatFailureGroupHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use Monolog\LogRecord;
 use Monolog\Processor\PsrLogMessageProcessor;
 use Psr\Log\LoggerInterface;
 
@@ -48,11 +49,18 @@ final class Provider extends ServiceProvider
                 $bufferSize,
             );
             $detailed = self::diagnosticsEnabled();
-            return new Logger('helm', [$buffer], [
+            $processors = [
                 new ShipProcessor($detailed),
                 new ActionProcessor($detailed),
                 new PsrLogMessageProcessor(),
-            ]);
+            ];
+            $run = self::setting('HELM_LOG_RUN_ID', '');
+            if ($detailed && preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D', $run) === 1) {
+                $processors[] = static fn (LogRecord $record): LogRecord => $record->with(
+                    context: ['run_id' => $run] + $record->context,
+                );
+            }
+            return new Logger('helm', [$buffer], $processors);
         });
     }
 

@@ -46,3 +46,55 @@ player cancellation and nonempty queue passes.
     `mining.awarded` or `salvage.awarded` on committed checkpoints only.
 -   Follow equipment IDs across `ship.refitted` and charge across
     `ship.power_mode_changed`. No record copies the full hold or action history.
+
+## Correlating a playtest
+
+Choose a new private run ID for each fresh world. The first character must be an
+ASCII letter or digit. The rest can also include dots, underscores and hyphens. IDs
+longer than 64 characters or invalid IDs are ignored. Set these environment
+variables for **both** WordPress and the queue worker, then restart them.
+
+```sh
+export HELM_LOG_DIAGNOSTICS=true HELM_LOG_LEVEL=debug
+export HELM_LOG_RUN_ID=flight-example
+export HELM_LOG_DIR=/private/helm-logs
+```
+
+Keep the directory outside the document root. Use a restricted location and
+disposable test accounts. Never put a password, player name or connection string in
+the ID. Verify the same run on a web order and a worker checkpoint before running a
+long session. Keep a separate private decision log with round, pilot, game time,
+ship ID and action ID. Record the end of the last turn before checking later
+results. A wait or a retry is not a new order.
+
+```sh
+jq -c --arg run "$HELM_LOG_RUN_ID" '
+  .context | select(.run_id == $run)
+  | select(.event == "action.started" or .event == "action.checkpoint")
+  | {event,ship_id,action_id,checkpoint_at,outcome}
+' "$HELM_LOG_DIR"/helm-*.log
+
+jq -r --arg run "$HELM_LOG_RUN_ID" --argjson action 1 '
+  .context | select(.run_id == $run and .action_id == $action)
+  | select(.event == "action.checkpoint" and .outcome == "committed")
+  | [.checkpoint_at,.clock.speed,.game_lag_seconds,.interval.spent_mj,
+     .salvage.work_after,.salvage.threshold,.salvage.crossed] | @tsv
+' "$HELM_LOG_DIR"/helm-*.log
+```
+
+Unset the three diagnostic settings and restart the processes when finished. Keep
+raw evidence local. Publish aggregate counts and timings only.
+
+## Local verification
+
+A fresh two-pilot run at 600× produced six decisions and two accepted orders. Both
+web submissions joined to their worker records. The survey reached ten known bodies
+in 30 intervals. The route scan was unfinished at the final decision and succeeded
+on interval 71 during reconciliation. An invalid scan focus produced no new order.
+Both ships finished idle with unchanged equipment and empty holds.
+
+The eight nonempty worker passes were roughly 5.26 real seconds apart, with 3–21
+checkpoints per pass. All 101 attempt IDs were distinct and deadlines joined without
+gaps. The checkpoint lines used 353,825 bytes in total, with a median of 3,429
+bytes. These figures exclude other log events. The session exercised route scanning
+and structural survey, not a full equipment or salvage campaign.
