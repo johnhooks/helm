@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Abilities;
 
 use Helm\Abilities\Player\CancelAction;
+use Helm\Abilities\Player\PreviewJump;
 use Helm\Abilities\Player\ListObservations;
 use Helm\Abilities\Player\SearchStars;
 use Helm\Abilities\Player\ListKnownNodes;
@@ -48,6 +49,7 @@ final class Provider extends ServiceProvider
         GetAction::class,
         ListActions::class,
         CancelAction::class,
+        PreviewJump::class,
         ListObservations::class,
         SearchStars::class,
         ListKnownNodes::class,

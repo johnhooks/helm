@@ -7,6 +7,25 @@ namespace Helm\Abilities\Support;
 /** Shared schemas used by multiple abilities. */
 final class Schemas
 {
+    /**
+     * @return array<string, mixed>
+     */
+    public static function jumpInput(): array
+    {
+        $id = ['type' => 'integer', 'minimum' => 1];
+        return [
+            'type' => 'object',
+            'properties' => [
+                'ship_id' => $id,
+                'target_node_id' => $id,
+                'from_node_id' => $id,
+                'route' => ['type' => 'array', 'items' => $id, 'minItems' => 1, 'maxItems' => 500],
+            ],
+            'required' => ['ship_id', 'target_node_id', 'from_node_id', 'route'],
+            'additionalProperties' => false,
+        ];
+    }
+
     /** @return array<string, mixed> */
     public static function routeScanInput(): array
     {

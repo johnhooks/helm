@@ -77,6 +77,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
 | `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast |
 | `helm/scan-route`        | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                    |
+| `helm/preview-jump` | `ship_id`, `from_node_id`, `target_node_id`, `route` | Directed legs, costs and first resource shortfall |
 | `helm/jump`              | `ship_id`, `from_node_id`, `target_node_id`, `route` | Queued jump along ordered discovered edges                                           |
 
 `helm/inspect-ship` reports current `power` in MJ and `shields` in shield
@@ -135,6 +136,14 @@ Use its `node_id` to plan a route or preview a scan.
 Use `helm/list-observations` for up to 20 recorded signals, newest first.
 Each observation gives `local_node` and `observed_at`. The other ship,
 pilot, direction and route are private. Reading the list does not run a scan.
+
+Pass the ordered edge IDs from `helm/plan-route` as `route` to
+`helm/preview-jump`. It estimates an immediate departure. Each leg
+charges power on departure and allows recharge during travel. The ship
+loses `core_wear` on arrival, rounding `core_cost` up **per leg**.
+`first_infeasible_leg` counts from one and is null when resources suffice.
+Totals always cover the whole plan. The preview reserves nothing. Submit
+the same input to `helm/jump` when the ship is idle.
 
 ### Exploration and resources
 

@@ -39,6 +39,7 @@ final class McpServer
                 'helm/list-known-nodes',
                 'helm/search-stars',
                 'helm/list-observations',
+                'helm/preview-jump',
                 'helm/inspect-system', 'helm/list-products', 'helm/get-product',
             ],
             [],

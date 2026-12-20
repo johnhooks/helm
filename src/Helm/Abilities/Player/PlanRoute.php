@@ -75,7 +75,7 @@ final class PlanRoute
     {
         $shipId = (int) $input['ship_id'];
         $target = (int) $input['target_node_id'];
-        $origin = $this->ships->build($shipId)->navigation()->getCurrentPosition();
+        $origin = $this->ships->existing($shipId)?->navigation()->getCurrentPosition();
         if ($origin === null) {
             return ErrorCode::ShipNoPosition->error(__('Ship has no node position from which to plan a route.', 'helm'), ['ship_id' => $shipId]);
         }

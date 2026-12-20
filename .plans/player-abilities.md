@@ -32,7 +32,7 @@ abilities and extends four. Each change includes its own MCP support.
 | [ABILITY-09](tasks/ability-09-list-private-navigation-discoveries.md) done | Add `helm/list-known-nodes` and extend `helm/list-known-edges` | None |
 | [ABILITY-10](tasks/ability-10-search-visible-star-systems.md) done | Add `helm/search-stars` | None |
 | [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) done | Add `helm/list-observations` | None |
-| [ABILITY-12](tasks/ability-12-preview-known-jump-routes.md) | Add `helm/preview-jump` | None |
+| [ABILITY-12](tasks/ability-12-preview-known-jump-routes.md) done | Add `helm/preview-jump` | None |
 | [ABILITY-13](tasks/ability-13-verify-player-abilities-through-mcp.md) | Compare the Bridge, Abilities REST and authenticated MCP | 02, 04, 05, 08, 09, 10, 11, 12 |
 
 Keep the current one-ship rule. Ship configuration initially accepts only
@@ -40,12 +40,12 @@ power mode. A component swap moves inventory and needs a revision check.
 Forecasts use the ship as equipped. Hypothetical refits, new operating
 settings, autonomous orders and new detection mechanics remain separate.
 
-[The route planner](../src/Helm/Abilities/Player/PlanRoute.php) already
-finds a path. [NAV-29](tasks/nav-29-add-player-route-planning-abilities.md)
-also proposes shortcut comparisons. The jump task covers feasibility of
-an explicit route. Whichever lands first, ABILITY-12 or
-[NAV-25](tasks/nav-25-add-jump-route-preview.md), should provide one
-shared estimator for both. NAV-25 owns the Bridge draft and REST preview.
+[The route planner](../src/Helm/Abilities/Player/PlanRoute.php) supplies
+the shortest known path and hypothetical shortcut comparison from
+[NAV-29](tasks/nav-29-add-player-route-planning-abilities.md).
+[Jump preview](../src/Helm/ShipLink/Actions/Jump/Preview.php) estimates
+the cost of an explicit path. [NAV-25](tasks/nav-25-add-jump-route-preview.md)
+owns the Bridge draft integration.
 
 ## Registration and verification
 

@@ -1,7 +1,7 @@
 # Let pilots make informed decisions through MCP
 
-The [player abilities milestone](../../.plans/player-abilities.md) tracks
-these proposals. The [Abilities API reference](../dev/abilities.md#available-operations)
+The [player abilities milestone](../../.plans/player-abilities.md) records
+this flight. The [Abilities API reference](../dev/abilities.md#available-operations)
 lists the tools pilots can use today. The [AI crew proposal](wp-abilities-api.md)
 explores a separate question of how much authority a pilot might delegate.
 
@@ -16,15 +16,10 @@ Compare a spare's projected changes before installing it. Forecasts
 still use the ship's current equipment. Forecasting a hypothetical
 loadout remains an open question.
 
-## Make discoveries easier to use
+## Test a known route
 
-| Proposal | Decision it supports |
-| --- | --- |
-| Add `helm/preview-jump` | Can this ship fly the proposed legs? Estimate elapsed time, power and core wear. |
-
-Keep connectivity separate from feasibility. A pilot may know a path
-that the ship cannot finish. Preview the exact edge list the pilot would
-submit to `helm/jump`.
+Use `helm/plan-route` to find a path and `helm/preview-jump` to check
+its resource costs. A pilot may know a path that the ship cannot finish.
 
 ## How to evaluate an addition
 

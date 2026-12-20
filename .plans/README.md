@@ -47,7 +47,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [ability-12-preview-known-jump-routes](tasks/ability-12-preview-known-jump-routes.md) - Preview an explicit jump route. `navigation` `p2`
 -   [ability-13-verify-player-abilities-through-mcp](tasks/ability-13-verify-player-abilities-through-mcp.md) - Verify player abilities through MCP. `testing` `p1`
 -   [nav-56-share-star-selection-across-maps](tasks/nav-56-share-star-selection-across-maps.md) - Share star selection across maps. `navigation` `p2`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
@@ -105,6 +104,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [ability-12-preview-known-jump-routes](tasks/ability-12-preview-known-jump-routes.md) - Preview an explicit jump route. `navigation` `p2`
 -   [ability-11-read-private-drive-observations](tasks/ability-11-read-private-drive-observations.md) - Read private drive observations. `navigation` `p2`
 -   [ability-10-search-visible-star-systems](tasks/ability-10-search-visible-star-systems.md) - Search visible stars by name or ID. `navigation` `p2`
 -   [ability-09-list-private-navigation-discoveries](tasks/ability-09-list-private-navigation-discoveries.md) - List private navigation discoveries. `navigation` `p2`
