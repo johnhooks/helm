@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+	dispatch as dispatchStore,
+	select as selectStore,
+} from '@wordpress/data';
+import { store as actionStore } from '../index';
 import apiFetch from '@wordpress/api-fetch';
 import { HelmError } from '@helm/errors';
 import {
@@ -29,6 +34,29 @@ describe('createAction', () => {
 	beforeEach(() => {
 		mockedApiFetch.mockReset();
 		dispatch = vi.fn();
+	});
+
+	it('ends submission and keeps the draft when REST causes are malformed', async () => {
+		const draft = {
+			type: 'scan_route' as const,
+			params: { target_node_id: 5 },
+		};
+		mockedApiFetch.mockRejectedValue({
+			code: 'failed',
+			message: 'Order rejected',
+			additional_errors: [null],
+		});
+		const actions = dispatchStore(actionStore);
+		actions.draftCreate(draft);
+		const request = actions.createAction(1, draft.type, draft.params);
+		const state = selectStore(actionStore);
+		expect(state.isCreating()).toBe(true);
+		await request;
+		expect(state.isCreating()).toBe(false);
+		expect(state.getDraft()).toEqual(draft);
+		expect(state.getCreateError()?.isSafe).toBe(true);
+		actions.clearDraft();
+		expect(mockedApiFetch).toHaveBeenCalledTimes(1);
 	});
 
 	it('dispatches START then FINISHED on success', async () => {

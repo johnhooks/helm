@@ -108,6 +108,11 @@ generic fallback and only surfaces safe messages from the cause chain.
 | `safeFrom(error, code, detail)` | ErrorBoundary fallbacks — ensure safety without clobbering already-safe errors | Pass-through if safe, wrap if not                           |
 | `assert(value, code?, msg?)`    | Type narrowing — validate data a parent guarantees exists                      | Always unsafe — developer diagnostic                        |
 
+A native exception stays unsafe even if it has a string `code`. Validate the REST
+entry before trusting its message. Keep valid entries in `additional_errors` and
+ignore malformed siblings. For raw responses, retain the HTTP status when the body
+omits it.
+
 ### Typical store pattern
 
 Store resolvers and actions catch errors and wrap them with `safe()` before

@@ -1,17 +1,31 @@
-import type { WpRestErrorResponse } from './types';
+import type { WpRestErrorEntry, WpRestErrorResponse } from './types';
 
-/**
- * Check if a value matches the WP REST error response shape.
- */
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return Object.prototype.toString.call(value) === '[object Object]';
+}
+
+export function isWpRestErrorEntry(value: unknown): value is WpRestErrorEntry {
+	return (
+		isRecord(value) &&
+		!(value instanceof Error) &&
+		typeof value.code === 'string' &&
+		typeof value.message === 'string' &&
+		(value.data === null ||
+			value.data === undefined ||
+			(isRecord(value.data) &&
+				(value.data.status === undefined ||
+					typeof value.data.status === 'number')))
+	);
+}
+
 export function isWpRestErrorResponse(
 	value: unknown
 ): value is WpRestErrorResponse {
 	return (
-		typeof value === 'object' &&
-		value !== null &&
-		'code' in value &&
-		typeof (value as WpRestErrorResponse).code === 'string' &&
-		'message' in value &&
-		typeof (value as WpRestErrorResponse).message === 'string'
+		isWpRestErrorEntry(value) &&
+		(!('additional_errors' in value) ||
+			value.additional_errors === undefined ||
+			(Array.isArray(value.additional_errors) &&
+				value.additional_errors.every(isWpRestErrorEntry)))
 	);
 }

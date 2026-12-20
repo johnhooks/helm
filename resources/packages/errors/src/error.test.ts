@@ -118,6 +118,58 @@ describe('HelmError', () => {
 });
 
 describe('HelmError.from()', () => {
+	it('keeps coded exceptions private through normalization and wrapping', async () => {
+		const native = Object.assign(new Error('disk diagnostic'), {
+			code: 'EIO',
+		});
+		expect(isWpRestErrorResponse(native)).toBe(false);
+		for (const error of [
+			HelmError.from(native),
+			await HelmError.asyncFrom(native),
+		]) {
+			expect(error.isSafe).toBe(false);
+			expect(error.cause).toBe(native);
+			expect(formatError(error).detail).not.toContain(native.message);
+			expect(
+				formatError(HelmError.safe('failed', 'Order failed', error))
+			).toEqual({ detail: 'Order failed', causes: [] });
+		}
+	});
+
+	it.each([
+		{ additional_errors: {} },
+		{ additional_errors: [null] },
+		{ additional_errors: [{ code: 'bad', message: {} }] },
+	])('ignores malformed causes in $additional_errors', async (input) => {
+		const body = { code: 'rejected', message: 'Order rejected', ...input };
+		expect(isWpRestErrorResponse(body)).toBe(false);
+		const raw = await HelmError.asyncFrom(
+			Response.json(body, { status: 422 })
+		);
+		expect(raw.status).toBe(422);
+		for (const error of [HelmError.from(body), raw]) {
+			expect(formatError(error)).toEqual({
+				detail: body.message,
+				causes: [],
+			});
+		}
+	});
+
+	it('preserves valid causes alongside malformed entries', () => {
+		const error = HelmError.from({
+			code: 'failed',
+			message: 'Order failed',
+			data: null,
+			additional_errors: [
+				null,
+				Object.assign(new Error('diagnostic'), { code: 'EIO' }),
+				{ code: 'power', message: 'Recharge', data: { status: 422 } },
+			],
+		});
+		expect(formatError(error).causes).toEqual(['Recharge']);
+		expect(error.causes[0].status).toBe(422);
+	});
+
 	it('returns HelmError as-is', () => {
 		const original = new HelmError('helm.test', 'test');
 		const result = HelmError.from(original);

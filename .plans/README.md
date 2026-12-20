@@ -78,8 +78,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [errors-03-validate-client-error-inputs](tasks/errors-03-validate-client-error-inputs.md) -
-    Validate client error inputs before display. `dev` `p1`
 -   [errors-04-preserve-navigation-error-details](tasks/errors-04-preserve-navigation-error-details.md) -
     Preserve navigation failures from Origin to the map. `navigation` `p1`
 -   [errors-05-explain-failed-ship-orders](tasks/errors-05-explain-failed-ship-orders.md) -
@@ -213,6 +211,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [errors-03-validate-client-error-inputs](tasks/errors-03-validate-client-error-inputs.md) -
+    Validate client error inputs before display. `dev` `p1`
 -   [errors-02-report-failed-action-writes](tasks/errors-02-report-failed-action-writes.md) -
     Report failed action writes through both entry points. `dev` `p1`
 -   [actions-25-verify-ship-diagnostic-isolation](tasks/actions-25-verify-ship-diagnostic-isolation.md) -

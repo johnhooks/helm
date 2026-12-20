@@ -1,6 +1,6 @@
 import { ErrorCode } from './error-code';
 import type { HelmErrorOptions } from './types';
-import { isWpRestErrorResponse } from './utils';
+import { isWpRestErrorEntry } from './utils';
 
 /**
  * Structured error for the Helm plugin.
@@ -47,11 +47,16 @@ export class HelmError extends Error {
 			return error;
 		}
 
-		if (isWpRestErrorResponse(error)) {
+		if (isWpRestErrorEntry(error)) {
+			const entries =
+				'additional_errors' in error &&
+				Array.isArray(error.additional_errors)
+					? error.additional_errors.filter(isWpRestErrorEntry)
+					: [];
 			return new HelmError(error.code, error.message, {
 				isSafe: true,
 				data: error.data ?? {},
-				causes: error.additional_errors?.map(
+				causes: entries.map(
 					(e) =>
 						new HelmError(e.code, e.message, {
 							isSafe: true,
@@ -87,8 +92,11 @@ export class HelmError extends Error {
 		if (error instanceof Response) {
 			try {
 				const body: unknown = await error.json();
-				if (isWpRestErrorResponse(body)) {
-					return HelmError.from(body);
+				if (isWpRestErrorEntry(body)) {
+					return HelmError.from({
+						...body,
+						data: { status: error.status, ...body.data },
+					});
 				}
 			} catch {
 				// JSON parse failed — not a WP REST response.

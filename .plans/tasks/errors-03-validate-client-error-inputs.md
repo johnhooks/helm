@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p1
 ---
@@ -37,3 +37,9 @@ produce a usable failure through the [existing API](../../docs/dev/errors.md).
 -   Reject a submission with malformed data. Check the real store clears
     `isSubmitting`, keeps the draft and reports a safe failure. Assert a single
     request. Keep valid persisted action errors readable.
+
+## Verification
+
+All 181 action and error tests passed, including coded exceptions, malformed REST
+responses, persisted errors and a single failed submission through the registered
+store. ESLint and TypeScript passed.
