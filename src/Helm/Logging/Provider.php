@@ -43,9 +43,20 @@ final class Provider extends ServiceProvider
                 $triggerLevel,
                 $bufferSize,
             );
-            return new Logger('helm', [$buffer], [new PsrLogMessageProcessor()]);
+            $detailed = self::diagnosticsEnabled();
+            return new Logger('helm', [$buffer], [
+                new ShipProcessor($detailed),
+                new ActionProcessor($detailed),
+                new PsrLogMessageProcessor(),
+            ]);
         });
     }
+
+    public static function diagnosticsEnabled(): bool
+    {
+        return filter_var(self::setting('HELM_LOG_DIAGNOSTICS', 'false'), FILTER_VALIDATE_BOOLEAN);
+    }
+
     private static function setting(string $name, string $default): string
     {
         $value = getenv($name);

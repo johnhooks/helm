@@ -3,6 +3,8 @@
 This is the repo-native tracking document for current Helm implementation tasks.
 Completed tasks are archived in `.plans/tasks/.archive/`.
 
+[Ship action diagnostics](ship-action-diagnostics.md) is in progress.
+
 The [game clock milestone](game-clock.md) is complete locally. See the
 [playtest guide](../docs/getting-started.md#accelerated-local-playtests).
 
@@ -59,6 +61,15 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
     established stub pattern.
 
 ## Ready
+
+-   [actions-22-trace-ship-checkpoint-timing](tasks/actions-22-trace-ship-checkpoint-timing.md) -
+    Trace ship checkpoint timing and outcomes. `dev` `p1`
+-   [actions-23-explain-ship-action-calculations](tasks/actions-23-explain-ship-action-calculations.md) -
+    Explain ship action calculations. `dev` `p1`
+-   [actions-24-connect-playtests-to-ship-diagnostics](tasks/actions-24-connect-playtests-to-ship-diagnostics.md) -
+    Connect playtests to ship diagnostics. `testing` `p1`
+-   [actions-25-verify-ship-diagnostic-isolation](tasks/actions-25-verify-ship-diagnostic-isolation.md) -
+    Verify ship diagnostic isolation and overhead. `testing` `p1`
 
 -   [actions-06-store-private-action-state](tasks/actions-06-store-private-action-state.md) -
     Store private runtime state on actions. `dev` `p1`
@@ -186,6 +197,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [actions-21-normalize-ship-and-action-log-context](tasks/actions-21-normalize-ship-and-action-log-context.md) -
+    Normalize ship and action log context. `dev` `p1`
 -   [clock-06-verify-accelerated-gameplay](tasks/clock-06-verify-accelerated-gameplay.md) -
     Verify accelerated gameplay across clients. `testing` `p2`
 -   [clock-05-control-local-game-speed](tasks/clock-05-control-local-game-speed.md) -
