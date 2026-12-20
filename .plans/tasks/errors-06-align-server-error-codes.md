@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 ---
@@ -38,3 +38,11 @@ separate. Preserve existing wire values and HTTP mappings.
 -   Confirm a real server code such as `helm.ship.insufficient_power` can be matched
     without inspecting translated text. Continue to accept WordPress core errors
     outside the Helm enum.
+
+## Verification
+
+All 57 case names and wire values matched in WordPress and a separate PHP and
+TypeScript runtime comparison. Isolated copies with a missing clock code, an extra
+code and swapped power and core values each failed with a named diff. Vitest matched
+a translated power rejection by code and accepted a WordPress core error. See the
+[milestone](../error-handling.md#verification) for the full integration results.

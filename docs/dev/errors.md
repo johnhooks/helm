@@ -232,3 +232,7 @@ truth:
     mapping in `httpStatus()`, then mirror in
     `resources/packages/errors/src/server-error-code.ts`
 -   **Client**: `resources/packages/errors/src/error-code.ts`
+
+Run `bin/test-wpunit Core/ErrorCodeTest.php` to compare every PHP case name and full
+wire value with the TypeScript server enum. WordPress core codes remain valid REST
+inputs outside this mapping.

@@ -38,13 +38,24 @@ describe('ServerErrorCode', () => {
 		);
 	});
 
-	it('can match against HelmError.message from server responses', () => {
-		const err = HelmError.from({
-			code: 'helm.ship.not_found',
-			message: 'Ship not found',
-			data: { status: 404 },
+	it('matches a power rejection independently of translated detail', () => {
+		const error = HelmError.from({
+			code: 'helm.ship.insufficient_power',
+			message: 'Charge insuffisante',
+			data: { status: 422 },
 		});
-		expect(err.message).toBe(ServerErrorCode.ShipNotFound);
+		expect(error.message).toBe(ServerErrorCode.ShipInsufficientPower);
+	});
+
+	it('preserves WordPress errors outside the server enum', () => {
+		const error = HelmError.from({
+			code: 'rest_invalid_param',
+			message: 'Invalid parameter.',
+			data: { status: 400 },
+		});
+		expect(error.message).toBe('rest_invalid_param');
+		expect(error.status).toBe(400);
+		expect(formatError(error).detail).toBe('Invalid parameter.');
 	});
 });
 

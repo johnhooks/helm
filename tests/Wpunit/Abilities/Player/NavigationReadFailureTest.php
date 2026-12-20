@@ -106,6 +106,17 @@ class NavigationReadFailureTest extends WPTestCase
         $this->assertSame(99999999, $states->find($this->ship)->node_id);
     }
 
+    public function test_failed_state_read_rejects_scan_previews_without_replacing_state(): void
+    {
+        $states = helm(ShipStateRepository::class);
+        $before = $states->find($this->ship);
+        $this->failRead("WHERE s.ship_post_id = {$this->ship}", function (): void {
+            $this->assertScanFailures(ErrorCode::ShipReadFailed);
+        });
+        $this->assertEquals($before, $states->find($this->ship));
+        $this->assertSame([], helm(ActionRepository::class)->findForShip($this->ship));
+    }
+
     public function test_missing_state_or_position_is_never_recreated_by_a_request(): void
     {
         $states = helm(ShipStateRepository::class);
@@ -118,8 +129,11 @@ class NavigationReadFailureTest extends WPTestCase
                 $states->delete($this->ship);
             }
             $before = $states->find($this->ship);
+            $preview = new WP_REST_Request('GET', $path . '/actions/scan-preview');
+            $preview->set_query_params(['target_node_id' => $this->target]);
             foreach (
                 [
+                    $preview,
                     new WP_REST_Request('GET', $path),
                     new WP_REST_Request('GET', $path . '/loadout'),
                     $this->ability('list-scan-targets', $input),

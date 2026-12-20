@@ -6,6 +6,14 @@
  * All codes use dot notation: helm.{domain}.{error}
  */
 export enum ServerErrorCode {
+	SimulationInvalidConfiguration = 'helm.simulation.invalid_configuration',
+
+	// Ability input errors
+	InputShipIdRequired = 'helm.input.ship_id_required',
+	InputActionIdRequired = 'helm.input.action_id_required',
+
+	// System catalog errors
+	SystemNotFound = 'helm.system.not_found',
 	SystemSurveyConflict = 'helm.system.survey_conflict',
 	SystemExplorationReadFailed = 'helm.system.exploration_read_failed',
 
@@ -18,6 +26,7 @@ export enum ServerErrorCode {
 	ActionNoHandler = 'helm.action.no_handler',
 	ActionNoResolver = 'helm.action.no_resolver',
 	ActionInsertFailed = 'helm.action.insert_failed',
+	ActionCancellationUnsupported = 'helm.action.cancellation_unsupported',
 	ActionFailed = 'helm.action.failed',
 	ActionCancelled = 'helm.action.cancelled',
 
@@ -29,10 +38,12 @@ export enum ServerErrorCode {
 	NavigationNodeReadFailed = 'helm.navigation.node_read_failed',
 	NavigationRouteReadFailed = 'helm.navigation.route_read_failed',
 	NavigationEdgeReadFailed = 'helm.navigation.edge_read_failed',
+	NavigationSearchLimit = 'helm.navigation.search_limit',
 	NavigationRouteLost = 'helm.navigation.route_lost',
 	NavigationAlreadyAtTarget = 'helm.navigation.already_at_target',
 	NavigationBeyondRange = 'helm.navigation.beyond_range',
 	NavigationInsufficientFuel = 'helm.navigation.insufficient_fuel',
+	NavigationScanStopped = 'helm.navigation.scan_stopped',
 	NavigationScanHistoryReadFailed = 'helm.navigation.scan_history_read_failed',
 	NavigationScanFailed = 'helm.navigation.scan_failed',
 
@@ -40,6 +51,7 @@ export enum ServerErrorCode {
 	ShipNotFound = 'helm.ship.not_found',
 	ShipNoPosition = 'helm.ship.no_position',
 	ShipInvalidState = 'helm.ship.invalid_state',
+	ShipInsufficientPower = 'helm.ship.insufficient_power',
 	ShipInsufficientCore = 'helm.ship.insufficient_core',
 	ShipSystemsNotFound = 'helm.ship.systems_not_found',
 	ClockUnavailable = 'helm.clock.unavailable',

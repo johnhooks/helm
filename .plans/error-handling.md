@@ -4,10 +4,10 @@ A pilot who cannot start a jump needs to know whether to recharge, correct the r
 or check the ship log before trying again. An operator needs the operation, relevant
 IDs and cause. Keep technical details out of player messages.
 
-This milestone covers eight open issues and two partial fixes from the review at
-`4910d51`. Four earlier fixes still held. The review used isolated PHP and
-TypeScript probes, WordPress error serialization and source inspection. The checks
-below describe what each task must demonstrate in the application.
+Completed locally. This milestone addressed eight issues and two partial fixes from
+the review at `4910d51`. Four earlier fixes still held. The review used isolated PHP
+and TypeScript probes, WordPress error serialization and source inspection. The
+checks below describe what each task must demonstrate in the application.
 
 ## Delivery order
 
@@ -23,10 +23,6 @@ below describe what each task must demonstrate in the application.
    forecast and order rejection reasons. Align server and client fallback wording.
 5. [ERRORS-06](tasks/errors-06-align-server-error-codes.md) Restore the eight
    missing TypeScript codes and check parity with PHP.
-
-Start with the submission and normalization failures. Check the safety rules in
-ERRORS-03 before displaying more causes in the Bridge. The code parity work can
-proceed independently.
 
 ## Scope
 
@@ -63,3 +59,25 @@ saved state and events together. Follow a rejected jump and an unavailable forec
 through the Bridge. The pilot can still act on the draft and sees only safe text.
 Verify that diagnostics identify the operation, relevant IDs and cause. Record the
 evidence for each task and any limits on what was tested.
+
+## Verification
+
+All five tasks passed on `feat/error-handling`. The full suites passed with 1,242
+WordPress tests (13,452 assertions), 1,423 Vitest tests and 59 Playwright tests.
+PHPStan, PHPCS, TypeScript, ESLint, Markdown formatting and the production,
+Storybook and manual builds passed. Webpack reported bundle size warnings.
+
+The WordPress tests used a disposable database. They submitted the same jump through
+REST and the registered ability and checked rollback and diagnostics. Connected Ship
+Log tests used the real action store with mocked REST responses. Chromium checks
+covered the rejected jump in Storybook at 360 and 480 pixels. These checks left the
+local game database untouched.
+
+-   Scan previews returned 422 for missing state and 500 for a failed read. Neither
+    path rebuilt ship state.
+-   Direct and embedded fitted system failures remained visible. The Bridge retained
+    the last successful systems.
+-   A failed history page preserved the retry cursor. An empty first page remained a
+    success.
+-   A failed loadout exchange logged the ship ID and the original exception. The
+    response omitted internal details and the exchange rolled back.

@@ -3,8 +3,8 @@
 This is the repo-native tracking document for current Helm implementation tasks.
 Completed tasks are archived in `.plans/tasks/.archive/`.
 
-The [error handling milestone](error-handling.md) groups the remaining review
-findings into five tasks and records four regression checks.
+The [error handling milestone](error-handling.md) is complete locally. All five
+tasks and four regression checks passed.
 
 [Ship action diagnostics](ship-action-diagnostics.md) is complete locally.
 
@@ -78,8 +78,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [errors-06-align-server-error-codes](tasks/errors-06-align-server-error-codes.md) -
-    Keep server error codes in sync. `dev` `p2`
 -   [mcp-01-distinguish-live-scans-from-simulation](tasks/mcp-01-distinguish-live-scans-from-simulation.md) -
     Distinguish live system scans from surveys and simulations. `exploration` `p1`
 -   [mcp-02-carry-planned-edges-into-jumps](tasks/mcp-02-carry-planned-edges-into-jumps.md) -
@@ -207,6 +205,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [errors-06-align-server-error-codes](tasks/errors-06-align-server-error-codes.md) -
+    Keep server error codes in sync. `dev` `p2`
 -   [errors-05-explain-failed-ship-orders](tasks/errors-05-explain-failed-ship-orders.md) -
     Explain failed forecasts and ship orders. `ui` `p2`
 -   [errors-04-preserve-navigation-error-details](tasks/errors-04-preserve-navigation-error-details.md) -

@@ -246,10 +246,12 @@ class ShipLoadoutTest extends WPRestApiTestCase
     {
         $drive = $this->spare('dr_705');
         $before = $this->request()->get_data();
+        $logs = $this->tester->fakeLogging();
+        $failure = new RuntimeException('Injected failure');
         $writes = 0;
-        $fail = static function (string $sql) use (&$writes): string {
+        $fail = static function (string $sql) use (&$writes, $failure): string {
             if (str_starts_with($sql, 'UPDATE') && str_contains($sql, 'helm_inventory') && ++$writes === 2) {
-                throw new RuntimeException('Injected failure');
+                throw $failure;
             }
             return $sql;
         };
@@ -263,6 +265,9 @@ class ShipLoadoutTest extends WPRestApiTestCase
             remove_filter('query', $fail);
         }
         $this->assertSame(2, $writes);
+        $records = array_filter($logs->getRecords(), static fn ($record) => ($record->context['exception'] ?? null) === $failure);
+        $this->assertCount(1, $records);
+        $this->assertSame($this->ship, array_first($records)->context['ship_id']);
         $this->assertSame($before, $this->request()->get_data());
     }
 }
