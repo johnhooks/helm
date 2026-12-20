@@ -1,14 +1,14 @@
 # Reading the system logs
 
-A system log belongs to the star. Several captains may report the same
-ordinary work, and a reader may see a page of reports in one sitting.
-Keep the reports easy to scan. Let a rare detail stand out.
+A system log belongs to the star. Several captains may report the same ordinary
+work, and a reader may see a page of reports in one sitting. Keep the reports easy
+to scan. Let a rare detail stand out.
 
 ## A page from the experiment
 
-These are consecutive entries for system 47 in the seeded run. Day zero
-is the first simulated publication day. Read down the ship column to
-see what ship 11 can learn on its return.
+These are consecutive entries for system 47 in the seeded run. Day zero is the first
+simulated publication day. Read down the ship column to see what ship 11 can learn
+on its return.
 
 | Day | Ship | Public text                                                                        |
 | --: | ---: | ---------------------------------------------------------------------------------- |
@@ -23,57 +23,54 @@ see what ship 11 can learn on its return.
 
 ## What the captain knows
 
-[VisitHistory](../../src/Helm/ShipLog/VisitHistory.php) decides which
-visits earn an entry and freezes their facts and voice at departure.
-[CommentVisitRepository](../../src/Helm/ShipLog/CommentVisitRepository.php)
-reads approved ship comments when publication becomes due. The ship’s
-previous reports at any star can influence phrasing. Only the public log
-at this star supplies historical observations.
+[VisitHistory](../../src/Helm/ShipLog/VisitHistory.php) decides which visits earn an
+entry and freezes their facts and voice at departure.
+[CommentVisitRepository](../../src/Helm/ShipLog/CommentVisitRepository.php) reads
+approved ship comments when publication becomes due. The ship’s previous reports at
+any star can influence phrasing. Only the public log at this star supplies
+historical observations.
 
-[SystemHistory](../../src/Helm/ShipLog/SystemHistory.php) uses up to 36
-recent entries here and up to 36 from this ship across the map. Reports
-appear in publication order, newest first. A report held for moderation,
-another ship’s private actions and an unpublished departure are outside
-this history.
+[SystemHistory](../../src/Helm/ShipLog/SystemHistory.php) uses up to 36 recent
+entries here and up to 36 from this ship across the map. Reports appear in
+publication order, newest first. A report held for moderation, another ship’s
+private actions and an unpublished departure are outside this history.
 
--   A gap of at least 30 full days since the last report can earn a line
-    about the silence. This says nothing about current occupancy.
--   If the same ship last signed here at least 30 days ago under the same
-    name, it can mention at least two distinct intervening signatures.
-    Repeated signatures count once. A missing boundary, a rename or the
-    same name on another ship prevents the comparison.
--   The same signature and 30-day boundary also let a ship compare
-    discoveries or passages with its previous public summary. A comparison
-    replaces a routine report and its aside. Skip it on a pilot’s first
-    visit. The summary cannot establish a lifetime visit count or prove
-    that two scans targeted the same passage.
--   An empty log proves nothing about firsts. The arrival claim recorded
-    at transfer survives publication out of order.
+-   A gap of at least 30 full days since the last report can earn a line about the
+    silence. This says nothing about current occupancy.
+-   If the same ship last signed here at least 30 days ago under the same name, it
+    can mention at least two distinct intervening signatures. Repeated signatures
+    count once. A missing boundary, a rename or the same name on another ship
+    prevents the comparison.
+-   The same signature and 30-day boundary also let a ship compare discoveries or
+    passages with its previous public summary. A comparison replaces a routine
+    report and its aside. Skip it on a pilot’s first visit. The summary cannot
+    establish a lifetime visit count or prove that two scans targeted the same
+    passage.
+-   An empty log proves nothing about firsts. The arrival claim recorded at transfer
+    survives publication out of order.
 
-These thresholds are initial editorial choices. Changing them never
-creates a new comment for uneventful transit.
+These thresholds are initial editorial choices. Changing them never creates a new
+comment for uneventful transit.
 
 ## How to choose an entry
 
-[LogLines](../../src/Helm/ShipLog/LogLines.php) supplies descriptions of
-one outcome. [ProceduralNarrator](../../src/Helm/ShipLog/ProceduralNarrator.php)
-chooses within that set. Every first recorded arrival appears in the
-comment body, including on RSS. A passage that needed at least four
-attempts or two power stops gets priority over a historical aside.
-Keep a single power interruption in a long search. Prefer a successful
-mining retry to a repeat survey. When a routine direct passage and survey
-finds coincide, give both in the body so feed readers see them too.
+[LogLines](../../src/Helm/ShipLog/LogLines.php) supplies descriptions of one
+outcome. [ProceduralNarrator](../../src/Helm/ShipLog/ProceduralNarrator.php) chooses
+within that set. Every first recorded arrival appears in the comment body, including
+on RSS. A passage that needed at least four attempts or two power stops gets
+priority over a historical aside. Keep a single power interruption in a long search.
+Prefer a successful mining retry to a repeat survey. When a routine direct passage
+and survey finds coincide, give both in the body so feed readers see them too.
 
-Routine wording can repeat. Prefer a line absent from recent reports,
-then the one seen least recently. Mask digits for the comparison.
-When a recent entry already uses any of this voice’s observations about
-other names, skip that aside. For a quiet log, allow two different
-observations in recent history before skipping the aside. A new wording
-option can now change how a captain sounds without making the captain
-comment on the log more often.
+Routine wording can repeat. Prefer a line absent from recent reports, then the one
+seen least recently. Mask digits for the comparison. When a recent entry already
+uses any of this voice’s observations about other names, skip that aside. For a
+quiet log, allow two different observations in recent history before skipping the
+aside. A new wording option can now change how a captain sounds without making the
+captain comment on the log more often.
 
-Choose **Profile → Helm → Captain voice** to preview the same scan with
-three attempts and two stops for power.
+Choose **Profile → Helm → Captain voice** to preview the same scan with three
+attempts and two stops for power.
 
 | Voice     | Preview                                                                         |
 | --------- | ------------------------------------------------------------------------------- |
@@ -83,16 +80,16 @@ three attempts and two stops for power.
 | Scientist | Of 3 scans, 2 ended at the power limit. The last resolved the passage.          |
 
 Shared prose stays in English. WordPress translates the profile labels,
-instructions, summary counts and error messages. Stored reports keep
-their original wording when a pilot changes voice or a reader changes locale.
+instructions, summary counts and error messages. Stored reports keep their original
+wording when a pilot changes voice or a reader changes locale.
 
 ## Reproduce the reading test
 
-Run from the Helm checkout with Composer dependencies installed. The
-PHP script uses the production narrator with synthetic facts. Only the
-[original comparison](../../tests/Support/ShipLog/OriginalNarrator.php)
-needs English translation stubs. The reader uses Python’s standard library.
-Neither script starts WordPress or writes to a site.
+Run from the Helm checkout with Composer dependencies installed. The PHP script uses
+the production narrator with synthetic facts. Only the
+[original comparison](../../tests/Support/ShipLog/OriginalNarrator.php) needs
+English translation stubs. The reader uses Python’s standard library. Neither script
+starts WordPress or writes to a site.
 
 ```sh
 work=$(mktemp -d)
@@ -107,31 +104,30 @@ php bin/review-ship-logs.php 100000 1000 1 > "$work/many.jsonl"
 python3 bin/review-ship-logs.py "$work/many" < "$work/many.jsonl"
 ```
 
-Arguments are comment count, fleet size and hours between simulated
-stops across the fleet. The default seed is 1729 with 40 ships, one
-hour between stops, eight busy systems and 88 less frequent stops.
-Each ship has a separate pilot. A fifth of the fleet specializes in
-route scanning. Routine transit earns no entry.
+Arguments are comment count, fleet size and hours between simulated stops across the
+fleet. The default seed is 1729 with 40 ships, one hour between stops, eight busy
+systems and 88 less frequent stops. Each ship has a separate pilot. A fifth of the
+fleet specializes in route scanning. Routine transit earns no entry.
 
-Read `star.txt` and `ship.txt` in order. The reader flags suspect claims,
-formatting errors, repeated openings and repeated entries. Cluster files
-show the most common wording with digits masked. `random.txt` samples
-continuous runs. Compare the original generator on route visits only.
+Read `star.txt` and `ship.txt` in order. The reader flags suspect claims, formatting
+errors, repeated openings and repeated entries. Cluster files show the most common
+wording with digits masked. `random.txt` samples continuous runs. Compare the
+original generator on route visits only.
 
 ## A thousand pilots
 
-We ran 100,000 comments with 1,000 pilot and ship pairs, 250 per voice,
-using seed 1729. The comparison starts with the expanded wording from
-the [earlier experiment](#wording-experiment). We saved each JSONL stream
-outside Git and verified that every field except `text` matched by row.
-The fixture rotates through ships, skipping uneventful transit. It tests
-competition for space in the log. It cannot predict real traffic or costs.
+We ran 100,000 comments with 1,000 pilot and ship pairs, 250 per voice, using
+seed 1729. The comparison starts with the expanded wording from the
+[earlier experiment](#wording-experiment). We saved each JSONL stream outside Git
+and verified that every field except `text` matched by row. The fixture rotates
+through ships, skipping uneventful transit. It tests competition for space in the
+log. It cannot predict real traffic or costs.
 
-The first clue came from seven pairs of consecutive repeats. All seven
-ships returned to the same busy star after their own earlier entry had
-fallen out of the star’s window. Excluding that star from the ship’s
-history left a blind spot. Reading the ship’s last 36 public reports
-across all stars fixed it without expanding the window for factual claims.
+The first clue came from seven pairs of consecutive repeats. All seven ships
+returned to the same busy star after their own earlier entry had fallen out of the
+star’s window. Excluding that star from the ship’s history left a blind spot.
+Reading the ship’s last 36 public reports across all stars fixed it without
+expanding the window for factual claims.
 
 | 100,000 comments                                                 |     Before |  After |
 | ---------------------------------------------------------------- | ---------: | -----: |
@@ -149,11 +145,11 @@ across all stars fixed it without expanding the window for factual claims.
 | Fleet-wide exact duplicates                                      |     97,558 | 97,552 |
 | Fleet-wide masked duplicates                                     |     98,447 | 98,431 |
 
-The reader counts an adjacent pair of routine direct reports when both
-visits produced a single passage in one attempt, with no waypoints,
-fewer than two misses, no retries or salvage, and neither story mentions
-discoveries or compares reports. These English wording checks flag passages
-for inspection. Read the counts alongside the facts in the histories.
+The reader counts an adjacent pair of routine direct reports when both visits
+produced a single passage in one attempt, with no waypoints, fewer than two misses,
+no retries or salvage, and neither story mentions discoveries or compares reports.
+These English wording checks flag passages for inspection. Read the counts alongside
+the facts in the histories.
 
 | Entry | Before                                                                                                | After                                                                  |
 | ----: | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -162,10 +158,9 @@ for inspection. Read the counts alongside the facts in the histories.
 |  2555 | Scanned again and added to the catalog.                                                               | Same deposit, different result. The repeat run yielded material.       |
 |  5605 | Logged 2 discoveries during this visit. 22 other names since we last signed. So much for a quiet log. | Our last report here listed 3 discoveries. Add 2 more.                 |
 
-Ship 689’s earlier entry at star 67, number 1689, actually reads
-“This stop added 3 discoveries to our log.” Only 98 entries compared
-the ship’s earlier work in the large run. Smaller fleets encounter their
-own reports more often.
+Ship 689’s earlier entry at star 67, number 1689, actually reads “This stop added 3
+discoveries to our log.” Only 98 entries compared the ship’s earlier work in the
+large run. Smaller fleets encounter their own reports more often.
 
 | Entries and pilots | Recent repeats by ship, before → after | At a star | Comparisons |
 | ------------------ | -------------------------------------: | --------: | ----------: |
@@ -173,41 +168,37 @@ own reports more often.
 | 1,000 and 4        |                                  5 → 5 |     1 → 1 |          29 |
 | 1,000 and 1        |                                  4 → 4 |     0 → 0 |          37 |
 
-We sampled consecutive runs by ship and star, read repeated clusters
-and checked unusual reports against their facts. The first revision
-raised repeated openings at a star to 994. Several unrelated reports
-began “Low power cut” or “Charted a route”. We rewrote those openings
-and dropped an ambiguous reference to hauling material that sounded
-like salvage. We kept the short routine lines even though “Charted a
-direct passage.” still appears 1,209 times. A fleet-wide reader will
-see familiar language much sooner than someone following one ship.
+We sampled consecutive runs by ship and star, read repeated clusters and checked
+unusual reports against their facts. The first revision raised repeated openings at
+a star to 994. Several unrelated reports began “Low power cut” or “Charted a route”.
+We rewrote those openings and dropped an ambiguous reference to hauling material
+that sounded like salvage. We kept the short routine lines even though “Charted a
+direct passage.” still appears 1,209 times. A fleet-wide reader will see familiar
+language much sooner than someone following one ship.
 
 ## Wording experiment
 
-The baseline here is the English narrator with shared system history,
-before expanding its wording. The reader also prints an `original` result
-for a much earlier, route-only generator. That comparison has a different
-denominator. Keep the JSONL files from each run outside the repository
-and compare rows by number. The facts, order, publication times and
-historical observations matched across all four fixtures in this experiment.
+The baseline here is the English narrator with shared system history, before
+expanding its wording. The reader also prints an `original` result for a much
+earlier, route-only generator. That comparison has a different denominator. Keep the
+JSONL files from each run outside the repository and compare rows by number. The
+facts, order, publication times and historical observations matched across all four
+fixtures in this experiment.
 
 ### Where repetition showed up
 
-In 10,000 entries, three ordinary reports accounted for 536 of the 1,304
-repeats in a star’s previous 12 entries. “Charted a direct passage.”
-repeated 186 times in that window, “Mapped a direct route.” 180 times
-and “New passage charted.” 170 times. Sometimes just one other report
-separated two identical lines.
+In 10,000 entries, three ordinary reports accounted for 536 of the 1,304 repeats in
+a star’s previous 12 entries. “Charted a direct passage.” repeated 186 times in that
+window, “Mapped a direct route.” 180 times and “New passage charted.” 170 times.
+Sometimes just one other report separated two identical lines.
 
-We expanded direct passages from three to twelve alternatives, salvage
-from three to ten, and personal firsts and routine discoveries from three
-to eight each. A first visit now refers to the pilot. Multiple surveys can
-contribute to a visit’s discovery count. Crediting them all to one scan
-overstates the evidence.
+We expanded direct passages from three to twelve alternatives, salvage from three to
+ten, and personal firsts and routine discoveries from three to eight each. A first
+visit now refers to the pilot. Multiple surveys can contribute to a visit’s
+discovery count. Crediting them all to one scan overstates the evidence.
 
-The seeded samples include runs of similar work. Here are five consecutive
-entries from ship 10. Notice how the second one explains why that recovery
-mattered.
+The seeded samples include runs of similar work. Here are five consecutive entries
+from ship 10. Notice how the second one explains why that recovery mattered.
 
 | Entry | Before                                                    | After                                                                      |
 | ----: | --------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -219,27 +210,25 @@ mattered.
 
 ### Which variations to keep
 
-The first expansion let each new observation about other names appear
-before the narrator ran out of variants. That raised such asides from
-184 to 617. Several captains sounded like they were taking attendance.
-Suppressing every kind of aside after one recent use brought that back
-to 184 but reduced observations about long gaps from 170 to 107. A
-32-day gap disappeared from one of the sampled runs. Allowing two
-different gap observations brought the total back to 168.
+The first expansion let each new observation about other names appear before the
+narrator ran out of variants. That raised such asides from 184 to 617. Several
+captains sounded like they were taking attendance. Suppressing every kind of aside
+after one recent use brought that back to 184 but reduced observations about long
+gaps from 170 to 107. A 32-day gap disappeared from one of the sampled runs.
+Allowing two different gap observations brought the total back to 168.
 
-Reading the 1,000 reports in ship and system order also exposed repeated
-openings, including “A new find” and “Charted a passage”. Rewriting the
-openings cut the large run’s recent opening repeats at a star from 263
-to 77 in the last pass. We rejected “I’ve never visited this system
-before” because tracking cannot establish a pilot’s entire past.
+Reading the 1,000 reports in ship and system order also exposed repeated openings,
+including “A new find” and “Charted a passage”. Rewriting the openings cut the large
+run’s recent opening repeats at a star from 263 to 77 in the last pass. We rejected
+“I’ve never visited this system before” because tracking cannot establish a pilot’s
+entire past.
 
 ### Results
 
-A duplicate is a copy after the first occurrence. Masking folds case and
-replaces digits. The text excludes ship and star names. A recent repeat
-means a masked entry already appeared in that ship’s or star’s previous
-12 reports. Openings use the first three words. Phrases use five words
-and count at most once per report.
+A duplicate is a copy after the first occurrence. Masking folds case and replaces
+digits. The text excludes ship and star names. A recent repeat means a masked entry
+already appeared in that ship’s or star’s previous 12 reports. Openings use the
+first three words. Phrases use five words and count at most once per report.
 
 | 10,000 reports                                         |                       Before |                      After |
 | ------------------------------------------------------ | ---------------------------: | -------------------------: |
@@ -263,21 +252,20 @@ and count at most once per report.
 | 1,000 entries, 3 ships   |                             109 → 4 |                              80 → 0 |                   96/96 |        50 |          22 |
 | 1,000 entries, 1 ship    |                             153 → 4 |                             108 → 0 |                   96/96 |        51 |           0 |
 
-There were no consecutive masked duplicates in either version’s complete
-ship or system histories. The large sample retained the power detail in
-all 787 reports with repeated power interruptions. All 457 passages with
-at least four attempts and fewer than two power stops retained the attempt
-count. Within the 5,578 route entries alone, recent ship repeats fell
-from 1,889 to 57. The original route-only generator had 3,555.
+There were no consecutive masked duplicates in either version’s complete ship or
+system histories. The large sample retained the power detail in all 787 reports with
+repeated power interruptions. All 457 passages with at least four attempts and fewer
+than two power stops retained the attempt count. Within the 5,578 route entries
+alone, recent ship repeats fell from 1,889 to 57. The original route-only generator
+had 3,555.
 
-**Keep the expanded reports and the limits on asides.**
-A global reader will still encounter familiar language. The final sample
-contains 697 distinct messages and 532 after masking. Its most common
-line, “Plotted a new route with no stops along the way.”, appears 135
-times. The two recent histories are bounded and concurrent deliveries
-can consult the same comments. Results from simulated traffic cannot
-predict the exact mix of reports on a live site. Review real histories
-before adding more wording.
+**Keep the expanded reports and the limits on asides.** A global reader will still
+encounter familiar language. The final sample contains 697 distinct messages and 532
+after masking. Its most common line, “Plotted a new route with no stops along the
+way.”, appears 135 times. The two recent histories are bounded and concurrent
+deliveries can consult the same comments. Results from simulated traffic cannot
+predict the exact mix of reports on a live site. Review real histories before adding
+more wording.
 
-See [departure logs](../ideas/public-star-pages.md#departure-logs) for
-the publication and privacy rules.
+See [departure logs](../ideas/public-star-pages.md#departure-logs) for the
+publication and privacy rules.

@@ -1,21 +1,24 @@
 ---
 name: helm-test
-description: Use when the user wants to run, choose, or interpret Helm test and check commands across the PHP, JavaScript, TypeScript, or Playwright toolchains.
+description:
+    Use when the user wants to run, choose, or interpret Helm test and check
+    commands across the PHP, JavaScript, TypeScript, or Playwright toolchains.
 ---
 
 # Running Tests and Checks
 
-Helm has parallel PHP and JS toolchains. PHP runs under WordPress via Slic 3 and Docker Compose. JS runs directly via Vitest and Playwright.
+Helm has parallel PHP and JS toolchains. PHP runs under WordPress via Slic 3 and
+Docker Compose. JS runs directly via Vitest and Playwright.
 
 ## PHP
 
-Run Codeception through wp-browser with `bin/test-wpunit`. This builds the
-actors and runs the plugin on WordPress 7.2 and PHP 8.5 with a disposable
-database. Run `composer install` and `composer strauss` first. The runner uses
-the published Slic PHP 8.5 images and rsync to isolate the test checkout.
+Run Codeception through wp-browser with `bin/test-wpunit`. This builds the actors
+and runs the plugin on WordPress 7.2 and PHP 8.5 with a disposable database. Run
+`composer install` and `composer strauss` first. The runner uses the published Slic
+PHP 8.5 images and rsync to isolate the test checkout.
 
-Pass a path relative to `tests/Wpunit/`, optionally followed by a test method,
-or any Codeception run options.
+Pass a path relative to `tests/Wpunit/`, optionally followed by a test method, or
+any Codeception run options.
 
 ```bash
 bin/test-wpunit
@@ -34,7 +37,8 @@ composer lint      # PHPCS
 composer lint:fix  # PHPCBF (auto-fix)
 ```
 
-These run PHP binaries directly with no Docker dependency, so they work anywhere Composer is installed.
+These run PHP binaries directly with no Docker dependency, so they work anywhere
+Composer is installed.
 
 ## JavaScript and TypeScript
 
@@ -48,7 +52,8 @@ bun run lint:fix      # ESLint auto-fix
 
 ## End-to-End
 
-Playwright runs against a Vite dev server. It does not need a running WordPress instance.
+Playwright runs against a Vite dev server. It does not need a running WordPress
+instance.
 
 ```bash
 bun run test:e2e         # headless

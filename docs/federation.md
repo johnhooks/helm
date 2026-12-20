@@ -103,7 +103,8 @@ Origin B verifies (re-generates, same result)
 Both origins know what's at HIP_8102
 ```
 
-The universe is deterministic. Same generation algorithm + same seed = same content. Origins can verify each other's discoveries.
+The universe is deterministic. Same generation algorithm + same seed = same content.
+Origins can verify each other's discoveries.
 
 ### Ship Transfers
 
@@ -181,7 +182,8 @@ This allows verification without trust.
 
 See `determinism.md` for implementation details.
 
-This is why we maintain determinism even in single-Origin mode - it's the foundation for future federation.
+This is why we maintain determinism even in single-Origin mode - it's the foundation
+for future federation.
 
 ## Current Implementation
 

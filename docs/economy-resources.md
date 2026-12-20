@@ -132,7 +132,8 @@ class MiningCalculator
 
 ### Mining Laser Calibration
 
-Mining lasers must be calibrated for a specific resource type. Calibration is non-trivial — it takes **24 hours** to recalibrate for a different resource.
+Mining lasers must be calibrated for a specific resource type. Calibration is
+non-trivial — it takes **24 hours** to recalibrate for a different resource.
 
 ```
 CALIBRATION STATE (stored in mining laser component meta)
@@ -193,19 +194,25 @@ Icy Belts:      water, ice, hydrogen
 Mixed Belts:    iron, nickel, water, ice
 ```
 
-Metallic belts are the most valuable (platinum, rare earths). Icy belts provide fuel and life support materials. Mixed belts offer variety but nothing rare.
+Metallic belts are the most valuable (platinum, rare earths). Icy belts provide fuel
+and life support materials. Mixed belts offer variety but nothing rare.
 
 ### Belt Depletion
 
-Asteroid belts are finite. Each belt has a **resource count** that decrements as anyone mines it. The count is shared — all players mining the same belt drain the same pool.
+Asteroid belts are finite. Each belt has a **resource count** that decrements as
+anyone mines it. The count is shared — all players mining the same belt drain the
+same pool.
 
-Belts never fully deplete. Instead, extraction follows a **diminishing returns curve**:
+Belts never fully deplete. Instead, extraction follows a **diminishing returns
+curve**:
 
 ```
 extraction_time = base_time * (initial_count / current_count)
 ```
 
-A belt at half capacity takes twice as long per haul. At 10%, ten times as long. The math makes depleted belts increasingly not worth the time, but a desperate ship can always squeeze something out.
+A belt at half capacity takes twice as long per haul. At 10%, ten times as long. The
+math makes depleted belts increasingly not worth the time, but a desperate ship can
+always squeeze something out.
 
 ```
 FRESH BELT (count: 10000)
@@ -224,7 +231,9 @@ DEPLETED (count: 1000)
 └── Competition: none — everyone moved on
 ```
 
-This creates natural exploration pressure. Core system belts near Sol are mined out over months and years. Fresh belts are always further out. Discovery has permanent economic value.
+This creates natural exploration pressure. Core system belts near Sol are mined out
+over months and years. Fresh belts are always further out. Discovery has permanent
+economic value.
 
 ### Mining Modes
 
@@ -262,7 +271,8 @@ PLATFORM MINING
 
 ### Planet Mining
 
-Planets require bootstrapping — a ship can't just land there. Mining a planet requires building infrastructure first:
+Planets require bootstrapping — a ship can't just land there. Mining a planet
+requires building infrastructure first:
 
 1. Mine asteroid belts for raw materials
 2. Build orbital platform components
@@ -270,7 +280,8 @@ Planets require bootstrapping — a ship can't just land there. Mining a planet 
 4. Build surface extraction equipment
 5. Deploy to planet surface
 
-Each step takes time and resources from the previous step. Planet mining is the long game — belts are where everyone starts.
+Each step takes time and resources from the previous step. Planet mining is the long
+game — belts are where everyone starts.
 
 ### Scarcity Model
 
@@ -351,7 +362,8 @@ Freighter:        2000 m³
 Heavy Freighter:  10000 m³
 ```
 
-Artifacts can expand capacity. Bigger ships = more expensive, slower, better targets.
+Artifacts can expand capacity. Bigger ships = more expensive, slower, better
+targets.
 
 ## Refining
 

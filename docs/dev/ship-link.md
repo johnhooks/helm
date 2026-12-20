@@ -1,6 +1,7 @@
 # ShipLink Architecture
 
-Design document for the ship system architecture. ShipLink is the starship interface - the abstraction through which all ship interactions occur.
+Design document for the ship system architecture. ShipLink is the starship
+interface - the abstraction through which all ship interactions occur.
 
 ## Overview
 
@@ -31,37 +32,38 @@ ActionResult returned to caller
 
 ### Ship creation and state
 
-`wp helm ship create` checks that the owner exists and has no published
-ship. [CelestialService](../../src/Helm/Celestials/CelestialService.php)
-resolves the published star with slug `sol`, checks its catalog identity
-and looks up its navigation node. Node IDs depend on the seed order.
-An unavailable starting system stops creation.
+`wp helm ship create` checks that the owner exists and has no published ship.
+[CelestialService](../../src/Helm/Celestials/CelestialService.php) resolves the
+published star with slug `sol`, checks its catalog identity and looks up its
+navigation node. Node IDs depend on the seed order. An unavailable starting system
+stops creation.
 
-The [ship command](../../src/Helm/CLI/ShipCommand.php) creates the ship
-post, assigns its UUID, inserts the initial state at Sol and fits the
-starter equipment before publishing. These writes share a transaction.
-Derelicts and simulations supply their own starting nodes.
+The [ship command](../../src/Helm/CLI/ShipCommand.php) creates the ship post,
+assigns its UUID, inserts the initial state at Sol and fits the starter equipment
+before publishing. These writes share a transaction. Derelicts and simulations
+supply their own starting nodes.
 
--   [ShipPost](../../src/Helm/Ships/ShipPost.php) wraps the WordPress
-    post with the name, UUID and owner.
--   [ShipState](../../src/Helm/ShipLink/Models/ShipState.php) tracks the
-    operational values in `helm_ship_state`, including the navigation
-    node, pending action, hull, power and shields.
+-   [ShipPost](../../src/Helm/Ships/ShipPost.php) wraps the WordPress post with the
+    name, UUID and owner.
+-   [ShipState](../../src/Helm/ShipLink/Models/ShipState.php) tracks the operational
+    values in `helm_ship_state`, including the navigation node, pending action,
+    hull, power and shields.
 -   `helm_inventory` holds the fitted components and loose cargo.
 
 ### ShipFactory
 
-[ShipFactory](../../src/Helm/ShipLink/ShipFactory.php) assembles a ship
-from its identity, operational state and fitted components. The
-[repository](../../src/Helm/ShipLink/Contracts/ShipStateRepository.php)
-offers `find()` for raw lookups and `requireOperational()` for gameplay.
-The latter requires a state row and a position on the map. An absent
-row, missing node or failed query stops the operation. The worker can
-retry a failed checkpoint without resetting the ship.
+[ShipFactory](../../src/Helm/ShipLink/ShipFactory.php) assembles a ship from its
+identity, operational state and fitted components. The
+[repository](../../src/Helm/ShipLink/Contracts/ShipStateRepository.php) offers
+`find()` for raw lookups and `requireOperational()` for gameplay. The latter
+requires a state row and a position on the map. An absent row, missing node or
+failed query stops the operation. The worker can retry a failed checkpoint without
+resetting the ship.
 
 ### ShipLink
 
-The starship interface. From outside, you talk to ShipLink - the internal systems are implementation details.
+The starship interface. From outside, you talk to ShipLink - the internal systems
+are implementation details.
 
 -   Receives actions
 -   Gathers data from systems (read-only queries and calculations)
@@ -132,8 +134,8 @@ class ActionProcessor {
 
 ### Systems = Read-Only Query Objects
 
-Systems are **read-only** - they query state and calculate values but **never mutate**.
-Ship is the **single mutator** of ShipSystems.
+Systems are **read-only** - they query state and calculate values but **never
+mutate**. Ship is the **single mutator** of ShipSystems.
 
 ```
 ┌────────────────────────────────────────┐
@@ -223,7 +225,8 @@ final class Propulsion implements PropulsionContract {
 }
 ```
 
-Since systems are read-only, there's no risk of Propulsion accidentally mutating power state.
+Since systems are read-only, there's no risk of Propulsion accidentally mutating
+power state.
 
 ## Actions and Results
 
@@ -281,7 +284,8 @@ Ship uses system calculations to decide what to mutate.
 
 ### ShipLink Has No Persistence Knowledge
 
-ShipLink operates on the data it receives. It doesn't know about repositories or databases. The caller handles persistence:
+ShipLink operates on the data it receives. It doesn't know about repositories or
+databases. The caller handles persistence:
 
 -   ShipLink is testable without database
 -   Factory can build ShipLink from any source

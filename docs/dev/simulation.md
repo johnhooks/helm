@@ -1,17 +1,26 @@
 # Simulation
 
-The simulation layer runs the full PHP game loop without a database. Ships, actions, state, navigation — all backed by in-memory arrays. Tests run in milliseconds. CLI commands let you inspect ships and run scenarios from the terminal.
+The simulation layer runs the full PHP game loop without a database. Ships, actions,
+state, navigation — all backed by in-memory arrays. Tests run in milliseconds. CLI
+commands let you inspect ships and run scenarios from the terminal.
 
 ## Why
 
-The game engine is built on WordPress: `wp_posts` for ships, `wp_options` for state, custom tables for actions, inventory, navigation. Every query goes through `$wpdb`. That's fine in production but painful for testing and design iteration:
+The game engine is built on WordPress: `wp_posts` for ships, `wp_options` for state,
+custom tables for actions, inventory, navigation. Every query goes through `$wpdb`.
+That's fine in production but painful for testing and design iteration:
 
 -   **Speed.** Database tests take seconds. In-memory tests take milliseconds.
--   **Isolation.** Failed action transactions restore the memory world. No stale object cache or leaked state between tests.
--   **CLI access.** Inspect a ship's system readings or run a multi-step scenario without standing up a WordPress instance.
--   **Parity testing.** Run the same fixture data through PHP and TypeScript to verify both implementations agree.
+-   **Isolation.** Failed action transactions restore the memory world. No stale
+    object cache or leaked state between tests.
+-   **CLI access.** Inspect a ship's system readings or run a multi-step scenario
+    without standing up a WordPress instance.
+-   **Parity testing.** Run the same fixture data through PHP and TypeScript to
+    verify both implementations agree.
 
-The simulation doesn't mock the game logic. It replaces the storage layer and runs the real `ActionFactory`, `ActionResolver`, `ActionProcessor`, `ShipFactory`, and all ship systems exactly as production does.
+The simulation doesn't mock the game logic. It replaces the storage layer and runs
+the real `ActionFactory`, `ActionResolver`, `ActionProcessor`, `ShipFactory`, and
+all ship systems exactly as production does.
 
 ## Architecture
 
@@ -36,13 +45,17 @@ Six repository contracts define the storage boundary:
 | `NodeRepository`      | `WpdbNodeRepository`      | `MemoryNodeRepository`      |
 | `EdgeRepository`      | `WpdbEdgeRepository`      | `MemoryEdgeRepository`      |
 
-Plus `LoadoutFactory` (contract) with `WpdbLoadoutFactory` (production) and `MemoryLoadoutFactory` (simulation).
+Plus `LoadoutFactory` (contract) with `WpdbLoadoutFactory` (production) and
+`MemoryLoadoutFactory` (simulation).
 
-The `ShipIdentity` interface decouples ship identity from `wp_posts`. Production uses `ShipPost` (backed by `get_post()`). Simulation uses `MemoryShipIdentity` (a plain DTO). `ShipFactory` accepts either through `setIdentityResolver()`.
+The `ShipIdentity` interface decouples ship identity from `wp_posts`. Production
+uses `ShipPost` (backed by `get_post()`). Simulation uses `MemoryShipIdentity` (a
+plain DTO). `ShipFactory` accepts either through `setIdentityResolver()`.
 
 ### Simulation\Provider
 
-`Simulation\Provider` re-binds the container. Register it after the normal providers:
+`Simulation\Provider` re-binds the container. Register it after the normal
+providers:
 
 ```php
 $provider = new \Helm\Simulation\Provider(helm()->getContainer());
@@ -50,11 +63,14 @@ $provider->register();  // Rebinds all 6 repos + LoadoutFactory + dependent sing
 $provider->boot();      // Seeds products from catalog JSON into in-memory store
 ```
 
-It also re-registers dependent singletons (`ShipFactory`, `ActionFactory`, `ActionResolver`, `ActionProcessor`, `NavComputer`, `NavigationService`) so they pick up the new bindings instead of cached `Wpdb*` instances.
+It also re-registers dependent singletons (`ShipFactory`, `ActionFactory`,
+`ActionResolver`, `ActionProcessor`, `NavComputer`, `NavigationService`) so they
+pick up the new bindings instead of cached `Wpdb*` instances.
 
 ### Simulation class
 
-The `Simulation` class is the scenario driver. It manages ship creation, action dispatch, and time advancement:
+The `Simulation` class is the scenario driver. It manages ship creation, action
+dispatch, and time advancement:
 
 ```php
 $sim = helm(Simulation::class);
@@ -82,15 +98,22 @@ $action = $sim->findAction($actionId);   // Look up an action
 $sim->seedGraph('tests/_data/catalog/graph.json');  // Load star catalog
 ```
 
-`advanceUntilIdle()` finds the next `deferred_until` among pending and waiting running actions, advances to it, and repeats until no scheduled work remains. Dispatch subsequent scan or jump actions separately. Use `advanceToNextCheckpoint()` to inspect discoveries and ship positions between phases. Overdue checkpoints still use the shared processor’s catch-up behavior.
+`advanceUntilIdle()` finds the next `deferred_until` among pending and waiting
+running actions, advances to it, and repeats until no scheduled work remains.
+Dispatch subsequent scan or jump actions separately. Use `advanceToNextCheckpoint()`
+to inspect discoveries and ship positions between phases. Overdue checkpoints still
+use the shared processor’s catch-up behavior.
 
-A sustained System Scan has no scheduled end. Use `runFor()` to simulate a fixed duration and stop the scan before calling `advanceUntilIdle()`. The latter throws if it encounters a sustained scan.
+A sustained System Scan has no scheduled end. Use `runFor()` to simulate a fixed
+duration and stop the scan before calling `advanceUntilIdle()`. The latter throws if
+it encounters a sustained scan.
 
 ## CLI Commands
 
 ### `wp helm sim ship`
 
-Inspect a simulated ship's system readings. Creates a ship with the default loadout and dumps power, shields, propulsion, sensors, hull, and position.
+Inspect a simulated ship's system readings. Creates a ship with the default loadout
+and dumps power, shields, propulsion, sensors, hull, and position.
 
 ```bash
 wp helm sim ship
@@ -130,18 +153,22 @@ Table output:
   Node            1
 ```
 
-JSON output returns the same data as a structured object, useful for piping into `jq` or comparing outputs.
+JSON output returns the same data as a structured object, useful for piping into
+`jq` or comparing outputs.
 
 ### `wp helm sim run`
 
-Run a scenario file through the real PHP game code. Reads the same JSON format as the TS workbench `scenario` command. Each action is dispatched, time advances until it resolves, and a state snapshot is captured.
+Run a scenario file through the real PHP game code. Reads the same JSON format as
+the TS workbench `scenario` command. Each action is dispatched, time advances until
+it resolves, and a state snapshot is captured.
 
 ```bash
 wp helm sim run resources/packages/workbench/data/scenarios/scan-and-jump.json
 wp helm sim run resources/packages/workbench/data/scenarios/jump-chain.json --format=json
 ```
 
-Table output shows a timeline: initial state, then each action with its result and all ship states:
+Table output shows a timeline: initial state, then each action with its result and
+all ship states:
 
 ```
 ═══════════════════════════════════════════════════════════════
@@ -163,7 +190,8 @@ Table output shows a timeline: initial state, then each action with its result a
   explorer      power: 89/100  shield: 100/100  hull: 100/100  core: 749  node: 2
 ```
 
-The JSON output includes the full timeline array with all ship snapshots at each step, suitable for automated comparison.
+The JSON output includes the full timeline array with all ship snapshots at each
+step, suitable for automated comparison.
 
 ### Scenario JSON format
 
@@ -200,21 +228,24 @@ Scenarios define ships and a sequence of actions:
 }
 ```
 
-The PHP `sim run` command currently supports `scan_route` and `jump` action types. The TS workbench supports the same format with additional action types for combat scenarios.
+The PHP `sim run` command currently supports `scan_route` and `jump` action types.
+The TS workbench supports the same format with additional action types for combat
+scenarios.
 
-Ships are created at the specified `node` (default 1). The navigation graph is loaded from `tests/_data/catalog/graph.json` (275 systems within 10 ly of Sol).
+Ships are created at the specified `node` (default 1). The navigation graph is
+loaded from `tests/_data/catalog/graph.json` (275 systems within 10 ly of Sol).
 
 ## Testing
 
 ### Codeception simulation module
 
 `Tests\Support\Helper\Simulation` is enabled in the Wpunit suite. Extend
-`WPTestCase` imported with `use lucatume\WPBrowser\TestCase\WPTestCase;`
-and access its methods through `$this->tester`.
-The module installs the in-memory repositories, seeds products, freezes time,
-and records events through a fake dispatcher. It restores the previous service
-instances and clock after the test. Origin configuration uses WordPress options
-and is cleaned up by WPLoader's test transaction.
+`WPTestCase` imported with `use lucatume\WPBrowser\TestCase\WPTestCase;` and access
+its methods through `$this->tester`. The module installs the in-memory repositories,
+seeds products, freezes time, and records events through a fake dispatcher. It
+restores the previous service instances and clock after the test. Origin
+configuration uses WordPress options and is cleaned up by WPLoader's test
+transaction.
 
 ```php
 $this->tester->haveSimulation('exploration-seed');
@@ -264,14 +295,14 @@ replaces the next scripted rolls; seeded rolls resume when the script is consume
 `tests/Wpunit/Simulation/ExplorationTest.php` exercises generated routes through
 real scan and jump handlers. It verifies incremental public discoveries, private
 scan state, owner-specific edges, waypoint reuse, per-leg position and core costs,
-partial scans followed by further exploration, overdue processing, reverse
-routes, and failure at the last reached waypoint when the core is depleted.
-Continuation rolls are scripted; waypoint generation and route validation are real.
-Completed and failed scans retain private runtime state for debugging, including
-the last resolved cycle and continuation decision. Terminal action status prevents
-that history from being used to resume execution. Runtime state remains excluded
-from REST resources and broadcasts.
-The long-distance fixture raises sensor range without changing the production catalog.
+partial scans followed by further exploration, overdue processing, reverse routes,
+and failure at the last reached waypoint when the core is depleted. Continuation
+rolls are scripted; waypoint generation and route validation are real. Completed and
+failed scans retain private runtime state for debugging, including the last resolved
+cycle and continuation decision. Terminal action status prevents that history from
+being used to resume execution. Runtime state remains excluded from REST resources
+and broadcasts. The long-distance fixture raises sensor range without changing the
+production catalog.
 
 ```bash
 bin/test-wpunit Simulation
@@ -279,19 +310,25 @@ bin/test-wpunit Simulation
 
 ### SimulationTest
 
-End-to-end tests that prove the game loop works without database I/O. Located at `tests/Wpunit/Simulation/SimulationTest.php`.
+End-to-end tests that prove the game loop works without database I/O. Located at
+`tests/Wpunit/Simulation/SimulationTest.php`.
 
 ```bash
 bin/test-wpunit --filter SimulationTest
 ```
 
-Covers: ship creation, default loadout, starting position, power state, ship rebuild, scan route dispatch and resolution, time advancement, `advanceUntilIdle`, multi-step scan-then-jump, graph seeding.
+Covers: ship creation, default loadout, starting position, power state, ship
+rebuild, scan route dispatch and resolution, time advancement, `advanceUntilIdle`,
+multi-step scan-then-jump, graph seeding.
 
-Each test uses `haveSimulation()`, seeds a minimal two-node graph, and runs through the `Simulation` class. Game entities use in-memory repositories; no ship posts are created.
+Each test uses `haveSimulation()`, seeds a minimal two-node graph, and runs through
+the `Simulation` class. Game entities use in-memory repositories; no ship posts are
+created.
 
 ### ContractTest
 
-Data-driven tests that verify PHP ship systems produce correct values from shared JSON fixtures. Located at `tests/Wpunit/Simulation/ContractTest.php`.
+Data-driven tests that verify PHP ship systems produce correct values from shared
+JSON fixtures. Located at `tests/Wpunit/Simulation/ContractTest.php`.
 
 ```bash
 bin/test-wpunit --filter ContractTest
@@ -307,11 +344,16 @@ Fixtures live in `tests/_data/fixtures/ship-state/`:
 | `sensors.json`    | 4     | `getRange`, `getRouteScanDuration`, `getRouteScanCost`                       |
 | `combined.json`   | 2     | Cross-system snapshots                                                       |
 
-Each fixture specifies a `state` (partial ShipState), `loadout` (product slugs), `now` (unix timestamp), and `expected` values. PHP tests use `assertEqualsWithDelta($expected, $actual, 0.01)`.
+Each fixture specifies a `state` (partial ShipState), `loadout` (product slugs),
+`now` (unix timestamp), and `expected` values. PHP tests use
+`assertEqualsWithDelta($expected, $actual, 0.01)`.
 
 ### Cross-platform parity
 
-The same fixture files drive TypeScript tests in `resources/packages/holodeck/src/systems/contract.test.ts`. Fixtures with `"skip_ts": true` test PHP-only features (power modes). When both suites pass against the same fixtures, the math is verified across both implementations.
+The same fixture files drive TypeScript tests in
+`resources/packages/holodeck/src/systems/contract.test.ts`. Fixtures with
+`"skip_ts": true` test PHP-only features (power modes). When both suites pass
+against the same fixtures, the math is verified across both implementations.
 
 ```bash
 # PHP
@@ -326,11 +368,12 @@ bun run test -- --filter contract
 ### Simulation runtime
 
 Memory implementations live in `Simulation/Memory/`; providers and scenario drivers
-stay in the simulation root. System findings are registered under `Discovery/Systems`,
-while mining and salvage have separate `ShipLink/Actions/Mine` and
-`ShipLink/Actions/Salvage` implementations. Both use `Logistics/CargoSpace`, rebound
-to the memory repositories by the simulation provider. See the
-[system discovery integration review](system-discovery-review.md) for those boundaries.
+stay in the simulation root. System findings are registered under
+`Discovery/Systems`, while mining and salvage have separate `ShipLink/Actions/Mine`
+and `ShipLink/Actions/Salvage` implementations. Both use `Logistics/CargoSpace`,
+rebound to the memory repositories by the simulation provider. See the
+[system discovery integration review](system-discovery-review.md) for those
+boundaries.
 
 | File                                                       | Role                                                  |
 | ---------------------------------------------------------- | ----------------------------------------------------- |
@@ -382,17 +425,21 @@ to the memory repositories by the simulation provider. See the
 
 ### Scenarios
 
-Scenario files live in `resources/packages/workbench/data/scenarios/`. Both the PHP `wp helm sim run` and TS `bun run wb scenario` commands consume the same format.
+Scenario files live in `resources/packages/workbench/data/scenarios/`. Both the PHP
+`wp helm sim run` and TS `bun run wb scenario` commands consume the same format.
 
 ## Stub convention
 
-In-memory repositories implement every method on their contract. Methods the simulation doesn't exercise throw `BadMethodCallException`:
+In-memory repositories implement every method on their contract. Methods the
+simulation doesn't exercise throw `BadMethodCallException`:
 
 ```php
 throw new \BadMethodCallException('MemoryActionRepository::deleteOldCompleted() is not implemented.');
 ```
 
-If the simulation hits one, it means a code path needs wiring — loud and specific rather than a subtle wrong-answer bug. As scenarios expand to cover more game mechanics, the stubs get replaced with real implementations.
+If the simulation hits one, it means a code path needs wiring — loud and specific
+rather than a subtle wrong-answer bug. As scenarios expand to cover more game
+mechanics, the stubs get replaced with real implementations.
 
 ### Continue a world across actions
 
@@ -400,7 +447,8 @@ One simulation environment retains ships, cargo, knowledge, shared depletion and
 active actions across repeated dispatch and time-advance calls. Scenario actions
 execute in that same world. A fresh CLI invocation creates a fresh world; its seed
 reproduces initial contents, not accumulated history. Save/load support is planned
-in [Save and resume simulation worlds](../../.plans/tasks/sim-01-save-and-resume-simulation-worlds.md).
+in
+[Save and resume simulation worlds](../../.plans/tasks/sim-01-save-and-resume-simulation-worlds.md).
 
 Mining and salvage now repeat through the production action processor. Every
 acquisition checkpoint rechecks the locked target and retains earlier awards.
@@ -411,13 +459,13 @@ then lets another pilot encounter the exhausted deposit and stripped wreck.
 
 ## Action transaction parity
 
-Action creation, checkpoints and cancellation use the `Database\Contracts\Transactions`
-boundary. Production delegates to the existing SQL transactions and savepoints.
-The simulator uses nested memory checkpoints across action, ship, inventory,
-discovery, navigation and identity stores. Rollback restores existing model
-references, collections and allocation counters without copying repository
-services. A failed recovery keeps earlier committed acquisitions and discards
-only the failed checkpoint's changes.
+Action creation, checkpoints and cancellation use the
+`Database\Contracts\Transactions` boundary. Production delegates to the existing SQL
+transactions and savepoints. The simulator uses nested memory checkpoints across
+action, ship, inventory, discovery, navigation and identity stores. Rollback
+restores existing model references, collections and allocation counters without
+copying repository services. A failed recovery keeps earlier committed acquisitions
+and discards only the failed checkpoint's changes.
 
 Ship row contention uses `LockUnavailableException`. The queue releases the claim
 and retries on its next processing pass. It preserves the original logical

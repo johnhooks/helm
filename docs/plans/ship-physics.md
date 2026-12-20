@@ -1,30 +1,43 @@
 # Ship Physics
 
-The formula system that governs how ships behave. Every number a player sees — jump cost, scan chance, shield recovery, time to arrival — derives from these formulas operating over product data, component state, and pilot choices.
+The formula system that governs how ships behave. Every number a player sees — jump
+cost, scan chance, shield recovery, time to arrival — derives from these formulas
+operating over product data, component state, and pilot choices.
 
 ## Design Principles
 
-1. **No hard caps.** Distance, range, and capability are constrained by economics, not arbitrary walls. A ship can always attempt more than its comfort zone — it just costs more.
-2. **Every action is a commitment.** Jumping costs power and core life. Scanning costs power and time with uncertain odds. The pilot weighs cost against reward before every action.
-3. **Components have character.** Two drives aren't just different numbers — they unlock different playstyles through unique tuning capabilities. Experience deepens that character over time.
-4. **Power is the universal constraint.** Every system draws from the same pool. The interesting decisions come from contention: what are you willing to starve so something else can run?
+1. **No hard caps.** Distance, range, and capability are constrained by economics,
+   not arbitrary walls. A ship can always attempt more than its comfort zone — it
+   just costs more.
+2. **Every action is a commitment.** Jumping costs power and core life. Scanning
+   costs power and time with uncertain odds. The pilot weighs cost against reward
+   before every action.
+3. **Components have character.** Two drives aren't just different numbers — they
+   unlock different playstyles through unique tuning capabilities. Experience
+   deepens that character over time.
+4. **Power is the universal constraint.** Every system draws from the same pool. The
+   interesting decisions come from contention: what are you willing to starve so
+   something else can run?
 
 ---
 
 ## 1. Strain
 
-The shared mechanic underlying all distance-based costs. Strain is a pure function of how far past a component's comfort zone you're pushing.
+The shared mechanic underlying all distance-based costs. Strain is a pure function
+of how far past a component's comfort zone you're pushing.
 
 ### Comfort Range
 
-Each distance-based system has a **comfort range** — the distance at which costs are linear. Derived from the component's `sustain` value and ship state:
+Each distance-based system has a **comfort range** — the distance at which costs are
+linear. Derived from the component's `sustain` value and ship state:
 
 ```
 jumpComfortRange = drive.sustain × coreOutput × perfRatio
 scanComfortRange = sensor.sustain × coreOutput
 ```
 
-Fresh Mk I components with an Epoch-S core in default configuration produce comfort ranges near the baseline values:
+Fresh Mk I components with an Epoch-S core in default configuration produce comfort
+ranges near the baseline values:
 
 | Component | sustain | Comfort Range |
 | --------- | ------- | ------------- |
@@ -35,7 +48,8 @@ Fresh Mk I components with an Epoch-S core in default configuration produce comf
 | VRS Mk I  | 5.0     | 5.0 ly        |
 | ACU Mk I  | 3.0     | 3.0 ly        |
 
-\* DR-705 is underpowered on an Epoch-S (consumption 1.5 > output 1.0), so perfRatio = 0.67.
+\* DR-705 is underpowered on an Epoch-S (consumption 1.5 > output 1.0), so perfRatio
+= 0.67.
 
 ### Strain Factor
 
@@ -57,7 +71,9 @@ strain(distance, comfortRange) =
 
 ### What Strain Affects
 
-Strain multiplies **costs** and divides **probabilities**. It never affects speed or duration — a ship in transit moves at the same velocity regardless of strain. The penalty is economic, not physical.
+Strain multiplies **costs** and divides **probabilities**. It never affects speed or
+duration — a ship in transit moves at the same velocity regardless of strain. The
+penalty is economic, not physical.
 
 | System | Strained                   | NOT strained          |
 | ------ | -------------------------- | --------------------- |
@@ -68,7 +84,9 @@ Strain multiplies **costs** and divides **probabilities**. It never affects spee
 
 ## 2. Per-Action Tuning
 
-Every action the pilot initiates has a tuning parameter — a slider that trades one resource for another. There is no global power mode. Each action is an independent commitment.
+Every action the pilot initiates has a tuning parameter — a slider that trades one
+resource for another. There is no global power mode. Each action is an independent
+commitment.
 
 ### Scan Effort (0.5–2.0, default 1.0)
 
@@ -80,11 +98,15 @@ scanDuration = distance × baseScanSecondsPerLy × sensor.mult_a × effort
 scanPowerCost = distance × baseScanPowerPerLy × strain
 ```
 
--   **effort 0.5:** Half duration, half chance. Quick ping — did I miss something? Maybe. But I saved time and can scan again.
+-   **effort 0.5:** Half duration, half chance. Quick ping — did I miss something?
+    Maybe. But I saved time and can scan again.
 -   **effort 1.0:** Baseline. Full rated chance within comfort, degraded past it.
--   **effort 2.0:** Double duration, chance approaches base even past comfort. The careful, expensive scan.
+-   **effort 2.0:** Double duration, chance approaches base even past comfort. The
+    careful, expensive scan.
 
-Power cost is NOT affected by effort. You're using the sensor for the same purpose, just more or less carefully. The power cost reflects signal strength (distance + strain), not processing time.
+Power cost is NOT affected by effort. You're using the sensor for the same purpose,
+just more or less carefully. The power cost reflects signal strength (distance +
+strain), not processing time.
 
 ### Jump Throttle (0.5–2.0, default 1.0)
 
@@ -100,11 +122,16 @@ jumpDuration  = (distance × baseJumpSecondsPerLy) / (amplitude × throttle)
 -   **throttle 1.0:** Baseline. Rated speed and cost.
 -   **throttle 2.0:** Double speed, double core life cost. Burning hot.
 
-Power cost is NOT affected by throttle. The drive draws the same power to initiate and sustain the jump regardless of how hard it pushes — throttle determines how efficiently that energy converts to speed and how much stress it puts on the core.
+Power cost is NOT affected by throttle. The drive draws the same power to initiate
+and sustain the jump regardless of how hard it pushes — throttle determines how
+efficiently that energy converts to speed and how much stress it puts on the core.
 
 ### Zero Core Life at Low Throttle
 
-At throttle ≤ 0.5, core life cost drops to zero. The drive is barely working — generating just enough field to move, putting no stress on the core. This is the "limp home" setting: slow, but it won't kill your core. You still need power to jump.
+At throttle ≤ 0.5, core life cost drops to zero. The drive is barely working —
+generating just enough field to move, putting no stress on the core. This is the
+"limp home" setting: slow, but it won't kill your core. You still need power to
+jump.
 
 ### Shield Priority (0.5–2.0, default 1.0)
 
@@ -115,8 +142,10 @@ shieldRegenRate = shield.rate × priority
 shieldDraw      = shield.baseDraw × priority
 ```
 
--   **priority 0.5:** Slow regen, minimal power draw. Shields recover in the background without starving other systems.
--   **priority 2.0:** Fast regen, heavy power draw. Get shields up NOW at the cost of everything else.
+-   **priority 0.5:** Slow regen, minimal power draw. Shields recover in the
+    background without starving other systems.
+-   **priority 2.0:** Fast regen, heavy power draw. Get shields up NOW at the cost
+    of everything else.
 
 ### Remembered Preferences
 
@@ -130,13 +159,17 @@ user_preferences: {
 }
 ```
 
-The UI defaults to the saved preference. The pilot adjusts before confirming each action. No ship-wide mode column. The chosen setting is baked into the action record when created.
+The UI defaults to the saved preference. The pilot adjusts before confirming each
+action. No ship-wide mode column. The chosen setting is baked into the action record
+when created.
 
 ---
 
 ## 3. Product Specializations
 
-Each product model unlocks a unique tuning capability that others in the same slot don't have. Stats define what a component _is_. The specialization defines what it _can do that nothing else can_.
+Each product model unlocks a unique tuning capability that others in the same slot
+don't have. Stats define what a component _is_. The specialization defines what it
+_can do that nothing else can_.
 
 ### Sensors
 
@@ -240,13 +273,15 @@ Per-product tuning config in the product data:
 }
 ```
 
-The UI reads tuning bounds from the product and presents the appropriate slider range.
+The UI reads tuning bounds from the product and presents the appropriate slider
+range.
 
 ---
 
 ## 4. Power Economy
 
-Power is the universal currency. Every system draws from the same capacitor, which recharges from the core.
+Power is the universal currency. Every system draws from the same capacitor, which
+recharges from the core.
 
 ### Power Capacitor
 
@@ -256,7 +291,9 @@ The ship has a power capacitor with a maximum capacity and a recharge rate:
 rechargeRate = core.rate × coreOutput
 ```
 
-Power recharges continuously. The timestamp-based model (`power_full_at`) computes current power from elapsed time. When a system draws power, `power_full_at` shifts forward.
+Power recharges continuously. The timestamp-based model (`power_full_at`) computes
+current power from elapsed time. When a system draws power, `power_full_at` shifts
+forward.
 
 ### Action Power Costs
 
@@ -267,7 +304,9 @@ jumpPowerCost = distance × baseJumpPowerPerLy × strain
 scanPowerCost = distance × baseScanPowerPerLy × strain
 ```
 
-The power is deducted when the action starts. If the ship doesn't have enough power, the action can't be initiated. The pilot must wait for recharge or reduce the action's scope.
+The power is deducted when the action starts. If the ship doesn't have enough power,
+the action can't be initiated. The pilot must wait for recharge or reduce the
+action's scope.
 
 ### Continuous Power Draw
 
@@ -278,11 +317,14 @@ shieldDraw    = shield.baseDraw × priority    (while shields < max)
 equipmentDraw = equipment.draw                (while running)
 ```
 
-Continuous draw competes with recharge. If total continuous draw exceeds recharge rate, the capacitor drains over time. If it's less, the capacitor refills (just slower than with no draw).
+Continuous draw competes with recharge. If total continuous draw exceeds recharge
+rate, the capacitor drains over time. If it's less, the capacitor refills (just
+slower than with no draw).
 
 ### System Contention via perfRatio
 
-When total continuous draw from all active systems exceeds core output, everything underperforms proportionally:
+When total continuous draw from all active systems exceeds core output, everything
+underperforms proportionally:
 
 ```
 totalDraw = drive.draw + shield.draw + sensor.draw + equipment.draw + ...
@@ -301,16 +343,22 @@ The power system is tuned so that a fresh ship with a default loadout:
 
 -   Can make a comfort-range jump and arrive with ~30-50% power remaining
 -   Can perform a comfort-range scan without fully depleting
--   Cannot do a comfort-range jump AND a comfort-range scan back-to-back without waiting for recharge
--   Has shields drawing slowly enough that recharge outpaces shield draw when nothing else is active
+-   Cannot do a comfort-range jump AND a comfort-range scan back-to-back without
+    waiting for recharge
+-   Has shields drawing slowly enough that recharge outpaces shield draw when
+    nothing else is active
 
-**Open:** Specific values for `baseJumpPowerPerLy` and `baseScanPowerPerLy` need playtesting. The constraint is that power should feel meaningful but not punishing at comfort range.
+**Open:** Specific values for `baseJumpPowerPerLy` and `baseScanPowerPerLy` need
+playtesting. The constraint is that power should feel meaningful but not punishing
+at comfort range.
 
 ---
 
 ## 5. Jump Physics
 
-A jump consumes core life, drains power, and takes time. All three scale with distance. Core life cost and power cost are further multiplied by strain past comfort range. Duration is not.
+A jump consumes core life, drains power, and takes time. All three scale with
+distance. Core life cost and power cost are further multiplied by strain past
+comfort range. Duration is not.
 
 ### Formulas
 
@@ -325,7 +373,10 @@ amplitude = drive.mult_c × coreOutput × perfRatio
 
 ### Why Duration Is Not Strained
 
-The ship travels at the same speed regardless of distance. Strain is an energy tax — the drive burns hotter to sustain its field past comfort range, consuming more core life per ly. It doesn't physically slow down. A 14 ly jump on a DR-505 costs ~4× normal in core life but arrives at the same speed as a 7 ly jump.
+The ship travels at the same speed regardless of distance. Strain is an energy tax —
+the drive burns hotter to sustain its field past comfort range, consuming more core
+life per ly. It doesn't physically slow down. A 14 ly jump on a DR-505 costs ~4×
+normal in core life but arrives at the same speed as a 7 ly jump.
 
 ### The Jump Decision
 
@@ -337,13 +388,16 @@ Before every jump, the pilot sees:
 -   **Duration** at the current throttle
 -   **Strain factor** as a multiplier they can evaluate
 
-The pilot adjusts throttle and commits. The action record captures distance, throttle, and computed costs.
+The pilot adjusts throttle and commits. The action record captures distance,
+throttle, and computed costs.
 
 ---
 
 ## 6. Scan Physics
 
-A scan costs power, takes time, and has a probability of success. Power cost and success chance are affected by strain past comfort range. Duration is not (but is affected by effort).
+A scan costs power, takes time, and has a probability of success. Power cost and
+success chance are affected by strain past comfort range. Duration is not (but is
+affected by effort).
 
 ### Formulas
 
@@ -363,7 +417,9 @@ Past comfort range, three things work against you:
 2. **Success chance** drops (strain divides base chance)
 3. **Time invested** increases (linear with distance)
 
-The pilot's effort setting lets them push back on chance at the cost of more time, but power cost is fixed by distance and strain. A long-range scan is always an expensive gamble.
+The pilot's effort setting lets them push back on chance at the cost of more time,
+but power cost is fixed by distance and strain. A long-range scan is always an
+expensive gamble.
 
 ### The Scan Decision
 
@@ -375,13 +431,15 @@ Before every scan, the pilot sees:
 -   **Duration** at the current effort
 -   **Strain factor** as context for the cost/chance numbers
 
-The pilot adjusts effort and commits. If the scan fails, the power and time are lost. That's the gamble.
+The pilot adjusts effort and commits. If the scan fails, the power and time are
+lost. That's the gamble.
 
 ---
 
 ## 7. Shield Physics
 
-Shields regenerate continuously, drawing power while below maximum. The pilot controls regen speed via shield priority.
+Shields regenerate continuously, drawing power while below maximum. The pilot
+controls regen speed via shield priority.
 
 ### Formulas
 
@@ -394,18 +452,24 @@ timeFull  = (capacity / regenRate) × 3600
 
 ### Shield Contention
 
-Shield draw competes with core recharge. At high priority, shields recover fast but starve the power capacitor. At low priority, shields creep up slowly while power stays available for jumps and scans.
+Shield draw competes with core recharge. At high priority, shields recover fast but
+starve the power capacitor. At low priority, shields creep up slowly while power
+stays available for jumps and scans.
 
 After a jump (power depleted), the pilot faces a choice:
 
--   **High shield priority:** Shields come up fast, but power recovers slowly. Safe against threats but delays next action.
--   **Low shield priority:** Power recovers fast, enabling a quick scan or follow-up jump, but shields stay low. Efficient but vulnerable.
+-   **High shield priority:** Shields come up fast, but power recovers slowly. Safe
+    against threats but delays next action.
+-   **Low shield priority:** Power recovers fast, enabling a quick scan or follow-up
+    jump, but shields stay low. Efficient but vulnerable.
 
 ---
 
 ## 8. Component Experience
 
-Components improve with use. A logarithmic curve rewards early use heavily and plateaus at veteran levels. Each component type has a paired buff and nerf — experience doesn't just make things better, it makes them _opinionated_.
+Components improve with use. A logarithmic curve rewards early use heavily and
+plateaus at veteran levels. Each component type has a paired buff and nerf —
+experience doesn't just make things better, it makes them _opinionated_.
 
 ### The Curve
 
@@ -482,11 +546,14 @@ Nerf: none. Software doesn't wear mechanically.
 
 ### Experience Widens Specializations
 
-A veteran component's specialization range extends with experience. A DR-705 at 100 uses might unlock throttle 3.5 (up from 3.0). The component gets more opinionated — better at what it's good at, more extreme in its tradeoffs.
+A veteran component's specialization range extends with experience. A DR-705 at 100
+uses might unlock throttle 3.5 (up from 3.0). The component gets more opinionated —
+better at what it's good at, more extreme in its tradeoffs.
 
 ### Condition
 
-Separately from experience, component condition (0.0–1.0) degrades all beneficial stats:
+Separately from experience, component condition (0.0–1.0) degrades all beneficial
+stats:
 
 ```
 conditionFactor = 0.5 + (condition × 0.5)
@@ -496,7 +563,8 @@ At 0.5: 75% performance
 At 0.0: 50% — barely functional
 ```
 
-Condition does NOT scale nerfs. A damaged component is worse at its job but doesn't become more power-efficient.
+Condition does NOT scale nerfs. A damaged component is worse at its job but doesn't
+become more power-efficient.
 
 Experience and condition stack:
 
@@ -504,7 +572,8 @@ Experience and condition stack:
 effectiveStat = baseStat × experienceModifier × conditionFactor
 ```
 
-A 100-use drive at 0.3 condition: amplitude 1.20 × 0.65 = 0.78 effective. Worse than fresh, but repairable. Once repaired, it's back to 1.20. Experience survives damage.
+A 100-use drive at 0.3 condition: amplitude 1.20 × 0.65 = 0.78 effective. Worse than
+fresh, but repairable. Once repaired, it's back to 1.20. Experience survives damage.
 
 ---
 
@@ -680,8 +749,15 @@ bun run wb matrix --vary=drive --jump.throttle=0.5,1.0,2.0
 
 ## Open Questions
 
--   **`drive.mult_a` is unused.** Currently equals `mult_c` for all drives. Options: remove it, repurpose it (strain curve shape?), or defer.
--   **`baseJumpPowerPerLy` tuning.** Needs playtesting. Constraint: comfort-range jump should leave ~30-50% power remaining.
--   **Experience widening specializations.** How much should the range extend? Linear with buffFactor? Capped? Needs a formula.
--   **Nav computer experience.** Weakest candidate — no mechanical wear, no obvious nerf. Revisit when nav has manufacturer identity.
--   **Version as manufacturing run.** Resolved: versions are manufacturing runs, not firmware. When a manufacturer releases v2, existing v1 units stay as-is. Only v2 is manufactured going forward. Old versions persist in the economy as legacy hardware — tradeable, repairable, but no longer produced.
+-   **`drive.mult_a` is unused.** Currently equals `mult_c` for all drives. Options:
+    remove it, repurpose it (strain curve shape?), or defer.
+-   **`baseJumpPowerPerLy` tuning.** Needs playtesting. Constraint: comfort-range
+    jump should leave ~30-50% power remaining.
+-   **Experience widening specializations.** How much should the range extend?
+    Linear with buffFactor? Capped? Needs a formula.
+-   **Nav computer experience.** Weakest candidate — no mechanical wear, no obvious
+    nerf. Revisit when nav has manufacturer identity.
+-   **Version as manufacturing run.** Resolved: versions are manufacturing runs, not
+    firmware. When a manufacturer releases v2, existing v1 units stay as-is. Only v2
+    is manufactured going forward. Old versions persist in the economy as legacy
+    hardware — tradeable, repairable, but no longer produced.

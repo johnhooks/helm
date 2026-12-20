@@ -7,7 +7,9 @@ A scalable job queue system for WordPress, starting simple and designed to grow.
 
 ## Overview
 
-The queue system handles deferred work - jobs that need to execute later or asynchronously. For Helm, this primarily means ship actions (jump, scan, mine) that take real game time to complete.
+The queue system handles deferred work - jobs that need to execute later or
+asynchronously. For Helm, this primarily means ship actions (jump, scan, mine) that
+take real game time to complete.
 
 ### Design Goals
 
@@ -29,7 +31,8 @@ The queue system handles deferred work - jobs that need to execute later or asyn
 -   Persistent CLI workers (future)
 -   External workers - Lambda, CF Workers (future)
 
-These combine independently. You can swap the queue without changing workers, or vice versa.
+These combine independently. You can swap the queue without changing workers, or
+vice versa.
 
 ---
 
@@ -297,7 +300,8 @@ add_action('helm_queue_worker', function () {
 
 ## Phase 2: Persistent CLI Workers
 
-More responsive processing with lower latency. Workers poll continuously instead of waiting for cron.
+More responsive processing with lower latency. Workers poll continuously instead of
+waiting for cron.
 
 ### How It Works
 
@@ -334,7 +338,8 @@ wp helm queue:work &
 
 ### CLIWorkerDispatcher
 
-For CLI workers, "dispatch" might just be a no-op (workers are already running) or could signal workers via a semaphore.
+For CLI workers, "dispatch" might just be a no-op (workers are already running) or
+could signal workers via a semaphore.
 
 ```php
 class CLIWorkerDispatcher implements WorkerDispatcher
@@ -608,11 +613,14 @@ register_rest_route('helm/v1', '/actions/(?P<id>\d+)/process', [
 
 ## Table Partitioning
 
-The actions table serves as both queue (pending) and archive (completed). At scale, this gets slow — millions of rows, large indexes, write contention.
+The actions table serves as both queue (pending) and archive (completed). At scale,
+this gets slow — millions of rows, large indexes, write contention.
 
 ### Strategy
 
-Partition by day on `created_at`. Pending actions are always recent, so queries only scan recent partitions. Old partitions are dropped instantly (`DROP PARTITION` is O(1), unlike `DELETE`).
+Partition by day on `created_at`. Pending actions are always recent, so queries only
+scan recent partitions. Old partitions are dropped instantly (`DROP PARTITION` is
+O(1), unlike `DELETE`).
 
 ### MySQL/MariaDB Constraints
 
@@ -623,7 +631,8 @@ Partition by day on `created_at`. Pending actions are always recent, so queries 
 
 ### Graceful Degradation
 
-The `p_future` partition catches any records that don't fit in defined partitions. If maintenance fails:
+The `p_future` partition catches any records that don't fit in defined partitions.
+If maintenance fails:
 
 | Gap     | Impact                                                     |
 | ------- | ---------------------------------------------------------- |
@@ -635,7 +644,8 @@ Partitioning is an optimization, not a correctness requirement.
 
 ### Schema Management
 
-WordPress's `dbDelta()` doesn't support partitioning syntax. The `helm_ship_actions` table would be managed separately:
+WordPress's `dbDelta()` doesn't support partitioning syntax. The `helm_ship_actions`
+table would be managed separately:
 
 -   Created with raw SQL including `PARTITION BY RANGE`
 -   Future changes use version-based migrations (explicit `ALTER TABLE` statements)

@@ -6,7 +6,8 @@ How to ensure calculations produce identical results across different servers.
 
 **Current model:** Origin computes everything. Ships are clients.
 
-**Future federation:** Origins may verify each other's discoveries and transfers. When that happens:
+**Future federation:** Origins may verify each other's discoveries and transfers.
+When that happens:
 
 ```
 Origin Alpha generates HIP_8102 system
@@ -20,7 +21,8 @@ Identical hash = verified.
 One bit different = verification fails.
 ```
 
-We maintain deterministic computation now so future federation is possible. Even in single-Origin mode, determinism ensures:
+We maintain deterministic computation now so future federation is possible. Even in
+single-Origin mode, determinism ensures:
 
 -   Reproducible bug reports
 -   Predictable game behavior
@@ -39,7 +41,8 @@ var_dump($result == 0.3);  // false
 var_dump($result);         // 0.30000000000000004
 ```
 
-Floating point numbers are approximations. Different CPUs can approximate differently.
+Floating point numbers are approximations. Different CPUs can approximate
+differently.
 
 ### Architecture Differences
 
@@ -303,7 +306,8 @@ class IntMath
 
 ### PHP's mt_rand (8.5+)
 
-With PHP 8.5 as the minimum, we can use the built-in Mersenne Twister. The implementation was fixed in PHP 7.1 and has been stable since.
+With PHP 8.5 as the minimum, we can use the built-in Mersenne Twister. The
+implementation was fixed in PHP 7.1 and has been stable since.
 
 ```php
 // Use explicit MT19937 mode for guaranteed consistency
@@ -376,7 +380,8 @@ class SeededRandom
 }
 ```
 
-**Note:** If a future PHP version breaks mt_rand compatibility, we cry about it and write a migration. The risk is low.
+**Note:** If a future PHP version breaks mt_rand compatibility, we cry about it and
+write a migration. The risk is low.
 
 ### Seed Derivation
 
@@ -828,7 +833,8 @@ Determinism in Helm requires:
 6. **Version locking** - Never change old algorithm versions
 7. **Cross-platform testing** - Verify on multiple OS/PHP versions
 
-The goal: any server running the same code with the same inputs produces the same output, bit-for-bit, every time.
+The goal: any server running the same code with the same inputs produces the same
+output, bit-for-bit, every time.
 
 **Current use:** Origin computes everything deterministically for consistency.
 

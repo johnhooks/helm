@@ -1,6 +1,9 @@
 # Workbench
 
-Design-time CLI for game balance analysis. Consumes `@helm/holodeck` for product catalog and ship simulation, `@helm/formulas` for calculations. Analysis commands output JSON to stdout. The `report` command generates markdown reports to `reports/`.
+Design-time CLI for game balance analysis. Consumes `@helm/holodeck` for product
+catalog and ship simulation, `@helm/formulas` for calculations. Analysis commands
+output JSON to stdout. The `report` command generates markdown reports to
+`reports/`.
 
 ```bash
 bun run wb <command> [flags]
@@ -12,7 +15,9 @@ bun run wb <command> [flags]
 bun run wb analyse | jq '.categories[] | select(.category == "Baseline")'
 ```
 
-Runs ~460 scenarios across 14 categories (baseline, tuning sweeps, power budget, component matrices, hull comparison, crossover mechanics, edge cases). This is the starting point — pipe through `jq` to explore.
+Runs ~460 scenarios across 14 categories (baseline, tuning sweeps, power budget,
+component matrices, hull comparison, crossover mechanics, edge cases). This is the
+starting point — pipe through `jq` to explore.
 
 ## Diving Deeper
 
@@ -57,6 +62,9 @@ Work on `loadout`, `compare`, `matrix`:
 
 ## Navigation Graph
 
-All commands load the star catalog NavGraph (275 systems within 10ly of Sol). Scans discover edges via deterministic waypoint generation, jumps require a discovered edge.
+All commands load the star catalog NavGraph (275 systems within 10ly of Sol). Scans
+discover edges via deterministic waypoint generation, jumps require a discovered
+edge.
 
-Scenarios accept an optional `masterSeed` field (defaults to `'helm'`). The NavGraph is always created and wired into the engine.
+Scenarios accept an optional `masterSeed` field (defaults to `'helm'`). The NavGraph
+is always created and wired into the engine.

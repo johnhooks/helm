@@ -14,7 +14,8 @@
 
 ### What
 
-Introduce a Shell Registry in `@helm/shell` and a System Module convention for domains.
+Introduce a Shell Registry in `@helm/shell` and a System Module convention for
+domains.
 
 -   Shell Registry: a typed interface that exposes extension points such as:
 
@@ -24,15 +25,18 @@ Introduce a Shell Registry in `@helm/shell` and a System Module convention for d
     -   astrometric: register context menu fills
     -   survey: register context menu fills
 
--   System Module: each domain exports a single `registerXSystem(registry)` function that registers all UI contributions for that system in one place.
+-   System Module: each domain exports a single `registerXSystem(registry)` function
+    that registers all UI contributions for that system in one place.
 
--   Entry Points: each WP-Admin entry point imports and registers only the systems it needs.
+-   Entry Points: each WP-Admin entry point imports and registers only the systems
+    it needs.
 
 ### Why
 
 -   Centralizes composition while keeping domain ownership of UI.
 -   Makes system wiring discoverable and consistent across entry points.
--   Avoids store coupling while still allowing cross-store selection in the composition layer.
+-   Avoids store coupling while still allowing cross-store selection in the
+    composition layer.
 -   Slot/Fill keeps the architecture WordPress-native and extensible.
 -   Context menus become consistent across astrometric and survey views.
 
@@ -68,9 +72,12 @@ Introduce a Shell Registry in `@helm/shell` and a System Module convention for d
 
 ## Future Considerations
 
--   Registration order and collisions: multiple fills for the same slot need a defined priority or merging rule.
--   Performance and load time: entry points that register many systems may need lazy loading or split registration.
--   Context ownership: some actions appear in multiple surfaces; define which surface is authoritative.
+-   Registration order and collisions: multiple fills for the same slot need a
+    defined priority or merging rule.
+-   Performance and load time: entry points that register many systems may need lazy
+    loading or split registration.
+-   Context ownership: some actions appear in multiple surfaces; define which
+    surface is authoritative.
 -   Telemetry and debugging: trace which system registered a fill for a given view.
 -   Feature gating: enable systems per ship/player/origin with guards.
 -   Version drift: document compatibility expectations for system modules.

@@ -10,19 +10,19 @@ depends_on:
 
 ## Problem
 
-Ship systems derive charge from time remaining. Changing only when a
-scan resolves would change whether the same ship can sustain that scan.
+Ship systems derive charge from time remaining. Changing only when a scan resolves
+would change whether the same ship can sustain that scan.
 
 ## Proposed solution
 
-Use GameClock consistently for action creation, validation, previews,
-checkpoints, cancellation and results. Cover route scans, surveys, system
-scans, jumps, mining, salvage, power and shield recovery. Keep deadlines
-in game seconds and record late discoveries and arrivals at the logical
-checkpoint. Check action timestamps used by Timeline and visit history.
+Use GameClock consistently for action creation, validation, previews, checkpoints,
+cancellation and results. Cover route scans, surveys, system scans, jumps, mining,
+salvage, power and shield recovery. Keep deadlines in game seconds and record late
+discoveries and arrivals at the logical checkpoint. Check action timestamps used by
+Timeline and visit history.
 
-Classify each timestamp used by both gameplay and infrastructure. Keep
-WordPress comment dates, public log publication delays, queue maintenance,
-cache expiry and telemetry on real time. Compare deterministic runs at
-1× and 60× through recharge, a power failure, a retry and a multi-leg
-jump. Check costs, work, core wear and cargo at matching game instants.
+Classify each timestamp used by both gameplay and infrastructure. Keep WordPress
+comment dates, public log publication delays, queue maintenance, cache expiry and
+telemetry on real time. Compare deterministic runs at 1× and 60× through recharge, a
+power failure, a retry and a multi-leg jump. Check costs, work, core wear and cargo
+at matching game instants.

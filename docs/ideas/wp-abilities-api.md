@@ -1,15 +1,19 @@
 # WordPress Abilities API for AI Crew
 
-This early design explores crew roles, permissions and standing orders.
-Its example tools and architecture are historical sketches. See the
+This early design explores crew roles, permissions and standing orders. Its example
+tools and architecture are historical sketches. See the
 [current MCP inventory](../dev/abilities.md#available-operations) and
 [proposed player abilities](player-abilities.md) for today's game.
 
-Using WordPress 6.9's Abilities API and MCP Adapter to give AI agents control over ship systems.
+Using WordPress 6.9's Abilities API and MCP Adapter to give AI agents control over
+ship systems.
 
 ## Overview
 
-WordPress 6.9 (December 2025) introduced the Abilities API - a standardized system for exposing WordPress functionality to external tools, including AI agents. Combined with the official MCP Adapter, this creates a direct path for AI crew members to operate ship controls.
+WordPress 6.9 (December 2025) introduced the Abilities API - a standardized system
+for exposing WordPress functionality to external tools, including AI agents.
+Combined with the official MCP Adapter, this creates a direct path for AI crew
+members to operate ship controls.
 
 ```
 AI Agent (Claude, ChatGPT, etc.)
@@ -40,7 +44,8 @@ The Abilities API provides:
 
 ### Registration
 
-Abilities are registered via `wp_register_ability()` during the `wp_abilities_api_init` action:
+Abilities are registered via `wp_register_ability()` during the
+`wp_abilities_api_init` action:
 
 ```php
 add_action( 'wp_abilities_api_init', 'helm_register_abilities' );
@@ -121,7 +126,9 @@ const status = await executeAbility('helm/shields-status', {});
 
 ## MCP Adapter
 
-The official [MCP Adapter](https://github.com/WordPress/mcp-adapter) bridges WordPress abilities to the Model Context Protocol, enabling AI agents to discover and invoke them.
+The official [MCP Adapter](https://github.com/WordPress/mcp-adapter) bridges
+WordPress abilities to the Model Context Protocol, enabling AI agents to discover
+and invoke them.
 
 ### What It Does
 

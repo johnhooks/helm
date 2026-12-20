@@ -3,11 +3,13 @@
 How Origins negotiate cross-border economics. Politics as game mechanics.
 
 > **Status:** Future work. This describes how federation WILL work when implemented.
-> Current scope is single-Origin operation. We design APIs now that don't block this later.
+> Current scope is single-Origin operation. We design APIs now that don't block this
+> later.
 
 ## Overview
 
-Each Origin is a sovereign economy. Federation doesn't mean open borders - it means negotiated relationships.
+Each Origin is a sovereign economy. Federation doesn't mean open borders - it means
+negotiated relationships.
 
 ```
 WITHOUT DEAL:

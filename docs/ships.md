@@ -2,15 +2,25 @@
 
 ## Overview
 
-**Meridian** is the first exploration craft. Its exposed spine carries the warp ring, core, shields, navigation computer and sensor assembly. Swapping hardware changes the ship's outline as well as its performance. The Keel layout suspends the bridge below the spine. The sensor package forms the forward hull between the rails, with the navigation computer above it. A survey fit extends a DeepScan telescope from that bay. A courier fit pairs a shorter sensor package with a twin-bank drive and a larger core.
+**Meridian** is the first exploration craft. Its exposed spine carries the warp
+ring, core, shields, navigation computer and sensor assembly. Swapping hardware
+changes the ship's outline as well as its performance. The Keel layout suspends the
+bridge below the spine. The sensor package forms the forward hull between the rails,
+with the navigation computer above it. A survey fit extends a DeepScan telescope
+from that bay. A courier fit pairs a shorter sensor package with a twin-bank drive
+and a larger core.
 
-Meridian uses the existing Pioneer frame and its component catalog. Pilots can preview compatible spares from their hold at any time and refit while idle. The aft sublight engines are part of the frame.
+Meridian uses the existing Pioneer frame and its component catalog. Pilots can
+preview compatible spares from their hold at any time and refit while idle. The aft
+sublight engines are part of the frame.
 
-Dedicated mining and hauling hulls are future designs. Their equipment should form major sections of each ship, such as an extraction bay or cargo spine.
+Dedicated mining and hauling hulls are future designs. Their equipment should form
+major sections of each ship, such as an extraction bay or cargo spine.
 
 ## The Pioneer Frame
 
-Humanity's first interstellar-capable hull. Rugged, modular, built to be configured in the field.
+Humanity's first interstellar-capable hull. Rugged, modular, built to be configured
+in the field.
 
 ```
 PIONEER FRAME
@@ -36,7 +46,8 @@ PIONEER FRAME
 
 ### Cargo Is What's Left
 
-The Pioneer has 300 m³ of internal space. Components and equipment consume some of that space. Cargo capacity is whatever remains.
+The Pioneer has 300 m³ of internal space. Components and equipment consume some of
+that space. Cargo capacity is whatever remains.
 
 ```
 Total Internal Space:    300 m³
@@ -49,11 +60,14 @@ Total Internal Space:    300 m³
 = Available Cargo:       what's left
 ```
 
-The Pioneer is the only hull for now. Future generations may offer different slot counts, base stats, or special capabilities. But the first era of exploration happens on Pioneers.
+The Pioneer is the only hull for now. Future generations may offer different slot
+counts, base stats, or special capabilities. But the first era of exploration
+happens on Pioneers.
 
 ### Power Budget
 
-A ship can't run everything at full spec. Every component draws power from the core, and total draw competes against core output.
+A ship can't run everything at full spec. Every component draws power from the core,
+and total draw competes against core output.
 
 ```
 POWER BUDGET
@@ -73,13 +87,19 @@ POWER BUDGET
     └── output < draw:  systems underperform proportionally
 ```
 
-This is the constraint that prevents "just install the best of everything." A Boost drive (1.5x consumption) + a DeepScan sensor + heavy shields will exceed what most cores can feed. Something has to give — either pick a smaller component, upgrade the core, or accept degraded performance across the board.
+This is the constraint that prevents "just install the best of everything." A Boost
+drive (1.5x consumption) + a DeepScan sensor + heavy shields will exceed what most
+cores can feed. Something has to give — either pick a smaller component, upgrade the
+core, or accept degraded performance across the board.
 
-The interesting tension: upgrading one component might push total draw past the budget, making another component worse. A pilot who understands their power budget builds a more capable ship than one who chases top-spec parts.
+The interesting tension: upgrading one component might push total draw past the
+budget, making another component worse. A pilot who understands their power budget
+builds a more capable ship than one who chases top-spec parts.
 
 ## Components
 
-Core components that every ship has. See `plans/.wip/ship-systems.md` for technical details.
+Core components that every ship has. See `plans/.wip/ship-systems.md` for technical
+details.
 
 ### Warp Cores (Epoch Series)
 
@@ -91,7 +111,8 @@ The power source. Determines operational tempo and ship lifespan.
 | Epoch-S | 750 ly  | 10/hr | 1.0x      | 25 m³     | Balanced, reliable      |
 | Epoch-R | 500 ly  | 20/hr | 1.5x      | 35 m³     | Aggressive, short-lived |
 
-Hot cores need more cooling infrastructure. The Epoch-R's extra regen comes at a physical cost.
+Hot cores need more cooling infrastructure. The Epoch-R's extra regen comes at a
+physical cost.
 
 See `warp-core.md` for full details.
 
@@ -119,11 +140,13 @@ What you can see and how well you can see it.
 | VRS Mk I | 5 ly          | 1.0x            | 0.7            | 25 m³     | Balanced                    |
 | ACU Mk I | 3 ly          | 0.5x            | 0.85           | 15 m³     | Short range, fast, accurate |
 
-Long-range sensor arrays are physically large — antenna arrays, signal processors, shielded receivers. The DSC eats a huge chunk of internal space.
+Long-range sensor arrays are physically large — antenna arrays, signal processors,
+shielded receivers. The DSC eats a huge chunk of internal space.
 
 ### Shields (Aegis Series)
 
-Protection. Less relevant until combat exists, but shields also protect against environmental hazards — radiation, debris fields, asteroid impacts during mining.
+Protection. Less relevant until combat exists, but shields also protect against
+environmental hazards — radiation, debris fields, asteroid impacts during mining.
 
 | Model       | Capacity | Regen Rate | Footprint |
 | ----------- | -------- | ---------- | --------- |
@@ -139,25 +162,47 @@ Components improve along two axes — **marks** and **versions**.
 
 ### Marks (New Hardware)
 
-A mark is a new generation of hardware. ACU Mk I → ACU Mk II → ACU Mk III. Each mark is a significant capability jump — better base stats, sometimes new capabilities that didn't exist at lower marks. Getting a new mark means acquiring new physical equipment: manufacturing it, buying it, or salvaging it.
+A mark is a new generation of hardware. ACU Mk I → ACU Mk II → ACU Mk III. Each mark
+is a significant capability jump — better base stats, sometimes new capabilities
+that didn't exist at lower marks. Getting a new mark means acquiring new physical
+equipment: manufacturing it, buying it, or salvaging it.
 
-Marks don't just scale numbers up uniformly. Higher marks shift the tradeoff curve — the archetype's weakness becomes less punishing while the strength grows. A DSC Mk I (DeepScan) has great range but terrible survey speed. A DSC Mk III still has the best range, but the survey penalty has softened from 2.0x to maybe 1.4x. The archetype identity persists, but it becomes more capable overall.
+Marks don't just scale numbers up uniformly. Higher marks shift the tradeoff curve —
+the archetype's weakness becomes less punishing while the strength grows. A DSC Mk I
+(DeepScan) has great range but terrible survey speed. A DSC Mk III still has the
+best range, but the survey penalty has softened from 2.0x to maybe 1.4x. The
+archetype identity persists, but it becomes more capable overall.
 
-New marks also introduce entirely new archetypes that don't exist at lower tiers. A Mk I sensor comes in three flavors (DSC, VRS, ACU). Mk II might add a fourth — a military-spec array that trades range for ship detection capability. Mk III might add a fifth. The design space expands as the tech evolves.
+New marks also introduce entirely new archetypes that don't exist at lower tiers. A
+Mk I sensor comes in three flavors (DSC, VRS, ACU). Mk II might add a fourth — a
+military-spec array that trades range for ship detection capability. Mk III might
+add a fifth. The design space expands as the tech evolves.
 
 ### Versions (Manufacturing Runs)
 
-A version is a manufacturing run. When a product needs to be buffed or nerfed, the manufacturer doesn't patch existing hardware — they release a new version. Stations and factories start producing the new run. The old run stops manufacturing but every unit already in the game stays exactly as it is.
+A version is a manufacturing run. When a product needs to be buffed or nerfed, the
+manufacturer doesn't patch existing hardware — they release a new version. Stations
+and factories start producing the new run. The old run stops manufacturing but every
+unit already in the game stays exactly as it is.
 
-ACU Mk I v1 → ACU Mk I v2 isn't a firmware update. It's a retooled production line. The v1 units out in the world are legacy hardware. They can be used, repaired, bought, sold, and salvaged — but they can't be manufactured anymore. Only the current version rolls off the line.
+ACU Mk I v1 → ACU Mk I v2 isn't a firmware update. It's a retooled production line.
+The v1 units out in the world are legacy hardware. They can be used, repaired,
+bought, sold, and salvaged — but they can't be manufactured anymore. Only the
+current version rolls off the line.
 
 This creates real economics:
 
--   **A nerfed product where v1 was strong** — v1 units become scarce over time as they break down and get salvaged. Collectors and veterans hold onto them. The price climbs.
--   **A buffed product where v1 was weak** — v1 units become cheap junk. New players pick them up as beaters. Veterans sell off their old stock.
--   **A v3 that reverts closer to v1** — the collectors suddenly have competition again.
+-   **A nerfed product where v1 was strong** — v1 units become scarce over time as
+    they break down and get salvaged. Collectors and veterans hold onto them. The
+    price climbs.
+-   **A buffed product where v1 was weak** — v1 units become cheap junk. New players
+    pick them up as beaters. Veterans sell off their old stock.
+-   **A v3 that reverts closer to v1** — the collectors suddenly have competition
+    again.
 
-Versions are how balance changes ship without erasing history. The game's economy remembers every manufacturing run. A pilot flying a v1 DR-705 is flying a piece of history — and everyone in the system knows it.
+Versions are how balance changes ship without erasing history. The game's economy
+remembers every manufacturing run. A pilot flying a v1 DR-705 is flying a piece of
+history — and everyone in the system knows it.
 
 ### Progression Shape
 
@@ -183,25 +228,37 @@ Mk III (endgame)
 └── NEW: ??? Mk III — something weird from a crossover manufacturer
 ```
 
-Most products may never need a v2. Versions only appear when balance demands it — not on a schedule.
+Most products may never need a v2. Versions only appear when balance demands it —
+not on a schedule.
 
 ### Manufacturer Crossovers
 
-Components come from manufacturers — Epoch Labs makes cores, the Aegis Foundry makes shields, and so on. Each manufacturer has a philosophy and a specialty. See `manufacturers.md` for full details.
+Components come from manufacturers — Epoch Labs makes cores, the Aegis Foundry makes
+shields, and so on. Each manufacturer has a philosophy and a specialty. See
+`manufacturers.md` for full details.
 
-The interesting wrinkle: manufacturers sometimes release products outside their core competency. Aegis (shields) releases a drive. Epoch Labs (cores) releases a sensor array. These crossover products are objectively worse in their adopted category — but they carry some unique property from the manufacturer's home domain that can't exist in a native product.
+The interesting wrinkle: manufacturers sometimes release products outside their core
+competency. Aegis (shields) releases a drive. Epoch Labs (cores) releases a sensor
+array. These crossover products are objectively worse in their adopted category —
+but they carry some unique property from the manufacturer's home domain that can't
+exist in a native product.
 
-An Aegis drive might regenerate shields during warp transit. An Epoch sensor might bypass the normal power cost by tapping the core directly. These aren't better — they're _different_ in a way that creates builds nobody planned for.
+An Aegis drive might regenerate shields during warp transit. An Epoch sensor might
+bypass the normal power cost by tapping the core directly. These aren't better —
+they're _different_ in a way that creates builds nobody planned for.
 
-Crossover products don't appear at Mk I. They show up at Mk II or Mk III, when the manufacturer has had time to experiment outside their comfort zone.
+Crossover products don't appear at Mk I. They show up at Mk II or Mk III, when the
+manufacturer has had time to experiment outside their comfort zone.
 
 ## Equipment
 
-Equipment slots are what create roles. The Pioneer has 3 slots. Every piece of equipment you install means something else you can't.
+Equipment slots are what create roles. The Pioneer has 3 slots. Every piece of
+equipment you install means something else you can't.
 
 ### Available Equipment
 
-Each piece takes one equipment slot and has a footprint that reduces available cargo.
+Each piece takes one equipment slot and has a footprint that reduces available
+cargo.
 
 ```
 MINING                                    FOOTPRINT
@@ -238,17 +295,24 @@ WEAPONS
 └── Torpedo Launcher     - Burst damage, limited ammo       25 m³
 ```
 
-Weapons are equipment. Any hull can slot a phaser or torpedo launcher if it has a free equipment slot. The question is whether the power budget survives it. See **Weapon Systems** below.
+Weapons are equipment. Any hull can slot a phaser or torpedo launcher if it has a
+free equipment slot. The question is whether the power budget survives it. See
+**Weapon Systems** below.
 
-Three slots means hard choices. You can't do everything. And every piece of equipment you install shrinks your hold. The Cargo Expander is unique — it's structural modification that _adds_ usable space, the only equipment with a negative footprint.
+Three slots means hard choices. You can't do everything. And every piece of
+equipment you install shrinks your hold. The Cargo Expander is unique — it's
+structural modification that _adds_ usable space, the only equipment with a negative
+footprint.
 
 ## Emergent Roles
 
-No ship class system. These are just common loadouts that players will naturally converge on:
+No ship class system. These are just common loadouts that players will naturally
+converge on:
 
 ### "The Scout"
 
-Optimized for finding things fast and far. Runs on the Scout Frame (250 m³, 2 equipment slots).
+Optimized for finding things fast and far. Runs on the Scout Frame (250 m³, 2
+equipment slots).
 
 ```
 Hull:    Scout Frame
@@ -269,11 +333,21 @@ Total used:            155 m³
 Available cargo:        95 m³
 ```
 
-Fast, fragile, burns through cores. The Scout's entire drive envelope is compressed — 30% faster spool, 30% faster cooldown. A DR-705 spools in 1.4 minutes instead of 2, and the cooldown signature fades in ~2 minutes instead of 3. You arrive quiet, do your thing, and if anything hostile shows up, you're jumping out before they can close.
+Fast, fragile, burns through cores. The Scout's entire drive envelope is compressed
+— 30% faster spool, 30% faster cooldown. A DR-705 spools in 1.4 minutes instead of
+2, and the cooldown signature fades in ~2 minutes instead of 3. You arrive quiet, do
+your thing, and if anything hostile shows up, you're jumping out before they can
+close.
 
-The 0.6× hull signature means passive sensors take longer to build a track on you. Combined with the spool bonus, the escape loop is: detect threat → spool (1.4 min) → jump. A Striker's phasers barely scratch your shields in 1.4 minutes. A Specter's torpedo is still in flight when you're gone — if you caught the launch pulse.
+The 0.6× hull signature means passive sensors take longer to build a track on you.
+Combined with the spool bonus, the escape loop is: detect threat → spool (1.4 min) →
+jump. A Striker's phasers barely scratch your shields in 1.4 minutes. A Specter's
+torpedo is still in flight when you're gone — if you caught the launch pulse.
 
-The "not every time" factors: you didn't detect the threat (noisy system, wrong sensor), you were mid-action (cancelling a deep scan costs time), or multiple attackers caught you from different angles. But a vigilant Scout with an ACU sensor reliably escapes 1v1 engagements.
+The "not every time" factors: you didn't detect the threat (noisy system, wrong
+sensor), you were mid-action (cancelling a deep scan costs time), or multiple
+attackers caught you from different angles. But a vigilant Scout with an ACU sensor
+reliably escapes 1v1 engagements.
 
 ### "The Surveyor"
 
@@ -298,7 +372,9 @@ Total used:            150 m³
 Available cargo:       150 m³
 ```
 
-Balanced everything. 150 m³ is enough for a mining run and some spare parts. Does a bit of everything, not the best at anything, but can operate independently for weeks. The ship you'd want if you could only have one.
+Balanced everything. 150 m³ is enough for a mining run and some spare parts. Does a
+bit of everything, not the best at anything, but can operate independently for
+weeks. The ship you'd want if you could only have one.
 
 ### "The Hauler"
 
@@ -322,7 +398,10 @@ Total used:             15 m³
 Available cargo:       585 m³
 ```
 
-The Bulwark's 600 m³ internal space plus the enhanced Cargo Expander (75 m³ on this hull instead of the standard 50) creates a monster hauler from a single equipment slot. But that single slot is all you get — no mining, no defense, no utility. You haul cargo and nothing else.
+The Bulwark's 600 m³ internal space plus the enhanced Cargo Expander (75 m³ on this
+hull instead of the standard 50) creates a monster hauler from a single equipment
+slot. But that single slot is all you get — no mining, no defense, no utility. You
+haul cargo and nothing else.
 
 Compare to a Pioneer hauler with 3 equipment slots:
 
@@ -340,13 +419,21 @@ Total used:             -5 m³
 Available cargo:       305 m³
 ```
 
-The Bulwark hauls 585 m³ vs the Pioneer's 305 m³ — nearly double. But the Pioneer hauler has 3 equipment slots (defense, mining, compression), while the Bulwark has 1. The Pioneer hauler is self-sufficient; the Bulwark is a pure cargo mule that needs escorts and station infrastructure.
+The Bulwark hauls 585 m³ vs the Pioneer's 305 m³ — nearly double. But the Pioneer
+hauler has 3 equipment slots (defense, mining, compression), while the Bulwark
+has 1. The Pioneer hauler is self-sufficient; the Bulwark is a pure cargo mule that
+needs escorts and station infrastructure.
 
-The Bulwark's 150 integrity and Aegis Eta shields mean it can survive an ambush long enough for help to arrive — but at 1.4× mass and 1.4× signature, everyone knows where you are and you're expensive to move. The DR-305's efficiency partially offsets the mass penalty, but a Bulwark jump still costs 40% more power than the same distance on a Pioneer.
+The Bulwark's 150 integrity and Aegis Eta shields mean it can survive an ambush long
+enough for help to arrive — but at 1.4× mass and 1.4× signature, everyone knows
+where you are and you're expensive to move. The DR-305's efficiency partially
+offsets the mass penalty, but a Bulwark jump still costs 40% more power than the
+same distance on a Pioneer.
 
 ### Hybrid Loadouts
 
-The three-slot system means interesting hybrids. Component choices shift the cargo math.
+The three-slot system means interesting hybrids. Component choices shift the cargo
+math.
 
 **The Prospector** (Scout + Surveyor)
 
@@ -355,7 +442,8 @@ Equipment: Waypoint Scanner (15) + Mining Laser (10) + Veil Array (20)
 Equipment footprint: 45 m³
 ```
 
-Finds rogue planets, mines them personally. Keeps the secret. Pair with scout components and you've got ~125 m³ for ore.
+Finds rogue planets, mines them personally. Keeps the secret. Pair with scout
+components and you've got ~125 m³ for ore.
 
 **The Logistics Ship** (Surveyor + Hauler)
 
@@ -364,7 +452,8 @@ Equipment: Platform Deployer (25) + Cargo Expander (-50) + Ore Compressor (5)
 Equipment footprint: -20 m³
 ```
 
-Deploys platforms AND hauls the output. With hauler components (90 m³), you get ~230 m³ cargo. Self-sufficient but slow.
+Deploys platforms AND hauls the output. With hauler components (90 m³), you get ~230
+m³ cargo. Self-sufficient but slow.
 
 **The Ghost Miner** (Surveyor + Scout)
 
@@ -373,7 +462,8 @@ Equipment: Mining Laser (10) + Veil Array (20) + Ore Compressor (5)
 Equipment footprint: 35 m³
 ```
 
-Sneaks into someone else's belt, mines what's there, vanishes. With balanced components (~100 m³), you keep ~165 m³ for ore — a decent haul for a stealth run.
+Sneaks into someone else's belt, mines what's there, vanishes. With balanced
+components (~100 m³), you keep ~165 m³ for ore — a decent haul for a stealth run.
 
 ### "The Striker"
 
@@ -405,7 +495,15 @@ Power budget (while firing both phasers):
 └── perfRatio:         1.0 — everything runs clean
 ```
 
-Dual phasers, fast drive, minimum defense. The Striker's 0.6× weapon draw multiplier makes this loadout viable — the same build on a Pioneer would hit 0.74 perfRatio and stall. Almost no cargo, fragile hull. And with dual phasers armed, the Alpha's 50 capacity drops to 25 (each array reduces cap by 25%). That's barely a shield — one torpedo could punch straight through to hull. The Striker commits to being a glass cannon the moment it arms up. Disarming to recover full shields takes a spin-down cycle, so you can't toggle reactively when a torpedo is inbound. If a Specter's torpedo arrives while you're combat-ready with 25 effective shield and 75 hull, the math is ugly.
+Dual phasers, fast drive, minimum defense. The Striker's 0.6× weapon draw multiplier
+makes this loadout viable — the same build on a Pioneer would hit 0.74 perfRatio and
+stall. Almost no cargo, fragile hull. And with dual phasers armed, the Alpha's 50
+capacity drops to 25 (each array reduces cap by 25%). That's barely a shield — one
+torpedo could punch straight through to hull. The Striker commits to being a glass
+cannon the moment it arms up. Disarming to recover full shields takes a spin-down
+cycle, so you can't toggle reactively when a torpedo is inbound. If a Specter's
+torpedo arrives while you're combat-ready with 25 effective shield and 75 hull, the
+math is ugly.
 
 ### "The Specter"
 
@@ -446,56 +544,131 @@ Power budget (firing torpedo):
 └── perfRatio: barely dips
 ```
 
-Low-output core, slow drive, shields offline — the Specter trades all defense for stealth. While the Veil Array is active, shield field geometry is incompatible with emission suppression. Shields go dark. The Epoch-E's 1000 ly lifespan means you can stay out for weeks, creeping between systems on a DR-305 so quiet that even the drive spool is hard to detect. But "hard to detect" isn't "undetectable." The 0.5× hull signature reduces detection, it doesn't eliminate it. A DSC array with enough integration time will build a track. A MIL sensor with high active+passive capability can find you faster. The Specter's advantage is time — it takes longer to find, not impossible.
+Low-output core, slow drive, shields offline — the Specter trades all defense for
+stealth. While the Veil Array is active, shield field geometry is incompatible with
+emission suppression. Shields go dark. The Epoch-E's 1000 ly lifespan means you can
+stay out for weeks, creeping between systems on a DR-305 so quiet that even the
+drive spool is hard to detect. But "hard to detect" isn't "undetectable." The 0.5×
+hull signature reduces detection, it doesn't eliminate it. A DSC array with enough
+integration time will build a track. A MIL sensor with high active+passive
+capability can find you faster. The Specter's advantage is time — it takes longer to
+find, not impossible.
 
-The ACU sensor catches pulse emissions from other torpedo boats and drive spools, making the Specter a natural counter to other combat ships. But carrying 4 torpedoes at ~20 m³ each leaves only 10 m³ of cargo — barely enough for supplies. This is a single-purpose combat boat that needs to resupply after one engagement.
+The ACU sensor catches pulse emissions from other torpedo boats and drive spools,
+making the Specter a natural counter to other combat ships. But carrying 4 torpedoes
+at ~20 m³ each leaves only 10 m³ of cargo — barely enough for supplies. This is a
+single-purpose combat boat that needs to resupply after one engagement.
 
-Phasers on a Specter are mechanically possible but self-defeating: the continuous emission negates the cloak. You'd be paying for stealth hardware while broadcasting your position.
+Phasers on a Specter are mechanically possible but self-defeating: the continuous
+emission negates the cloak. You'd be paying for stealth hardware while broadcasting
+your position.
 
-**Ambush scenario — Specter vs Striker:** A Striker mid-engagement is a tempting target — continuous emission lighting it up for every sensor in range, 75 hull. The Specter detects the phaser emission, closes cloaked (shields offline, zero defense), and launches a torpedo.
+**Ambush scenario — Specter vs Striker:** A Striker mid-engagement is a tempting
+target — continuous emission lighting it up for every sensor in range, 75 hull. The
+Specter detects the phaser emission, closes cloaked (shields offline, zero defense),
+and launches a torpedo.
 
 The outcome depends on the Striker's weapon state when the torpedo arrives:
 
-_Phasers armed (shields at 25):_ The torpedo punches through the halved Alpha and bites hull. But the Striker's phasers are already hot — if the ACU caught the launch pulse, it can lock the Specter and retaliate immediately. Phasers on 60 bare hull with zero shields ends the Specter before torpedo #2 arrives. The Striker takes damage but wins the fight.
+_Phasers armed (shields at 25):_ The torpedo punches through the halved Alpha and
+bites hull. But the Striker's phasers are already hot — if the ACU caught the launch
+pulse, it can lock the Specter and retaliate immediately. Phasers on 60 bare hull
+with zero shields ends the Specter before torpedo #2 arrives. The Striker takes
+damage but wins the fight.
 
-_Phasers disarmed (shields at 50):_ The full Alpha absorbs more of the hit — the Striker survives in better shape. But now it needs to spin up phasers to fight back, and that takes time. The second torpedo might land before weapons are online. The Striker survives longer but can't retaliate.
+_Phasers disarmed (shields at 50):_ The full Alpha absorbs more of the hit — the
+Striker survives in better shape. But now it needs to spin up phasers to fight back,
+and that takes time. The second torpedo might land before weapons are online. The
+Striker survives longer but can't retaliate.
 
-This is the Striker's core dilemma: armed means vulnerable to the first hit but able to fight back, disarmed means surviving the first hit but defenseless against the second. The right answer depends on whether you detect the Specter — which you can't know in advance. The ambush favors the Specter, but an armed Striker that catches the launch pulse can turn it around fast.
+This is the Striker's core dilemma: armed means vulnerable to the first hit but able
+to fight back, disarmed means surviving the first hit but defenseless against the
+second. The right answer depends on whether you detect the Specter — which you can't
+know in advance. The ambush favors the Specter, but an armed Striker that catches
+the launch pulse can turn it around fast.
 
-**Balance notes:** The Specter is constrained by: shields offline while cloaked (zero defense if found), single-fire torpedoes (each launch is a detection event), magazine of 4 (one engagement per sortie), 10 m³ remaining cargo (can't multitask), and travel time on torpedoes (target can spool out if they detect the pulse). The Specter is patient and lethal, not invincible.
+**Balance notes:** The Specter is constrained by: shields offline while cloaked
+(zero defense if found), single-fire torpedoes (each launch is a detection event),
+magazine of 4 (one engagement per sortie), 10 m³ remaining cargo (can't multitask),
+and travel time on torpedoes (target can spool out if they detect the pulse). The
+Specter is patient and lethal, not invincible.
 
 ## Weapon Systems
 
-Combat in Helm is an action you issue and check back on, like everything else. "Attack that ship" follows the same pattern as "scan that system" or "jump to that star." There is no positioning, no grid, no manual piloting. You commit to an engagement and the simulation resolves it over time.
+Combat in Helm is an action you issue and check back on, like everything else.
+"Attack that ship" follows the same pattern as "scan that system" or "jump to that
+star." There is no positioning, no grid, no manual piloting. You commit to an
+engagement and the simulation resolves it over time.
 
 ### Phasers
 
 The sustained pressure weapon. Lock on, drain shields, wait.
 
 -   **Continuous shield drain** over hours. Low damage per tick but relentless.
--   **Constant power draw** (0.35 per array). While firing, your perfRatio drops. Everything else on the ship suffers — scans slow down, jump range shrinks, shields regen slower.
--   **Shield capacity reduction while armed.** Phaser field harmonics interfere with shield emitter geometry, physically shrinking the maximum shield envelope. Each armed phaser array reduces shield capacity by 25%. Dual phasers = 50% capacity reduction. An Aegis Alpha (50 cap) drops to 25. An Aegis Delta (100 cap) drops to 50. This penalty applies while phasers are armed and ready — not just while firing. Disarming takes a spin-down cycle, creating a commitment window. You choose to be combat-ready knowing your shields are halved for the duration.
--   **Continuous EM emission**. Phasers produce a `continuous` spectral signature while active. Every DSC sensor in range is building confidence on your position. You cannot fire from stealth.
--   **No ammo**. Phasers draw power, not physical resources. You can fire as long as your core lives.
--   **Requires sensor lock**. If the target breaks lock (jump, ECM, cloak), damage stops. Re-establishing lock takes time.
--   **Compact** (15 m³). Fits in any equipment slot without dominating the footprint budget.
+-   **Constant power draw** (0.35 per array). While firing, your perfRatio drops.
+    Everything else on the ship suffers — scans slow down, jump range shrinks,
+    shields regen slower.
+-   **Shield capacity reduction while armed.** Phaser field harmonics interfere with
+    shield emitter geometry, physically shrinking the maximum shield envelope. Each
+    armed phaser array reduces shield capacity by 25%. Dual phasers = 50% capacity
+    reduction. An Aegis Alpha (50 cap) drops to 25. An Aegis Delta (100 cap) drops
+    to 50. This penalty applies while phasers are armed and ready — not just while
+    firing. Disarming takes a spin-down cycle, creating a commitment window. You
+    choose to be combat-ready knowing your shields are halved for the duration.
+-   **Continuous EM emission**. Phasers produce a `continuous` spectral signature
+    while active. Every DSC sensor in range is building confidence on your position.
+    You cannot fire from stealth.
+-   **No ammo**. Phasers draw power, not physical resources. You can fire as long as
+    your core lives.
+-   **Requires sensor lock**. If the target breaks lock (jump, ECM, cloak), damage
+    stops. Re-establishing lock takes time.
+-   **Compact** (15 m³). Fits in any equipment slot without dominating the footprint
+    budget.
 
-Phasers are the pursuit weapon. You chase someone down and grind. The tradeoff is that your shields are permanently diminished while you're combat-ready — a phaser boat is the loudest, most exposed thing in the system. Disarm to get full shields back, but the spin-down cycle means you can't toggle reactively. You commit to offense or defense, not both.
+Phasers are the pursuit weapon. You chase someone down and grind. The tradeoff is
+that your shields are permanently diminished while you're combat-ready — a phaser
+boat is the loudest, most exposed thing in the system. Disarm to get full shields
+back, but the spin-down cycle means you can't toggle reactively. You commit to
+offense or defense, not both.
 
 ### Torpedoes
 
 The ambush weapon. Fire and forget, then disappear.
 
--   **High burst damage**. A single torpedo deals massive alpha — enough to crack a reduced shield or severely damage a light one. But a single hit won't kill a reasonably equipped target. Expect 2-3 torpedoes to finish a ship with full shields. Against a Striker with phaser-halved shield capacity? Maybe two.
--   **Single-fire launcher**. One torpedo at a time. Each launch is a separate firing cycle with its own detection risk. Sequential shots give the target (and anyone nearby) multiple chances to detect the pulse signature and react.
--   **Magazine of 4**. Each torpedo is a physical item (~20 m³ cargo per round). Four rounds is one real engagement — maybe a kill with 2-3 hits and a round to spare, or a miss and a hard decision about your remaining shots. When you're out, you resupply at a station.
--   **Power spike on launch**, then done. The launcher draws power for the firing cycle only, not continuously. Your perfRatio recovers immediately after firing.
--   **Low EM emission**. Torpedo launches produce a brief `pulse` signature — a short spike, then silence. The torpedo itself is a cold, unpowered projectile coasting to target. Far harder to detect than sustained phaser fire. But each shot is a separate pulse event — fire three torpedoes, that's three chances for an ACU to catch you.
--   **Travel time**. Torpedoes take minutes to reach the target. If the target detects the launch signature and spools their drive fast enough, they can jump out before impact.
--   **Can miss**. Hit probability depends on range, target drive state, and your sensor accuracy. A target in active drive spool is harder to hit (signature changing, position uncertain). Component experience on your sensor improves targeting.
--   **Bulky** (25 m³ launcher, plus ~20 m³ per torpedo in cargo). A full loadout of 4 rounds eats 80 m³ of cargo. On a Specter with 90 m³ available, that leaves almost nothing — the boat is single-purpose when loaded for combat.
+-   **High burst damage**. A single torpedo deals massive alpha — enough to crack a
+    reduced shield or severely damage a light one. But a single hit won't kill a
+    reasonably equipped target. Expect 2-3 torpedoes to finish a ship with full
+    shields. Against a Striker with phaser-halved shield capacity? Maybe two.
+-   **Single-fire launcher**. One torpedo at a time. Each launch is a separate
+    firing cycle with its own detection risk. Sequential shots give the target (and
+    anyone nearby) multiple chances to detect the pulse signature and react.
+-   **Magazine of 4**. Each torpedo is a physical item (~20 m³ cargo per round).
+    Four rounds is one real engagement — maybe a kill with 2-3 hits and a round to
+    spare, or a miss and a hard decision about your remaining shots. When you're
+    out, you resupply at a station.
+-   **Power spike on launch**, then done. The launcher draws power for the firing
+    cycle only, not continuously. Your perfRatio recovers immediately after firing.
+-   **Low EM emission**. Torpedo launches produce a brief `pulse` signature — a
+    short spike, then silence. The torpedo itself is a cold, unpowered projectile
+    coasting to target. Far harder to detect than sustained phaser fire. But each
+    shot is a separate pulse event — fire three torpedoes, that's three chances for
+    an ACU to catch you.
+-   **Travel time**. Torpedoes take minutes to reach the target. If the target
+    detects the launch signature and spools their drive fast enough, they can jump
+    out before impact.
+-   **Can miss**. Hit probability depends on range, target drive state, and your
+    sensor accuracy. A target in active drive spool is harder to hit (signature
+    changing, position uncertain). Component experience on your sensor improves
+    targeting.
+-   **Bulky** (25 m³ launcher, plus ~20 m³ per torpedo in cargo). A full loadout of
+    4 rounds eats 80 m³ of cargo. On a Specter with 90 m³ available, that leaves
+    almost nothing — the boat is single-purpose when loaded for combat.
 
-Torpedoes are the submarine weapon. Sneak in, fire from the dark, disappear. The launch pulse is brief and easy to miss — unlike phasers, a torpedo boat can fire and go quiet before anyone builds a detection track. But each torpedo is a separate detection event, ammo is severely limited, and a single hit isn't a kill. The Specter's advantage is patience, not firepower.
+Torpedoes are the submarine weapon. Sneak in, fire from the dark, disappear. The
+launch pulse is brief and easy to miss — unlike phasers, a torpedo boat can fire and
+go quiet before anyone builds a detection track. But each torpedo is a separate
+detection event, ammo is severely limited, and a single hit isn't a kill. The
+Specter's advantage is patience, not firepower.
 
 ### The Tradeoff
 
@@ -513,21 +686,42 @@ Torpedoes are the submarine weapon. Sneak in, fire from the dark, disappear. The
 | Footprint          | 15 m³                                | 25 m³ launcher + 80 m³ ammo cargo             |
 | Playstyle          | Pursuit predator                     | Ambush predator                               |
 
-You can mix — one phaser and one torpedo launcher — but the power budget rarely supports it well, and you're mediocre at both styles. Most combat pilots specialize.
+You can mix — one phaser and one torpedo launcher — but the power budget rarely
+supports it well, and you're mediocre at both styles. Most combat pilots specialize.
 
 ## Refitting
 
 ### Current bridge
 
-On the star map, the ship display has two controls. **Systems** opens the live power, hull, shield and component readings and the power mode selector. **Loadout** shows Meridian, compatible spares and cargo capacity. The action card opens **Timeline**. On the other screens, **Star map** returns to the chart. Open the WordPress command palette with Ctrl+K or Command+K and choose **Helm · Cargo** to see the full manifest. The other four views are also available in the palette.
+On the star map, the ship display has two controls. **Systems** opens the live
+power, hull, shield and component readings and the power mode selector. **Loadout**
+shows Meridian, compatible spares and cargo capacity. The action card opens
+**Timeline**. On the other screens, **Star map** returns to the chart. Open the
+WordPress command palette with Ctrl+K or Command+K and choose **Helm · Cargo** to
+see the full manifest. The other four views are also available in the palette.
 
-Open **Loadout** to inspect Meridian. Drag to orbit, pinch or scroll to zoom, and use **Reset view** to return to the starting angle. With the ship focused, the arrow keys rotate, + and − zoom, and Home resets the view. **Drawing** and **Lit** share the same side view. Switching between them keeps the camera in place.
+Open **Loadout** to inspect Meridian. Drag to orbit, pinch or scroll to zoom, and
+use **Reset view** to return to the starting angle. With the ship focused, the arrow
+keys rotate, + and − zoom, and Home resets the view. **Drawing** and **Lit** share
+the same side view. Switching between them keeps the camera in place.
 
-Select the hardware on the ship or choose its model name. The active module keeps its system color while the rest of the ship dims. Select it again or click empty space to see the whole ship in color. Choose a compatible spare to preview its shape, performance and cargo impact at the current power setting. You can preview during any action. Choose **Discard** or press Escape to restore the fitted component. Press Escape again to clear the selection.
+Select the hardware on the ship or choose its model name. The active module keeps
+its system color while the rest of the ship dims. Select it again or click empty
+space to see the whole ship in color. Choose a compatible spare to preview its
+shape, performance and cargo impact at the current power setting. You can preview
+during any action. Choose **Discard** or press Escape to restore the fitted
+component. Press Escape again to clear the selection.
 
-Return to **Star map** to resume the same view and selection. Drafts and active work have a compact card on the map. Open **Timeline** to review a draft, confirm it or inspect the ship log.
+Return to **Star map** to resume the same view and selection. Drafts and active work
+have a compact card on the map. Open **Timeline** to review a draft, confirm it or
+inspect the ship log.
 
-An idle ship can swap a fitted system for a loose component in its own hold. Both items keep their identities, service life and usage. Each takes the other’s place, so the cargo limit and occupied volume change together. Stored charge carries over up to the replacement’s maximum. Origin checks the fit again when you commit. The ship store updates the fit and invalidates the cargo manifest after a swap. If a save is unconfirmed, choose **Refresh** to check the fit before trying again.
+An idle ship can swap a fitted system for a loose component in its own hold. Both
+items keep their identities, service life and usage. Each takes the other’s place,
+so the cargo limit and occupied volume change together. Stored charge carries over
+up to the replacement’s maximum. Origin checks the fit again when you commit. The
+ship store updates the fit and invalidates the cargo manifest after a swap. If a
+save is unconfirmed, choose **Refresh** to check the fit before trying again.
 
 ### Planned station refits
 
@@ -538,13 +732,18 @@ The longer-term station design includes these operations.
 -   Core swap is expensive (old core is spent or sold)
 -   Equipment swap is cheap (just labor time)
 
-Refitting takes time (async — queue the refit, check back later). This prevents instant role-switching in the field. You commit to a loadout for an expedition, then refit when you return.
+Refitting takes time (async — queue the refit, check back later). This prevents
+instant role-switching in the field. You commit to a loadout for an expedition, then
+refit when you return.
 
-A scout can become a hauler. A hauler can become a surveyor. Nothing is permanent except your ship's history.
+A scout can become a hauler. A hauler can become a surveyor. Nothing is permanent
+except your ship's history.
 
 ## Components as Entities
 
-Components are not configuration — they're physical objects with history. Every scanner, drive, core, and mining laser is an individual item that is manufactured, installed, used, transferred, damaged, repaired, salvaged, or scrapped.
+Components are not configuration — they're physical objects with history. Every
+scanner, drive, core, and mining laser is an individual item that is manufactured,
+installed, used, transferred, damaged, repaired, salvaged, or scrapped.
 
 ### Data Model
 
@@ -589,9 +788,12 @@ helm_ship_components (pivot)
 
 Every component has two state axes:
 
-**Usage** (`usage_count`) — how many successful actions it's participated in. Drives the buff/nerf curve. Only goes up. This is the component's experience.
+**Usage** (`usage_count`) — how many successful actions it's participated in. Drives
+the buff/nerf curve. Only goes up. This is the component's experience.
 
-**Condition** (`condition`) — physical state from 0.0 to 1.0. Damaged by wrecks, combat, environmental hazards. Restored through repair (costs resources). Below 0.05 condition, component is scrap-only — too far gone to repair.
+**Condition** (`condition`) — physical state from 0.0 to 1.0. Damaged by wrecks,
+combat, environmental hazards. Restored through repair (costs resources). Below 0.05
+condition, component is scrap-only — too far gone to repair.
 
 ```
 USAGE vs CONDITION
@@ -612,7 +814,8 @@ Condition is repairable state:
 
 ### Wear Curves
 
-Usage creates paired buffs and nerfs. The curve is logarithmic — early use matters most, veterans plateau.
+Usage creates paired buffs and nerfs. The curve is logarithmic — early use matters
+most, veterans plateau.
 
 ```
 SCANNER (DSC Mk I)
@@ -725,7 +928,8 @@ You can't buy that. Repair it.
 
 ### Worn Equipment Market
 
-High-usage components in good condition are the most valuable items in the game. They represent real time investment that cannot be shortcut.
+High-usage components in good condition are the most valuable items in the game.
+They represent real time investment that cannot be shortcut.
 
 ```
 MARKET VALUE FACTORS
@@ -735,7 +939,9 @@ MARKET VALUE FACTORS
 └── Provenance (cool history is worth... nothing mechanically, but players care)
 ```
 
-A 10,000-use scanner is rare because someone (or something) spent months building those scans. It might be worth 10x a new one. This creates a genuine secondary market:
+A 10,000-use scanner is rare because someone (or something) spent months building
+those scans. It might be worth 10x a new one. This creates a genuine secondary
+market:
 
 -   Manufacturers sell new components (baseline)
 -   Salvagers sell recovered components (damaged but experienced)
@@ -744,9 +950,11 @@ A 10,000-use scanner is rare because someone (or something) spent months buildin
 
 ### Bots and the Economy
 
-In an async game with webhook automation, bot fleets grinding component usage are inevitable. Rather than fighting this:
+In an async game with webhook automation, bot fleets grinding component usage are
+inevitable. Rather than fighting this:
 
--   Bot fleets grinding scanners are _manufacturing_ high-usage components through time investment
+-   Bot fleets grinding scanners are _manufacturing_ high-usage components through
+    time investment
 -   This is just industrialism — creating value through labor
 -   Hunting bot fleets and salvaging their components is its own gameplay loop
 -   The economy absorbs it: more supply of worn gear drives prices down
@@ -754,7 +962,8 @@ In an async game with webhook automation, bot fleets grinding component usage ar
 
 ## Player Progression
 
-Separate from ship/component wear. Player experience persists across ships — lose your Pioneer, keep your skills.
+Separate from ship/component wear. Player experience persists across ships — lose
+your Pioneer, keep your skills.
 
 ### Experience Counters
 
@@ -787,7 +996,8 @@ At 1000 actions: ~90% of max bonus
 At 5000 actions: ~98% of max bonus (effectively capped)
 ```
 
-The difference between 0 and 100 scans is huge. The difference between 1000 and 2000 is marginal. This keeps veterans better without making new players helpless.
+The difference between 0 and 100 scans is huge. The difference between 1000 and 2000
+is marginal. This keeps veterans better without making new players helpless.
 
 ### Player + Component Stacking
 
@@ -823,11 +1033,14 @@ A rookie in a veteran ship gets a moderate gear edge.
 A rookie in a fresh ship has baseline — still playable.
 ```
 
-Losing your ship hurts — those component buffs are gone until you find or buy replacements. But you're not starting from zero. Your player buffs carry over immediately.
+Losing your ship hurts — those component buffs are gone until you find or buy
+replacements. But you're not starting from zero. Your player buffs carry over
+immediately.
 
 ## Wrecks and Salvage
 
-Ships don't disappear when destroyed or abandoned. They persist as wrecks at their last coordinates.
+Ships don't disappear when destroyed or abandoned. They persist as wrecks at their
+last coordinates.
 
 ### Wreck Contents
 
@@ -846,11 +1059,14 @@ WRECK
 
 ### Wreck Discovery
 
-Wrecks are hidden until scanned. They appear as anomalies to ships scanning the area. A wreck in a well-traveled system is found quickly. A wreck in deep space might sit for months.
+Wrecks are hidden until scanned. They appear as anomalies to ships scanning the
+area. A wreck in a well-traveled system is found quickly. A wreck in deep space
+might sit for months.
 
 ### Partial Salvage
 
-A ship can only take what fits in its cargo hold. A gunship raids a wreck, grabs the high-value components that fit, and leaves. The rest stays.
+A ship can only take what fits in its cargo hold. A gunship raids a wreck, grabs the
+high-value components that fit, and leaves. The rest stays.
 
 ```
 RAIDER (125 m³ cargo)
@@ -875,9 +1091,12 @@ Over time, the game world fills with derelicts:
 -   **Core systems**: Wrecks found and salvaged quickly
 -   **Popular routes**: Occasional finds along well-traveled waypoints
 -   **Deep frontier**: Wrecks sit for months, pristine salvage waiting
--   **The void**: Ships that ran out of core life mid-jump, drifting forever until someone scans the right waypoint
+-   **The void**: Ships that ran out of core life mid-jump, drifting forever until
+    someone scans the right waypoint
 
-Early game: empty space, fresh belts, no wrecks. A year in: depleted belts near Sol, derelicts along popular routes, a graveyard near contested sectors. The game world accumulates history that players create.
+Early game: empty space, fresh belts, no wrecks. A year in: depleted belts near Sol,
+derelicts along popular routes, a graveyard near contested sectors. The game world
+accumulates history that players create.
 
 ## Ship Identity
 
@@ -888,13 +1107,19 @@ What makes YOUR ship unique isn't a class — it's:
 -   **Wear patterns** — which components are well-used, what buffs emerged
 -   **Name** — the thing you typed when you created it and never want to lose
 
-Two Pioneers with identical loadouts play differently because of their component wear. Your scanner has 10,000 scans on it — it finds things others miss but drinks power. Your drive has been through 500 jumps — it spools up fast but burns fuel. That's not a stat sheet, it's a personality.
+Two Pioneers with identical loadouts play differently because of their component
+wear. Your scanner has 10,000 scans on it — it finds things others miss but drinks
+power. Your drive has been through 500 jumps — it spools up fast but burns fuel.
+That's not a stat sheet, it's a personality.
 
-The ship is the character. The components are its organs. And when it dies, those organs can live on in someone else's ship.
+The ship is the character. The components are its organs. And when it dies, those
+organs can live on in someone else's ship.
 
 ## Hull Evolution
 
-The Pioneer won't be the only hull forever. Hulls are how ship classes emerge — not through a class selector at creation, but through the physical constraints of the frame you fly.
+The Pioneer won't be the only hull forever. Hulls are how ship classes emerge — not
+through a class selector at creation, but through the physical constraints of the
+frame you fly.
 
 ### How Hulls Create Classes
 
@@ -903,12 +1128,19 @@ A hull defines:
 -   **Slot layout** — how many of each slot type, and which special slots exist
 -   **Internal space** — total footprint budget
 -   **Hull integrity** — how much damage it can take
--   **Hull mass** — affects jump power cost. Heavier hulls cost more per lightyear to move. A combat frame is expensive to reposition; a scout goes anywhere cheap.
--   **Hull signature** — base EM emission multiplier. Bigger, more armored hulls radiate more just by existing. Feeds directly into the DSP detection chain. A combat hull sitting idle is louder than a scout sitting idle.
--   **Special capabilities** — things only this hull can do (cloak, dual sensors, weapon hardpoints)
--   **Hull-specific modifiers** — multipliers that change how specific systems perform (e.g., weapon draw reduction, scan speed bonus)
+-   **Hull mass** — affects jump power cost. Heavier hulls cost more per lightyear
+    to move. A combat frame is expensive to reposition; a scout goes anywhere cheap.
+-   **Hull signature** — base EM emission multiplier. Bigger, more armored hulls
+    radiate more just by existing. Feeds directly into the DSP detection chain. A
+    combat hull sitting idle is louder than a scout sitting idle.
+-   **Special capabilities** — things only this hull can do (cloak, dual sensors,
+    weapon hardpoints)
+-   **Hull-specific modifiers** — multipliers that change how specific systems
+    perform (e.g., weapon draw reduction, scan speed bonus)
 
-A "scout" isn't someone who picked scout components from a menu. It's someone flying a hull with a cloak slot, tight internals, and a speed bonus. They fill it with whatever components fit their playstyle, but the hull defines what's possible.
+A "scout" isn't someone who picked scout components from a menu. It's someone flying
+a hull with a cloak slot, tight internals, and a speed bonus. They fill it with
+whatever components fit their playstyle, but the hull defines what's possible.
 
 ### Planned Hull Types
 
@@ -1070,7 +1302,9 @@ HEAVY COMBAT HULL (future — Mk II hull generation)
     └── "The only ship that wants to find trouble."
 ```
 
-The Pioneer remains the starting hull for all players. Hull upgrades are a significant mid-game milestone — acquiring a specialized hull means committing to a role, at least until you refit.
+The Pioneer remains the starting hull for all players. Hull upgrades are a
+significant mid-game milestone — acquiring a specialized hull means committing to a
+role, at least until you refit.
 
 ### Hull Properties
 
@@ -1085,22 +1319,42 @@ All hulls share the same stat axes. The values create the identity.
 | Striker  | 75        | 200 m³ | 0.9× | 1.3×      | 2         | 0.6× weapon draw                              |
 | Specter  | 60        | 200 m³ | 0.8× | 0.5×      | 2         | 0.5× stealth systems draw (cloak + torpedoes) |
 
-**Mass** multiplies jump power cost per lightyear. The scout goes everywhere cheap. The Striker is light for a combat frame but still costs more than a civilian hull would once the heavy combat hull arrives at 1.5×.
+**Mass** multiplies jump power cost per lightyear. The scout goes everywhere cheap.
+The Striker is light for a combat frame but still costs more than a civilian hull
+would once the heavy combat hull arrives at 1.5×.
 
-**Signature** multiplies base idle emission. Feeds into the DSP detection chain. The scout is hard to find just by existing. The Striker's combat-grade power routing makes it louder at rest — you can't hide a warship as easily as a cargo hauler.
+**Signature** multiplies base idle emission. Feeds into the DSP detection chain. The
+scout is hard to find just by existing. The Striker's combat-grade power routing
+makes it louder at rest — you can't hide a warship as easily as a cargo hauler.
 
 ### Hulls and Power Budget
 
-The power budget is what makes hull choice matter. Every hull can slot the same components, but not every hull can _run_ them.
+The power budget is what makes hull choice matter. Every hull can slot the same
+components, but not every hull can _run_ them.
 
-The Striker's weapon draw bonus (0.6×) is the defining example. Any Pioneer pilot can install a phaser — but two phasers at 0.35 draw each adds 0.70 to total draw, cratering perfRatio to ~0.74. The Striker pays only 0.42 for the same two phasers. That 0.28 difference is the gap between a functional warship and a floating wreck that can barely jump.
+The Striker's weapon draw bonus (0.6×) is the defining example. Any Pioneer pilot
+can install a phaser — but two phasers at 0.35 draw each adds 0.70 to total draw,
+cratering perfRatio to ~0.74. The Striker pays only 0.42 for the same two phasers.
+That 0.28 difference is the gap between a functional warship and a floating wreck
+that can barely jump.
 
-Hull bonuses don't add new mechanics — they shift the power math enough to make loadouts viable that would be impractical otherwise. The Surveyor's scan speed bonus means it can run a power-hungry DSC array without losing all its time to scan duration. The Scout's jump amplitude bonus means a cheap Epoch-E core still gets decent range.
+Hull bonuses don't add new mechanics — they shift the power math enough to make
+loadouts viable that would be impractical otherwise. The Surveyor's scan speed bonus
+means it can run a power-hungry DSC array without losing all its time to scan
+duration. The Scout's jump amplitude bonus means a cheap Epoch-E core still gets
+decent range.
 
-Future heavy combat hulls will push this further — dual shield slots, dedicated weapon mounts, possibly dual cores. Two Epoch-E cores give enormous output but eat 40 m³ of space. Two Epoch-R cores give frightening power but burn through core life at an alarming rate. The hull enables the choice; the physics constrain it.
+Future heavy combat hulls will push this further — dual shield slots, dedicated
+weapon mounts, possibly dual cores. Two Epoch-E cores give enormous output but eat
+40 m³ of space. Two Epoch-R cores give frightening power but burn through core life
+at an alarming rate. The hull enables the choice; the physics constrain it.
 
 ## Ship Visualization
 
-ShipLink shows the ship’s condition through readouts and system indicators. Loadout adds a rotatable model of the fitted ship. The hardware changes shape as you compare components. The line drawing uses the visible edges and surface details of the same model.
+ShipLink shows the ship’s condition through readouts and system indicators. Loadout
+adds a rotatable model of the fitted ship. The hardware changes shape as you compare
+components. The line drawing uses the visible edges and surface details of the same
+model.
 
-The five model names below the ship provide keyboard access to each system. They remain available for previews and swaps if the browser cannot display the model.
+The five model names below the ship provide keyboard access to each system. They
+remain available for previews and swaps if the browser cannot display the model.

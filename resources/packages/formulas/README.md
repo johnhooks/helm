@@ -1,18 +1,25 @@
 # @helm/formulas
 
-Canonical game math for Helm ship systems. Every formula that computes ship behavior lives here.
+Canonical game math for Helm ship systems. Every formula that computes ship behavior
+lives here.
 
 ## Role
 
-This package contains both production calculations and experimental holodeck/DSP mechanics. Do not assume every exported formula is implemented by the PHP engine.
+This package contains both production calculations and experimental holodeck/DSP
+mechanics. Do not assume every exported formula is implemented by the PHP engine.
 
-Production route-sweep rules and progress are calculated by PHP and exercised through the production simulator. The functions in `scan.ts` describe the separate older holodeck scan model. `system-readouts.ts` computes live system readouts using the PHP system equations.
+Production route-sweep rules and progress are calculated by PHP and exercised
+through the production simulator. The functions in `scan.ts` describe the separate
+older holodeck scan model. `system-readouts.ts` computes live system readouts using
+the PHP system equations.
 
-For production calculations, PHP and TypeScript must produce identical outputs for identical inputs. Shared fixture tests define that contract.
+For production calculations, PHP and TypeScript must produce identical outputs for
+identical inputs. Shared fixture tests define that contract.
 
 ## Design
 
-Every export is a pure, deterministic function. No state, no side effects, no I/O. Given the same inputs, always the same output.
+Every export is a pure, deterministic function. No state, no side effects, no I/O.
+Given the same inputs, always the same output.
 
 ## Usage
 
@@ -24,7 +31,8 @@ import { strainFactor, jumpComfortRange, scanPowerCost } from '@helm/formulas';
 const strain = strainFactor(distance, comfortRange);
 ```
 
-Functions compose but don't depend on each other, except `scan.ts` imports `strainFactor` from `jump.ts` — strain is a shared mechanic.
+Functions compose but don't depend on each other, except `scan.ts` imports
+`strainFactor` from `jump.ts` — strain is a shared mechanic.
 
 ## Modules
 
@@ -39,12 +47,15 @@ Functions compose but don't depend on each other, except `scan.ts` imports `stra
 
 ## Testing
 
-Each formula file has a co-located test file. Tests use fixture data, not live products. Run with `bun run test` from root.
+Each formula file has a co-located test file. Tests use fixture data, not live
+products. Run with `bun run test` from root.
 
 ## Future
 
-DSP/detection formulas (SNR, integration gain, matched filtering) will be added here as the scanning engine is designed. Stellar effect stacking formulas will follow.
+DSP/detection formulas (SNR, integration gain, matched filtering) will be added here
+as the scanning engine is designed. Stellar effect stacking formulas will follow.
 
 ## Not here
 
-Report formatting, sample data generation, CLI tooling, UI — those belong in the workbench or other consumers.
+Report formatting, sample data generation, CLI tooling, UI — those belong in the
+workbench or other consumers.

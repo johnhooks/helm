@@ -1,6 +1,8 @@
 # Starmap Edge Styling
 
-Starmap edges describe navigation context and action-related paths in the 3D map. Their appearance is resolved from an edge `type`, an action/context `state`, and UI flags such as `selected`.
+Starmap edges describe navigation context and action-related paths in the 3D map.
+Their appearance is resolved from an edge `type`, an action/context `state`, and UI
+flags such as `selected`.
 
 ## Model
 
@@ -29,7 +31,8 @@ Starmap edges describe navigation context and action-related paths in the 3D map
 | `complete` | Completed/traveled segment                       | Type color, lower opacity                 |
 | `failed`   | Failed attempted edge/path                       | Danger color                              |
 
-`state` describes what the edge represents. It should not be used for transient UI interactions like hover or selection.
+`state` describes what the edge represents. It should not be used for transient UI
+interactions like hover or selection.
 
 ## UI flags
 
@@ -57,7 +60,8 @@ Only `state: active` should use active width or active animation.
 
 ## Multiphase jump route
 
-A multiphase jump renders the full route as selected, but only the current leg is active:
+A multiphase jump renders the full route as selected, but only the current leg is
+active:
 
 | Segment                 | Type   | State      | Selected |
 | ----------------------- | ------ | ---------- | -------- |
@@ -65,8 +69,12 @@ A multiphase jump renders the full route as selected, but only the current leg i
 | Current leg             | `jump` | `active`   | yes      |
 | Future/plotted legs     | `jump` | `planned`  | yes      |
 
-This keeps the whole route visually connected while making progress legible: completed legs recede, the current leg pulses, and upcoming legs remain selected but static.
+This keeps the whole route visually connected while making progress legible:
+completed legs recede, the current leg pulses, and upcoming legs remain selected but
+static.
 
 ## Failed attempts
 
-For a failed jump attempt, it is acceptable to render the attempted route as `state: failed` because the route attempt failed as a whole. If we later need more nuance, add explicit states rather than mixing UI flags with action lifecycle state.
+For a failed jump attempt, it is acceptable to render the attempted route as
+`state: failed` because the route attempt failed as a whole. If we later need more
+nuance, add explicit states rather than mixing UI flags with action lifecycle state.

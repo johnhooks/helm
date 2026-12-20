@@ -2,15 +2,21 @@
 
 ## The Concept
 
-Helm is a slow, asynchronous space exploration game built on WordPress. Your Origin server runs the game - tracking ships, processing work, managing the economy. Players connect their WordPress sites as ships, issuing commands and viewing results.
+Helm is a slow, asynchronous space exploration game built on WordPress. Your Origin
+server runs the game - tracking ships, processing work, managing the economy.
+Players connect their WordPress sites as ships, issuing commands and viewing
+results.
 
-The game can be federated in the future. Multiple Origins could negotiate trade deals, share discovery data, and allow ship transfers. But we start with single Origins, designing APIs that don't block future federation.
+The game can be federated in the future. Multiple Origins could negotiate trade
+deals, share discovery data, and allow ship transfers. But we start with single
+Origins, designing APIs that don't block future federation.
 
 ## Core Principles
 
 ### Space is Huge
 
-You are alone. Your ship drifts through void, scanning, searching. Days pass between discoveries. When you find something - or someone - it matters.
+You are alone. Your ship drifts through void, scanning, searching. Days pass between
+discoveries. When you find something - or someone - it matters.
 
 The loneliness is the feature. Encounters are rare and therefore meaningful.
 
@@ -25,19 +31,26 @@ Nothing is instant.
 | Mining resources        | 4-12 hours |
 | Processing discoveries  | 1-4 hours  |
 
-Your ship works while you sleep. You check in to see results, make decisions, set new courses. This is not a game that demands your attention. It rewards patience.
+Your ship works while you sleep. You check in to see results, make decisions, set
+new courses. This is not a game that demands your attention. It rewards patience.
 
 ### The Universe Doesn't Wait
 
-Actions are not guaranteed to resolve in the order they were issued. The game state can change between when you give a command and when it executes.
+Actions are not guaranteed to resolve in the order they were issued. The game state
+can change between when you give a command and when it executes.
 
 -   Tried to fire on a player who already jumped out? Failure.
 -   Tried to dock at a destroyed station? Failure.
 -   Tried to buy cargo someone else bought? Failure.
 
-Every action is re-validated at execution time. The command you gave says "I want to do this." The universe decides if it's still possible. Timing matters. This creates emergent gameplay.
+Every action is re-validated at execution time. The command you gave says "I want to
+do this." The universe decides if it's still possible. Timing matters. This creates
+emergent gameplay.
 
-Sometimes a technical failure has a natural consequence in the game. If another ship jumps while you're listening and the server can't save your sensor reading, you miss the signal. The other pilot's jump goes ahead. Helm logs the failed write, and the chance to hear that signal passes.
+Sometimes a technical failure has a natural consequence in the game. If another ship
+jumps while you're listening and the server can't save your sensor reading, you miss
+the signal. The other pilot's jump goes ahead. Helm logs the failed write, and the
+chance to hear that signal passes.
 
 ### Discovery is the Gameplay
 
@@ -238,7 +251,8 @@ Route ownership creates strategic possibilities:
 | Shortcut       | Fewer jumps than public alternatives             |
 | Chokepoint     | Controls access to a region                      |
 
-Routes can be sold outright, licensed for use, or kept secret for competitive advantage.
+Routes can be sold outright, licensed for use, or kept secret for competitive
+advantage.
 
 ## Objects and Ownership
 
@@ -262,7 +276,8 @@ Origin tracks all ownership.
 
 ### Scarcity
 
-Resources exist at locations (types determine what CAN be mined). Mining yields quantities. Cargo is limited. Scarcity emerges from:
+Resources exist at locations (types determine what CAN be mined). Mining yields
+quantities. Cargo is limited. Scarcity emerges from:
 
 -   Location (rare resources in few places)
 -   Time (mining takes hours)
@@ -400,13 +415,16 @@ Origin Alpha                    Origin Beta
     │                               │
 ```
 
-Each Origin is a sovereign economy. Federation happens through negotiated trade deals, not global consensus.
+Each Origin is a sovereign economy. Federation happens through negotiated trade
+deals, not global consensus.
 
 But this is future work. For now: single Origin, solid foundation.
 
 ## Deferred: Multi-Crew Ships
 
-The architecture supports multiple users operating a single ship—WordPress roles map to crew positions, the Abilities API could handle crew actions, async state means crew don't need to be online simultaneously.
+The architecture supports multiple users operating a single ship—WordPress roles map
+to crew positions, the Abilities API could handle crew actions, async state means
+crew don't need to be online simultaneously.
 
 Whether this is _fun_ gameplay is unknown. Multi-crew games face hard problems:
 
@@ -415,7 +433,9 @@ Whether this is _fun_ gameplay is unknown. Multi-crew games face hard problems:
 -   **Pacing**: Someone's always waiting on someone else
 -   **Solo fallback**: What happens when you're alone?
 
-**Current goal**: Playable solo ship. The backend supports crew interaction, but we're not designing for it yet. If multi-crew emerges, it might be AI crew members (using the Abilities API) rather than human players.
+**Current goal**: Playable solo ship. The backend supports crew interaction, but
+we're not designing for it yet. If multi-crew emerges, it might be AI crew members
+(using the Abilities API) rather than human players.
 
 This is a design bet we're deferring until we have something playable.
 
@@ -423,7 +443,10 @@ This is a design bet we're deferring until we have something playable.
 
 We're building something weird. On purpose.
 
-Helm isn't optimized for player count or market fit. It's optimized for being fascinating to build and run. The goal is a system where the constraints force creative solutions, where the architecture teaches you things, where "that's a terrible idea" is often followed by "...but what if it worked?"
+Helm isn't optimized for player count or market fit. It's optimized for being
+fascinating to build and run. The goal is a system where the constraints force
+creative solutions, where the architecture teaches you things, where "that's a
+terrible idea" is often followed by "...but what if it worked?"
 
 ### Tech Used Sideways
 
@@ -438,23 +461,29 @@ Helm isn't optimized for player count or market fit. It's optimized for being fa
 | Abilities API    | AI integrations     | AI economic agents     |
 | Webhooks         | Site notifications  | Ship event callbacks   |
 
-Every WordPress feature becomes game infrastructure. The weirder the mapping, the more interesting the problems.
+Every WordPress feature becomes game infrastructure. The weirder the mapping, the
+more interesting the problems.
 
 ### Anti-Goals
 
 Things we're explicitly NOT optimizing for:
 
--   **Mass market appeal** - This is for WordPress devs who think it's funny that it exists
--   **Competitive balance** - AI agents and player skill differences are features, not bugs
--   **Hiding complexity** - The simulation has no secrets. Transparency builds trust and enables contribution
--   **Traditional game design** - We follow "what's interesting to build?" not conventional wisdom
+-   **Mass market appeal** - This is for WordPress devs who think it's funny that it
+    exists
+-   **Competitive balance** - AI agents and player skill differences are features,
+    not bugs
+-   **Hiding complexity** - The simulation has no secrets. Transparency builds trust
+    and enables contribution
+-   **Traditional game design** - We follow "what's interesting to build?" not
+    conventional wisdom
 
 ### Success Metrics
 
 -   Are people excited to work on this?
 -   Are the constraints producing novel solutions?
 -   Is the codebase fun to explore?
--   Is "slow-paced Eve on WordPress with AI agents" a sentence that makes people smile?
+-   Is "slow-paced Eve on WordPress with AI agents" a sentence that makes people
+    smile?
 
 ### The Thesis
 
@@ -462,20 +491,27 @@ WordPress is a terrible choice for a space economy MMO.
 
 That's what makes it perfect.
 
-The constraints force creativity. The problems teach skills. The architecture reveals how the web actually works.
+The constraints force creativity. The problems teach skills. The architecture
+reveals how the web actually works.
 
-_"The best way to learn is to build something slightly too ambitious with tools slightly too limited."_
+_"The best way to learn is to build something slightly too ambitious with tools
+slightly too limited."_
 
 ## The Vision
 
 A quiet game about patience and discovery.
 
-Your ship drifts through procedural space, scanning, finding, cataloging. You check in between meetings, before bed, over morning coffee. "What did my ship find?"
+Your ship drifts through procedural space, scanning, finding, cataloging. You check
+in between meetings, before bed, over morning coffee. "What did my ship find?"
 
-The universe is vast and mostly empty. But it's persistent, tracked, real. When you find something, it's recorded. When you meet someone, it matters. When you trade, both parties profit.
+The universe is vast and mostly empty. But it's persistent, tracked, real. When you
+find something, it's recorded. When you meet someone, it matters. When you trade,
+both parties profit.
 
-Origin runs the game. Ships are the interface. The economy works. The exploration is meaningful.
+Origin runs the game. Ships are the interface. The economy works. The exploration is
+meaningful.
 
-This is not a game about grinding or competing. It's about exploring, trading, and being part of something larger.
+This is not a game about grinding or competing. It's about exploring, trading, and
+being part of something larger.
 
 Check in when you can. Space will be here.

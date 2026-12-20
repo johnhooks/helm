@@ -4,7 +4,8 @@ How ships perform actions. Origin processes everything.
 
 ## Overview
 
-Work units are the fundamental unit of activity in Helm. Every action a ship takes - traveling, scanning, mining - is a work unit that takes real time to complete.
+Work units are the fundamental unit of activity in Helm. Every action a ship takes -
+traveling, scanning, mining - is a work unit that takes real time to complete.
 
 There are no ticks. No polling. Just scheduled work that completes when it's ready.
 

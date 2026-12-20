@@ -1,6 +1,8 @@
 ---
 name: helm-commit
-description: Use when the user wants to prepare a Helm git commit, choose a commit type, or format a commit message using the repo's commit conventions.
+description:
+    Use when the user wants to prepare a Helm git commit, choose a commit type, or
+    format a commit message using the repo's commit conventions.
 ---
 
 # Commit

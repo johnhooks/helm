@@ -1,7 +1,7 @@
 # Ship Actions
 
-A ship action records a command performed by a ship, such as a jump or route
-scan. It persists the command, execution state, public results, and lifecycle in
+A ship action records a command performed by a ship, such as a jump or route scan.
+It persists the command, execution state, public results, and lifecycle in
 `helm_ship_actions`, represented by `Helm\ShipLink\Models\Action`.
 
 ## Structure
@@ -20,59 +20,58 @@ scan. It persists the command, execution state, public results, and lifecycle in
 
 ## Usage
 
-Validation and initialization establish `params`, including server-captured
-context such as the origin. Do not modify params mid-flight. Changing execution
-cursors, timing anchors and private calculations belong in `runtime_state`.
+Validation and initialization establish `params`, including server-captured context
+such as the origin. Do not modify params mid-flight. Changing execution cursors,
+timing anchors and private calculations belong in `runtime_state`.
 
-The [ship worker](../getting-started.md#background-jobs) claims up to 50
-actions at a time. One poll handles up to four sets. Unreadable rows count
-toward the claim limit. Ordering is local to a set of claims.
-Each claim set runs checkpoints in deadline order with action ID as the
-tie-breaker. Each checkpoint commits separately. The worker locks the action
-and verifies its claim before locking the ship and checking its action slot.
-A successful checkpoint clears its technical retries. The next checkpoint
-still follows the original game clock. If mining was due at noon and the
-worker retries at 12:01, the noon cycle still resolves at noon. The 12:01
-cycle can then run in the same pass. A technical retry never changes power
+The [ship worker](../getting-started.md#background-jobs) claims up to 50 actions at
+a time. One poll handles up to four sets. Unreadable rows count toward the claim
+limit. Ordering is local to a set of claims. Each claim set runs checkpoints in
+deadline order with action ID as the tie-breaker. Each checkpoint commits
+separately. The worker locks the action and verifies its claim before locking the
+ship and checking its action slot. A successful checkpoint clears its technical
+retries. The next checkpoint still follows the original game clock. If mining was
+due at noon and the worker retries at 12:01, the noon cycle still resolves at noon.
+The 12:01 cycle can then run in the same pass. A technical retry never changes power
 charges, scan odds or travel timing by shifting the original checkpoint.
 
 At the retry limit, an open action with a `retry_at` time is eligible only for
-[failure cleanup](database-locking.md). An unreadable row has the same attempt
-limit and a null `retry_at`. Only these blocked rows can be resumed after repair.
+[failure cleanup](database-locking.md). An unreadable row has the same attempt limit
+and a null `retry_at`. Only these blocked rows can be resumed after repair.
 
-Resolvers perform work at scheduled checkpoints, update execution state, and
-collect public facts in `result`. Results are not restricted to terminal states:
-completed legs or discoveries can be published while an action continues.
-Keep private mechanics out of results. Runtime state is excluded from public
-action resources; deliberately represent any information the API needs in
-`result` instead of exposing the internal object wholesale.
+Resolvers perform work at scheduled checkpoints, update execution state, and collect
+public facts in `result`. Results are not restricted to terminal states: completed
+legs or discoveries can be published while an action continues. Keep private
+mechanics out of results. Runtime state is excluded from public action resources;
+deliberately represent any information the API needs in `result` instead of exposing
+the internal object wholesale.
 
 If work remains, keep the action non-final and schedule its next checkpoint.
 `fulfilled`, `partial`, and `failed` are terminal; `partial` means execution has
 stopped with a partial outcome, not that an active action has made progress.
-Consumers use `status` to determine finality, not the presence of a result.
-Retain runtime state after termination for debugging. Completed or failed actions
-must not resume because that state still exists. Scan history includes discoveries,
-misses, and continuation rolls; its `depth` counts discovered hops.
+Consumers use `status` to determine finality, not the presence of a result. Retain
+runtime state after termination for debugging. Completed or failed actions must not
+resume because that state still exists. Scan history includes discoveries, misses,
+and continuation rolls; its `depth` counts discovered hops.
 
 Persistent ship facts, such as position and remaining core life, belong in ship
-state or components. Action data records the command, its execution, and the
-public facts it produced. Each action type defines its own params, runtime, and
-result shapes within this contract.
+state or components. Action data records the command, its execution, and the public
+facts it produced. Each action type defines its own params, runtime, and result
+shapes within this contract.
 
 Jump and route scan use action-specific `Params` and `Result` objects with
 `fromArray()` / `toArray()` storage boundaries. Scan also has a `RuntimeState`
-object; jump does not currently use private runtime state. Nested discovery,
-leg, and cycle records use PHPStan array shapes. Validators check raw command
-input; DTOs describe the data used during execution.
+object; jump does not currently use private runtime state. Nested discovery, leg,
+and cycle records use PHPStan array shapes. Validators check raw command input; DTOs
+describe the data used during execution.
 
 ## CLI inspection
 
-Use `wp helm action get <id>` to inspect a complete stored record without
-processing the action. `DiagnosticActionResource` includes raw `params`, `result`,
-and `runtime_state`, worker lock and retry fields, and timestamps. It does not
-calculate public progress or include diagnostic logs. Player REST and MCP reads
-continue to use `ActionResource`, which excludes private state.
+Use `wp helm action get <id>` to inspect a complete stored record without processing
+the action. `DiagnosticActionResource` includes raw `params`, `result`, and
+`runtime_state`, worker lock and retry fields, and timestamps. It does not calculate
+public progress or include diagnostic logs. Player REST and MCP reads continue to
+use `ActionResource`, which excludes private state.
 
 ```bash
 lando wp helm action get 39 --format=json
@@ -82,5 +81,5 @@ lando wp helm action get 39 --fields=id,status,result --format=json
 ```
 
 The default format is a field/value table; JSON, CSV, and YAML are also supported.
-JSON preserves nested data. Invalid IDs, missing actions, and unknown fields
-produce an error with a nonzero exit status.
+JSON preserves nested data. Invalid IDs, missing actions, and unknown fields produce
+an error with a nonzero exit status.

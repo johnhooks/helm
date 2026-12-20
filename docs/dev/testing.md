@@ -36,23 +36,26 @@ bun run check-types        # tsc --noEmit
 ## PHP tests (wp-browser + Slic)
 
 Run `composer install` and `composer strauss` first. The runner uses
-[Slic 3](https://github.com/stellarwp/slic) from a local Git checkout on
-your PATH or at `SLIC_BIN`. If neither is available it fetches the 3.0.0 tag.
+[Slic 3](https://github.com/stellarwp/slic) from a local Git checkout on your PATH
+or at `SLIC_BIN`. If neither is available it fetches the 3.0.0 tag.
 
 Slic mounts an SSH agent socket. If your shell has no `SSH_AUTH_SOCK`, run
 `ssh-agent bin/test-wpunit` as CI does. The suite needs no SSH keys.
 
-`bin/test-wpunit` selects Helm, builds Codeception actors and runs the Wpunit
-suite with Slic’s published PHP 8.5 images. WP-CLI downloads WordPress 7.2
-into a temporary directory before Slic starts. The runner copies the project
-with `rsync`, keeps the database separate from other Slic stacks and copies
-test output back to `tests/_output`. CI runs the same command.
+`bin/test-wpunit` selects Helm, builds Codeception actors and runs the Wpunit suite
+with Slic’s published PHP 8.5 images. WP-CLI downloads WordPress 7.2 into a
+temporary directory before Slic starts. The runner copies the project with `rsync`,
+keeps the database separate from other Slic stacks and copies test output back to
+`tests/_output`. CI runs the same command.
 
 ### Test isolation
 
-wp-browser wraps each test in a database transaction that rolls back on teardown. This gives every test a clean slate without truncating tables.
+wp-browser wraps each test in a database transaction that rolls back on teardown.
+This gives every test a clean slate without truncating tables.
 
-**Critical rule:** create test data in `set_up()`, not `_before()`. The `_before()` hook runs _before_ `start_transaction()`, so anything created there leaks across tests.
+**Critical rule:** create test data in `set_up()`, not `_before()`. The `_before()`
+hook runs _before_ `start_transaction()`, so anything created there leaks across
+tests.
 
 ```php
 // Good - isolated per test
@@ -76,11 +79,14 @@ public function _before(): void
 
 ### Bootstrap
 
-`tests/Wpunit/_bootstrap.php` runs once before the suite. It ensures schema is current and cleans stale data using `DELETE` (DML) instead of `TRUNCATE` (DDL) to avoid implicit commits that break transaction isolation.
+`tests/Wpunit/_bootstrap.php` runs once before the suite. It ensures schema is
+current and cleans stale data using `DELETE` (DML) instead of `TRUNCATE` (DDL) to
+avoid implicit commits that break transaction isolation.
 
 ### Base classes
 
-**`WPTestCase`** (via `Tests\Support\TestCase`) - for model, repo, and service tests:
+**`WPTestCase`** (via `Tests\Support\TestCase`) - for model, repo, and service
+tests:
 
 ```php
 class NodeRepositoryTest extends WPTestCase
@@ -131,7 +137,8 @@ REST tests dispatch requests in-process via `rest_do_request()` - no HTTP involv
 
 ### Codeception helper modules
 
-Registered in `tests/Wpunit.suite.yml`, these provide test data factories through `$this->tester`:
+Registered in `tests/Wpunit.suite.yml`, these provide test data factories through
+`$this->tester`:
 
 **`Tests\Support\Helper\Helm`** - domain factories:
 
@@ -157,25 +164,26 @@ Tests live alongside source files: `resources/packages/*/src/*.test.ts`.
 ### Environments
 
 Most packages use `happy-dom`. Datacore uses the Node environment with
-`fake-indexeddb/auto` in repository tests. The fake database is a test
-dependency only. Use a real browser for transaction lifetime, connection
-upgrades, cross-tab updates and recovery from storage failures.
+`fake-indexeddb/auto` in repository tests. The fake database is a test dependency
+only. Use a real browser for transaction lifetime, connection upgrades, cross-tab
+updates and recovery from storage failures.
 
 ### Path aliases
 
-All `@helm/*` imports are resolved via aliases in `vitest.config.ts`, matching the Bun workspace layout.
+All `@helm/*` imports are resolved via aliases in `vitest.config.ts`, matching the
+Bun workspace layout.
 
 ## Playwright (E2E tests)
 
-The Vite app in `tests-e2e/app/` exposes Datacore and the WordPress
-navigation store to Chromium on port 5188. Each Playwright test gets
-a fresh browser context. Pages inside one context share IndexedDB.
+The Vite app in `tests-e2e/app/` exposes Datacore and the WordPress navigation store
+to Chromium on port 5188. Each Playwright test gets a fresh browser context. Pages
+inside one context share IndexedDB.
 
 -   Use `tests-e2e/fixtures.ts` for an open `window.helm.dc` connection.
 -   Use `context.newPage()` for another tab in the same profile. The
-    [cross-tab tests](../../tests-e2e/datacore-tabs.spec.ts) run two
-    navigation stores and a Settings reader. Deliver a discovery to one
-    store only and check both cached paths and the Settings count.
+    [cross-tab tests](../../tests-e2e/datacore-tabs.spec.ts) run two navigation
+    stores and a Settings reader. Deliver a discovery to one store only and check
+    both cached paths and the Settings count.
 -   Verify explicit transaction scope, atomic rollback and commit behavior with
     [transaction cases](../../tests-e2e/datacore.spec.ts) and
     [contract tests](../../tests-e2e/datacore-contract.spec.ts).
@@ -184,7 +192,8 @@ a fresh browser context. Pages inside one context share IndexedDB.
 
 ### Pattern
 
-All browser interaction happens through `page.evaluate()`. Pass data in, get results back:
+All browser interaction happens through `page.evaluate()`. Pass data in, get results
+back:
 
 ```typescript
 test('insertNode round-trip', async ({ page }) => {
@@ -202,10 +211,12 @@ test('insertNode round-trip', async ({ page }) => {
 
 ## Testing strategy
 
-**WordPress REST APIs are tested in PHP.** Wpunit gives us transactional isolation against a real WordPress stack. This is where we verify endpoint behavior, permissions, serialization, and error codes.
+**WordPress REST APIs are tested in PHP.** Wpunit gives us transactional isolation
+against a real WordPress stack. This is where we verify endpoint behavior,
+permissions, serialization, and error codes.
 
-The Vite tests use Playwright routes to supply the response shapes covered
-by the WordPress suite. They require no running WordPress installation.
+The Vite tests use Playwright routes to supply the response shapes covered by the
+WordPress suite. They require no running WordPress installation.
 
 This keeps each layer focused:
 
@@ -227,10 +238,10 @@ $records = $logs->getRecords();
 ```
 
 `fakeLogging()` returns Monolog's in-memory `TestHandler`, captures every level
-immediately, and preserves PSR message interpolation and structured context.
-Calling it again starts a new recording. The helper swaps handlers on the same
-logger object, so services already constructed by the container use the recorder
-too. It works before or after `haveSimulation()`.
+immediately, and preserves PSR message interpolation and structured context. Calling
+it again starts a new recording. The helper swaps handlers on the same logger
+object, so services already constructed by the container use the recorder too. It
+works before or after `haveSimulation()`.
 
 The detached `ScanRunner` keeps its own isolated recording/null logger setup.
 Logger-provider tests use separate containers and temporary files to verify real
@@ -239,8 +250,8 @@ formatting and buffering; ordinary tests never write application log files.
 ## PHP class imports
 
 `composer lint` enforces explicit class imports and rejects unused imports using
-Slevomat's `ReferenceUsedNamesOnly` and `UnusedUses` sniffs. Both inspect PHPDoc,
-so a class referenced only by a type annotation still counts as used. Import
-exceptions too, and use aliases when class names collide. The rules do not require
-imports for ordinary global PHP or WordPress functions. `composer lint:fix` handles
-automatic fixes; naming collisions may need an explicit alias.
+Slevomat's `ReferenceUsedNamesOnly` and `UnusedUses` sniffs. Both inspect PHPDoc, so
+a class referenced only by a type annotation still counts as used. Import exceptions
+too, and use aliases when class names collide. The rules do not require imports for
+ordinary global PHP or WordPress functions. `composer lint:fix` handles automatic
+fixes; naming collisions may need an explicit alias.

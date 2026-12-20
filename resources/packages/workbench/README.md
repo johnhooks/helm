@@ -2,9 +2,12 @@
 
 CLI tool for agent-driven gameplay analysis and formula validation.
 
-Uses `@helm/formulas` to compute ship reports across loadouts, tuning, and component combinations. Not a product — it's a design workbench for validating formulas and testing game balance.
+Uses `@helm/formulas` to compute ship reports across loadouts, tuning, and component
+combinations. Not a product — it's a design workbench for validating formulas and
+testing game balance.
 
-All output is JSON to stdout, designed for piping through `jq` or being consumed by agents.
+All output is JSON to stdout, designed for piping through `jq` or being consumed by
+agents.
 
 ## CLI
 
@@ -51,7 +54,9 @@ These work on `report`, `compare`, and `matrix`:
 
 ## Relationship to @helm/formulas
 
-The workbench **consumes** `@helm/formulas` — it doesn't define formulas. If a formula needs changing, change it in the formulas package. The workbench just calls it.
+The workbench **consumes** `@helm/formulas` — it doesn't define formulas. If a
+formula needs changing, change it in the formulas package. The workbench just calls
+it.
 
 ## Development
 

@@ -1,6 +1,7 @@
 # The Others
 
-An alien presence competing for the same universe. Discovered gradually, never fully understood.
+An alien presence competing for the same universe. Discovered gradually, never fully
+understood.
 
 ## Design Intent
 
@@ -13,11 +14,14 @@ The Others exist to:
 -   Channel aggression toward a worthy target instead of other players
 -   Provide unique salvage (alien components with different properties)
 
-The Others are not a story you read. They're a presence you discover through gameplay.
+The Others are not a story you read. They're a presence you discover through
+gameplay.
 
 ## Discovery Arc
 
-The Others are introduced in phases, controlled by the developers. Each phase adds more evidence and eventually direct interaction. The pace is real-world months between phases.
+The Others are introduced in phases, controlled by the developers. Each phase adds
+more evidence and eventually direct interaction. The pace is real-world months
+between phases.
 
 ### Phase 1: Signs
 
@@ -33,7 +37,9 @@ ANOMALIES
 └── Systems where expected resources are just... missing
 ```
 
-No explanation. No announcement. Just data that doesn't fit. Players who pay attention start comparing notes. Forum threads appear: "Has anyone else seen depleted belts in the outer rim?"
+No explanation. No announcement. Just data that doesn't fit. Players who pay
+attention start comparing notes. Forum threads appear: "Has anyone else seen
+depleted belts in the outer rim?"
 
 The game says nothing. The world just... has evidence.
 
@@ -52,9 +58,12 @@ ALIEN PLATFORMS
 └── More appear over time
 ```
 
-Players can study these platforms. Scan them. The components inside use different models — not Epoch cores or DR drives. Something else. They're efficient in ways human tech isn't, but fragile in ways human tech isn't.
+Players can study these platforms. Scan them. The components inside use different
+models — not Epoch cores or DR drives. Something else. They're efficient in ways
+human tech isn't, but fragile in ways human tech isn't.
 
-The platforms don't defend themselves. They're infrastructure, not military. But they're competing for your belts.
+The platforms don't defend themselves. They're infrastructure, not military. But
+they're competing for your belts.
 
 ### Phase 3: Contact
 
@@ -71,9 +80,12 @@ OTHER SHIPS
 └── Multiple ships start appearing in rich sectors
 ```
 
-The Others operate on the same timescale as players. They don't swarm in real-time. You check in and see "an Other ship has entered the system." It mines. It moves on. It's doing exactly what you do — exploring, extracting, building.
+The Others operate on the same timescale as players. They don't swarm in real-time.
+You check in and see "an Other ship has entered the system." It mines. It moves on.
+It's doing exactly what you do — exploring, extracting, building.
 
-First contact is unsettling, not explosive. They're not invading. They're just... also here.
+First contact is unsettling, not explosive. They're not invading. They're just...
+also here.
 
 ### Phase 4: Competition
 
@@ -89,7 +101,10 @@ TERRITORIAL BEHAVIOR
 └── Ignoring them means losing access to the best resources
 ```
 
-This is where the game shifts. Previously, resource competition was player vs. player (indirect, through depletion). Now there's a third party consuming resources at scale. That metallic belt cluster you found? The Others found it too. And their extraction rate is higher than yours.
+This is where the game shifts. Previously, resource competition was player vs.
+player (indirect, through depletion). Now there's a third party consuming resources
+at scale. That metallic belt cluster you found? The Others found it too. And their
+extraction rate is higher than yours.
 
 ### Phase 5: Conflict
 
@@ -105,13 +120,15 @@ ESCALATION
 └── But they relocate, find new resource clusters, start again
 ```
 
-This is where combat becomes necessary and meaningful. Not griefing, not piracy — defense and territory control against a genuine threat.
+This is where combat becomes necessary and meaningful. Not griefing, not piracy —
+defense and territory control against a genuine threat.
 
 ## Other Behavior
 
 ### Async-Compatible AI
 
-Others operate on the same timescale as players. Their actions are processed by the same Action Scheduler system.
+Others operate on the same timescale as players. Their actions are processed by the
+same Action Scheduler system.
 
 ```
 OTHER SHIP ACTIONS (same as player actions)
@@ -123,7 +140,8 @@ OTHER SHIP ACTIONS (same as player actions)
 └── All processed by cron, same as player actions
 ```
 
-Others don't cheat. They follow the same physics. They just have different equipment and different priorities.
+Others don't cheat. They follow the same physics. They just have different equipment
+and different priorities.
 
 ### Decision Making
 
@@ -139,7 +157,9 @@ PRIORITY LOOP
 6. Avoid systems with overwhelming player presence
 ```
 
-They're not genius AI. They're rational actors following economic logic — the same logic players follow. They go where the resources are, extract efficiently, and move on when it's not worth it.
+They're not genius AI. They're rational actors following economic logic — the same
+logic players follow. They go where the resources are, extract efficiently, and move
+on when it's not worth it.
 
 ### Scaling
 
@@ -151,7 +171,9 @@ The developer controls:
 -   What sectors they spawn in
 -   When new phases activate
 
-This is the content lever. Quiet month? Introduce Others to a new sector. Players getting complacent? Escalate aggression. Too much pressure? Others pull back from a sector (players "won" that territory).
+This is the content lever. Quiet month? Introduce Others to a new sector. Players
+getting complacent? Escalate aggression. Too much pressure? Others pull back from a
+sector (players "won" that territory).
 
 ## Alien Technology
 
@@ -192,7 +214,9 @@ LATTICE SENSOR (alien scanner)
 └── A broken-in Lattice Sensor is the best scanner in the game
 ```
 
-Alien components are not strictly better. They're different — weird tradeoffs that don't match human engineering philosophy. But in the right hands, with enough usage to smooth out the quirks, they're exceptional.
+Alien components are not strictly better. They're different — weird tradeoffs that
+don't match human engineering philosophy. But in the right hands, with enough usage
+to smooth out the quirks, they're exceptional.
 
 ### Alien Materials
 
@@ -208,45 +232,65 @@ ALIEN MATERIALS
 └── Creates a supply loop: fight Others → salvage → repair alien gear
 ```
 
-This creates a natural economy around Others engagement. You need to fight them to get the materials to maintain the gear you got from fighting them. The loop sustains itself.
+This creates a natural economy around Others engagement. You need to fight them to
+get the materials to maintain the gear you got from fighting them. The loop sustains
+itself.
 
 ## Strategic Implications
 
 ### For Explorers
 
-The scout who spots Others in a sector is providing critical intelligence. "Others are mining the metallic cluster at coordinates X" is information worth selling. Exploration becomes reconnaissance.
+The scout who spots Others in a sector is providing critical intelligence. "Others
+are mining the metallic cluster at coordinates X" is information worth selling.
+Exploration becomes reconnaissance.
 
 ### For Miners
 
-Others deplete your belts. A miner who ignores them watches their yields drop faster than expected. Engagement isn't optional if you want to keep your resource base.
+Others deplete your belts. A miner who ignores them watches their yields drop faster
+than expected. Engagement isn't optional if you want to keep your resource base.
 
 ### For Haulers
 
-Alien materials are a new trade commodity. Hauling salvaged alien components and materials between the frontier (where the fighting is) and the core (where the buyers are) is a lucrative route.
+Alien materials are a new trade commodity. Hauling salvaged alien components and
+materials between the frontier (where the fighting is) and the core (where the
+buyers are) is a lucrative route.
 
 ### For Groups
 
-Pushing Others out of a sector requires coordination. Multiple ships, sustained effort, platform defense. This is the cooperation driver the game needs without requiring formal guild systems.
+Pushing Others out of a sector requires coordination. Multiple ships, sustained
+effort, platform defense. This is the cooperation driver the game needs without
+requiring formal guild systems.
 
 ### For the Automator
 
-Others follow predictable patterns. A player who maps their behavior — where they go, when they relocate, what triggers aggression — can predict and exploit their movements. The ultimate spreadsheet challenge.
+Others follow predictable patterns. A player who maps their behavior — where they
+go, when they relocate, what triggers aggression — can predict and exploit their
+movements. The ultimate spreadsheet challenge.
 
 ## Lore
 
 Where do the Others come from? What do they want?
 
-That's discovered through gameplay. Data logs from their wrecks. Signal analysis from their communications. Artifact fragments that piece together a picture over months and years of real time.
+That's discovered through gameplay. Data logs from their wrecks. Signal analysis
+from their communications. Artifact fragments that piece together a picture over
+months and years of real time.
 
-The developers reveal lore gradually through in-game discoveries, not cutscenes or blog posts. A player salvaging an Other wreck might find a data core that, when analyzed at a research station, reveals a fragment of their history. Collect enough fragments across the player base and the picture emerges.
+The developers reveal lore gradually through in-game discoveries, not cutscenes or
+blog posts. A player salvaging an Other wreck might find a data core that, when
+analyzed at a research station, reveals a fragment of their history. Collect enough
+fragments across the player base and the picture emerges.
 
-Maybe they're running from something. Maybe they need these resources to survive. Maybe they don't even know we're here — their automated systems doing what they were programmed to do long ago. The answer unfolds through play.
+Maybe they're running from something. Maybe they need these resources to survive.
+Maybe they don't even know we're here — their automated systems doing what they were
+programmed to do long ago. The answer unfolds through play.
 
 ## Implementation Notes
 
 ### Others as Ships
 
-Other ships use the same Ship model as player ships. They have components (alien models), cargo, position, actions. The only difference is they're controlled by server-side logic instead of player input.
+Other ships use the same Ship model as player ships. They have components (alien
+models), cargo, position, actions. The only difference is they're controlled by
+server-side logic instead of player input.
 
 ```
 OTHER SHIP
@@ -259,7 +303,9 @@ OTHER SHIP
 └── Actions queued same as player actions
 ```
 
-This means all the existing infrastructure works. An Other ship mining a belt decrements the same counter a player would. An Other wreck persists the same way a player wreck does. No special cases.
+This means all the existing infrastructure works. An Other ship mining a belt
+decrements the same counter a player would. An Other wreck persists the same way a
+player wreck does. No special cases.
 
 ### Phase Control
 
@@ -281,4 +327,5 @@ wp helm others status           # show current Other activity
 wp helm others escalate         # increase aggression globally
 ```
 
-The developer is the dungeon master. The Others are their tool for shaping the game's narrative and challenge level.
+The developer is the dungeon master. The Others are their tool for shaping the
+game's narrative and challenge level.

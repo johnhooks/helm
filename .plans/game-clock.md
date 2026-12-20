@@ -1,9 +1,9 @@
 # Accelerate gameplay with a shared game clock
 
-Set a local Origin to 60× before a playtest. An hour of gameplay takes one
-real minute. Use the ordinary Bridge, abilities, ship queue and live updates
-for the whole session. Every pilot experiences the same elapsed game time.
-Orders, energy costs, chances and yields follow the same rules at every speed.
+Set a local Origin to 60× before a playtest. An hour of gameplay takes one real
+minute. Use the ordinary Bridge, abilities, ship queue and live updates for the
+whole session. Every pilot experiences the same elapsed game time. Orders, energy
+costs, chances and yields follow the same rules at every speed.
 
 This is a proposal. Helm currently runs at real time. Start with
 [DEV-01](tasks/dev-01-time-scale-constant.md).
@@ -19,43 +19,43 @@ This is a proposal. Helm currently runs at real time. Start with
 | When should the client reconnect, poll, animate or time out?                   | Real elapsed time                          |
 | When should an MCP client check back?                                          | Real estimate derived from a game deadline |
 
-Keep [Date](../src/Helm/Lib/Date.php) as the UTC source. Give gameplay its
-own clock. Keep the detached simulator and fixed-time tests independent of
-the running Origin. A date shared across boundaries needs an explicit meaning.
-For example, a visit lasts game minutes while its public log waits at least
-one real hour. Preserve the privacy delay even at high speed.
+Keep [Date](../src/Helm/Lib/Date.php) as the UTC source. Give gameplay its own
+clock. Keep the detached simulator and fixed-time tests independent of the running
+Origin. A date shared across boundaries needs an explicit meaning. For example, a
+visit lasts game minutes while its public log waits at least one real hour. Preserve
+the privacy delay even at high speed.
 
 ## One timeline per Origin
 
-Persist a real UTC anchor, a game UTC anchor and a positive integer speed
-together. An untouched Origin runs at 1× with matching timestamps.
+Persist a real UTC anchor, a game UTC anchor and a positive integer speed together.
+An untouched Origin runs at 1× with matching timestamps.
 
 ```text
 game now = game anchor + (real now - real anchor) × speed
 ```
 
-On a speed change, sample real time once, compute game time at the old
-speed and save that pair with the new speed atomically. Keep the resulting
-offset at 1×. Never rewrite individual deadlines or scale a cost or rate.
-A restart or a night offline counts at the selected speed.
+On a speed change, sample real time once, compute game time at the old speed and
+save that pair with the new speed atomically. Keep the resulting offset at 1×. Never
+rewrite individual deadlines or scale a cost or rate. A restart or a night offline
+counts at the selected speed.
 
-At 60×, a five-minute scan cycle becomes due after five real seconds.
-The worker may run later. The next cycle still starts from the logical
-checkpoint. Keep the normal worker cadence and measure the delay in play.
+At 60×, a five-minute scan cycle becomes due after five real seconds. The worker may
+run later. The next cycle still starts from the logical checkpoint. Keep the normal
+worker cadence and measure the delay in play.
 
 ## Playtest workflow
 
-1. Run `wp helm clock speed 60` once on the local Origin. Check both times
-   and the saved factor with `wp helm clock status`.
-2. Open or reload the Bridge. New requests and the next worker run read the
-   saved speed. Reload any already-open tabs after an operator changes it.
-3. Play normally, including leaving the game unattended. The selected speed
-   persists across sessions until an operator sets another value.
+1. Run `wp helm clock speed 60` once on the local Origin. Check both times and the
+   saved factor with `wp helm clock status`.
+2. Open or reload the Bridge. New requests and the next worker run read the saved
+   speed. Reload any already-open tabs after an operator changes it.
+3. Play normally, including leaving the game unattended. The selected speed persists
+   across sessions until an operator sets another value.
 4. Run `wp helm clock speed 1` to resume the normal pace when desired.
 
-Changes are occasional setup operations. Skip live speed notifications,
-player controls, manual time jumps, pause and rewind. Use the detached
-simulator for tests that need to jump directly to a particular instant.
+Changes are occasional setup operations. Skip live speed notifications, player
+controls, manual time jumps, pause and rewind. Use the detached simulator for tests
+that need to jump directly to a particular instant.
 
 ## Delivery order
 
@@ -69,15 +69,14 @@ simulator for tests that need to jump directly to a particular instant.
 | [CLOCK-05](tasks/clock-05-control-local-game-speed.md)      | Local WP-CLI speed controls                               |
 | [CLOCK-06](tasks/clock-06-verify-accelerated-gameplay.md)   | Two-pilot verification and operator guide                 |
 
-Keep normal operation at 1× until all consumers agree. Use explicit clock
-fixtures during implementation.
+Keep normal operation at 1× until all consumers agree. Use explicit clock fixtures
+during implementation.
 
 ## Acceptance
 
-Compare two runs with the same fixtures, orders, random draws and elapsed
-game time. Check checkpoint order, outcomes, costs, discoveries and inventory.
-Include a restart, a missed ship update and a worker retry. Test continuity
-across a speed change with a fixed clock. Run the normal suite at 1×.
-Verify the active Origin through
-WordPress, the Bridge and authenticated MCP. Record the actual worker cadence
-and observed lag separately from the predicted real wait.
+Compare two runs with the same fixtures, orders, random draws and elapsed game time.
+Check checkpoint order, outcomes, costs, discoveries and inventory. Include a
+restart, a missed ship update and a worker retry. Test continuity across a speed
+change with a fixed clock. Run the normal suite at 1×. Verify the active Origin
+through WordPress, the Bridge and authenticated MCP. Record the actual worker
+cadence and observed lag separately from the predicted real wait.

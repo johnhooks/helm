@@ -1,8 +1,8 @@
 # Manual system-scan playtests
 
 These are repeatable gameplay experiments, not balance assertions. They run the
-production action handlers and memory repositories in a detached world. They do
-not operate the player's ships. No rates or rules are changed by these files.
+production action handlers and memory repositories in a detached world. They do not
+operate the player's ships. No rates or rules are changed by these files.
 
 Run from the plugin directory in Lando:
 
@@ -22,10 +22,11 @@ directory if you want to retain a local run.
 | `contention`     | Two pilots get knowledge of the same two targets, then start mining at the same checkpoint and salvage at the same checkpoint. A third pilot arrives afterward. | Award totals, contested paid cycles, processing-order advantage, and skipping consumed targets.       |
 | `near-full-hold` | Mine with room for seven units, first with batches of ten and then batches of one.                                                                              | Whether the default batch strands usable hold space and what the player can change.                   |
 
-The contention case gives pilot two the first pilot’s targets and sets the shared pool to 15 remaining units. The near-full-hold case deliberately adds filler cargo. These
-are marked fixtures. Neither case reserves a target or bypasses acquisition rules.
-Checkpoint ties use the simulator's normal processing order; this is interleaved
-competition, not a parallel database stress test.
+The contention case gives pilot two the first pilot’s targets and sets the shared
+pool to 15 remaining units. The near-full-hold case deliberately adds filler cargo.
+These are marked fixtures. Neither case reserves a target or bypasses acquisition
+rules. Checkpoint ties use the simulator's normal processing order; this is
+interleaved competition, not a parallel database stress test.
 
 The three JSON files also run through the ordinary scenario command:
 
@@ -42,21 +43,21 @@ operations. Travel and the economy are outside these experiments.
 
 The [balance report](balance.md) compares two tuning passes against the
 [90-seed baseline](baseline.md). To replay weekly check-ins and interrupted
-searches, run the standalone `balance` case with one or more Origin seeds.
-It defaults to `system-discovery-review` and runs separately from `all`.
-Use `cores` for a seven-day comparison of ten fits with daily check-ins.
-Each fit gets a fresh copy of the same system. The output includes starts,
-time to the first discovery of each kind in minutes, and weekly totals.
+searches, run the standalone `balance` case with one or more Origin seeds. It
+defaults to `system-discovery-review` and runs separately from `all`. Use `cores`
+for a seven-day comparison of ten fits with daily check-ins. Each fit gets a fresh
+copy of the same system. The output includes starts, time to the first discovery of
+each kind in minutes, and weekly totals.
 
 ```bash
 lando wp eval-file /app/wp-content/plugins/helm/tests/_data/scenarios/system-scan-playtests/run.php balance scan-20-0 scan-20-2 --use-include
 lando wp eval-file /app/wp-content/plugins/helm/tests/_data/scenarios/system-scan-playtests/run.php cores scan-20-0 scan-20-2 --use-include
 ```
 
-In Sol with seed `system-discovery-review`, these are the results of
-one uninterrupted scan from a full 100 MJ charge, in normal mode. Elapsed
-time is the checkpoint that reported power depletion. Gross draw includes
-the energy the core supplied during the scan.
+In Sol with seed `system-discovery-review`, these are the results of one
+uninterrupted scan from a full 100 MJ charge, in normal mode. Elapsed time is the
+checkpoint that reported power depletion. Gross draw includes the energy the core
+supplied during the scan.
 
 | Sensor   | First find | Elapsed | Deposits | Wrecks | Gross MJ |
 | -------- | ---------- | ------- | -------: | -----: | -------: |
@@ -64,10 +65,10 @@ the energy the core supplied during the scan.
 | DSC Mk I | 1h 10m     | 23h 25m |       13 |      1 |   334.05 |
 | ACU Mk I | 2h 20m     | 11h 20m |        2 |      1 |   212.56 |
 
-In the repeat run the first pilot stopped after one deposit, surveyed
-the system and resumed. The next run yielded nine more deposits and one
-wreck. After ten idle hours another scan yielded four deposits and no
-wreck. This is a single seed with no other pilot extracting supply.
+In the repeat run the first pilot stopped after one deposit, surveyed the system and
+resumed. The next run yielded nine more deposits and one wreck. After ten idle hours
+another scan yielded four deposits and no wreck. This is a single seed with no other
+pilot extracting supply.
 
 ## Historical baseline before combined scans
 
@@ -100,17 +101,18 @@ The biggest gameplay gaps are content depth and recovery pacing:
 -   Sol's 59 ore units take six minutes to mine. One component takes one minute to
     salvage. That is placeholder pacing, far shorter than the intended day-or-two
     recovery loop. Together they occupy only about a tenth of a starter hold.
--   Two miners racing for 15 units collect 10 and 5 when processed every minute.
-    A [delayed sweep](../../../../.plans/tasks/actions-10-order-overdue-recovery-checkpoints.md)
+-   Two miners racing for 15 units collect 10 and 5 when processed every minute. A
+    [delayed sweep](../../../../.plans/tasks/actions-10-order-overdue-recovery-checkpoints.md)
     after two minutes instead awards 15 and 0. With on-time processing, the first
-    miner pays for another checkpoint before learning that the pool is empty. Two salvagers pay 3 MJ each,
-    but only one receives the module. Nothing is duplicated.
+    miner pays for another checkpoint before learning that the pool is empty. Two
+    salvagers pay 3 MJ each, but only one receives the module. Nothing is
+    duplicated.
 -   A late pilot still spends time discovering the dry pocket and stripped wreck.
     Consider whether those should count as satisfying finds, require clearer
     feedback, or eventually lead to other content.
--   With seven units of room, a ten-unit batch stops without extracting anything.
-    A one-unit batch fills the remaining space in seven minutes. The action accepts
-    a batch size, but the current draft does not expose a
+-   With seven units of room, a ten-unit batch stops without extracting anything. A
+    one-unit batch fills the remaining space in seven minutes. The action accepts a
+    batch size, but the current draft does not expose a
     [batch-size control](../../../../.plans/tasks/scan-11-fit-mining-batches-to-cargo-space.md).
 
 These are playtest observations and open design choices. The scenarios deliberately

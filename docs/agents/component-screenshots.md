@@ -1,6 +1,7 @@
 # Taking Component Screenshots
 
-This document describes how to capture screenshots of Storybook components for visual verification.
+This document describes how to capture screenshots of Storybook components for
+visual verification.
 
 ## Prerequisites
 
@@ -89,7 +90,8 @@ done
 
 ## Tips
 
--   Use `--wait-for-timeout=2000` to ensure components fully render (especially with animations)
+-   Use `--wait-for-timeout=2000` to ensure components fully render (especially with
+    animations)
 -   Screenshots are saved to the specified path (use `/tmp/` for temporary files)
 -   The iframe URL (`iframe.html`) renders just the component without Storybook's UI
 -   Add `&globals=backgrounds.value:!hex(000000)` to force dark background if needed

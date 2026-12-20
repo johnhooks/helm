@@ -1,34 +1,33 @@
 # Let pilots make informed decisions through MCP
 
-The [player abilities milestone](../../.plans/player-abilities.md) records
-this flight. The [Abilities API reference](../dev/abilities.md#available-operations)
+The [player abilities milestone](../../.plans/player-abilities.md) records this
+flight. The [Abilities API reference](../dev/abilities.md#available-operations)
 lists the tools pilots can use today. The [AI crew proposal](wp-abilities-api.md)
 explores a separate question of how much authority a pilot might delegate.
 
 ## A flight to test
 
-> My last scan toward Tau Ceti stopped when I ran out of power. How much
-> work did I keep? Would another power mode or a spare navigation computer
-> give me a better chance on the next attempt?
+> My last scan toward Tau Ceti stopped when I ran out of power. How much work did I
+> keep? Would another power mode or a spare navigation computer give me a better
+> chance on the next attempt?
 
-Pilots can inspect the ship, forecast route scans and change power mode.
-Compare a spare's projected changes before installing it. Forecasts
-still use the ship's current equipment. Forecasting a hypothetical
-loadout remains an open question.
+Pilots can inspect the ship, forecast route scans and change power mode. Compare a
+spare's projected changes before installing it. Forecasts still use the ship's
+current equipment. Forecasting a hypothetical loadout remains an open question.
 
 ## Test a known route
 
-Use `helm/plan-route` to find a path and `helm/preview-jump` to check
-its resource costs. A pilot may know a path that the ship cannot finish.
+Use `helm/plan-route` to find a path and `helm/preview-jump` to check its resource
+costs. A pilot may know a path that the ship cannot finish.
 
 ## How to evaluate an addition
 
-Try the same decision in the Bridge and over MCP with the same pilot.
-Check that both see the same costs, private discoveries and restrictions.
-Repeat with another pilot who lacks the discovery. Search results and
-previews must respect that difference even if the caller knows the ID.
+Try the same decision in the Bridge and over MCP with the same pilot. Check that
+both see the same costs, private discoveries and restrictions. Repeat with another
+pilot who lacks the discovery. Search results and previews must respect that
+difference even if the caller knows the ID.
 
 When a proposal ships, move its verified inputs and behavior into the
-[reference](../dev/abilities.md#available-operations) and remove the
-proposal here. [Autopilot playtesting](autopilot-playtesting.md) can help
-identify which decisions still require guessing.
+[reference](../dev/abilities.md#available-operations) and remove the proposal here.
+[Autopilot playtesting](autopilot-playtesting.md) can help identify which decisions
+still require guessing.

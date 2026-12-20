@@ -1,12 +1,14 @@
 # Astronomy Reference
 
-Scientific and fictional aspects of celestial objects in Helm, with gameplay implications.
+Scientific and fictional aspects of celestial objects in Helm, with gameplay
+implications.
 
 ## Stars
 
 ### Spectral Classification
 
-Stars are classified by surface temperature, which determines their color and properties. The sequence runs from hottest (O) to coolest (M).
+Stars are classified by surface temperature, which determines their color and
+properties. The sequence runs from hottest (O) to coolest (M).
 
 | Class | Temperature    | Color        | Lifespan    | Frequency | Examples                          |
 | ----- | -------------- | ------------ | ----------- | --------- | --------------------------------- |
@@ -22,7 +24,9 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### O-Class (Blue Giants)
 
-**Scientific:** Extremely massive (15-90 solar masses), luminous, and short-lived. Their intense radiation strips away planetary atmospheres and makes habitable zones nearly impossible. Most will end as supernovae.
+**Scientific:** Extremely massive (15-90 solar masses), luminous, and short-lived.
+Their intense radiation strips away planetary atmospheres and makes habitable zones
+nearly impossible. Most will end as supernovae.
 
 **In Helm:**
 
@@ -35,7 +39,8 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### B-Class (Blue-White)
 
-**Scientific:** Hot and luminous, but less extreme than O-class. Still short-lived by stellar standards. Often found in young star clusters.
+**Scientific:** Hot and luminous, but less extreme than O-class. Still short-lived
+by stellar standards. Often found in young star clusters.
 
 **In Helm:**
 
@@ -47,7 +52,8 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### A-Class (White)
 
-**Scientific:** Bright, white stars. Vega and Sirius are A-class. Hot enough to have limited habitable zones but stable enough for planetary systems.
+**Scientific:** Bright, white stars. Vega and Sirius are A-class. Hot enough to have
+limited habitable zones but stable enough for planetary systems.
 
 **In Helm:**
 
@@ -59,7 +65,8 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### F-Class (Yellow-White)
 
-**Scientific:** Slightly hotter than the Sun. Good candidates for habitable planets. Stable for billions of years.
+**Scientific:** Slightly hotter than the Sun. Good candidates for habitable planets.
+Stable for billions of years.
 
 **In Helm:**
 
@@ -71,7 +78,9 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### G-Class (Yellow - Sun-like)
 
-**Scientific:** Our Sun is G2V. These are the "Goldilocks" stars - stable, long-lived, with well-defined habitable zones. Prime candidates for Earth-like planets.
+**Scientific:** Our Sun is G2V. These are the "Goldilocks" stars - stable,
+long-lived, with well-defined habitable zones. Prime candidates for Earth-like
+planets.
 
 **In Helm:**
 
@@ -83,7 +92,8 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### K-Class (Orange Dwarfs)
 
-**Scientific:** Cooler and smaller than the Sun, but extremely long-lived (tens of billions of years). Habitable zones are closer in, so planets may be tidally locked.
+**Scientific:** Cooler and smaller than the Sun, but extremely long-lived (tens of
+billions of years). Habitable zones are closer in, so planets may be tidally locked.
 
 **In Helm:**
 
@@ -95,7 +105,9 @@ Stars are classified by surface temperature, which determines their color and pr
 
 #### M-Class (Red Dwarfs)
 
-**Scientific:** The most common stars in the galaxy (76%). Small, cool, and incredibly long-lived. Habitable zone is very close, so planets are likely tidally locked with one side in eternal day, one in eternal night.
+**Scientific:** The most common stars in the galaxy (76%). Small, cool, and
+incredibly long-lived. Habitable zone is very close, so planets are likely tidally
+locked with one side in eternal day, one in eternal night.
 
 **In Helm:**
 
@@ -112,13 +124,16 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### Main Sequence
 
-**Scientific:** Stars in the stable hydrogen-burning phase of their life. Most stars spend 90% of their existence here.
+**Scientific:** Stars in the stable hydrogen-burning phase of their life. Most stars
+spend 90% of their existence here.
 
 **In Helm:** Normal stars. Standard generation rules apply.
 
 #### Giant / Supergiant
 
-**Scientific:** Stars that have exhausted core hydrogen and expanded dramatically. Red giants can be hundreds of times the Sun's diameter. Eventually shed outer layers or explode.
+**Scientific:** Stars that have exhausted core hydrogen and expanded dramatically.
+Red giants can be hundreds of times the Sun's diameter. Eventually shed outer layers
+or explode.
 
 **In Helm:**
 
@@ -130,7 +145,9 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### White Dwarf
 
-**Scientific:** The core remnant of a Sun-like star after it sheds its outer layers. Earth-sized but with a solar mass - incredibly dense. No fusion, slowly cooling over billions of years.
+**Scientific:** The core remnant of a Sun-like star after it sheds its outer layers.
+Earth-sized but with a solar mass - incredibly dense. No fusion, slowly cooling over
+billions of years.
 
 **In Helm:**
 
@@ -143,7 +160,9 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### Neutron Star
 
-**Scientific:** The collapsed core of a massive star after supernova. City-sized (20km) but 1.4-2 solar masses. Surface gravity is 2 billion times Earth's. Magnetic fields trillions of times stronger than Earth's.
+**Scientific:** The collapsed core of a massive star after supernova. City-sized
+(20km) but 1.4-2 solar masses. Surface gravity is 2 billion times Earth's. Magnetic
+fields trillions of times stronger than Earth's.
 
 **In Helm:**
 
@@ -156,7 +175,9 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### Pulsar
 
-**Scientific:** A rotating neutron star with beams of radiation shooting from its magnetic poles. Like a lighthouse - we see pulses as the beam sweeps past us. Rotation periods from milliseconds to seconds.
+**Scientific:** A rotating neutron star with beams of radiation shooting from its
+magnetic poles. Like a lighthouse - we see pulses as the beam sweeps past us.
+Rotation periods from milliseconds to seconds.
 
 **In Helm:**
 
@@ -169,7 +190,8 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### Brown Dwarf
 
-**Scientific:** "Failed stars" - too small to sustain hydrogen fusion (13-80 Jupiter masses). Dim, cool, and hard to detect. May have their own planetary systems.
+**Scientific:** "Failed stars" - too small to sustain hydrogen fusion (13-80 Jupiter
+masses). Dim, cool, and hard to detect. May have their own planetary systems.
 
 **In Helm:**
 
@@ -182,7 +204,9 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### Black Hole
 
-**Scientific:** Collapsed core so dense that nothing, not even light, can escape from within the event horizon. Stellar black holes are 3-100 solar masses. Can have accretion disks of infalling matter.
+**Scientific:** Collapsed core so dense that nothing, not even light, can escape
+from within the event horizon. Stellar black holes are 3-100 solar masses. Can have
+accretion disks of infalling matter.
 
 **In Helm:**
 
@@ -197,7 +221,8 @@ Beyond the main sequence, stars can become exotic objects with unique properties
 
 #### Binary Stars
 
-**Scientific:** Two stars orbiting their common center of mass (barycenter). Very common - roughly half of all star systems are binaries or higher multiples.
+**Scientific:** Two stars orbiting their common center of mass (barycenter). Very
+common - roughly half of all star systems are binaries or higher multiples.
 
 **Orbital configurations:**
 
@@ -228,7 +253,8 @@ Close Binary (P-type planets only):
 
 #### Trinary and Higher
 
-**Scientific:** Three or more stars in gravitational relationship. Usually hierarchical - a close pair with a distant third.
+**Scientific:** Three or more stars in gravitational relationship. Usually
+hierarchical - a close pair with a distant third.
 
 **In Helm:**
 
@@ -244,10 +270,11 @@ Close Binary (P-type planets only):
 
 #### Terrestrial
 
-**Scientific:** Rocky planets with solid surfaces, similar to Earth, Mars, or Venus. Composed mainly of silicate rocks and metals. May have atmospheres ranging from none to very dense.
+**Scientific:** Rocky planets with solid surfaces, similar to Earth, Mars, or Venus.
+Composed mainly of silicate rocks and metals. May have atmospheres ranging from none
+to very dense.
 
-**Size:** 0.5 - 1.5 Earth radii
-**Typical orbit:** Inner system (within frost line)
+**Size:** 0.5 - 1.5 Earth radii **Typical orbit:** Inner system (within frost line)
 
 **In Helm:**
 
@@ -259,10 +286,11 @@ Close Binary (P-type planets only):
 
 #### Super-Earth
 
-**Scientific:** Rocky planets larger than Earth but smaller than Neptune. May have thick atmospheres and intense surface gravity. Some could be "water worlds" with deep global oceans.
+**Scientific:** Rocky planets larger than Earth but smaller than Neptune. May have
+thick atmospheres and intense surface gravity. Some could be "water worlds" with
+deep global oceans.
 
-**Size:** 1.5 - 2.5 Earth radii
-**Mass:** 2 - 10 Earth masses
+**Size:** 1.5 - 2.5 Earth radii **Mass:** 2 - 10 Earth masses
 
 **In Helm:**
 
@@ -274,10 +302,11 @@ Close Binary (P-type planets only):
 
 #### Gas Giant
 
-**Scientific:** Massive planets composed mainly of hydrogen and helium, like Jupiter and Saturn. No solid surface - atmosphere gradually becomes denser until it's liquid/metallic. Have extensive moon systems.
+**Scientific:** Massive planets composed mainly of hydrogen and helium, like Jupiter
+and Saturn. No solid surface - atmosphere gradually becomes denser until it's
+liquid/metallic. Have extensive moon systems.
 
-**Size:** 10 - 15 Earth radii
-**Mass:** 50 - 500 Earth masses
+**Size:** 10 - 15 Earth radii **Mass:** 50 - 500 Earth masses
 
 **In Helm:**
 
@@ -290,10 +319,11 @@ Close Binary (P-type planets only):
 
 #### Ice Giant
 
-**Scientific:** Like Uranus and Neptune. Smaller than gas giants, with more "ices" (water, ammonia, methane) than hydrogen/helium. Distinctive blue-green colors from methane.
+**Scientific:** Like Uranus and Neptune. Smaller than gas giants, with more "ices"
+(water, ammonia, methane) than hydrogen/helium. Distinctive blue-green colors from
+methane.
 
-**Size:** 4 - 8 Earth radii
-**Mass:** 10 - 50 Earth masses
+**Size:** 4 - 8 Earth radii **Mass:** 10 - 50 Earth masses
 
 **In Helm:**
 
@@ -305,10 +335,10 @@ Close Binary (P-type planets only):
 
 #### Hot Jupiter
 
-**Scientific:** Gas giants orbiting very close to their stars - orbital periods of days. Tidally locked, with permanent day/night sides. Atmospheres can exceed 1000°C.
+**Scientific:** Gas giants orbiting very close to their stars - orbital periods of
+days. Tidally locked, with permanent day/night sides. Atmospheres can exceed 1000°C.
 
-**Size:** Jupiter-sized or larger
-**Orbit:** < 0.1 AU (extremely close to star)
+**Size:** Jupiter-sized or larger **Orbit:** < 0.1 AU (extremely close to star)
 
 **In Helm:**
 
@@ -320,7 +350,9 @@ Close Binary (P-type planets only):
 
 #### Dwarf Planet
 
-**Scientific:** Small bodies like Pluto, Ceres, Eris. Large enough to be round but haven't cleared their orbital neighborhood. Often found in asteroid belts or outer system.
+**Scientific:** Small bodies like Pluto, Ceres, Eris. Large enough to be round but
+haven't cleared their orbital neighborhood. Often found in asteroid belts or outer
+system.
 
 **Size:** 500 - 2500 km diameter
 
@@ -334,7 +366,8 @@ Close Binary (P-type planets only):
 
 #### Molten
 
-**Scientific:** Planets with surfaces dominated by lava, either from proximity to their star, extreme volcanism, or recent giant impacts. May have magma oceans.
+**Scientific:** Planets with surfaces dominated by lava, either from proximity to
+their star, extreme volcanism, or recent giant impacts. May have magma oceans.
 
 **In Helm:**
 
@@ -346,7 +379,8 @@ Close Binary (P-type planets only):
 
 #### Frozen
 
-**Scientific:** Worlds beyond the frost line dominated by ices - water, methane, ammonia, nitrogen. Like Pluto or distant moons. May have subsurface liquid water.
+**Scientific:** Worlds beyond the frost line dominated by ices - water, methane,
+ammonia, nitrogen. Like Pluto or distant moons. May have subsurface liquid water.
 
 **In Helm:**
 
@@ -358,7 +392,9 @@ Close Binary (P-type planets only):
 
 #### Ocean
 
-**Scientific:** Planets covered entirely or mostly by liquid water. Could be Earth-like with shallow seas, or deep ocean worlds with hundreds of kilometers of water over a rocky core. Potential for aquatic life.
+**Scientific:** Planets covered entirely or mostly by liquid water. Could be
+Earth-like with shallow seas, or deep ocean worlds with hundreds of kilometers of
+water over a rocky core. Potential for aquatic life.
 
 **Size:** 1 - 2.5 Earth radii
 
@@ -373,7 +409,9 @@ Close Binary (P-type planets only):
 
 #### Desert
 
-**Scientific:** Rocky worlds with little to no surface water, like Mars. May have had water in the past. Thin or no atmosphere. Mineral-rich surfaces exposed by lack of weathering.
+**Scientific:** Rocky worlds with little to no surface water, like Mars. May have
+had water in the past. Thin or no atmosphere. Mineral-rich surfaces exposed by lack
+of weathering.
 
 **In Helm:**
 
@@ -386,7 +424,9 @@ Close Binary (P-type planets only):
 
 #### Toxic
 
-**Scientific:** Planets with thick, hostile atmospheres like Venus. Extreme surface pressure, corrosive gases (sulfuric acid, chlorine), and runaway greenhouse effects. Surface temperatures can melt lead.
+**Scientific:** Planets with thick, hostile atmospheres like Venus. Extreme surface
+pressure, corrosive gases (sulfuric acid, chlorine), and runaway greenhouse effects.
+Surface temperatures can melt lead.
 
 **In Helm:**
 
@@ -399,7 +439,9 @@ Close Binary (P-type planets only):
 
 #### Ringed
 
-**Scientific:** Planets with visible ring systems, like Saturn. Rings are made of ice and rock particles. Not actually a different planet type - any planet can have rings.
+**Scientific:** Planets with visible ring systems, like Saturn. Rings are made of
+ice and rock particles. Not actually a different planet type - any planet can have
+rings.
 
 **In Helm:**
 
@@ -414,7 +456,8 @@ Close Binary (P-type planets only):
 
 ### Asteroid Belts
 
-**Scientific:** Regions of rocky/metallic debris, usually between inner and outer planets (like our Main Belt) or in the outer system (like the Kuiper Belt).
+**Scientific:** Regions of rocky/metallic debris, usually between inner and outer
+planets (like our Main Belt) or in the outer system (like the Kuiper Belt).
 
 **In Helm:**
 
@@ -426,7 +469,8 @@ Close Binary (P-type planets only):
 
 ### Debris Fields
 
-**Scientific:** Denser concentrations of material, possibly from planetary collision, destroyed moon, or artificial origin.
+**Scientific:** Denser concentrations of material, possibly from planetary
+collision, destroyed moon, or artificial origin.
 
 **In Helm:**
 
@@ -450,7 +494,8 @@ Close Binary (P-type planets only):
 
 ### Oort Cloud Analogue
 
-**Scientific:** Theoretical shell of icy bodies at the very edge of a star system, loosely bound.
+**Scientific:** Theoretical shell of icy bodies at the very edge of a star system,
+loosely bound.
 
 **In Helm:**
 

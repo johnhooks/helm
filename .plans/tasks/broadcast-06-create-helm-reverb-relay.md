@@ -8,37 +8,35 @@ priority: p1
 
 ## Problem
 
-Helm has no dedicated WebSocket service. Heartbeat delays delivery of changes
-that the Origin has already processed. A relay needs its own runtime and
-deployment without moving gameplay or player identity out of WordPress.
+Helm has no dedicated WebSocket service. Heartbeat delays delivery of changes that
+the Origin has already processed. A relay needs its own runtime and deployment
+without moving gameplay or player identity out of WordPress.
 
 ## Proposed solution
 
-Create a separate sibling project named `helm-reverb` from a fresh current
-Laravel scaffold with the latest stable Reverb and a supported PHP runtime. Use
-the standard Lando PHP 8.5 image as approved, rather than building a custom PHP
-8.6 image. Verify dependency and runtime support, retain the resolved lockfile, and report any compatibility
-constraint rather than silently selecting older versions. Provide local startup
-and production deployment configuration for the long-running process, WebSocket
-proxying, TLS, and allowed
-browser origins. Document the public browser address separately from the HTTP
-publishing address used by WordPress, since these may differ locally or behind a
-proxy.
+Create a separate sibling project named `helm-reverb` from a fresh current Laravel
+scaffold with the latest stable Reverb and a supported PHP runtime. Use the standard
+Lando PHP 8.5 image as approved, rather than building a custom PHP 8.6 image. Verify
+dependency and runtime support, retain the resolved lockfile, and report any
+compatibility constraint rather than silently selecting older versions. Provide
+local startup and production deployment configuration for the long-running process,
+WebSocket proxying, TLS, and allowed browser origins. Document the public browser
+address separately from the HTTP publishing address used by WordPress, since these
+may differ locally or behind a proxy.
 
 Configure a dedicated Helm application ID, key, and secret. Keep real credentials
-out of source control. The relay must accept Pusher-compatible HTTP publication
-and deliver events to authorized browser subscriptions. It does not own game
-state, user accounts, or WordPress channel authorization.
+out of source control. The relay must accept Pusher-compatible HTTP publication and
+deliver events to authorized browser subscriptions. It does not own game state, user
+accounts, or WordPress channel authorization.
 
-Use the inspected `../solid-reverb` clone as a service configuration reference.
-It contains a mostly standard Laravel application, a small `reverb:secrets`
-command, and local/deployment configuration. Its Laravel 11, Reverb 1.4.5, PHP 8.2,
-and frontend build dependency pins are not the target versions for this project.
-Keep Helm-specific integration in Helm and use `sync-saas` as a connection
-configuration reference. Begin with one relay process; Redis scaling and a
-deployment management UI are not requirements. Do not carry over database,
-Redis, frontend build, or custom command dependencies unless the new relay setup
-actually needs them.
+Use the inspected `../solid-reverb` clone as a service configuration reference. It
+contains a mostly standard Laravel application, a small `reverb:secrets` command,
+and local/deployment configuration. Its Laravel 11, Reverb 1.4.5, PHP 8.2, and
+frontend build dependency pins are not the target versions for this project. Keep
+Helm-specific integration in Helm and use `sync-saas` as a connection configuration
+reference. Begin with one relay process; Redis scaling and a deployment management
+UI are not requirements. Do not carry over database, Redis, frontend build, or
+custom command dependencies unless the new relay setup actually needs them.
 
 Verify HTTP publication and a private-channel subscription with the chosen local
 hostnames and certificate setup before considering the relay integration ready.

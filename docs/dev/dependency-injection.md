@@ -1,12 +1,15 @@
 # Dependency Injection
 
-Helm uses [DI52](https://github.com/lucatume/di52) for dependency injection. Each domain has a `Provider.php` that registers its classes. The container auto-wires constructor dependencies — you almost never need to write factory closures.
+Helm uses [DI52](https://github.com/lucatume/di52) for dependency injection. Each
+domain has a `Provider.php` that registers its classes. The container auto-wires
+constructor dependencies — you almost never need to write factory closures.
 
 ## Registration
 
 ### Auto-Wiring (Default)
 
-Register a class and DI52 reflects on its constructor, resolving type-hinted parameters automatically:
+Register a class and DI52 reflects on its constructor, resolving type-hinted
+parameters automatically:
 
 ```php
 $this->container->singleton(ActionProcessor::class);
@@ -21,7 +24,8 @@ public function __construct(
 ) {}
 ```
 
-DI52 resolves both parameters from the container. This works for any class-typed parameter that is itself registered or auto-constructible.
+DI52 resolves both parameters from the container. This works for any class-typed
+parameter that is itself registered or auto-constructible.
 
 ### Scalar Parameters
 
@@ -35,7 +39,8 @@ $this->container->when(StarCatalog::class)
 $this->container->singleton(StarCatalog::class);
 ```
 
-The `needs()` argument is the parameter name with a `$` prefix. The `give()` value can be a literal or a closure:
+The `needs()` argument is the parameter name with a `$` prefix. The `give()` value
+can be a literal or a closure:
 
 ```php
 ->give(static fn(): int => get_option('helm_port', 3306));
@@ -57,13 +62,13 @@ When any class type-hints `View`, it receives a `ViewRenderer` instance.
 
 ### Repository decorators
 
-Use DI52's `singletonDecorators()` when a repository wraps another
-implementation of the same contract. List the outer decorator first
-and the underlying repository last. DI52 supplies the wrapped repository
-as the first constructor argument and resolves other dependencies normally.
+Use DI52's `singletonDecorators()` when a repository wraps another implementation of
+the same contract. List the outer decorator first and the underlying repository
+last. DI52 supplies the wrapped repository as the first constructor argument and
+resolves other dependencies normally.
 
-The [Stars provider](../../src/Helm/Stars/Provider.php) gives the Bridge
-a cached repository while the CLI verifies files against the database.
+The [Stars provider](../../src/Helm/Stars/Provider.php) gives the Bridge a cached
+repository while the CLI verifies files against the database.
 
 ```php
 $this->container->singletonDecorators(CatalogRepository::class, [
@@ -76,13 +81,14 @@ $this->container->when(CatalogExport::class)
     ->give(WpdbCatalogRepository::class);
 ```
 
-Both consumers type-hint the same interface. Tests can supply a mock
-directly to the consumer or use it as the decorator's inner repository.
-The provider registers write hooks separately with `CatalogInvalidator`.
+Both consumers type-hint the same interface. Tests can supply a mock directly to the
+consumer or use it as the decorator's inner repository. The provider registers write
+hooks separately with `CatalogInvalidator`.
 
 ### Container Injection
 
-DI52 auto-resolves its own `Container` class. Classes that need the container can type-hint it directly:
+DI52 auto-resolves its own `Container` class. Classes that need the container can
+type-hint it directly:
 
 ```php
 public function __construct(
@@ -97,7 +103,8 @@ No special registration needed — `singleton(ActionFactory::class)` handles it.
 
 ### Container Callbacks (Preferred)
 
-Use `$this->container->callback()` to wire hooks. It returns a closure that defers class resolution until the hook fires:
+Use `$this->container->callback()` to wire hooks. It returns a closure that defers
+class resolution until the hook fires:
 
 ```php
 public function boot(): void
@@ -107,11 +114,14 @@ public function boot(): void
 }
 ```
 
-The class is only instantiated when WordPress fires the hook. For singletons, the closure is cached internally.
+The class is only instantiated when WordPress fires the hook. For singletons, the
+closure is cached internally.
 
 ### When `[$this, 'method']` Is Appropriate
 
-Some hook handlers have complex logic that doesn't belong in a domain class — form handling with nonce verification, multi-service orchestration, etc. These can live on the provider:
+Some hook handlers have complex logic that doesn't belong in a domain class — form
+handling with nonce verification, multi-service orchestration, etc. These can live
+on the provider:
 
 ```php
 public function boot(): void
@@ -125,11 +135,15 @@ public function handleGeneratePlanets(): void
 }
 ```
 
-Avoid creating methods that just delegate a single call. If the method body is `$this->container->get(X::class)->doThing()`, use `$this->container->callback()` instead.
+Avoid creating methods that just delegate a single call. If the method body is
+`$this->container->get(X::class)->doThing()`, use `$this->container->callback()`
+instead.
 
 ## WordPress Globals
 
-Don't inject `$wpdb` through constructors. DI52 will attempt to auto-construct `\wpdb`, which fails because its constructor takes unresolvable scalar parameters (`$dbuser`, `$dbpassword`, etc.).
+Don't inject `$wpdb` through constructors. DI52 will attempt to auto-construct
+`\wpdb`, which fails because its constructor takes unresolvable scalar parameters
+(`$dbuser`, `$dbpassword`, etc.).
 
 Use `global $wpdb` directly in methods:
 
@@ -147,7 +161,8 @@ final class DiscoveryRepository
 }
 ```
 
-This matches WordPress conventions and keeps the class auto-wireable with a bare `singleton()`.
+This matches WordPress conventions and keeps the class auto-wireable with a bare
+`singleton()`.
 
 ## Provider Structure
 
@@ -171,18 +186,23 @@ final class Provider extends ServiceProvider
 
 ### Guidelines
 
--   **No factory closures** unless you need conditional logic or multi-step initialization
--   **No unused imports** — auto-wiring means the provider doesn't reference dependency classes
--   **`register()` for bindings**, `boot()` for hooks — all providers are registered before any boot
+-   **No factory closures** unless you need conditional logic or multi-step
+    initialization
+-   **No unused imports** — auto-wiring means the provider doesn't reference
+    dependency classes
+-   **`register()` for bindings**, `boot()` for hooks — all providers are registered
+    before any boot
 -   **One singleton per class** — DI52 handles the dependency graph
 
 ## When You Still Need a Factory Closure
 
 Rare cases where auto-wiring isn't enough:
 
--   **Conditional initialization** — different implementations based on runtime state
+-   **Conditional initialization** — different implementations based on runtime
+    state
 -   **Multi-step setup** — object needs method calls after construction
--   **Non-class dependencies from WordPress** — values only available at runtime via function calls that can't be expressed as `when()->needs()->give()`
+-   **Non-class dependencies from WordPress** — values only available at runtime via
+    function calls that can't be expressed as `when()->needs()->give()`
 
 ```php
 $this->container->singleton(MyService::class, function () {

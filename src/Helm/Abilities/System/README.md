@@ -9,5 +9,5 @@ Shared reference data, independent of a player's owned ships:
 All require authentication and are read-only. System describes data scope, not
 administrator privileges. Keep player discoveries in Player abilities.
 
-Each class owns its schema, permission callback, and execution callback. Add
-new abilities to Provider and to the explicit tool list in McpServer.
+Each class owns its schema, permission callback, and execution callback. Add new
+abilities to Provider and to the explicit tool list in McpServer.

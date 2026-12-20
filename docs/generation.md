@@ -4,7 +4,9 @@ How the universe is generated, verified, and discovered.
 
 ## Foundation: Real Stars
 
-The universe is built on real astronomical data. Stars are not generated - they're imported from actual star catalogs. What we generate is what's IN and BETWEEN those stars.
+The universe is built on real astronomical data. Stars are not generated - they're
+imported from actual star catalogs. What we generate is what's IN and BETWEEN those
+stars.
 
 ```
 REAL DATA (from catalogs):
@@ -71,7 +73,8 @@ Later expansion:
 
 ### Deterministic Generation
 
-Every piece of generated content derives from a seed. Same seed always produces same result.
+Every piece of generated content derives from a seed. Same seed always produces same
+result.
 
 ```php
 class SystemGenerator
@@ -139,7 +142,8 @@ function generatePlanets(SeededRandom $rng, Star $star): array
 
 ### Layer 2: Resources
 
-Resources are TYPE only, not quantity. A location either has a resource type or it doesn't.
+Resources are TYPE only, not quantity. A location either has a resource type or it
+doesn't.
 
 ```php
 function rollResources(SeededRandom $rng, string $planetType): array
@@ -233,7 +237,8 @@ function generateAnomalies(SeededRandom $rng, Star $star): array
 
 ## Star Type Influences
 
-The star's real properties shape what gets generated. See `astronomy.md` for detailed descriptions of each type.
+The star's real properties shape what gets generated. See `astronomy.md` for
+detailed descriptions of each type.
 
 ### Planet Count by Spectral Class
 
@@ -274,7 +279,8 @@ Percentages indicate chance when rolling a planet at that orbital position.
 | frozen     | 20  | 25  | 25  | 25  | 25  | 25  | 25  |
 | dwarf      | 15  | 10  | 10  | 10  | 10  | 10  | 10  |
 
-**Ringed modifier:** Any gas giant, ice giant, or frozen planet has 20% chance of rings.
+**Ringed modifier:** Any gas giant, ice giant, or frozen planet has 20% chance of
+rings.
 
 ### Planet Type Definitions
 
@@ -300,7 +306,8 @@ const PLANET_TYPES = [
 
 ### Stellar Type Generation
 
-Most stars from catalogs are main sequence. Exotic objects are determined by catalog data or generated for fictional systems.
+Most stars from catalogs are main sequence. Exotic objects are determined by catalog
+data or generated for fictional systems.
 
 ```php
 const STELLAR_TYPES = [
@@ -326,7 +333,8 @@ const STELLAR_TYPES = [
 
 ### Binary System Generation
 
-Binary stars are flagged in catalog data or generated with probability based on spectral class.
+Binary stars are flagged in catalog data or generated with probability based on
+spectral class.
 
 ```php
 const BINARY_PROBABILITY = [
@@ -864,4 +872,5 @@ Generation in Helm:
 6. **Known space** emerges from collective discovery
 7. **Algorithm versioning** allows evolution without breaking history
 
-The result: a universe grounded in reality, with infinite variety to discover, where exploration is meaningful and every discovery is permanent.
+The result: a universe grounded in reality, with infinite variety to discover, where
+exploration is meaningful and every discovery is permanent.

@@ -2,7 +2,9 @@
 
 ## What It Is
 
-The elbow is the signature L-shaped corner piece of LCARS interfaces. It connects a vertical sidebar (with buttons) to a horizontal bar, with a curved inner sweep at the junction.
+The elbow is the signature L-shaped corner piece of LCARS interfaces. It connects a
+vertical sidebar (with buttons) to a horizontal bar, with a curved inner sweep at
+the junction.
 
 ```
 TOP-LEFT ELBOW:
@@ -50,16 +52,19 @@ BOTTOM-LEFT           BOTTOM-RIGHT
 
 ### 1. Horizontal Bar
 
-A full-width colored bar at the standard bar-height. The outer corner (the big LCARS cap) is achieved with `border-radius` on this element.
+A full-width colored bar at the standard bar-height. The outer corner (the big LCARS
+cap) is achieved with `border-radius` on this element.
 
 -   Height: `var(--lcars-bar-height)` (32px default)
--   Outer corner radius: large, matching the sidebar width for the classic LCARS proportion
+-   Outer corner radius: large, matching the sidebar width for the classic LCARS
+    proportion
 -   Contains the label text
 -   Has `position: relative` to anchor the inner sweep SVG
 
 ### 2. Inner Sweep (SVG)
 
-An SVG element absolutely positioned on the horizontal bar, hanging off the edge into the gap between bar and sidebar buttons. This is the curved transition piece.
+An SVG element absolutely positioned on the horizontal bar, hanging off the edge
+into the gap between bar and sidebar buttons. This is the curved transition piece.
 
 -   Positioned with `position: absolute` on the bar
 -   For top positions: `top: 100%` (hangs below the bar)
@@ -67,9 +72,12 @@ An SVG element absolutely positioned on the horizontal bar, hanging off the edge
 -   Aligned to the sidebar side (`left: 0` for left positions, `right: 0` for right)
 -   Size: `sidebar-width` wide × `radius` tall
 -   Uses `currentColor` fill so it inherits the elbow color
--   The inner curve is **transparent** (not a solid color), so it works over any background
+-   The inner curve is **transparent** (not a solid color), so it works over any
+    background
 
-The SVG path draws a filled quarter-circle shape. The outside of the curve is the elbow color. The inside of the curve is transparent, revealing whatever background is behind.
+The SVG path draws a filled quarter-circle shape. The outside of the curve is the
+elbow color. The inside of the curve is transparent, revealing whatever background
+is behind.
 
 ```svg
 <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
@@ -86,25 +94,32 @@ This base path works for top-left. Other orientations use CSS transforms:
 
 ### 3. Sidebar (Vertical Buttons)
 
-A column of buttons below (or above) the bar. There is a visible gap between the buttons and the sweep, allowing the background to show through.
+A column of buttons below (or above) the bar. There is a visible gap between the
+buttons and the sweep, allowing the background to show through.
 
 -   Width: `var(--lcars-sidebar-width)` (160px default)
 -   Flex column with gap between buttons
--   `margin-top` (for top elbows) or `margin-bottom` (for bottom elbows) creates space for the SVG sweep plus the visible gap
+-   `margin-top` (for top elbows) or `margin-bottom` (for bottom elbows) creates
+    space for the SVG sweep plus the visible gap
 
 ## Why SVG for the Inner Sweep
 
 Previous attempts used:
 
--   **CSS `::before`/`::after` with background-color**: Locks into a specific cutout color (usually black). If the elbow sits on a different background, the cutout doesn't match.
--   **SVG rect + path in a dedicated corner element**: Made the horizontal bar double-height because the corner element participated in layout.
+-   **CSS `::before`/`::after` with background-color**: Locks into a specific cutout
+    color (usually black). If the elbow sits on a different background, the cutout
+    doesn't match.
+-   **SVG rect + path in a dedicated corner element**: Made the horizontal bar
+    double-height because the corner element participated in layout.
 
 The reference LCARS template (TheLCARS.com v24.2) uses two pseudo-elements:
 
-1. `::before` with `linear-gradient(to top right, color 50%, black 50%)` for the diagonal fill
+1. `::before` with `linear-gradient(to top right, color 50%, black 50%)` for the
+   diagonal fill
 2. `::after` with `background-color: black; border-radius` for the rounded cutout
 
-This works but is locked to a black background. Using an SVG with a transparent interior instead:
+This works but is locked to a black background. Using an SVG with a transparent
+interior instead:
 
 -   The filled area (elbow color) uses `currentColor`
 -   The cutout area is simply not drawn (transparent)
@@ -114,9 +129,7 @@ This works but is locked to a black background. Using an SVG with a transparent 
 ## HTML Structure
 
 ```html
-<div
-	class="lcars-elbow lcars-elbow--top-left lcars-elbow--orange lcars-elbow--md"
->
+<div class="lcars-elbow lcars-elbow--top-left lcars-elbow--orange lcars-elbow--md">
 	<!-- Horizontal bar with outer rounded corner and inner sweep -->
 	<div class="lcars-elbow__bar">
 		<svg
@@ -148,13 +161,9 @@ For bottom positions, the sidebar comes before the bar in DOM order.
 	--lcars-elbow-color: var(--lcars-orange);
 	--lcars-elbow-bar-height: var(--lcars-bar-height); /* 32px */
 	--lcars-elbow-sidebar-width: var(--lcars-sidebar-width); /* 160px */
-	--lcars-elbow-radius: var(
-		--lcars-bar-height
-	); /* 32px - inner sweep radius */
+	--lcars-elbow-radius: var(--lcars-bar-height); /* 32px - inner sweep radius */
 	--lcars-elbow-outer-radius: 50%; /* outer cap radius */
-	--lcars-elbow-gap: var(
-		--lcars-space-1
-	); /* 8px gap between sweep and buttons */
+	--lcars-elbow-gap: var(--lcars-space-1); /* 8px gap between sweep and buttons */
 }
 ```
 

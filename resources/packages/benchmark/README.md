@@ -34,13 +34,17 @@ bun run bench:compare old.json new.json
 
 ## Reports
 
-Each run in human mode saves a JSON report to `results/` with the timestamp and git SHA in the filename. Subsequent runs auto-compare against the most recent saved report.
+Each run in human mode saves a JSON report to `results/` with the timestamp and git
+SHA in the filename. Subsequent runs auto-compare against the most recent saved
+report.
 
-Reports contain git metadata (SHA, branch), timestamps, and full stats (min/avg/max/p95/ttfb/size) for every benchmark.
+Reports contain git metadata (SHA, branch), timestamps, and full stats
+(min/avg/max/p95/ttfb/size) for every benchmark.
 
 ## Output
 
-Human-readable output and diagnostics go to stderr. JSON (`--format=json`) goes to stdout, so you can pipe it cleanly:
+Human-readable output and diagnostics go to stderr. JSON (`--format=json`) goes to
+stdout, so you can pipe it cleanly:
 
 ```bash
 bun run bench --format=json > report.json
@@ -63,7 +67,8 @@ const { auth, apiBase } = await setup();
 Key exports from `src/`:
 
 -   `setup()` — resolves API base URL, ensures auth, checks readiness
--   `bench({ label, url, iterations, auth, validate? })` — runs N iterations, returns `BenchResult | null`
+-   `bench({ label, url, iterations, auth, validate? })` — runs N iterations,
+    returns `BenchResult | null`
 -   `header(title)` — prints a section header
 -   `formatResult(r)` / `formatComparison(r, baseline)` — format result lines
 -   `buildReport(groups)` — creates a `BenchReport` with git metadata

@@ -1,6 +1,7 @@
 # @wordpress/data API Reference
 
-This document provides a comprehensive reference for the @wordpress/data package, WordPress's centralized state management solution.
+This document provides a comprehensive reference for the @wordpress/data package,
+WordPress's centralized state management solution.
 
 ## Table of Contents
 
@@ -28,7 +29,11 @@ import {
 
 ### Data Access
 
-**In React components always use React hooks instead of direct store access.** Use `useSelect` and `useDispatch` hooks in React components rather than calling `select` or `dispatch` directly from `@wordpress/data`. Direct access bypasses React's rendering lifecycle and can cause performance issues, unless being used outside of React with a `subscribe` callback.
+**In React components always use React hooks instead of direct store access.** Use
+`useSelect` and `useDispatch` hooks in React components rather than calling `select`
+or `dispatch` directly from `@wordpress/data`. Direct access bypasses React's
+rendering lifecycle and can cause performance issues, unless being used outside of
+React with a `subscribe` callback.
 
 ```javascript
 import {
@@ -53,7 +58,8 @@ import {
 
 ### React Components & HOCs
 
-**Avoid using legacy HOCs in new code.** Use React hooks (`useSelect`, `useDispatch`) instead of the higher-order components marked as legacy below.
+**Avoid using legacy HOCs in new code.** Use React hooks (`useSelect`,
+`useDispatch`) instead of the higher-order components marked as legacy below.
 
 ```typescript
 import {
@@ -67,7 +73,10 @@ import {
 
 ### Basic Store Structure
 
-**CRITICAL: Always organize store components into separate files.** Each store must be split into dedicated files: `actions.ts`, `reducer.ts`, `selectors.ts`, and `resolvers.ts`. This separation of concerns is mandatory for maintainability and follows the established codebase patterns.
+**CRITICAL: Always organize store components into separate files.** Each store must
+be split into dedicated files: `actions.ts`, `reducer.ts`, `selectors.ts`, and
+`resolvers.ts`. This separation of concerns is mandatory for maintainability and
+follows the established codebase patterns.
 
 ```typescript
 // In index.ts of the datastore
@@ -92,7 +101,10 @@ register(store);
 
 ### Using combineReducers
 
-**Use combineReducers to organize complex state logic.** When your store has multiple logical sections (e.g., entities, UI, edits), split them into separate reducer functions and combine them. Each reducer will receive all actions dispatched to the store, so ensure they only respond to relevant action types.
+**Use combineReducers to organize complex state logic.** When your store has
+multiple logical sections (e.g., entities, UI, edits), split them into separate
+reducer functions and combine them. Each reducer will receive all actions dispatched
+to the store, so ensure they only respond to relevant action types.
 
 ```typescript
 // In reducer.ts of the datastore.
@@ -117,7 +129,9 @@ export const reducer = combineReducers({
 
 ### Action Conventions
 
-**Important**: Actions should be inlined within thunk actions unless they are intended for use outside the module. This keeps the API surface clean and makes it clear which actions are public vs internal.
+**Important**: Actions should be inlined within thunk actions unless they are
+intended for use outside the module. This keeps the API surface clean and makes it
+clear which actions are public vs internal.
 
 ### Simple Actions (Only if needed externally)
 
@@ -169,7 +183,9 @@ export const startScan: (systemId: number): ShipThunk =>
 
 ### Generator Actions (Legacy Pattern)
 
-**Avoid using generator actions in new code.** Only use generator functions when working with existing code that already implements this pattern. Prefer async/await syntax for all new action implementations.
+**Avoid using generator actions in new code.** Only use generator functions when
+working with existing code that already implements this pattern. Prefer async/await
+syntax for all new action implementations.
 
 ### Cross-Store Operations in Thunks
 
@@ -209,7 +225,10 @@ export const completeDiscovery: (discoveryId: number): ShipThunk =>
 
 ### Understanding Selector Stability
 
-**Critical Concept**: Selectors must return stable references. When a selector creates a new object or array (not stored directly in state), it will cause consuming components to re-render on every state change, even if the data hasn't actually changed.
+**Critical Concept**: Selectors must return stable references. When a selector
+creates a new object or array (not stored directly in state), it will cause
+consuming components to re-render on every state change, even if the data hasn't
+actually changed.
 
 ### Basic Selectors (Safe for Direct State Access)
 
@@ -256,10 +275,7 @@ export function getSystemsSummary(state: State) {
 export function getSystemsWithDistance(state: State) {
 	return state.systems.map((system) => ({
 		...system,
-		distanceFromShip: calculateDistance(
-			state.ship.position,
-			system.position
-		),
+		distanceFromShip: calculateDistance(state.ship.position, system.position),
 	}));
 }
 ```
@@ -316,8 +332,7 @@ export const getReachableSystemsForShip = createSelector(
 		const { position, jumpRange } = state.ship;
 
 		return state.systems.filter(
-			(system) =>
-				calculateDistance(position, system.position) <= jumpRange
+			(system) => calculateDistance(position, system.position) <= jumpRange
 		);
 	},
 	(state) => [state.systems, state.ship.position, state.ship.jumpRange]
@@ -348,9 +363,14 @@ export const getActiveActionsWithSystems = createRegistrySelector(
 
 ## Resolvers
 
-**CRITICAL: Resolver names must exactly match their corresponding selector names.** When you create a resolver for a selector, the resolver function name must be identical to the selector function name. This naming convention is how @wordpress/data automatically connects resolvers to selectors.
+**CRITICAL: Resolver names must exactly match their corresponding selector names.**
+When you create a resolver for a selector, the resolver function name must be
+identical to the selector function name. This naming convention is how
+@wordpress/data automatically connects resolvers to selectors.
 
-Resolvers automatically fetch data when selectors are called. Like actions, they should inline dispatches rather than using separate action creators, unless they should be publicly available.
+Resolvers automatically fetch data when selectors are called. Like actions, they
+should inline dispatches rather than using separate action creators, unless they
+should be publicly available.
 
 ### Basic Collection Resolver
 
@@ -470,7 +490,9 @@ export const getSystemById =
 
 ### Generator Resolvers (Legacy Pattern)
 
-**Avoid using generator resolvers in new code.** Only use generator functions when working with existing legacy code that already implements this pattern. Prefer async/await syntax for all new resolver implementations.
+**Avoid using generator resolvers in new code.** Only use generator functions when
+working with existing legacy code that already implements this pattern. Prefer
+async/await syntax for all new resolver implementations.
 
 ## React Integration
 
@@ -525,10 +547,7 @@ export default function SystemDetail({ systemId }) {
 
 	return (
 		<Panel variant="bordered" tone="sky">
-			<TitleBar
-				title={system.name}
-				subtitle={system.star.spectralClass}
-			/>
+			<TitleBar title={system.name} subtitle={system.star.spectralClass} />
 			<Button onClick={handleScan}>Scan System</Button>
 			<Button onClick={handleTravel}>Set Course</Button>
 		</Panel>
@@ -631,10 +650,14 @@ const actions = {
 
 ## Best Practices
 
-1. **Use async/await over generators** - Modern pattern that's easier to read and debug
-2. **Inline action dispatches** - Only create separate action creators for actions used outside the module
-3. **Always use createSelector for derived data** - Any selector that creates new objects/arrays must be memoized
-4. **Ensure selector stability** - Unstable selectors cause unnecessary React re-renders
+1. **Use async/await over generators** - Modern pattern that's easier to read and
+   debug
+2. **Inline action dispatches** - Only create separate action creators for actions
+   used outside the module
+3. **Always use createSelector for derived data** - Any selector that creates new
+   objects/arrays must be memoized
+4. **Ensure selector stability** - Unstable selectors cause unnecessary React
+   re-renders
 5. **Handle errors with toErrorMap** - Consistent error handling across the app
 6. **Type your stores** - Use TypeScript for better developer experience
 7. **Keep dependencies accurate** - Include all values that affect selector output

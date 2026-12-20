@@ -1,11 +1,15 @@
 ---
 name: helm-bench
-description: Use when the user wants to run or interpret Helm benchmark commands, compare benchmark reports, or summarize REST API performance regressions and improvements.
+description:
+    Use when the user wants to run or interpret Helm benchmark commands, compare
+    benchmark reports, or summarize REST API performance regressions and
+    improvements.
 ---
 
 # Benchmark
 
-Run REST API benchmarks against the Lando dev environment, save results, and compare with previous runs.
+Run REST API benchmarks against the Lando dev environment, save results, and compare
+with previous runs.
 
 ## Steps
 
@@ -15,7 +19,9 @@ Run REST API benchmarks against the Lando dev environment, save results, and com
 bun run bench
 ```
 
-2. If there is a previous saved report, the output will include a comparison showing % change per endpoint. Regressions (slower) are shown in red, improvements (faster) in green.
+2. If there is a previous saved report, the output will include a comparison showing
+   % change per endpoint. Regressions (slower) are shown in red, improvements
+   (faster) in green.
 
 3. To compare two specific reports:
 

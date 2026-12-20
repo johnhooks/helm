@@ -4,7 +4,9 @@ The glue between UI components, game data, and player interactions.
 
 ## Purpose
 
-Bridge connects shared controls from `@helm/ui` and interactive views from `@helm/astrometric` and `@helm/ship-view` to game state. It orchestrates transitions between views.
+Bridge connects shared controls from `@helm/ui` and interactive views from
+`@helm/astrometric` and `@helm/ship-view` to game state. It orchestrates transitions
+between views.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -22,15 +24,15 @@ Bridge connects shared controls from `@helm/ui` and interactive views from `@hel
 ```
 
 **UI** provides the visual building blocks (panels, glyphs, indicators).
-**Astrometric** provides the 3D star field and canvas.
-**Ship View** renders the fitted ship and reports module selections.
-**Bridge** decides what to show, when to animate, and how data flows.
+**Astrometric** provides the 3D star field and canvas. **Ship View** renders the
+fitted ship and reports module selections. **Bridge** decides what to show, when to
+animate, and how data flows.
 
-The Loadout route and its Storybook simulator share `LoadoutDetails` in Bridge.
-The route gets inventory and swap results from `@helm/ships`. The simulator
-keeps a local fit for each preset. Both pass the same slot data to
-`PioneerView` from `@helm/ship-view`. Only Storybook imports jump playback
-from `@helm/ship-view/preview`.
+The Loadout route and its Storybook simulator share `LoadoutDetails` in Bridge. The
+route gets inventory and swap results from `@helm/ships`. The simulator keeps a
+local fit for each preset. Both pass the same slot data to `PioneerView` from
+`@helm/ship-view`. Only Storybook imports jump playback from
+`@helm/ship-view/preview`.
 
 ## Views & Screens
 
@@ -50,7 +52,8 @@ Bridge
     └── Settings
 ```
 
-Each view is a composition of UI components + data bindings + transition definitions.
+Each view is a composition of UI components + data bindings + transition
+definitions.
 
 ## Animation Orchestration
 
@@ -62,7 +65,8 @@ Animation is not decoration. It communicates:
 -   **Hierarchy**: Parent fades, children stagger in (sequence)
 -   **State**: Pulsing means active, dim means unavailable (feedback)
 
-The interface stays **quiet by default**. Animation happens in response to user action or significant state change.
+The interface stays **quiet by default**. Animation happens in response to user
+action or significant state change.
 
 ### Framer Motion
 
@@ -239,7 +243,8 @@ function ShieldDisplay() {
 
 ### Real-Time Updates (Phase 2)
 
-Polling works but isn't ideal for time-sensitive events (discoveries, encounters). Phase 2 adds WebSocket support via Laravel Reverb:
+Polling works but isn't ideal for time-sensitive events (discoveries, encounters).
+Phase 2 adds WebSocket support via Laravel Reverb:
 
 ```
 ┌─────────────┐      ┌─────────────┐      ┌─────────────┐
@@ -253,7 +258,8 @@ Polling works but isn't ideal for time-sensitive events (discoveries, encounters
 -   Clients subscribe to their ship's channel
 -   Bridge receives push, updates local state, triggers UI
 
-This keeps WordPress focused on game logic while Reverb handles real-time distribution.
+This keeps WordPress focused on game logic while Reverb handles real-time
+distribution.
 
 ### Bootstrap Sequence
 
@@ -290,7 +296,8 @@ App Launch
 └─────────────────────────────────────┘
 ```
 
-The UI is interactive after step 1. Steps 2-3 happen in the background, populating IndexedDB for future sessions.
+The UI is interactive after step 1. Steps 2-3 happen in the background, populating
+IndexedDB for future sessions.
 
 ### Sync Flow Example
 
@@ -381,11 +388,19 @@ resources/packages/bridge/
 
 ## Decisions
 
-**Polling → WebSockets**: Start with polling for simplicity. Phase 2 adds Laravel Reverb for real-time push. WordPress fires events, Reverb distributes to subscribed clients.
+**Polling → WebSockets**: Start with polling for simplicity. Phase 2 adds Laravel
+Reverb for real-time push. WordPress fires events, Reverb distributes to subscribed
+clients.
 
-**No offline mode**: There is no gameplay without an Origin. If you want to play locally, you run a local Origin (your own WordPress instance). The Origin _is_ the game server - it processes time, validates actions, generates content. The client is just a viewport.
+**No offline mode**: There is no gameplay without an Origin. If you want to play
+locally, you run a local Origin (your own WordPress instance). The Origin _is_ the
+game server - it processes time, validates actions, generates content. The client is
+just a viewport.
 
-**Progressive loading**: Load critical shell data first (current ship state, immediate surroundings), render the UI, then async pull static data (star catalog, system details) in chunks. User sees a working interface immediately while background sync populates the cache.
+**Progressive loading**: Load critical shell data first (current ship state,
+immediate surroundings), render the UI, then async pull static data (star catalog,
+system details) in chunks. User sees a working interface immediately while
+background sync populates the cache.
 
 ## Open Questions
 

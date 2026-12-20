@@ -1,16 +1,21 @@
 # Real-Time Communication
 
-This design note compares the two transports Helm now supports. For the current implementation and setup, see [Broadcasting](dev/broadcasting.md). WordPress Heartbeat is the default. Configuring Reverb switches delivery to WebSockets.
+This design note compares the two transports Helm now supports. For the current
+implementation and setup, see [Broadcasting](dev/broadcasting.md). WordPress
+Heartbeat is the default. Configuring Reverb switches delivery to WebSockets.
 
 ## The Problem
 
-Helm is async — actions take hours. But players with the game open in a browser want to know when things happen without refreshing. "Your scan completed." "Your platform was raided." "An Other ship entered your system."
+Helm is async — actions take hours. But players with the game open in a browser want
+to know when things happen without refreshing. "Your scan completed." "Your platform
+was raided." "An Other ship entered your system."
 
 Two mechanisms, each with tradeoffs.
 
 ## Option 1: WebSockets
 
-A separate WebSocket server that WordPress pushes events to, and connected browsers receive them instantly.
+A separate WebSocket server that WordPress pushes events to, and connected browsers
+receive them instantly.
 
 ### Architecture
 
@@ -84,7 +89,9 @@ ws.presence(`system.${systemId}`)
 
 ## Option 2: WP Heartbeat API
 
-WordPress has a built-in polling mechanism — the Heartbeat API. It sends AJAX requests at regular intervals (default 15-60 seconds). Every WordPress admin page already uses it. The idea: piggyback game events onto this existing system.
+WordPress has a built-in polling mechanism — the Heartbeat API. It sends AJAX
+requests at regular intervals (default 15-60 seconds). Every WordPress admin page
+already uses it. The idea: piggyback game events onto this existing system.
 
 ### Architecture
 
@@ -154,7 +161,8 @@ jQuery(document).on('heartbeat-tick', (e, data) => {
 
 ### Custom Tick Rate
 
-The default Heartbeat interval (15-60 seconds) might be too slow for some events and too fast for battery life. Could implement a custom broadcast channel API on top:
+The default Heartbeat interval (15-60 seconds) might be too slow for some events and
+too fast for battery life. Could implement a custom broadcast channel API on top:
 
 ```php
 // Broadcast channel abstraction
@@ -256,7 +264,9 @@ add_filter('heartbeat_received', function (array $response, array $data) {
 
 ## Approach: Heartbeat First, WebSockets When Needed
 
-Start with Heartbeat. It fits the project philosophy: use WordPress APIs until we hit the limits of the platform. The game is async — actions take hours. A 15-second delay on notifications is invisible when your scan took 6 hours.
+Start with Heartbeat. It fits the project philosophy: use WordPress APIs until we
+hit the limits of the platform. The game is async — actions take hours. A 15-second
+delay on notifications is invisible when your scan took 6 hours.
 
 **Heartbeat handles everything initially:**
 
@@ -307,11 +317,14 @@ class CompositeBroadcaster implements GameBroadcaster {
 }
 ```
 
-The game code doesn't care which transport delivers the event. It just calls `push()`. The infrastructure decides how it gets there.
+The game code doesn't care which transport delivers the event. It just calls
+`push()`. The infrastructure decides how it gets there.
 
 ## Channel Design
 
-Every channel is private. The user is always authenticated through WordPress — we always know who's asking. Authorization logic determines what events a user receives based on their ships, location, and subscriptions.
+Every channel is private. The user is always authenticated through WordPress — we
+always know who's asking. Authorization logic determines what events a user receives
+based on their ships, location, and subscriptions.
 
 ```
 PRIVATE CHANNELS (all authenticated via WordPress)
@@ -327,11 +340,14 @@ PRESENCE CHANNELS (shows who's connected)
 └── presence-sector.{sector_id}         — who's in this sector
 ```
 
-Channel authorization checks ship position, ownership, and game state to determine access. A player can only subscribe to a system channel if they have a ship in that system.
+Channel authorization checks ship position, ownership, and game state to determine
+access. A player can only subscribe to a system channel if they have a ship in that
+system.
 
 ## Helm Event Types
 
-All events are delivered through authenticated channels. The user's ships, location, and game state determine which events they receive.
+All events are delivered through authenticated channels. The user's ships, location,
+and game state determine which events they receive.
 
 ```
 SHIP EVENTS → private-ship.{ship_post_id}

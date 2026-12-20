@@ -2,21 +2,27 @@
 
 ## What This Is
 
-The stellar map is the in-system counterpart to the astrometric star field. Astrometric shows the space between systems; stellar shows the space within a system — the star and its planets. It's a linear sensor readout, not a 3D scene.
+The stellar map is the in-system counterpart to the astrometric star field.
+Astrometric shows the space between systems; stellar shows the space within a system
+— the star and its planets. It's a linear sensor readout, not a 3D scene.
 
 ## Current State
 
 Shipped in `@helm/stellar` and `@helm/ui`:
 
 -   `SystemPlanet` / `SystemContents` types in `@helm/types`
--   `SystemMap` component in `@helm/ui` — horizontal grid of star glyph + planet glyphs with labels and orbit distances
+-   `SystemMap` component in `@helm/ui` — horizontal grid of star glyph + planet
+    glyphs with labels and orbit distances
 -   `planetSizeMap` in `@helm/ui` — maps planet type to glyph size
--   `SystemView` in `@helm/stellar` — composes SystemMap with a header (star name, spectral class, scan progress)
+-   `SystemView` in `@helm/stellar` — composes SystemMap with a header (star name,
+    spectral class, scan progress)
 -   Storybook stories covering small/large/scanned/unscanned systems
 
 ## Viewport Layout
 
-The stellar view fills the same viewport slot that the astrometric star field uses (the `viewport` prop of `SideDrawer`). The drawer continues to show ship systems and ship log.
+The stellar view fills the same viewport slot that the astrometric star field uses
+(the `viewport` prop of `SideDrawer`). The drawer continues to show ship systems and
+ship log.
 
 ### System Level (`/system/:nodeId`)
 
@@ -37,7 +43,9 @@ Drawer:
   Ship Log
 ```
 
-The SystemMap is a compact horizontal strip. Below it, a planet list provides the data table — same planets, different representation. Both are click targets for navigation.
+The SystemMap is a compact horizontal strip. Below it, a planet list provides the
+data table — same planets, different representation. Both are click targets for
+navigation.
 
 ### Planet Focused (`/system/:nodeId/planet/:planetId`)
 
@@ -57,17 +65,25 @@ Drawer:
   Ship Log
 ```
 
-Clicking a planet (from the map or the list) navigates to the planet route. The planet list gives way to that planet's stats. The system map remains visible with the selected planet anchored. Navigating back returns to the planet list.
+Clicking a planet (from the map or the list) navigates to the planet route. The
+planet list gives way to that planet's stats. The system map remains visible with
+the selected planet anchored. Navigating back returns to the planet list.
 
 ## Mobile Layout
 
-On mobile the SideDrawer stacks vertically (viewport on top, drawer below). The stellar viewport should not use the 1:1 aspect-ratio constraint that the astrometric 3D canvas uses — it's scrollable content, not a fixed canvas. The viewport should be full-length with the drawer underneath.
+On mobile the SideDrawer stacks vertically (viewport on top, drawer below). The
+stellar viewport should not use the 1:1 aspect-ratio constraint that the astrometric
+3D canvas uses — it's scrollable content, not a fixed canvas. The viewport should be
+full-length with the drawer underneath.
 
-This requires overriding or conditionalizing the mobile `aspect-ratio: 1` rule in SideDrawer for non-canvas viewports.
+This requires overriding or conditionalizing the mobile `aspect-ratio: 1` rule in
+SideDrawer for non-canvas viewports.
 
 ## View Transition
 
-When navigating to a planet route, the selected planet in the system map should slide/anchor to the right. This uses the View Transitions API or a CSS animation coordinated with the route change.
+When navigating to a planet route, the selected planet in the system map should
+slide/anchor to the right. This uses the View Transitions API or a CSS animation
+coordinated with the route change.
 
 ## Component Hierarchy
 

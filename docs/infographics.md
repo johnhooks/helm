@@ -4,80 +4,88 @@ Visual representations for at-a-glance information across Helm interfaces.
 
 ## Overview
 
-Helm needs a shared visual language for representing game entities across different contexts:
+Helm needs a shared visual language for representing game entities across different
+contexts:
 
 -   **Star Map (Astrometric)** - 3D canvas with Html overlays
 -   **Survey View** - System interior exploration
 -   **Ship Dashboard** - Status and equipment
 -   **Trade/Economy** - Resource flows and markets
 
-The same glyph for a gas giant should be recognizable whether it appears floating next to a 3D planet, in a survey table, or in a cargo manifest.
+The same glyph for a gas giant should be recognizable whether it appears floating
+next to a 3D planet, in a survey table, or in a cargo manifest.
 
 ## Entity Types
 
 ### Stars
 
 **Properties to visualize:**
-| Property | Visual Approach |
-|----------|-----------------|
-| Spectral class (O/B/A/F/G/K/M) | Color gradient (blue → yellow → red) |
-| Size/luminosity | Glyph scale or ring thickness |
-| Multi-star system | Linked circles or orbital indicator |
-| Variable star | Pulsing animation or variance indicator |
-| Distance from player | Opacity fade or size reduction |
+
+| Property                       | Visual Approach                         |
+| ------------------------------ | --------------------------------------- |
+| Spectral class (O/B/A/F/G/K/M) | Color gradient (blue → yellow → red)    |
+| Size/luminosity                | Glyph scale or ring thickness           |
+| Multi-star system              | Linked circles or orbital indicator     |
+| Variable star                  | Pulsing animation or variance indicator |
+| Distance from player           | Opacity fade or size reduction          |
 
 **Status indicators:**
-| Status | Glyph/Badge |
-|--------|-------------|
-| Unvisited | Hollow circle |
-| Visited | Filled circle |
-| Current location | Pulsing ring / "you are here" |
-| Within jump range | Bright / full opacity |
-| Out of range | Dim / reduced opacity |
-| Has station | Small dock icon |
-| Has anomaly | Warning/interest marker |
-| First discovery | Crown/star badge |
+
+| Status            | Glyph/Badge                   |
+| ----------------- | ----------------------------- |
+| Unvisited         | Hollow circle                 |
+| Visited           | Filled circle                 |
+| Current location  | Pulsing ring / "you are here" |
+| Within jump range | Bright / full opacity         |
+| Out of range      | Dim / reduced opacity         |
+| Has station       | Small dock icon               |
+| Has anomaly       | Warning/interest marker       |
+| First discovery   | Crown/star badge              |
 
 ### Planets
 
 **Type glyphs (silhouette + color):**
-| Type | Visual |
-|------|--------|
-| Terrestrial | Small solid circle, earth tones |
+
+| Type        | Visual                           |
+| ----------- | -------------------------------- |
+| Terrestrial | Small solid circle, earth tones  |
 | Super-Earth | Medium solid circle, earth tones |
-| Gas Giant | Large circle with bands |
-| Ice Giant | Large circle, blue-white |
-| Hot Jupiter | Large circle, orange glow |
-| Dwarf | Tiny circle, grey |
-| Molten | Circle with magma cracks |
-| Frozen | Circle with ice texture |
+| Gas Giant   | Large circle with bands          |
+| Ice Giant   | Large circle, blue-white         |
+| Hot Jupiter | Large circle, orange glow        |
+| Dwarf       | Tiny circle, grey                |
+| Molten      | Circle with magma cracks         |
+| Frozen      | Circle with ice texture          |
 
 **Property indicators:**
-| Property | Visual |
-|----------|--------|
-| Habitable | Green ring or leaf icon |
-| Has moons | Small dots in orbit |
-| Size (radius) | Glyph scale |
-| Temperature | Color temperature (blue=cold, red=hot) |
-| Resources present | Small resource icons below |
+
+| Property          | Visual                                 |
+| ----------------- | -------------------------------------- |
+| Habitable         | Green ring or leaf icon                |
+| Has moons         | Small dots in orbit                    |
+| Size (radius)     | Glyph scale                            |
+| Temperature       | Color temperature (blue=cold, red=hot) |
+| Resources present | Small resource icons below             |
 
 **Status:**
-| Status | Indicator |
-|--------|-----------|
-| Unsurveyed | Question mark overlay |
-| Surveyed | Checkmark or clear view |
-| Being surveyed | Progress ring |
-| Has active mining | Pickaxe icon |
+
+| Status            | Indicator               |
+| ----------------- | ----------------------- |
+| Unsurveyed        | Question mark overlay   |
+| Surveyed          | Checkmark or clear view |
+| Being surveyed    | Progress ring           |
+| Has active mining | Pickaxe icon            |
 
 ### Asteroid Belts
 
 **Type indicators:**
-| Type | Visual |
-|------|--------|
-| Rocky | Brown scattered dots |
+
+| Type     | Visual                     |
+| -------- | -------------------------- |
+| Rocky    | Brown scattered dots       |
 | Metallic | Silver/grey scattered dots |
-| Icy | Blue-white scattered dots |
-| Mixed | Multi-color scattered dots |
+| Icy      | Blue-white scattered dots  |
+| Mixed    | Multi-color scattered dots |
 
 **Properties:**
 
@@ -87,13 +95,14 @@ The same glyph for a gas giant should be recognizable whether it appears floatin
 ### Stations
 
 **Type icons:**
-| Type | Icon Concept |
-|------|--------------|
-| Trading | Currency/exchange symbol |
-| Mining | Pickaxe/drill |
-| Research | Flask/telescope |
-| Military | Shield/chevron |
-| Refueling | Fuel pump/lightning |
+
+| Type      | Icon Concept             |
+| --------- | ------------------------ |
+| Trading   | Currency/exchange symbol |
+| Mining    | Pickaxe/drill            |
+| Research  | Flask/telescope          |
+| Military  | Shield/chevron           |
+| Refueling | Fuel pump/lightning      |
 
 **Service badges (small icons):**
 
@@ -106,13 +115,14 @@ The same glyph for a gas giant should be recognizable whether it appears floatin
 ### Anomalies
 
 **Type + danger level:**
-| Type | Icon | Danger Color |
-|------|------|--------------|
-| Derelict | Broken ship | Yellow |
-| Signal | Radio waves | Green |
-| Artifact | Crystal/relic | Blue |
-| Phenomenon | Swirl/void | Purple |
-| Wreckage | Debris | Orange |
+
+| Type       | Icon          | Danger Color |
+| ---------- | ------------- | ------------ |
+| Derelict   | Broken ship   | Yellow       |
+| Signal     | Radio waves   | Green        |
+| Artifact   | Crystal/relic | Blue         |
+| Phenomenon | Swirl/void    | Purple       |
+| Wreckage   | Debris        | Orange       |
 
 Danger level: border thickness or glow intensity
 
@@ -132,34 +142,37 @@ Danger level: border thickness or glow intensity
 -   Shield type (defense indicator)
 
 **State indicators:**
-| State | Visual |
-|-------|--------|
-| Idle | Static ship icon |
-| In transit | Ship with motion lines |
-| Scanning | Ship with pulse rings |
-| Mining | Ship with beam to asteroid |
-| Docked | Ship merged with station |
+
+| State      | Visual                     |
+| ---------- | -------------------------- |
+| Idle       | Static ship icon           |
+| In transit | Ship with motion lines     |
+| Scanning   | Ship with pulse rings      |
+| Mining     | Ship with beam to asteroid |
+| Docked     | Ship merged with station   |
 
 ### Routes/Connections
 
 **Status styling:**
-| Status | Line Style |
-|--------|------------|
-| Discovered | Dotted, dim |
-| Plotted | Dashed, medium |
-| Traveled | Solid, bright |
-| Blocked | Red, X markers |
+
+| Status              | Line Style     |
+| ------------------- | -------------- |
+| Discovered          | Dotted, dim    |
+| Plotted             | Dashed, medium |
+| Traveled            | Solid, bright  |
+| Blocked             | Red, X markers |
 | Active (in transit) | Animated pulse |
 
 ### Resources
 
 **Category colors:**
-| Category | Color Family |
-|----------|--------------|
-| Ores | Earth tones (brown, copper, silver, gold) |
-| Gases | Blues and purples |
-| Ice | White and cyan |
-| Organics | Greens |
+
+| Category | Color Family                              |
+| -------- | ----------------------------------------- |
+| Ores     | Earth tones (brown, copper, silver, gold) |
+| Gases    | Blues and purples                         |
+| Ice      | White and cyan                            |
+| Organics | Greens                                    |
 
 **Rarity indicators:**
 
@@ -168,13 +181,15 @@ Danger level: border thickness or glow intensity
 -   Rare: Silver border
 -   Very Rare: Gold border
 
-**Small icons for each resource type** - simple geometric shapes that read at small sizes.
+**Small icons for each resource type** - simple geometric shapes that read at small
+sizes.
 
 ## Priority Recommendations
 
 ### Highest Priority (Core Gameplay Loop)
 
-1. **Star status badges** - At a glance: can I jump there? Have I been there? Is there something interesting?
+1. **Star status badges** - At a glance: can I jump there? Have I been there? Is
+   there something interesting?
 
     - Reachability (in range / out of range)
     - Visit status (unvisited / visited / current)

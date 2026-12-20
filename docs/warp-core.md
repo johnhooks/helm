@@ -2,7 +2,8 @@
 
 ## Overview
 
-Ships are powered by a **warp core** - a finite resource that cannot be refueled, only replaced. The core provides two things:
+Ships are powered by a **warp core** - a finite resource that cannot be refueled,
+only replaced. The core provides two things:
 
 1. **Jump capacity** - The ability to make warp jumps (permanent consumption)
 2. **Power output** - Energy for ship operations (regenerating)
@@ -14,7 +15,8 @@ This creates a two-layer resource system with different planning horizons:
 
 ## Core Life
 
-The warp core has a finite lifespan measured in **light-years of jump capacity**. Each jump permanently consumes some of this capacity based on distance traveled.
+The warp core has a finite lifespan measured in **light-years of jump capacity**.
+Each jump permanently consumes some of this capacity based on distance traveled.
 
 When core life reaches zero:
 
@@ -34,13 +36,18 @@ Cores cannot be "refueled" or "recharged." A depleted core must be fully replace
 
 Cores have a fundamental tradeoff: **recharge rate vs. longevity**.
 
-A "hot" core regenerates power quickly but burns out faster per jump. A "cold" core regenerates slowly but lasts longer. This creates meaningful player choice at purchase time, not moment-to-moment micromanagement.
+A "hot" core regenerates power quickly but burns out faster per jump. A "cold" core
+regenerates slowly but lasts longer. This creates meaningful player choice at
+purchase time, not moment-to-moment micromanagement.
 
 ## Epoch Series
 
-The first generation of warp cores are the **Epoch series** from **Epoch Labs** — the company that grew out of the CERN Subspace Research Division. See `manufacturers.md` for their full history.
+The first generation of warp cores are the **Epoch series** from **Epoch Labs** —
+the company that grew out of the CERN Subspace Research Division. See
+`manufacturers.md` for their full history.
 
-All three variants share the same base platform with different tuning. Epoch trusts the pilot to choose the tradeoff that matches their mission.
+All three variants share the same base platform with different tuning. Epoch trusts
+the pilot to choose the tradeoff that matches their mission.
 
 | Model       | Type      | Philosophy                                         |
 | ----------- | --------- | -------------------------------------------------- |
@@ -58,20 +65,23 @@ Same core, different tuning. The suffix tells you what the engineers optimized f
 | Epoch-S | 750       | 10         | 1.0x            | 1.0x        |
 | Epoch-R | 500       | 20         | 1.5x            | 1.1x        |
 
-**Base Output** affects all systems that scale with core power - including drive range and sensor range. A cold Epoch-E core produces 90% output, reducing effective range but contributing to its conservative nature. A hot Epoch-R produces 110%, slightly extending capabilities at the cost of faster decay.
+**Base Output** affects all systems that scale with core power - including drive
+range and sensor range. A cold Epoch-E core produces 90% output, reducing effective
+range but contributing to its conservative nature. A hot Epoch-R produces 110%,
+slightly extending capabilities at the cost of faster decay.
 
 _Starting values, subject to balancing._
 
 ### Choosing a core for System Scan
 
-Epoch-E in Efficiency mode can sustain a search on recharge alone. Pair
-it with ACU for wrecks or DSC for deposits. The scanner slows as the
-search deepens. Stop the scan to recover a find.
+Epoch-E in Efficiency mode can sustain a search on recharge alone. Pair it with ACU
+for wrecks or DSC for deposits. The scanner slows as the search deepens. Stop the
+scan to recover a find.
 
-Epoch-R gives the quickest first look. Overdrive speeds up the search
-and drains the battery sooner. At full depth Rapid requests 2.5 times
-the initial draw. Standard and Endurance request twice the initial draw.
-See the [seven-day comparison](../tests/_data/scenarios/system-scan-playtests/balance.md#core-choices).
+Epoch-R gives the quickest first look. Overdrive speeds up the search and drains the
+battery sooner. At full depth Rapid requests 2.5 times the initial draw. Standard
+and Endurance request twice the initial draw. See the
+[seven-day comparison](../tests/_data/scenarios/system-scan-playtests/balance.md#core-choices).
 
 ### Example: Two Pilots
 
@@ -99,7 +109,9 @@ The warp core continuously generates power, stored in a capacitor:
 -   **Current**: How much is available now (calculated, not stored)
 -   **Regeneration**: Units restored per hour (varies by core type)
 
-Power regenerates over real time. The system stores **when power will be full**, not the current level. Current power is always calculated from this countdown. This means no polling, no ticks - just timestamps and math.
+Power regenerates over real time. The system stores **when power will be full**, not
+the current level. Current power is always calculated from this countdown. This
+means no polling, no ticks - just timestamps and math.
 
 ### Power Consumption
 
@@ -128,15 +140,22 @@ The penalty is paid at jump time, not during operations.
 
 ### No Management, Just Consequences
 
-Power is not something players allocate or configure mid-flight. Ship configuration (what core you have, what systems are installed) determines capabilities. Players make decisions about _actions_ ("Do I scan now or wait?"), not _settings_ ("Allocate 40% to sensors").
+Power is not something players allocate or configure mid-flight. Ship configuration
+(what core you have, what systems are installed) determines capabilities. Players
+make decisions about _actions_ ("Do I scan now or wait?"), not _settings_ ("Allocate
+40% to sensors").
 
 Configuration happens at stations. In space, you use your ship as built.
 
 ## Display Behavior
 
-When an operation is in progress, the UI shows power draining gradually over the operation's duration. When idle, power ticks back up toward full. This is purely visual - the accounting happens instantly when an operation starts, but the animation makes operations feel connected to ship state.
+When an operation is in progress, the UI shows power draining gradually over the
+operation's duration. When idle, power ticks back up toward full. This is purely
+visual - the accounting happens instantly when an operation starts, but the
+animation makes operations feel connected to ship state.
 
-No server polling required. Frontend calculates display values from timestamps using the same math as the backend.
+No server polling required. Frontend calculates display values from timestamps using
+the same math as the backend.
 
 ## Derelict Ships
 
@@ -154,7 +173,8 @@ The player must call for rescue, abandon ship, or wait to be salvaged.
 ### Strategic Decisions
 
 -   **Route planning**: Minimize total jump distance to preserve core
--   **Core investment**: Expensive hot core for active play, cheap cold core for patience
+-   **Core investment**: Expensive hot core for active play, cheap cold core for
+    patience
 -   **Ship mortality**: All ships eventually die, creates attachment and loss
 -   **Salvage value**: Derelict ships may have cores with remaining life
 
@@ -162,7 +182,8 @@ The player must call for rescue, abandon ship, or wait to be salvaged.
 
 -   **Scan timing**: Wait for power or scan now?
 -   **Power budgeting**: Save power for emergency operations?
--   **Operational tempo**: Hot cores enable aggressive play, cold cores reward patience
+-   **Operational tempo**: Hot cores enable aggressive play, cold cores reward
+    patience
 
 ### Economic Connections
 
@@ -195,13 +216,23 @@ The Epoch Mk I line is the foundation, not the ceiling.
 
 **Mark progression:**
 
--   **Epoch Mk II** — Improved across the board. The E/S/R tradeoff persists but the weaknesses soften. An Epoch-E Mk II still regens slowly, but 7/hr instead of 5/hr. The identity stays; the penalty shrinks.
--   **Epoch Mk III** — Endgame cores. Higher life, better regen, more output. The gap between E and R narrows — they're all genuinely good, just tuned differently.
+-   **Epoch Mk II** — Improved across the board. The E/S/R tradeoff persists but the
+    weaknesses soften. An Epoch-E Mk II still regens slowly, but 7/hr instead of
+    5/hr. The identity stays; the penalty shrinks.
+-   **Epoch Mk III** — Endgame cores. Higher life, better regen, more output. The
+    gap between E and R narrows — they're all genuinely good, just tuned
+    differently.
 
-**Firmware versions** within each mark refine the tuning. Epoch-S Mk I v2 might improve regen by 5% over v1. Small changes, released over time, keeping the meta fresh.
+**Firmware versions** within each mark refine the tuning. Epoch-S Mk I v2 might
+improve regen by 5% over v1. Small changes, released over time, keeping the meta
+fresh.
 
 **New entrants:**
 
--   **Next-generation labs** — Companies that didn't exist at launch. Different core architectures with tradeoffs Epoch never considered.
--   **Crossover cores** — A sensor company builds a core that extends scan range while it's running. Bad output, great passive bonus. See `manufacturers.md`.
--   **Salvaged technology** — Ancient/alien cores found in deep-space derelicts. Properties that don't follow normal physics. Rare, unreproducible, highly sought after.
+-   **Next-generation labs** — Companies that didn't exist at launch. Different core
+    architectures with tradeoffs Epoch never considered.
+-   **Crossover cores** — A sensor company builds a core that extends scan range
+    while it's running. Bad output, great passive bonus. See `manufacturers.md`.
+-   **Salvaged technology** — Ancient/alien cores found in deep-space derelicts.
+    Properties that don't follow normal physics. Rare, unreproducible, highly sought
+    after.

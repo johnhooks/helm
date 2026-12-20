@@ -20,10 +20,10 @@ API keys and stored values do not change to match them.
 | %       | Percentage                             | 8.3%       |
 | ×       | Multiplier                             | 1.3×       |
 
-Use SEC, MIN, HR, and D consistently in readouts; avoid mixing H, HRS, HOURS,
-and HR. Countdown components may retain their existing compact time formatting
-and clock notation (such as 00:00); this reference does not require replacing
-those formats with readout units.
+Use SEC, MIN, HR, and D consistently in readouts; avoid mixing H, HRS, HOURS, and
+HR. Countdown components may retain their existing compact time formatting and clock
+notation (such as 00:00); this reference does not require replacing those formats
+with readout units.
 
 ## Compact labels
 
@@ -45,9 +45,9 @@ those formats with readout units.
 | ETA     | Estimated time of arrival |
 
 Use compact labels where space calls for them, not as a blanket replacement for
-clear short words. Keep WORK, CHANCE, RANGE, SPEED, and PEAK IN spelled out.
-“Peak in” describes expected time to peak scan effectiveness, not arrival or a
-guaranteed discovery; do not label it ETA.
+clear short words. Keep WORK, CHANCE, RANGE, SPEED, and PEAK IN spelled out. “Peak
+in” describes expected time to peak scan effectiveness, not arrival or a guaranteed
+discovery; do not label it ETA.
 
 ## Readout formatting
 
@@ -55,7 +55,7 @@ guaranteed discovery; do not label it ETA.
 -   Example: Peak in uses `value="~1.2"` and `unit="HR"`.
 -   Power values use at least one and at most two decimal places: 1.0, 1.3, 1.34.
 -   Round for display only. Keep full precision in calculations and charging.
--   Percentage readouts use one decimal place. Percent signs may stay with the
-    value when that is the established component pattern.
+-   Percentage readouts use one decimal place. Percent signs may stay with the value
+    when that is the established component pattern.
 -   Keep accessible progress labels descriptive even when visible labels are short.
 -   Add new abbreviations here before introducing competing spellings in components.

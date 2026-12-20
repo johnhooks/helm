@@ -1,20 +1,30 @@
 # Scenario: Spectre vs Striker
 
-A working document tracing how the ambush engagement plays out mechanically. Maps each phase against implementation status to identify what exists and what needs to change.
+A working document tracing how the ambush engagement plays out mechanically. Maps
+each phase against implementation status to identify what exists and what needs to
+change.
 
-See `docs/conflict.md` for the design concepts (emergent stealth, actions vs state, engagement chain, parent-child actions).
+See `docs/conflict.md` for the design concepts (emergent stealth, actions vs state,
+engagement chain, parent-child actions).
 
 ---
 
 ## Passive Scanning Model
 
-Passive scanning is always on. It's not an action — it's a ship state with a tunable frequency.
+Passive scanning is always on. It's not an action — it's a ship state with a tunable
+frequency.
 
-**The knob:** `passive_scan_interval` — seconds between samples. Tunable like shield priority. Range: 60s (fastest, expensive) to 600s (slowest, cheap). Default: 300s.
+**The knob:** `passive_scan_interval` — seconds between samples. Tunable like shield
+priority. Range: 60s (fastest, expensive) to 600s (slowest, cheap). Default: 300s.
 
-**The cost:** Capacitor drain scales with frequency. Faster updates cost more power. A miner wanting threat alerts every 5 minutes pays less than a Spectre wanting targeting-quality updates every 60 seconds.
+**The cost:** Capacitor drain scales with frequency. Faster updates cost more power.
+A miner wanting threat alerts every 5 minutes pays less than a Spectre wanting
+targeting-quality updates every 60 seconds.
 
-**The output:** Each sample that detects something creates a `passive_scan` ship_action record. Not player-initiated — system-created at the configured interval. Same table, same REST endpoint, same client timeline as every other action.
+**The output:** Each sample that detects something creates a `passive_scan`
+ship_action record. Not player-initiated — system-created at the configured
+interval. Same table, same REST endpoint, same client timeline as every other
+action.
 
 ```
 ship_action: {
@@ -35,9 +45,14 @@ ship_action: {
 
 No record created if the node is quiet — no point logging silence.
 
-**Detection quality** is a function of how many samples have accumulated. More samples at higher frequency = higher confidence faster (integration gain, `sqrt(N)` from DSP formulas). The miner's slow interval builds confidence slowly — enough to know "something's here." The Spectre's fast interval builds targeting-quality confidence quickly — enough to attempt a lock.
+**Detection quality** is a function of how many samples have accumulated. More
+samples at higher frequency = higher confidence faster (integration gain, `sqrt(N)`
+from DSP formulas). The miner's slow interval builds confidence slowly — enough to
+know "something's here." The Spectre's fast interval builds targeting-quality
+confidence quickly — enough to attempt a lock.
 
-Higher frequency also costs more capacitor, and for PVP-quality detections, the cost is higher still. Want faster, more reliable target data? Pay for it.
+Higher frequency also costs more capacitor, and for PVP-quality detections, the cost
+is higher still. Want faster, more reliable target data? Pay for it.
 
 ---
 
@@ -97,9 +112,12 @@ t=420   Striker: cooldown complete, jump action fulfilled
 
 ## Phase 2: The Spectre Listens
 
-The Spectre has been sitting dark with passive scan at 60s interval. The system creates `passive_scan` records every 60 seconds. Until now, all detections arrays were empty — the node was quiet.
+The Spectre has been sitting dark with passive scan at 60s interval. The system
+creates `passive_scan` records every 60 seconds. Until now, all detections arrays
+were empty — the node was quiet.
 
-When the Striker arrives and starts emitting (cooldown + shield_regen), the next passive scan tick picks it up:
+When the Striker arrives and starts emitting (cooldown + shield_regen), the next
+passive scan tick picks it up:
 
 ```
 t=300   System creates passive_scan record for Spectre
@@ -133,9 +151,12 @@ t=600   Several ticks later — high confidence
           -> Spectre now knows: a shielded ship is at this node
 ```
 
-The DSC sensor's affinity for continuous emissions gives the Spectre good confidence on the shield_regen signal. Each tick adds samples and confidence grows via integration gain.
+The DSC sensor's affinity for continuous emissions gives the Spectre good confidence
+on the shield_regen signal. Each tick adds samples and confidence grows via
+integration gain.
 
-**The Striker's passive scan (at 300s interval) detects nothing.** The Spectre is dark — zero emissions. Even at higher frequency, you can't detect what isn't there.
+**The Striker's passive scan (at 300s interval) detects nothing.** The Spectre is
+dark — zero emissions. Even at higher frequency, you can't detect what isn't there.
 
 ### Implementation Status
 
@@ -158,9 +179,11 @@ The DSC sensor's affinity for continuous emissions gives the Spectre good confid
 
 ## Phase 3: The Decision
 
-The Spectre's player checks in. Their timeline shows passive_scan records with a shielded ship at their node. Decision time.
+The Spectre's player checks in. Their timeline shows passive_scan records with a
+shielded ship at their node. Decision time.
 
-They choose to engage. The engagement sequence is a series of state toggles — these are instant mutations, not actions:
+They choose to engage. The engagement sequence is a series of state toggles — these
+are instant mutations, not actions:
 
 ```
 t=700   Spectre: engage shields (state toggle)
@@ -173,9 +196,14 @@ t=700   Spectre: arm torpedoes (state toggle)
           -> action slot: unaffected
 ```
 
-**The Spectre is now emitting.** Shield regen is faint (0.2 power) but detectable. The Striker's passive scan (at 300s interval) might pick it up on the next tick — but may not, depending on the ACU's affinity for continuous signals and the confidence achieved in a single sample.
+**The Spectre is now emitting.** Shield regen is faint (0.2 power) but detectable.
+The Striker's passive scan (at 300s interval) might pick it up on the next tick —
+but may not, depending on the ACU's affinity for continuous signals and the
+confidence achieved in a single sample.
 
-The critical timing question: **how long does the Spectre's shield power-up take?** This window is when the Spectre is emitting but not yet combat-ready. This is a formula tuning target for the workbench.
+The critical timing question: **how long does the Spectre's shield power-up take?**
+This window is when the Spectre is emitting but not yet combat-ready. This is a
+formula tuning target for the workbench.
 
 ### Implementation Status
 
@@ -193,7 +221,9 @@ The critical timing question: **how long does the Spectre's shield power-up take
 
 ## Phase 4: The Attack
 
-The Spectre's player clicks "Fire torpedo at contact." This initiates a multi-phase action. The detection confidence from their passive_scan results feeds into the targeting lock probability.
+The Spectre's player clicks "Fire torpedo at contact." This initiates a multi-phase
+action. The detection confidence from their passive_scan results feeds into the
+targeting lock probability.
 
 ```
 t=760   Spectre: fire_torpedo submitted (target: detected contact)
@@ -219,7 +249,9 @@ t=890   Spectre: fire_torpedo Phase 3 -> engagement result
               result: { shield_absorbed: 35, hull_damage: 5 }
 ```
 
-**This is the commitment point.** The moment the targeting lock begins, the Spectre broadcasts a loud weapons_fire emission. The Striker's passive scan picks it up on its next tick.
+**This is the commitment point.** The moment the targeting lock begins, the Spectre
+broadcasts a loud weapons_fire emission. The Striker's passive scan picks it up on
+its next tick.
 
 ### Implementation Status
 
@@ -250,7 +282,10 @@ torpedo_impact (child action, parent: spectre's fire_torpedo):
   t=890  -> result: { shield_absorbed: 35, hull_damage: 5 }
 ```
 
-The passive scan gave warning — if the Striker's interval caught the emission before impact. The impact is the event. Both are ship_action records on the Striker's ship. Whether the Striker knows who fired depends on the detection tier — `parent_id` links to the Spectre's action but that relationship is never sent to the client.
+The passive scan gave warning — if the Striker's interval caught the emission before
+impact. The impact is the event. Both are ship_action records on the Striker's ship.
+Whether the Striker knows who fired depends on the detection tier — `parent_id`
+links to the Spectre's action but that relationship is never sent to the client.
 
 ### Implementation Status
 
@@ -264,9 +299,13 @@ The passive scan gave warning — if the Striker's interval caught the emission 
 
 ## Phase 6: The Aftermath
 
-The Spectre is fully visible — weapons emission, shield emission, everything broadcasting. If the Striker survives, the fight becomes conventional. Both ships are emitting, both know about each other.
+The Spectre is fully visible — weapons emission, shield emission, everything
+broadcasting. If the Striker survives, the fight becomes conventional. Both ships
+are emitting, both know about each other.
 
-The Spectre's advantage was information asymmetry — it knew the Striker was there, the Striker didn't know about the Spectre. That advantage evaporated the moment the Spectre fired.
+The Spectre's advantage was information asymmetry — it knew the Striker was there,
+the Striker didn't know about the Spectre. That advantage evaporated the moment the
+Spectre fired.
 
 ### Implementation Status
 
@@ -280,7 +319,8 @@ The Spectre's advantage was information asymmetry — it knew the Striker was th
 
 ## The Pair Ambush
 
-Two Spectres change the math. Coordinated torpedo salvos overwhelm shields that a single salvo wouldn't break.
+Two Spectres change the math. Coordinated torpedo salvos overwhelm shields that a
+single salvo wouldn't break.
 
 ```
 Both Spectres: passive_scan ticks -> both detect Striker over time
@@ -291,7 +331,9 @@ Both Spectres: fire_torpedo (coordinated timing)
   -> Striker takes hull damage before responding
 ```
 
-The coordination requirement is real — both players need to be online and time their attacks. A missed window means one Spectre fires alone, the Striker survives, and both Spectres are now visible.
+The coordination requirement is real — both players need to be online and time their
+attacks. A missed window means one Spectre fires alone, the Striker survives, and
+both Spectres are now visible.
 
 ### Key Questions for Workbench Validation
 
@@ -324,7 +366,8 @@ What this scenario requires that doesn't exist yet, in rough dependency order:
 
 -   `shields_engaged_at` on `InternalShipState`
 -   Shield power-up curve formula in `@helm/formulas`
--   `ShieldSystem` reads engagement timestamp, computes current strength via `shields_full_at`
+-   `ShieldSystem` reads engagement timestamp, computes current strength via
+    `shields_full_at`
 -   Emission profile: louder during power-up, silent when full
 
 ### 3. Weapon Arming State
@@ -335,7 +378,8 @@ What this scenario requires that doesn't exist yet, in rough dependency order:
 
 ### 4. Detection-Gated Targeting
 
--   `fire_torpedo` / `fire_phaser` require prior detection above confidence threshold
+-   `fire_torpedo` / `fire_phaser` require prior detection above confidence
+    threshold
 -   Detection confidence feeds into lock probability
 -   Multi-phase fire: lock attempt -> fire -> impact
 -   Lock duration from weapon system + pilot skill (not sensor)

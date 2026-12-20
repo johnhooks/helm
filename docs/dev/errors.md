@@ -1,6 +1,11 @@
 # Error Handling
 
-Helm's error system spans PHP and TypeScript with a shared contract: every error carries a **code** for programmatic matching and a **message** for human display. The format flows unchanged from server to client — PHP throws a `HelmException`, the REST boundary serializes it as a `WP_Error`, WordPress sends JSON, and the client reconstructs it as a `HelmError`. At every layer, the code is stable and the message is translatable.
+Helm's error system spans PHP and TypeScript with a shared contract: every error
+carries a **code** for programmatic matching and a **message** for human display.
+The format flows unchanged from server to client — PHP throws a `HelmException`, the
+REST boundary serializes it as a `WP_Error`, WordPress sends JSON, and the client
+reconstructs it as a `HelmError`. At every layer, the code is stable and the message
+is translatable.
 
 ## Key Files
 
@@ -18,15 +23,22 @@ Helm's error system spans PHP and TypeScript with a shared contract: every error
 
 ## Error Codes
 
-All codes use dot notation: `helm.{domain}.{error_name}`. The `helm.` prefix scopes away from WordPress core codes like `rest_forbidden`.
+All codes use dot notation: `helm.{domain}.{error_name}`. The `helm.` prefix scopes
+away from WordPress core codes like `rest_forbidden`.
 
-On the server, `ErrorCode` is a backed enum. Each case maps to an HTTP status via `httpStatus()` and can produce a `WP_Error` via `error(__('message', 'helm'))`. On the client, `ErrorCode` holds codes that originate in JavaScript (datacore faults, store failures). `ServerErrorCode` mirrors the PHP enum for matching against API responses — you never construct a `HelmError` with a `ServerErrorCode`.
+On the server, `ErrorCode` is a backed enum. Each case maps to an HTTP status via
+`httpStatus()` and can produce a `WP_Error` via `error(__('message', 'helm'))`. On
+the client, `ErrorCode` holds codes that originate in JavaScript (datacore faults,
+store failures). `ServerErrorCode` mirrors the PHP enum for matching against API
+responses — you never construct a `HelmError` with a `ServerErrorCode`.
 
 ## Server Side (PHP)
 
 ### HelmException and chaining
 
-Domain code throws `HelmException` (or a subclass like `ActionException`) with an `ErrorCode` and a translatable message. PHP's native `$previous` parameter chains inner causes:
+Domain code throws `HelmException` (or a subclass like `ActionException`) with an
+`ErrorCode` and a translatable message. PHP's native `$previous` parameter chains
+inner causes:
 
 ```php
 throw new ActionException(
@@ -36,11 +48,15 @@ throw new ActionException(
 );
 ```
 
-`toWpError()` walks the `$previous` chain and calls `WP_Error::add()` for each `HelmException`, preserving the full error tree in the serialized response.
+`toWpError()` walks the `$previous` chain and calls `WP_Error::add()` for each
+`HelmException`, preserving the full error tree in the serialized response.
 
 ### REST boundary
 
-REST controllers are the catch boundary. They convert exceptions to `WP_Error` responses with HTTP status codes. WordPress serializes the result as JSON with the shape `{ code, message, data, additional_errors }`. This JSON shape is the contract between server and client.
+REST controllers are the catch boundary. They convert exceptions to `WP_Error`
+responses with HTTP status codes. WordPress serializes the result as JSON with the
+shape `{ code, message, data, additional_errors }`. This JSON shape is the contract
+between server and client.
 
 ## Client Side (TypeScript)
 
@@ -48,20 +64,30 @@ REST controllers are the catch boundary. They convert exceptions to `WP_Error` r
 
 `HelmError` extends `Error` with a deliberate layout:
 
--   **`message`** holds the error **code** (e.g., `helm.navigation.no_route`). This appears in stack traces and `toThrow()` matchers — greppable and locale-independent.
+-   **`message`** holds the error **code** (e.g., `helm.navigation.no_route`). This
+    appears in stack traces and `toThrow()` matchers — greppable and
+    locale-independent.
 -   **`detail`** holds the translatable, player-facing string. Never match on it.
--   **`isSafe`** marks whether `detail` is safe to render in the UI. Defaults to `false`.
+-   **`isSafe`** marks whether `detail` is safe to render in the UI. Defaults to
+    `false`.
 -   **`data`** preserves the WP_Error data bag (HTTP status, params).
--   **`causes`** holds nested errors from `additional_errors` (horizontal chain). `Error.cause` holds the wrapped original (vertical chain).
+-   **`causes`** holds nested errors from `additional_errors` (horizontal chain).
+    `Error.cause` holds the wrapped original (vertical chain).
 
 ### Safe vs unsafe
 
-This is the core design decision. Not every error message should reach the player — a raw SQLite error or a JS stack trace leaks internals. `isSafe` is the gate:
+This is the core design decision. Not every error message should reach the player —
+a raw SQLite error or a JS stack trace leaks internals. `isSafe` is the gate:
 
--   **Unsafe by default**: `new HelmError(...)`, `HelmError.from(nativeError)`, and `assert()` all produce unsafe errors. Their details are developer diagnostics.
--   **Explicitly safe**: `HelmError.safe()`, `HelmError.safeFrom()`, and `HelmError.from(wpRestResponse)` produce safe errors. Server errors are safe because PHP already provides translatable messages. Client code opts in via `safe()`.
+-   **Unsafe by default**: `new HelmError(...)`, `HelmError.from(nativeError)`, and
+    `assert()` all produce unsafe errors. Their details are developer diagnostics.
+-   **Explicitly safe**: `HelmError.safe()`, `HelmError.safeFrom()`, and
+    `HelmError.from(wpRestResponse)` produce safe errors. Server errors are safe
+    because PHP already provides translatable messages. Client code opts in via
+    `safe()`.
 
-`formatError()` enforces this at render time — it replaces unsafe details with a generic fallback and only surfaces safe messages from the cause chain.
+`formatError()` enforces this at render time — it replaces unsafe details with a
+generic fallback and only surfaces safe messages from the cause chain.
 
 ### Converting errors
 
@@ -75,7 +101,8 @@ This is the core design decision. Not every error message should reach the playe
 
 ### Typical store pattern
 
-Store resolvers and actions catch errors and wrap them with `safe()` before dispatching failure actions:
+Store resolvers and actions catch errors and wrap them with `safe()` before
+dispatching failure actions:
 
 ```typescript
 } catch (error) {
@@ -93,7 +120,9 @@ Store resolvers and actions catch errors and wrap them with `safe()` before disp
 
 ### ErrorBoundary fallbacks
 
-React ErrorBoundary fallbacks are the last line of defense. They use `safeFrom()` to guarantee a safe message reaches the player, while preserving more specific messages from deeper in the stack when they exist:
+React ErrorBoundary fallbacks are the last line of defense. They use `safeFrom()` to
+guarantee a safe message reaches the player, while preserving more specific messages
+from deeper in the stack when they exist:
 
 ```typescript
 export function HelmErrorPageFallback({ error }: { error: unknown }) {
@@ -106,7 +135,9 @@ export function HelmErrorPageFallback({ error }: { error: unknown }) {
 }
 ```
 
-If the caught error was already safe (e.g., "Ship link connection lost — ship state unavailable" from a store), `safeFrom` passes it through. If it was an unsafe assert failure, `safeFrom` wraps it with the fallback message.
+If the caught error was already safe (e.g., "Ship link connection lost — ship state
+unavailable" from a store), `safeFrom` passes it through. If it was an unsafe assert
+failure, `safeFrom` wraps it with the fallback message.
 
 ## The Full Flow
 
@@ -128,11 +159,13 @@ UI render → formatError()  [filters unsafe, extracts safe detail + causes]
 ErrorBoundary → safeFrom()  [last resort — guarantees safe message]
 ```
 
-Client-originated errors (assert failures, datacore faults) skip the server steps but produce the same `HelmError` shape.
+Client-originated errors (assert failures, datacore faults) skip the server steps
+but produce the same `HelmError` shape.
 
 ## Writing Safe Error Messages
 
-Safe messages are player-facing. They appear in the game UI and should read like ship computer output — terse, diagnostic, in-world.
+Safe messages are player-facing. They appear in the game UI and should read like
+ship computer output — terse, diagnostic, in-world.
 
 **Format**: `{system} {failed verb} — {consequence or context}`
 
@@ -145,18 +178,24 @@ Ship log entry unreadable — renderer fault
 
 **Naming conventions** (not exhaustive — invent new system names as the game grows):
 
--   `ship link` — the connection between the UI and ship state (lowercase unless starting a sentence)
+-   `ship link` — the connection between the UI and ship state (lowercase unless
+    starting a sentence)
 -   `bridge` — the main game screen
 -   `ship log` — the action feed
 -   `datacore` — the local database
 
-**Do**: name the subsystem, describe the failure from the player's perspective, use em-dashes for consequence, wrap in `__('...', 'helm')`.
+**Do**: name the subsystem, describe the failure from the player's perspective, use
+em-dashes for consequence, wrap in `__('...', 'helm')`.
 
-**Don't**: use camelCase identifiers, say "error" or "something went wrong", include technical context, punctuate with periods.
+**Don't**: use camelCase identifiers, say "error" or "something went wrong", include
+technical context, punctuate with periods.
 
 ## Adding New Codes
 
-All codes use the format `helm.{domain}.{error_name}`. The enums are the source of truth:
+All codes use the format `helm.{domain}.{error_name}`. The enums are the source of
+truth:
 
--   **Server**: `src/Helm/Core/ErrorCode.php` — add the case, add the HTTP status mapping in `httpStatus()`, then mirror in `resources/packages/errors/src/server-error-code.ts`
+-   **Server**: `src/Helm/Core/ErrorCode.php` — add the case, add the HTTP status
+    mapping in `httpStatus()`, then mirror in
+    `resources/packages/errors/src/server-error-code.ts`
 -   **Client**: `resources/packages/errors/src/error-code.ts`

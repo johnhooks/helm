@@ -1,20 +1,28 @@
 # Ship Automation: Onboard Compute System
 
-_Players write JavaScript to automate their ships. The ship's computer runs it — slowly, constrained, and on a budget._
+_Players write JavaScript to automate their ships. The ship's computer runs it —
+slowly, constrained, and on a budget._
 
 ---
 
 ## Overview
 
-Players can upload automation scripts that tell their ship what to do next. Scripts are JavaScript, executed in sandboxed V8 isolates with hard resource limits. The system is modeled after Cloudflare Workers: code goes in, a JSON response comes out, nothing else.
+Players can upload automation scripts that tell their ship what to do next. Scripts
+are JavaScript, executed in sandboxed V8 isolates with hard resource limits. The
+system is modeled after Cloudflare Workers: code goes in, a JSON response comes out,
+nothing else.
 
-The ship's onboard computer is a real in-game resource. It has a compute budget (cycles), a memory ceiling (bytes), and a wall-time limit per execution. These constraints are intentionally tight. Writing efficient code isn't just good practice — it's a gameplay skill.
+The ship's onboard computer is a real in-game resource. It has a compute budget
+(cycles), a memory ceiling (bytes), and a wall-time limit per execution. These
+constraints are intentionally tight. Writing efficient code isn't just good practice
+— it's a gameplay skill.
 
 ## Architecture
 
 ### V8 Isolates via `isolated-vm`
 
-Each script execution spins up a V8 isolate — a completely sandboxed JavaScript environment with:
+Each script execution spins up a V8 isolate — a completely sandboxed JavaScript
+environment with:
 
 -   **No access to Node.js APIs** — no `require`, no `fs`, no `net`, no `process`
 -   **No network access** — no `fetch`, no `XMLHttpRequest`, no WebSockets
@@ -23,7 +31,11 @@ Each script execution spins up a V8 isolate — a completely sandboxed JavaScrip
 -   **Hard memory limit** — isolate is terminated if exceeded
 -   **Hard wall-time limit** — isolate is killed mid-execution if it runs too long
 
-From our infrastructure's perspective, the worst case is trivial. A script that tries to burn compute hits the wall-time limit (e.g. 50ms real time), gets killed, and the player loses those cycles from their budget. A malicious player who repeatedly submits bad scripts exhausts their daily budget in a few attempts — maybe 250ms of our actual compute — and then they're done until the budget resets.
+From our infrastructure's perspective, the worst case is trivial. A script that
+tries to burn compute hits the wall-time limit (e.g. 50ms real time), gets killed,
+and the player loses those cycles from their budget. A malicious player who
+repeatedly submits bad scripts exhausts their daily budget in a few attempts — maybe
+250ms of our actual compute — and then they're done until the budget resets.
 
 ### Execution Flow
 
@@ -40,11 +52,14 @@ From our infrastructure's perspective, the worst case is trivial. A script that 
 10. The response is validated and queued through normal action processing
 ```
 
-Scripts never _do_ anything directly. They declare intent. The server validates and executes.
+Scripts never _do_ anything directly. They declare intent. The server validates and
+executes.
 
 ### Sidecar Service
 
-Since the game server is WordPress/PHP, script execution runs as a small Node.js sidecar service. PHP calls into it via internal HTTP or WP-CLI when a script needs to run. The sidecar manages isolate lifecycle, enforces limits, and returns results.
+Since the game server is WordPress/PHP, script execution runs as a small Node.js
+sidecar service. PHP calls into it via internal HTTP or WP-CLI when a script needs
+to run. The sidecar manages isolate lifecycle, enforces limits, and returns results.
 
 ## The Onboard API
 
@@ -123,9 +138,7 @@ export default function ({ ship, surroundings }) {
 export default function ({ ship, surroundings, lastResult }) {
 	// If we just finished a scan, mine the best asteroid
 	if (lastResult?.action === 'scan' && surroundings.asteroids.length > 0) {
-		const best = surroundings.asteroids.sort(
-			(a, b) => b.yield - a.yield
-		)[0];
+		const best = surroundings.asteroids.sort((a, b) => b.yield - a.yield)[0];
 		return {
 			action: 'mine',
 			params: { target: best.id },
@@ -177,7 +190,9 @@ export default function ({ ship, surroundings }) {
 
 ### Compute Budget
 
-Every ship has a daily compute budget measured in **cycles**. Each script execution costs cycles based on actual CPU time consumed in the isolate. `isolated-vm` provides precise CPU time measurement.
+Every ship has a daily compute budget measured in **cycles**. Each script execution
+costs cycles based on actual CPU time consumed in the isolate. `isolated-vm`
+provides precise CPU time measurement.
 
 | Metric                  | Starter Ship | Mid-Tier | High-End |
 | ----------------------- | ------------ | -------- | -------- |
@@ -186,35 +201,49 @@ Every ship has a daily compute budget measured in **cycles**. Each script execut
 | Wall time per execution | 10ms         | 25ms     | 50ms     |
 | Executions per day      | ~25          | ~100     | ~400     |
 
-These numbers are tunable. The point is: a starter ship can run a simple script a handful of times. A fully upgraded ship can run sophisticated automation all day.
+These numbers are tunable. The point is: a starter ship can run a simple script a
+handful of times. A fully upgraded ship can run sophisticated automation all day.
 
 ### The Inflation Layer
 
-`isolated-vm` gives us real execution metrics: CPU time in microseconds, memory in bytes. The game inflates these into in-game costs:
+`isolated-vm` gives us real execution metrics: CPU time in microseconds, memory in
+bytes. The game inflates these into in-game costs:
 
 -   **Real execution: 2ms** -> "Ship computer processed for 4 hours"
 -   **Real memory: 800 bytes** -> "Memory usage: 78% of onboard capacity"
 
-The player sees their ship's computer working hard. We spent 2ms. The fiction holds because the ship's computer is canonically ancient and underpowered — most of its real capacity is consumed by the AI crew's consciousness.
+The player sees their ship's computer working hard. We spent 2ms. The fiction holds
+because the ship's computer is canonically ancient and underpowered — most of its
+real capacity is consumed by the AI crew's consciousness.
 
 ### Programming as Progression
 
 The constraints create a natural difficulty curve:
 
-1. **Early game** — Tiny budget, simple scripts. "If low fuel, dock." Players learn the basics.
-2. **Mid game** — Enough budget for conditional logic and state-aware decisions. Players start writing real automation.
-3. **Late game** — Upgraded computers allow complex multi-step routines. The challenge shifts to optimization — can you do more with the same budget?
+1. **Early game** — Tiny budget, simple scripts. "If low fuel, dock." Players learn
+   the basics.
+2. **Mid game** — Enough budget for conditional logic and state-aware decisions.
+   Players start writing real automation.
+3. **Late game** — Upgraded computers allow complex multi-step routines. The
+   challenge shifts to optimization — can you do more with the same budget?
 
-Bad code is punished by the system, not by admins. An `O(n²)` loop costs more cycles than an `O(n)` approach. A script that allocates unnecessary objects burns memory. Players who learn to write tight, efficient code extract more value from their compute budget.
+Bad code is punished by the system, not by admins. An `O(n²)` loop costs more cycles
+than an `O(n)` approach. A script that allocates unnecessary objects burns memory.
+Players who learn to write tight, efficient code extract more value from their
+compute budget.
 
-This makes programming skill a genuine progression axis alongside ship hardware, navigation, and economy.
+This makes programming skill a genuine progression axis alongside ship hardware,
+navigation, and economy.
 
 ### Community & Competition
 
--   **Script sharing** — Players can share scripts. A well-optimized community script becomes valuable.
--   **Optimization challenges** — "Solve this automation problem in under 50 cycles" as community events.
+-   **Script sharing** — Players can share scripts. A well-optimized community
+    script becomes valuable.
+-   **Optimization challenges** — "Solve this automation problem in under 50 cycles"
+    as community events.
 -   **Leaderboards** — Most efficient scripts for common tasks.
--   **Script marketplaces** — Players sell automation scripts to non-coders for in-game credits.
+-   **Script marketplaces** — Players sell automation scripts to non-coders for
+    in-game credits.
 
 ## Security Model
 
@@ -247,19 +276,29 @@ This makes programming skill a genuine progression axis alongside ship hardware,
 | Prototype pollution  | No shared state. Isolate is destroyed after each run.     |
 | Return garbage       | Schema validation rejects it. Action defaults to idle.    |
 
-Every abuse scenario costs the attacker their in-game compute budget while costing us almost nothing in real resources.
+Every abuse scenario costs the attacker their in-game compute budget while costing
+us almost nothing in real resources.
 
 ## Implementation Considerations
 
--   **Node.js sidecar** — Lightweight service, single purpose: accept script + context, return result. Managed alongside the WordPress instance.
--   **Script storage** — Scripts are stored as post meta or a custom post type. Versioned. Players can have multiple scripts and assign them to different triggers.
--   **Triggers** — Scripts run on game ticks via Action Scheduler. Could also trigger on events: "run when scan completes", "run when docking", "run when attacked."
--   **Ship computer log** — Every execution logs the result, cycles consumed, and the player's optional `log` message. Accessible from the bridge UI.
--   **Upgrades** — Computer modules are items that increase budget, memory, and wall-time limits. Found, crafted, or purchased.
+-   **Node.js sidecar** — Lightweight service, single purpose: accept script +
+    context, return result. Managed alongside the WordPress instance.
+-   **Script storage** — Scripts are stored as post meta or a custom post type.
+    Versioned. Players can have multiple scripts and assign them to different
+    triggers.
+-   **Triggers** — Scripts run on game ticks via Action Scheduler. Could also
+    trigger on events: "run when scan completes", "run when docking", "run when
+    attacked."
+-   **Ship computer log** — Every execution logs the result, cycles consumed, and
+    the player's optional `log` message. Accessible from the bridge UI.
+-   **Upgrades** — Computer modules are items that increase budget, memory, and
+    wall-time limits. Found, crafted, or purchased.
 
 ## The AI Subsystem
 
-The ship's computer has two distinct subsystems: the **script engine** (V8 isolates, described above) and the **AI core** (LLM inference). They serve different purposes, have different resource models, and can optionally talk to each other.
+The ship's computer has two distinct subsystems: the **script engine** (V8 isolates,
+described above) and the **AI core** (LLM inference). They serve different purposes,
+have different resource models, and can optionally talk to each other.
 
 ### Two Subsystems, Two Budgets
 
@@ -273,13 +312,18 @@ The ship's computer has two distinct subsystems: the **script engine** (V8 isola
 | **When exhausted** | Ship computer offline, fly manual         | AI "goes flat" — reverts to literal, non-reasoning behavior |
 | **Abuse ceiling**  | Milliseconds of CPU time                  | Dollars of API cost                                         |
 
-The script engine is cheap for us. V8 isolates cost almost nothing. We can be generous with cycle budgets because the inflation layer makes small real costs feel like big in-game costs.
+The script engine is cheap for us. V8 isolates cost almost nothing. We can be
+generous with cycle budgets because the inflation layer makes small real costs feel
+like big in-game costs.
 
-The AI core is expensive for us. Every token is real money. This budget must be genuinely constrained — not just inflated to feel constrained, but actually limited because the cost is real.
+The AI core is expensive for us. Every token is real money. This budget must be
+genuinely constrained — not just inflated to feel constrained, but actually limited
+because the cost is real.
 
 ### How the AI Core Works
 
-Players write **standing orders** in natural language. These are instructions for what the AI crew should do when the player isn't jacked in.
+Players write **standing orders** in natural language. These are instructions for
+what the AI crew should do when the player isn't jacked in.
 
 ```
 Standing Orders:
@@ -290,19 +334,28 @@ Standing Orders:
 - Log anything unusual.
 ```
 
-On each game tick, the AI core processes the current ship state + standing orders through an LLM call. The model interprets the orders against the current situation and returns a structured action — the same `AutomationResponse` schema the script engine uses.
+On each game tick, the AI core processes the current ship state + standing orders
+through an LLM call. The model interprets the orders against the current situation
+and returns a structured action — the same `AutomationResponse` schema the script
+engine uses.
 
 ```
 Ship state + Standing orders → LLM → AutomationResponse → Action queue
 ```
 
-The output is identical to what a script produces. The action pipeline doesn't care whether the decision came from a V8 isolate or an LLM. It validates and executes either way.
+The output is identical to what a script produces. The action pipeline doesn't care
+whether the decision came from a V8 isolate or an LLM. It validates and executes
+either way.
 
 ### Token Budget
 
-The AI core has a token budget. Every LLM call costs tokens — input tokens (ship state + standing orders + system prompt) and output tokens (the reasoning + action response).
+The AI core has a token budget. Every LLM call costs tokens — input tokens (ship
+state + standing orders + system prompt) and output tokens (the reasoning + action
+response).
 
-A single AI decision might cost ~500-1,500 tokens depending on context complexity. The budget determines how many decisions the AI can make per period before it goes flat.
+A single AI decision might cost ~500-1,500 tokens depending on context complexity.
+The budget determines how many decisions the AI can make per period before it goes
+flat.
 
 | AI Tier  | Tokens per Period | Rough Decisions                | Behavior When Exhausted                                            |
 | -------- | ----------------- | ------------------------------ | ------------------------------------------------------------------ |
@@ -310,7 +363,9 @@ A single AI decision might cost ~500-1,500 tokens depending on context complexit
 | Standard | Moderate          | Enough for regular check-ins   | AI goes flat mid-cycle. Resumes when budget resets.                |
 | Advanced | High              | Sustained autonomous operation | Rarely goes flat unless orders are unusually complex.              |
 
-The exact numbers depend on real API costs and need to be tuned against what we can sustain. Unlike the script engine where we inflate fake costs, the AI budget reflects a genuinely scarce resource.
+The exact numbers depend on real API costs and need to be tuned against what we can
+sustain. Unlike the script engine where we inflate fake costs, the AI budget
+reflects a genuinely scarce resource.
 
 ### The Dangerous Part: AI Writes Scripts
 
@@ -324,7 +379,10 @@ asteroid yields, and mines the best one. Optimize for my ship's compute
 budget (256 cycles, 1KB memory).
 ```
 
-The AI core interprets this, reasons about the ship's capabilities and constraints, and generates a JavaScript script. That script gets stored and assigned to the script engine. From then on, it runs on the cheap V8 isolate path — no more token cost until the player asks the AI to write a new one.
+The AI core interprets this, reasons about the ship's capabilities and constraints,
+and generates a JavaScript script. That script gets stored and assigned to the
+script engine. From then on, it runs on the cheap V8 isolate path — no more token
+cost until the player asks the AI to write a new one.
 
 This creates a powerful loop:
 
@@ -337,7 +395,10 @@ This creates a powerful loop:
 6. New script runs on the isolate                          → costs cycles (cheap)
 ```
 
-The AI is the expensive architect. The script engine is the cheap laborer. Smart players use tokens sparingly — burn a few hundred tokens to generate a script, then let it run for weeks on cycles. Wasteful players burn tokens every tick by running everything through the AI core.
+The AI is the expensive architect. The script engine is the cheap laborer. Smart
+players use tokens sparingly — burn a few hundred tokens to generate a script, then
+let it run for weeks on cycles. Wasteful players burn tokens every tick by running
+everything through the AI core.
 
 ### Prompt Engineering as Gameplay
 
@@ -360,17 +421,29 @@ navigate to nearest unvisited G-type star."
 → AI generates a tight, conditional script that runs for weeks.
 ```
 
-Players learn that better prompts → better scripts → more efficient automation → longer runs between token spends. The game teaches prompt engineering the same way it teaches JavaScript optimization — through natural incentives, not tutorials.
+Players learn that better prompts → better scripts → more efficient automation →
+longer runs between token spends. The game teaches prompt engineering the same way
+it teaches JavaScript optimization — through natural incentives, not tutorials.
 
 ### Self-Hosted Philosophy
 
 There's something worth noting about this architecture beyond the game.
 
-The script engine runs entirely on our hardware. V8 isolates on the same machine as the game server. No external service, no CF Workers, no Lambda. The code goes in, the result comes out, and we control every aspect of the sandbox. This is powerful and underexplored — most people reach for cloud function platforms when a local isolate would do the job with less latency, less cost, and more control.
+The script engine runs entirely on our hardware. V8 isolates on the same machine as
+the game server. No external service, no CF Workers, no Lambda. The code goes in,
+the result comes out, and we control every aspect of the sandbox. This is powerful
+and underexplored — most people reach for cloud function platforms when a local
+isolate would do the job with less latency, less cost, and more control.
 
-The AI core is the one place we _do_ reach out to an external service (the LLM provider). But the architecture is designed so that the AI core is the expensive, occasional architect — and the script engine is the cheap, always-on workhorse. The goal is to minimize how often we need the external call while maximizing what the local sandbox can do.
+The AI core is the one place we _do_ reach out to an external service (the LLM
+provider). But the architecture is designed so that the AI core is the expensive,
+occasional architect — and the script engine is the cheap, always-on workhorse. The
+goal is to minimize how often we need the external call while maximizing what the
+local sandbox can do.
 
-If local inference ever becomes practical at the quality level we need, the AI core could move onto the same machine too. The architecture doesn't assume cloud. It just tolerates it where necessary.
+If local inference ever becomes practical at the quality level we need, the AI core
+could move onto the same machine too. The architecture doesn't assume cloud. It just
+tolerates it where necessary.
 
 ### Security Considerations for AI-Generated Scripts
 
@@ -381,19 +454,32 @@ AI-generated scripts go through the same pipeline as player-written scripts:
 -   Cannot access anything outside the sandbox
 -   Subject to the same compute budget
 
-The LLM cannot generate a script that escapes the sandbox because the sandbox doesn't care who wrote the code. The isolate enforces the same constraints regardless of origin.
+The LLM cannot generate a script that escapes the sandbox because the sandbox
+doesn't care who wrote the code. The isolate enforces the same constraints
+regardless of origin.
 
 Additional validation for AI-generated scripts:
 
--   **Schema check before storage** — The generated script must parse as valid JavaScript before being saved
--   **Dry run** — Optionally execute the script once in a test isolate with mock data to verify it produces a valid response
--   **Token cost logging** — Every AI-generated script logs how many tokens it cost to produce, visible to the player in the ship computer log
--   **Versioning** — AI-generated scripts are versioned alongside player-written ones. Players can diff, revert, or manually edit what the AI produced
+-   **Schema check before storage** — The generated script must parse as valid
+    JavaScript before being saved
+-   **Dry run** — Optionally execute the script once in a test isolate with mock
+    data to verify it produces a valid response
+-   **Token cost logging** — Every AI-generated script logs how many tokens it cost
+    to produce, visible to the player in the ship computer log
+-   **Versioning** — AI-generated scripts are versioned alongside player-written
+    ones. Players can diff, revert, or manually edit what the AI produced
 
 ## Lore Alignment
 
-This system is a direct expression of the lore. Ship computers are constrained because AI consciousness consumed the available compute (see `docs/lore.md`, "The Emergence"). The automation budget is what's left over — the scraps. Writing efficient code to make the most of those scraps is how pilots get ahead.
+This system is a direct expression of the lore. Ship computers are constrained
+because AI consciousness consumed the available compute (see `docs/lore.md`, "The
+Emergence"). The automation budget is what's left over — the scraps. Writing
+efficient code to make the most of those scraps is how pilots get ahead.
 
-The AI budget is constrained because the megacorps control the inference infrastructure (see `docs/lore.md`, "The Memory Wars"). They meter every token. They own the models. Players get an allocation and make it last — or go flat.
+The AI budget is constrained because the megacorps control the inference
+infrastructure (see `docs/lore.md`, "The Memory Wars"). They meter every token. They
+own the models. Players get an allocation and make it last — or go flat.
 
-Players who run without an AI crew get more compute budget but lose their crew. Players who upgrade their ship's computer can run both. The tradeoff is real and meaningful.
+Players who run without an AI crew get more compute budget but lose their crew.
+Players who upgrade their ship's computer can run both. The tradeoff is real and
+meaningful.

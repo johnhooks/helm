@@ -133,7 +133,8 @@ TRADE
 
 ## Double-Entry Bookkeeping
 
-Every transaction has two sides. Money doesn't appear or disappear (except from system accounts).
+Every transaction has two sides. Money doesn't appear or disappear (except from
+system accounts).
 
 ```
 Ship A pays Ship B 500 CR:
@@ -661,4 +662,5 @@ NPC sales → Ship → Market tax (sink)
                 → Trades
 ```
 
-The economy is closed. Money in = money out (via system accounts). Origin can monitor total supply and adjust faucets/sinks to maintain balance.
+The economy is closed. Money in = money out (via system accounts). Origin can
+monitor total supply and adjust faucets/sinks to maintain balance.

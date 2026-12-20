@@ -4,7 +4,8 @@ Ship upgrades that provide bonuses. Origin tracks them, Origin calculates effect
 
 ## Overview
 
-Artifacts are special items that enhance ship capabilities. Unlike resources, they're not consumed - they're equipped and provide ongoing bonuses.
+Artifacts are special items that enhance ship capabilities. Unlike resources,
+they're not consumed - they're equipped and provide ongoing bonuses.
 
 ```
 Discover artifact in ancient ruins

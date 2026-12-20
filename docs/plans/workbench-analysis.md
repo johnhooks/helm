@@ -1,10 +1,13 @@
 # Workbench Analysis Playbook
 
-How to use the workbench CLI to test and validate game mechanics. For formula definitions, see `docs/plans/ship-physics.md`.
+How to use the workbench CLI to test and validate game mechanics. For formula
+definitions, see `docs/plans/ship-physics.md`.
 
 ## Purpose
 
-The workbench proves formulas produce sane, balanced numbers before they touch the game server. It operates on static product data and pure functions — no WordPress, no database, no time simulation.
+The workbench proves formulas produce sane, balanced numbers before they touch the
+game server. It operates on static product data and pure functions — no WordPress,
+no database, no time simulation.
 
 **What it can validate:**
 
@@ -55,7 +58,8 @@ bun run wb analyse | jq '.categories[] | select(.category == "Core Lifecycle")'
 
 ## The `analyse` Command
 
-`bun run wb analyse` runs every scenario documented below and outputs a single JSON structure:
+`bun run wb analyse` runs every scenario documented below and outputs a single JSON
+structure:
 
 ```json
 {
@@ -78,7 +82,9 @@ bun run wb analyse | jq '.categories[] | select(.category == "Core Lifecycle")'
 }
 ```
 
-Each scenario captures both input (what was configured) and output (what the formulas produced). This is the game's mechanical truth — when formulas or data change, regenerate and diff to see what moved.
+Each scenario captures both input (what was configured) and output (what the
+formulas produced). This is the game's mechanical truth — when formulas or data
+change, regenerate and diff to see what moved.
 
 ### Categories
 
@@ -99,7 +105,8 @@ Each scenario captures both input (what was configured) and output (what the for
 
 ### Saving and Diffing
 
-The saved analysis lives at `resources/workbench/data/scenarios/analysis.json`. To check for regressions after a formula or data change:
+The saved analysis lives at `resources/workbench/data/scenarios/analysis.json`. To
+check for regressions after a formula or data change:
 
 ```bash
 # Regenerate
@@ -118,15 +125,22 @@ diff <(jq '.categories[] | select(.category == "Baseline")' resources/workbench/
 
 Validate these whenever formulas or product data change:
 
-1. **Baseline sanity** — Default report has no zeros, NaN, or Infinity in expected fields. All comfort ranges > 0. All chances between 0 and 1.
+1. **Baseline sanity** — Default report has no zeros, NaN, or Infinity in expected
+   fields. All comfort ranges > 0. All chances between 0 and 1.
 
-2. **Tuning isolation** — Changing throttle doesn't affect scan or shield output. Changing effort doesn't affect jump or shield. Changing priority doesn't affect jump or scan. Use the Tuning Isolation category to verify.
+2. **Tuning isolation** — Changing throttle doesn't affect scan or shield output.
+   Changing effort doesn't affect jump or shield. Changing priority doesn't affect
+   jump or scan. Use the Tuning Isolation category to verify.
 
-3. **Tuning scaling** — Throttle 2.0 produces exactly half the jump duration vs 1.0. Effort 2.0 produces exactly double scan duration. Priority 2.0 produces exactly double shield regen and draw.
+3. **Tuning scaling** — Throttle 2.0 produces exactly half the jump duration vs 1.0.
+   Effort 2.0 produces exactly double scan duration. Priority 2.0 produces exactly
+   double shield regen and draw.
 
-4. **Limp home** — Throttle ≤ 0.5 produces zero core cost across all 9 core×drive combos. Core Lifecycle category verifies this.
+4. **Limp home** — Throttle ≤ 0.5 produces zero core cost across all 9 core×drive
+   combos. Core Lifecycle category verifies this.
 
-5. **Effort cap** — Effort never pushes scan chance above the sensor's base chance, even within comfort range. Check `min(base, (base/strain)*effort)` at effort=2.0.
+5. **Effort cap** — Effort never pushes scan chance above the sensor's base chance,
+   even within comfort range. Check `min(base, (base/strain)*effort)` at effort=2.0.
 
 6. **Power budget** — Validate against ship-physics Section 4:
 
@@ -135,13 +149,19 @@ Validate these whenever formulas or product data change:
     - Jump + scan combined exceeds capacitor (forces sequencing)
     - Shield draw at priority 1.0 is below core regen rate
 
-7. **Strain progression** — At distance/comfort ratios of 1.0×/1.5×/2.0×/3.0×, strain values should be 1.0/1.25/2.0/5.0. Check sampleJumps and sampleScans.
+7. **Strain progression** — At distance/comfort ratios of 1.0×/1.5×/2.0×/3.0×,
+   strain values should be 1.0/1.25/2.0/5.0. Check sampleJumps and sampleScans.
 
-8. **perfRatio cascade** — Underpowered combos (DR-705 + Epoch-E: perfRatio=0.6) degrade comfort range and amplitude proportionally. DR-705 + Epoch-E comfort should be `5.0 * 0.9 * 0.6 = 2.7ly`.
+8. **perfRatio cascade** — Underpowered combos (DR-705 + Epoch-E: perfRatio=0.6)
+   degrade comfort range and amplitude proportionally. DR-705 + Epoch-E comfort
+   should be `5.0 * 0.9 * 0.6 = 2.7ly`.
 
-9. **Component differentiation** — Each product in a slot has a meaningfully different profile. No two cores/drives/sensors/shields should produce identical reports. Use matrix commands to verify.
+9. **Component differentiation** — Each product in a slot has a meaningfully
+   different profile. No two cores/drives/sensors/shields should produce identical
+   reports. Use matrix commands to verify.
 
-10. **Draw headroom** — Shield draw at max priority doesn't exceed capacitor for any hull. Aegis Eta at priority 3.0 draws 24 — well under any hull's capacitor.
+10. **Draw headroom** — Shield draw at max priority doesn't exceed capacitor for any
+    hull. Aegis Eta at priority 3.0 draws 24 — well under any hull's capacitor.
 
 ## How to Read the Numbers
 
@@ -159,10 +179,14 @@ Validate these whenever formulas or product data change:
 
 ### What "Good" Looks Like
 
--   **Comfort range**: Where linear costs apply. Should be 3-10 ly depending on component.
--   **perfRatio**: 1.0 = core output meets drive demand. < 1.0 = underpowered. The DR-705 on Epoch-S/E is intentionally underpowered (~0.67/0.6).
--   **Strain at 2× comfort**: Should be exactly 2.0. Doubles all costs, halves chance.
--   **Core lifecycle**: Default loadout should sustain 100+ comfort-range jumps. Economy builds (Epoch-E + DR-305) should reach 400+.
+-   **Comfort range**: Where linear costs apply. Should be 3-10 ly depending on
+    component.
+-   **perfRatio**: 1.0 = core output meets drive demand. < 1.0 = underpowered. The
+    DR-705 on Epoch-S/E is intentionally underpowered (~0.67/0.6).
+-   **Strain at 2× comfort**: Should be exactly 2.0. Doubles all costs, halves
+    chance.
+-   **Core lifecycle**: Default loadout should sustain 100+ comfort-range jumps.
+    Economy builds (Epoch-E + DR-305) should reach 400+.
 
 ### Red Flags
 
@@ -177,13 +201,17 @@ Validate these whenever formulas or product data change:
 
 When a number looks wrong:
 
-1. **Isolate with a single report.** Run `bun run wb report` with the specific loadout and tuning that produces the problem. Check the full output.
+1. **Isolate with a single report.** Run `bun run wb report` with the specific
+   loadout and tuning that produces the problem. Check the full output.
 
-2. **Compare against baseline.** Use `bun run wb compare` to see the delta between the problem loadout and the default. The delta object shows exactly which metrics changed and by how much.
+2. **Compare against baseline.** Use `bun run wb compare` to see the delta between
+   the problem loadout and the default. The delta object shows exactly which metrics
+   changed and by how much.
 
 3. **Trace the formula chain.** Every output value traces back through a chain:
 
-    - `comfortRange` ← sustain × coreOutput × perfRatio (jumps) or sustain × coreOutput (scans)
+    - `comfortRange` ← sustain × coreOutput × perfRatio (jumps) or sustain ×
+      coreOutput (scans)
     - `perfRatio` ← min(1, coreOutput / drive.mult_b)
     - `coreOutput` ← core.mult_a
     - `strain` ← 1 + ((distance/comfort) - 1)² when past comfort
@@ -193,6 +221,11 @@ When a number looks wrong:
     - `duration` ← ceil(distance × baseSeconds / (amplitude × throttle)) for jumps
     - `duration` ← ceil(distance × baseSeconds × sensor.mult_a × effort) for scans
 
-4. **Check the product data.** The raw data lives in `resources/workbench/data/products/`. Verify the field you're tracing has the expected value.
+4. **Check the product data.** The raw data lives in
+   `resources/workbench/data/products/`. Verify the field you're tracing has the
+   expected value.
 
-5. **Matrix sweep.** If the problem is a specific component, run `bun run wb matrix --vary=<slot>` to see all alternatives side by side. If all products in a slot show the same problem, the formula is likely wrong. If only one does, the data is likely wrong.
+5. **Matrix sweep.** If the problem is a specific component, run
+   `bun run wb matrix --vary=<slot>` to see all alternatives side by side. If all
+   products in a slot show the same problem, the formula is likely wrong. If only
+   one does, the data is likely wrong.
