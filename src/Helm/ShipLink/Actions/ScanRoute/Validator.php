@@ -10,6 +10,7 @@ use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Contracts\ActionValidator;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use RuntimeException;
 
 /**
  * Validates route scan actions.
@@ -78,14 +79,25 @@ final class Validator implements ActionValidator
             );
         }
 
-        if ($this->navigationService->getVisibleNode($ship->getOwnerId(), $currentNodeId) === null) {
+        try {
+            $origin = $this->navigationService->getVisibleNode($ship->getOwnerId(), $currentNodeId);
+            $target = $this->navigationService->getVisibleNode($ship->getOwnerId(), $targetNodeId);
+        } catch (RuntimeException $error) {
+            throw new ActionException(
+                ErrorCode::NavigationNodeReadFailed,
+                __('Unable to verify scan locations. Try again later.', 'helm'),
+                $error
+            );
+        }
+
+        if ($origin === null) {
             throw new ActionException(
                 ErrorCode::NavigationInvalidNode,
                 __('Ship is not at a valid navigation node', 'helm')
             );
         }
 
-        if ($this->navigationService->getVisibleNode($ship->getOwnerId(), $targetNodeId) === null) {
+        if ($target === null) {
             throw new ActionException(
                 ErrorCode::NavigationInvalidTarget,
                 __('Destination is not a valid navigation node', 'helm')

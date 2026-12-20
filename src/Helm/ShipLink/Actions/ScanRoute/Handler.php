@@ -13,6 +13,7 @@ use Helm\ShipLink\Contracts\ActionHandler;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use RuntimeException;
 
 final class Handler implements ActionHandler
 {
@@ -30,7 +31,16 @@ final class Handler implements ActionHandler
         $target = $params->targetNodeId ?? 0;
         $state = new RuntimeState(sweepStartedAt: Date::now()->getTimestamp());
         $result = new Result();
-        $previous = $this->actions->findLatestScan($ship->getId(), $origin, $target);
+        try {
+            $previous = $this->actions->findLatestScan($ship->getId(), $origin, $target);
+        } catch (RuntimeException $error) {
+            throw new ActionException(
+                ErrorCode::NavigationScanHistoryReadFailed,
+                __('Unable to load previous scan progress. Try again later.', 'helm'),
+                $error
+            );
+        }
+
         if ($previous !== null && $previous->runtime_state !== null) {
             $prior = RuntimeState::fromArray($previous->runtime_state);
             $state->work = ($previous->result['stop_reason'] ?? null) === StopReason::PlayerStopped->value ? 0 : $prior->work;

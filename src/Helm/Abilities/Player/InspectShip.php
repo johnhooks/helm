@@ -11,6 +11,8 @@ use Helm\Lib\Date;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipFactory;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use WP_Error;
 
 final class InspectShip
@@ -19,6 +21,7 @@ final class InspectShip
         private readonly ShipFactory $ships,
         private readonly PlayerPermissions $permissions,
         private readonly UserNodeRepository $nodes,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -100,7 +103,21 @@ final class InspectShip
             return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
         }
         $nodeId = $ship->navigation()->getCurrentPosition();
-        $node = $nodeId === null ? null : $this->nodes->get($ship->getOwnerId(), $nodeId)?->node;
+        try {
+            $node = $nodeId === null ? null : $this->nodes->get($ship->getOwnerId(), $nodeId)?->node;
+        } catch (RuntimeException $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'navigation.ship_position_read_failed',
+                'ship_id' => $ship->getId(),
+                'node_id' => $nodeId,
+                'exception' => $error,
+            ]);
+            return ErrorCode::NavigationNodeReadFailed->error(
+                __('Unable to load the ship location. Try again later.', 'helm'),
+                ['status' => ErrorCode::NavigationNodeReadFailed->httpStatus()]
+            );
+        }
+
         $loadout = $ship->getLoadout();
         $now = Date::now();
         $power = $ship->power();

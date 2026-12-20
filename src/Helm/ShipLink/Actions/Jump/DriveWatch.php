@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\Jump;
 
+use Helm\Core\ErrorCode;
 use Helm\Database\Schema;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\PostTypes\PostTypeRegistry;
+use Psr\Log\LoggerInterface;
+use WP_Error;
 
 /**
  * Passive awareness at the two endpoints. Runs inside the jump transaction.
@@ -15,8 +18,10 @@ use Helm\PostTypes\PostTypeRegistry;
  */
 final class DriveWatch
 {
-    public function __construct(private readonly RandomSource $random)
-    {
+    public function __construct(
+        private readonly RandomSource $random,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
     public function record(int $action, int $leg, int $owner, int $from, int $to): void
@@ -81,8 +86,10 @@ final class DriveWatch
         return min(0.95, 1 / (1 + exp(-0.5 * ($snr - 8))));
     }
 
-    /** @return list<array{local_node: int, observed_at: string}> */
-    public static function history(int $user, int $ship): array
+    /**
+     * @return list<array{local_node: int, observed_at: string}>|WP_Error
+     */
+    public function history(int $user, int $ship): array|WP_Error
     {
         global $wpdb;
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -92,6 +99,19 @@ final class DriveWatch
             $user,
             $ship
         ));
+        if ($rows === null || $wpdb->last_error !== '') {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'ship.observations_read_failed',
+                'ship_id' => $ship,
+                'user_id' => $user,
+                'reason' => $wpdb->last_error,
+            ]);
+            return ErrorCode::ShipObservationsReadFailed->error(
+                __('Unable to load drive observations. Try again later.', 'helm'),
+                ['status' => ErrorCode::ShipObservationsReadFailed->httpStatus()]
+            );
+        }
+
         $history = [];
         foreach ($rows as $row) {
             $history[] = [

@@ -15,6 +15,7 @@ use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Psr\Log\LoggerInterface;
 use Tests\Support\WpunitTester;
 use WP_REST_Request;
 
@@ -43,7 +44,7 @@ class DriveWatchTest extends WPTestCase
                 return ++$this->calls <= 4 ? 0.1 : 1;
             }
         };
-        $watch = new DriveWatch($random);
+        $watch = new DriveWatch($random, helm(LoggerInterface::class));
         $resolver = new Resolver($watch);
         $action = new Action([
             'id' => 914,
@@ -68,10 +69,10 @@ class DriveWatchTest extends WPTestCase
         Date::withTestNow('2026-04-04 03:00:00', static fn () => $resolver->handle($action, $jumper));
         $watch->record(914, 0, 1, $start, $finish);
         $this->assertSame(6, $random->calls);
-        $this->assertSame([], DriveWatch::history(1, $sister->postId()));
-        $this->assertSame([], DriveWatch::history(4, $miss));
-        $this->assertSame([], DriveWatch::history(1, $origin));
-        $this->assertSame([['local_node' => $finish, 'observed_at' => '2026-04-04T03:00:00+00:00']], DriveWatch::history(3, $arrival));
+        $this->assertSame([], $watch->history(1, $sister->postId()));
+        $this->assertSame([], $watch->history(4, $miss));
+        $this->assertSame([], $watch->history(1, $origin));
+        $this->assertSame([['local_node' => $finish, 'observed_at' => '2026-04-04T03:00:00+00:00']], $watch->history(3, $arrival));
 
         wp_set_current_user($pilot);
         $response = rest_do_request('/helm/v1/ships/' . $origin . '/observations');

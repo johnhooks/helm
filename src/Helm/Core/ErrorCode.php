@@ -45,6 +45,7 @@ enum ErrorCode: string
     case NavigationMissingTarget = 'navigation.missing_target';
     case NavigationNoRoute = 'navigation.no_route';
     case NavigationNodeReadFailed = 'navigation.node_read_failed';
+    case NavigationRouteReadFailed = 'navigation.route_read_failed';
     case NavigationEdgeReadFailed = 'navigation.edge_read_failed';
     case NavigationSearchLimit = 'navigation.search_limit';
     case NavigationRouteLost = 'navigation.route_lost';
@@ -52,6 +53,7 @@ enum ErrorCode: string
     case NavigationBeyondRange = 'navigation.beyond_range';
     case NavigationInsufficientFuel = 'navigation.insufficient_fuel';
     case NavigationScanStopped = 'navigation.scan_stopped';
+    case NavigationScanHistoryReadFailed = 'navigation.scan_history_read_failed';
     case NavigationScanFailed = 'navigation.scan_failed';
 
     // Ship errors
@@ -61,6 +63,7 @@ enum ErrorCode: string
     case ShipInsufficientPower = 'ship.insufficient_power';
     case ShipInsufficientCore = 'ship.insufficient_core';
     case ShipSystemsNotFound = 'ship.systems_not_found';
+    case ShipObservationsReadFailed = 'ship.observations_read_failed';
     case ShipUpdateFailed = 'ship.update_failed';
     case ShipInvalidPowerMode = 'ship.invalid_power_mode';
 
@@ -148,7 +151,10 @@ enum ErrorCode: string
             // Server error
             self::SystemExplorationReadFailed,
             self::NavigationNodeReadFailed,
+            self::NavigationRouteReadFailed,
             self::NavigationEdgeReadFailed,
+            self::NavigationScanHistoryReadFailed,
+            self::ShipObservationsReadFailed,
             self::StarCatalogInvalid,
             self::ShipUpdateFailed,
             self::ActionInsertFailed => 500,

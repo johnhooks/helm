@@ -8,6 +8,8 @@ use Helm\Core\ErrorCode;
 use Helm\Navigation\NavigationService;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ShipFactory;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use WP_Error;
 
 /** Read-only planning over the authenticated player's discovered graph. */
@@ -17,6 +19,7 @@ final class PlanRoute
         private readonly ShipFactory $ships,
         private readonly NavigationService $navigation,
         private readonly PlayerPermissions $permissions,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -75,6 +78,27 @@ final class PlanRoute
     {
         $shipId = (int) $input['ship_id'];
         $target = (int) $input['target_node_id'];
+        try {
+            return $this->plan($shipId, $target);
+        } catch (RuntimeException $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'navigation.route_read_failed',
+                'ship_id' => $shipId,
+                'target_node_id' => $target,
+                'exception' => $error,
+            ]);
+            return ErrorCode::NavigationRouteReadFailed->error(
+                __('Unable to load route information. Try again later.', 'helm'),
+                ['status' => ErrorCode::NavigationRouteReadFailed->httpStatus()]
+            );
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|WP_Error
+     */
+    private function plan(int $shipId, int $target): array|WP_Error
+    {
         $origin = $this->ships->existing($shipId)?->navigation()->getCurrentPosition();
         if ($origin === null) {
             return ErrorCode::ShipNoPosition->error(__('Ship has no node position from which to plan a route.', 'helm'), ['ship_id' => $shipId]);

@@ -15,6 +15,7 @@ use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
+use Psr\Log\LoggerInterface;
 use Tests\Support\WpunitTester;
 use WP_REST_Request;
 
@@ -151,7 +152,12 @@ class PlanRouteTest extends WPTestCase
         $navigation = $this->createMock(NavigationService::class);
         $navigation->expects($this->once())->method('findKnownPath')->with($this->owner, $this->origin, $this->target)->willReturn($error);
         $navigation->expects($this->never())->method('getRouteEdges');
-        $ability = new PlanRoute(helm(ShipFactory::class), $navigation, helm(PlayerPermissions::class));
+        $ability = new PlanRoute(
+            helm(ShipFactory::class),
+            $navigation,
+            helm(PlayerPermissions::class),
+            helm(LoggerInterface::class)
+        );
         $this->assertSame($error, $ability->execute($this->input()));
     }
 }

@@ -47,6 +47,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
+-   [issue-04-reject-unverified-power-mode-changes](tasks/issue-04-reject-unverified-power-mode-changes.md) - Reject power mode changes when the current action cannot be read. `dev` `p1`
+-   [dev-09-survey-database-failure-handling](tasks/dev-09-survey-database-failure-handling.md) - Survey database failure handling across Helm. `dev` `p2`
 -   [nav-56-share-star-selection-across-maps](tasks/nav-56-share-star-selection-across-maps.md) - Share star selection across maps. `navigation` `p2`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`

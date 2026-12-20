@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Helm\ShipLink\Actions\ScanRoute;
 
 use Helm\Lib\Date;
+use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
+use Psr\Log\LoggerInterface;
 
 /** Conditional forecast until the next discovery, without writes or random rolls.
  * @phpstan-type Point array{hours: float, power: float, chance: float, draw: float}
@@ -24,6 +26,7 @@ final class Preview
         private readonly Validator $validator,
         private readonly Handler $handler,
         private readonly Rules $rules,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -42,8 +45,22 @@ final class Preview
             'created_at' => $now,
         ]);
         // These handlers only initialize the detached action. No factory or resolver runs.
-        $this->validator->validate($action, $ship);
-        $this->handler->handle($action, $ship);
+        try {
+            $this->validator->validate($action, $ship);
+            $this->handler->handle($action, $ship);
+        } catch (ActionException $error) {
+            if ($error->getPrevious() !== null) {
+                $this->logger->error('Operation {event} failed', [
+                    'event' => 'navigation.scan_preview_failed',
+                    'ship_id' => $ship->getId(),
+                    'source_node_id' => $ship->getState()->node_id,
+                    'target_node_id' => $params['target_node_id'] ?? null,
+                    'exception' => $error->getPrevious(),
+                ]);
+            }
+            throw $error;
+        }
+
         $state = RuntimeState::fromArray($action->runtime_state ?? []);
         $retainedWork = $state->work;
         $workPerHour = $state->workPerHour;

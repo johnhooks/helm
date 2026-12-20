@@ -14,9 +14,9 @@ use Helm\Inventory\Models\Item;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\Actions\Jump\DriveWatch;
 use Helm\ShipLink\Components\PowerMode;
+use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\Refit;
 use Helm\ShipLink\Resources\ShipStateResource;
-use Helm\ShipLink\Ship;
 use Helm\ShipLink\ShipConfiguration;
 use Helm\ShipLink\ShipFactory;
 use Helm\Ships\ShipPost;
@@ -46,6 +46,7 @@ final class ShipController
         private readonly InventoryRepository $inventory,
         private readonly ProductRepository $products,
         private readonly Refit $refit,
+        private readonly DriveWatch $watch,
     ) {
     }
 
@@ -101,9 +102,13 @@ final class ShipController
     }
 
     /** @param WP_REST_Request<array<string, mixed>> $request */
-    public function observations(WP_REST_Request $request): WP_REST_Response
+    public function observations(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
-        $history = DriveWatch::history(get_current_user_id(), (int) $request->get_param('id'));
+        $history = $this->watch->history(get_current_user_id(), (int) $request->get_param('id'));
+        if (is_wp_error($history)) {
+            return $history;
+        }
+
         return new WP_REST_Response($history, 200, ['Cache-Control' => 'private, no-store']);
     }
 
@@ -117,12 +122,7 @@ final class ShipController
         $shipPostId = (int) $request->get_param('id');
         $ship = $this->shipFactory->build($shipPostId);
 
-        $response = new WP_REST_Response($this->serializeShip($ship));
-
-        $response->add_link('self', rest_url(Provider::REST_NAMESPACE . '/ships/' . $shipPostId));
-        $response->add_link(LinkRel::Systems->value, rest_url(Provider::REST_NAMESPACE . '/ships/' . $shipPostId . '/systems'), ['embeddable' => true]);
-
-        return $response;
+        return $this->shipResponse($ship->getState());
     }
 
     /**
@@ -167,7 +167,7 @@ final class ShipController
 
         try {
             $state = $this->configuration->setPowerMode($shipPostId, $mode);
-            return new WP_REST_Response((new ShipStateResource($state))->resolve());
+            return $this->shipResponse($state);
         } catch (HelmException $exception) {
             $error = $exception->toWpError();
             $error->add_data(['status' => $exception->errorCode->httpStatus()]);
@@ -246,13 +246,13 @@ final class ShipController
         return $response;
     }
 
-    /**
-     * Serialize ship state for JSON response.
-     *
-     * @return array<string, mixed>
-     */
-    private function serializeShip(Ship $ship): array
+    private function shipResponse(ShipState $state): WP_REST_Response
     {
-        return (new ShipStateResource($ship->getState()))->resolve();
+        $path = Provider::REST_NAMESPACE . '/ships/' . $state->ship_post_id;
+        $response = new WP_REST_Response((new ShipStateResource($state))->resolve());
+        $response->add_link('self', rest_url($path));
+        $response->add_link(LinkRel::Systems->value, rest_url($path . '/systems'), ['embeddable' => true]);
+
+        return $response;
     }
 }

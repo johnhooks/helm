@@ -19,6 +19,12 @@ operation, define the ability and review whether to expose it through MCP.
 Both paths should enforce the same ownership, discovery and action rules
 through shared game services.
 
+Preserve [WordPress REST linking and embedding](https://developer.wordpress.org/rest-api/using-the-rest-api/linking-and-embedding/)
+when sharing a resource with an ability. For example, ship GET and PATCH
+both return the same `self` and embeddable `helm:systems` links. WordPress
+resolves `_embed=helm:systems` on either response. The configuration ability
+uses the same ship state fields without the REST links or embedded systems.
+
 Reserve WP-CLI for setup, administration, queue operations, diagnostics and
 simulation. Keep player workflows in the Bridge and the Abilities API.
 

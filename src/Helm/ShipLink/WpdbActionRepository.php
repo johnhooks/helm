@@ -92,6 +92,10 @@ final class WpdbActionRepository implements ActionRepository
             $origin,
             $target
         ), ARRAY_A);
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException("Could not read latest scan for ship {$shipId} from {$origin} to {$target}: " . $wpdb->last_error);
+        }
+
         return $row === null ? null : $this->hydrate($row);
     }
 

@@ -26,11 +26,13 @@ export enum ServerErrorCode {
 	NavigationMissingTarget = 'helm.navigation.missing_target',
 	NavigationNoRoute = 'helm.navigation.no_route',
 	NavigationNodeReadFailed = 'helm.navigation.node_read_failed',
+	NavigationRouteReadFailed = 'helm.navigation.route_read_failed',
 	NavigationEdgeReadFailed = 'helm.navigation.edge_read_failed',
 	NavigationRouteLost = 'helm.navigation.route_lost',
 	NavigationAlreadyAtTarget = 'helm.navigation.already_at_target',
 	NavigationBeyondRange = 'helm.navigation.beyond_range',
 	NavigationInsufficientFuel = 'helm.navigation.insufficient_fuel',
+	NavigationScanHistoryReadFailed = 'helm.navigation.scan_history_read_failed',
 	NavigationScanFailed = 'helm.navigation.scan_failed',
 
 	// Ship errors
@@ -39,6 +41,7 @@ export enum ServerErrorCode {
 	ShipInvalidState = 'helm.ship.invalid_state',
 	ShipInsufficientCore = 'helm.ship.insufficient_core',
 	ShipSystemsNotFound = 'helm.ship.systems_not_found',
+	ShipObservationsReadFailed = 'helm.ship.observations_read_failed',
 	ShipUpdateFailed = 'helm.ship.update_failed',
 	ShipInvalidPowerMode = 'helm.ship.invalid_power_mode',
 

@@ -313,6 +313,21 @@ class ShipControllerTest extends WPRestApiTestCase
         $this->assertSame('overdrive', $state->power_mode->slug());
     }
 
+    public function test_patch_preserves_get_links_and_embedded_systems(): void
+    {
+        $ship = $this->createShip();
+        wp_set_current_user($this->ownerId);
+        $server = rest_get_server();
+
+        $response = $this->patchShip($ship->postId(), ['power_mode' => 'overdrive']);
+        $patched = $server->response_to_data($response, ['helm:systems']);
+        $current = $server->response_to_data($this->getShip($ship->postId()), ['helm:systems']);
+
+        $this->assertSame(200, $response->get_status());
+        $this->assertSame($current['_links'], $patched['_links']);
+        $this->assertSame($current['_embedded']['helm:systems'], $patched['_embedded']['helm:systems']);
+    }
+
     public function test_failed_power_update_hides_internal_error_and_keeps_previous_mode(): void
     {
         $ship = $this->createShip();

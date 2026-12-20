@@ -142,6 +142,7 @@ final class ActionFactory
         } catch (Throwable $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'action.creation_failed',
+                'exception' => $e->getPrevious() ?? $e,
                 'ship_id' => $shipPostId,
                 'action_type' => $type->value,
                 'reason' => $e->getMessage(),

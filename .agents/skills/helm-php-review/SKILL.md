@@ -21,6 +21,13 @@ Follow the [project review guidance](../../../AGENTS.md#code-review).
   Both use `ActionFactory::create()` and `ActionResource`. A validation rule
   implemented only in the controller would leave the ability able to bypass it.
   A preview should leave the action slot, inventory and power untouched.
+- Preserve [WordPress REST links and embedding](https://developer.wordpress.org/rest-api/using-the-rest-api/linking-and-embedding/)
+  when sharing code with abilities. Reads and writes returning the same
+  resource should use the same REST response builder. Check `self`, related
+  links, embeddable relations and collection pagination where applicable.
+  Exercise `rest_get_server()->response_to_data()` with the requested embeds.
+  Comparing `get_data()` alone misses links. Abilities and broadcasts can
+  use the shared resource fields without REST metadata.
 - Check who may act on the **exact record used**. Follow route, query and body
   IDs through [ShipPermissions](../../../src/Helm/Rest/ShipPermissions.php)
   and [ShipAccess](../../../src/Helm/ShipLink/ShipAccess.php). Ship ownership
