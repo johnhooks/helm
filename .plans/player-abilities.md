@@ -31,7 +31,7 @@ abilities and extends four. Each change includes its own MCP support.
 | [ABILITY-08](tasks/ability-08-swap-carried-ship-components.md) done | Add `helm/swap-component` | 06, 07 |
 | [ABILITY-09](tasks/ability-09-list-private-navigation-discoveries.md) done | Add `helm/list-known-nodes` and extend `helm/list-known-edges` | None |
 | [ABILITY-10](tasks/ability-10-search-visible-star-systems.md) done | Add `helm/search-stars` | None |
-| [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) | Add `helm/list-observations` | None |
+| [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) done | Add `helm/list-observations` | None |
 | [ABILITY-12](tasks/ability-12-preview-known-jump-routes.md) | Add `helm/preview-jump` | None |
 | [ABILITY-13](tasks/ability-13-verify-player-abilities-through-mcp.md) | Compare the Bridge, Abilities REST and authenticated MCP | 02, 04, 05, 08, 09, 10, 11, 12 |
 

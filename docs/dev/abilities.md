@@ -72,6 +72,7 @@ ship ID. The response contains an empty `ships` list if you have no ship.
 | `helm/search-stars` | `query` [`limit`] | Visible star names, catalog IDs and destination node IDs |
 | `helm/list-scan-targets` | `ship_id` [`page`, `per_page`, `radius_ly`]          | Nearby systems, positions and discovery flags                                        |
 | `helm/list-known-nodes` | [`page`, `per_page`] | Private waypoints and hidden systems, even without a known edge |
+| `helm/list-observations` | `ship_id` | Latest passive drive observations |
 | `helm/list-known-edges`  | [`page`, `per_page`]                                 | The pilot's discovered connections, distances and discovery times                                     |
 | `helm/plan-route`        | `ship_id`, `target_node_id`                          | Shortest known path by distance, ordered legs and edge IDs for a jump                |
 | `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast |
@@ -130,6 +131,10 @@ Search with a name or catalog ID, for example `Tau Ceti` or `HIP_8102`.
 `helm/search-stars` returns up to 20 matches by default (maximum 50).
 If `has_more` is true, narrow the query. Several stars can share a node.
 Use its `node_id` to plan a route or preview a scan.
+
+Use `helm/list-observations` for up to 20 recorded signals, newest first.
+Each observation gives `local_node` and `observed_at`. The other ship,
+pilot, direction and route are private. Reading the list does not run a scan.
 
 ### Exploration and resources
 

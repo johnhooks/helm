@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: navigation
 priority: p2
 ---
@@ -24,3 +24,7 @@ and retention rules.
 -   Only the observing pilot can read that history. Output omits the other pilot's identity, route, destination and private action details.
 -   The ability introduces no new detection mechanics or live ship tracking.
 -   Meet the [registration and verification requirements](../player-abilities.md#registration-and-verification).
+
+## Verification
+
+32 focused WordPress tests passed with 254 assertions. PHPStan and PHPCS passed. Starting with empty history, injected a controlled DriveWatch sample. Repeated MCP and Abilities REST reads matched the Bridge endpoint and contained only the local node and time. The other pilot could not read the ship.

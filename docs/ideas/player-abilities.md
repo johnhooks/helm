@@ -20,7 +20,6 @@ loadout remains an open question.
 
 | Proposal | Decision it supports |
 | --- | --- |
-| Add `helm/list-observations` | What drive activity did this ship observe, where and when? |
 | Add `helm/preview-jump` | Can this ship fly the proposed legs? Estimate elapsed time, power and core wear. |
 
 Keep connectivity separate from feasibility. A pilot may know a path

@@ -16,6 +16,7 @@ use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\ShipFactory;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
+use WP_REST_Request;
 
 /** @property WpunitTester $tester */
 class DriveWatchTest extends WPTestCase
@@ -76,6 +77,18 @@ class DriveWatchTest extends WPTestCase
         $response = rest_do_request('/helm/v1/ships/' . $origin . '/observations');
         $this->assertSame([['local_node' => $start, 'observed_at' => '2026-04-04T03:00:00+00:00']], $response->get_data());
         $this->assertSame(403, rest_do_request('/helm/v1/ships/' . $ship->postId() . '/observations')->get_status());
+
+        $request = new WP_REST_Request('GET', '/wp-abilities/v1/abilities/helm/list-observations/run');
+        $request->set_param('input', ['ship_id' => $origin]);
+        $history = ['observations' => $response->get_data()];
+        $this->assertSame($history, rest_do_request($request)->get_data());
+        $this->assertSame($history, wp_get_ability('helm/list-observations')->execute(['ship_id' => $origin]));
+        $this->assertSame(6, $random->calls);
+
+        wp_set_current_user(1);
+        $this->assertSame(403, rest_do_request($request)->get_status());
+        $request->set_param('input', ['ship_id' => $sister->postId()]);
+        $this->assertSame(['observations' => []], rest_do_request($request)->get_data());
     }
 
     public function test_pulse_and_release(): void
