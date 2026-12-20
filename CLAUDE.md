@@ -48,8 +48,8 @@ Keep resets scoped to local test data. Preserve source changes and configuration
 Design for normal use and expected failures. When an assumption breaks, stop the
 affected operation safely, preserve data integrity and give the player or operator a
 clear message. Log enough context to diagnose what happened, including the
-operation, relevant IDs and the underlying cause. Keep secrets out of logs and
-technical details out of player-facing messages.
+operation, relevant IDs and the underlying cause. Keep technical details out of
+player-facing messages.
 
 Protect permissions, progress and ownership up front. For example, a worker must
 never award the same cargo twice. For uncommon failures, start with useful
