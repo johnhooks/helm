@@ -10,6 +10,7 @@ use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NavigationService;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ShipFactory;
+use Psr\Log\LoggerInterface;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\Ships\ShipPost;
 use lucatume\WPBrowser\TestCase\WPTestCase;
@@ -116,7 +117,8 @@ class ListScanTargetsTest extends WPTestCase
             helm(ShipFactory::class),
             helm(NavigationService::class),
             $edges,
-            helm(PlayerPermissions::class)
+            helm(PlayerPermissions::class),
+            helm(LoggerInterface::class),
         );
         $input = ['ship_id' => $this->ship->postId(), 'per_page' => 1, 'page' => 2];
         $result = $ability->execute($input);

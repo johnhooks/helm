@@ -7,6 +7,7 @@ namespace Helm\Abilities\Player;
 use Helm\Abilities\Support\Schemas;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ActionHistory;
+use WP_Error;
 
 /** Read retained ship activity using the existing action-history cursor. */
 final class ListActions
@@ -55,9 +56,9 @@ final class ListActions
 
     /**
      * @param array<string, mixed> $input
-     * @return array<string, mixed>
+     * @return array<string, mixed>|WP_Error
      */
-    public function execute(array $input): array
+    public function execute(array $input): array|WP_Error
     {
         return $this->history->page(
             (int) $input['ship_id'],

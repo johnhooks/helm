@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Stars;
 
+use Helm\Celestials\CelestialService;
 use Helm\Stars\Star;
+use RuntimeException;
 use Helm\Stars\StarCatalog;
 use Helm\Stars\StarPost;
 use Helm\Stars\StarRepository;
@@ -29,6 +31,28 @@ class StarRepositoryTest extends WPTestCase
 
         $this->repository = helm(StarRepository::class);
         $this->catalog = helm(StarCatalog::class);
+    }
+
+    public function test_ship_origin_uses_the_sol_slug_and_its_actual_node(): void
+    {
+        $this->tester->haveStar(['id' => 'OTHER', 'distanceLy' => 4.0]);
+        $sol = $this->repository->save($this->catalog->sol());
+        $node = $this->tester->getNodeForStar($sol);
+        $this->assertNotSame(1, $node->id);
+        $this->assertSame($node->id, helm(CelestialService::class)->solNodeId());
+
+        wp_update_post(['ID' => $sol->postId(), 'post_name' => 'renamed']);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('slug "sol"');
+        helm(CelestialService::class)->solNodeId();
+    }
+
+    public function test_another_star_cannot_take_over_the_starting_location(): void
+    {
+        $this->tester->haveStar(['id' => 'OTHER', 'name' => 'Sol']);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('slug "sol"');
+        helm(CelestialService::class)->solNodeId();
     }
 
     public function test_can_save_star(): void

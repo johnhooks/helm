@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Inventory;
 
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\Models\Item;
@@ -78,7 +79,7 @@ final class WpdbInventoryRepository implements InventoryRepository
         }
 
         if ($wpdb->last_error !== '') {
-            throw new RuntimeException('Unable to read inventory at this location.');
+            throw new QueryFailure("Unable to read inventory for user {$userId} at {$locationType->name} {$locationId}: {$wpdb->last_error}");
         }
 
         return array_map(
@@ -138,6 +139,10 @@ final class WpdbInventoryRepository implements InventoryRepository
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to list fitted components at {$locationType->name} {$locationId}: {$wpdb->last_error}");
+        }
 
         // Cast types and compute condition
         return array_map(

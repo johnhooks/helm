@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\ShipLink\Actions\Jump\Resolver as JumpResolver;
-use Helm\ShipLink\Actions\Jump\DriveWatch;
 use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\Lib\MethodInvoker;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -32,10 +31,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(MethodInvoker::class);
         $this->container->singleton(ActionFactory::class);
         $this->container->singleton(JumpResolver::class, function (): JumpResolver {
-            return new JumpResolver(
-                $this->container->get(DriveWatch::class),
-                $this->container->get(DepartureLog::class),
-            );
+            return new JumpResolver($this->container->get(DepartureLog::class));
         });
         $this->container->singleton(ActionResolver::class);
         $this->container->singleton(ActionProcessor::class);

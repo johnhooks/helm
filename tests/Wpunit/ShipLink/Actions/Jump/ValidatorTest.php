@@ -60,8 +60,9 @@ class ValidatorTest extends WPTestCase
 
     public function test_throws_when_ship_has_no_position(): void
     {
-        $shipPost = $this->tester->haveShip(['node_id' => null]);
+        $shipPost = $this->tester->haveShip();
         $ship = $this->shipFactory->build($shipPost->postId());
+        $ship->getState()->node_id = null;
 
         $action = new Action([
             'ship_post_id' => $shipPost->postId(),

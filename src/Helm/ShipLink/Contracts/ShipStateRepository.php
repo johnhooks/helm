@@ -21,22 +21,17 @@ interface ShipStateRepository
     public function find(int $shipPostId): ?ShipState;
 
     /**
+     * Load an existing ship for gameplay. Missing state or location is an error.
+     */
+    public function requireOperational(int $shipPostId): ShipState;
+
+    /**
      * Find ship state for a user.
      *
      * @param int $userId
      * @return ShipState|null
      */
     public function findForUser(int $userId): ?ShipState;
-
-    /**
-     * Find or create ship state for a post ID.
-     *
-     * If no state record exists, creates one with defaults.
-     *
-     * @param int $shipPostId
-     * @return ShipState
-     */
-    public function findOrCreate(int $shipPostId): ShipState;
 
     /**
      * Check if state exists for a ship.

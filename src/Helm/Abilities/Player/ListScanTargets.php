@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
+use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
+use Helm\Core\ErrorCode;
+use Helm\Exceptions\HelmException;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use Helm\Navigation\NavigationService;
 use Helm\Navigation\NearbyStar;
-use Helm\Abilities\Support\PlayerPermissions;
 use Helm\ShipLink\ShipFactory;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use WP_Error;
 
 final class ListScanTargets
 {
@@ -18,6 +23,7 @@ final class ListScanTargets
         private readonly NavigationService $navigation,
         private readonly UserEdgeRepository $edges,
         private readonly PlayerPermissions $permissions,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -60,9 +66,31 @@ final class ListScanTargets
 
     /**
      * @param array<string, mixed> $input
+     * @return array<string, mixed>|WP_Error
+     */
+    public function execute(array $input): array|WP_Error
+    {
+        try {
+            return $this->targets($input);
+        } catch (HelmException $error) {
+            return $error->toRestError();
+        } catch (RuntimeException $error) {
+            $this->logger->error('Failed to load scan targets for ship {ship_id}', [
+                'ship_id' => (int) $input['ship_id'],
+                'exception' => $error,
+            ]);
+            return ErrorCode::NavigationNodeReadFailed->error(
+                __('Unable to load nearby stars. Try again later.', 'helm'),
+                ['status' => ErrorCode::NavigationNodeReadFailed->httpStatus()]
+            );
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
-    public function execute(array $input): array
+    private function targets(array $input): array
     {
         $ship = $this->ships->build((int) $input['ship_id']);
         $nodeId = $ship->navigation()->getCurrentPosition();

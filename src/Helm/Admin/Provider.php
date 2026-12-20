@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Helm\Admin;
 
 use Helm\Broadcasting\Channel;
-use Helm\Broadcasting\Contracts\EventRepository;
+use Helm\Broadcasting\EventStream;
 use Helm\lucatume\DI52\ServiceProvider;
 use Helm\Origin\Origin;
 use Helm\Rest\CatalogController;
@@ -180,16 +180,28 @@ final class Provider extends ServiceProvider
      */
     private function enqueueHelmGlobals(string $handle, ?int $shipPostId, ?array $diagnostics = null): void
     {
-        add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId, $diagnostics): void {
+        // Capture the cursor before preloading ship state so concurrent updates can replay.
+        $liveCursors = [];
+        if ($shipPostId !== null) {
+            $channel = Channel::privateShip($shipPostId);
+            $stream = $this->container->get(EventStream::class)->read([$channel => null]);
+            $initial = $stream['channels'][$channel];
+            if (isset($initial['error'])) {
+                $error = $initial['error'];
+                wp_die(
+                    $error['data']['status'] === 503
+                        ? esc_html__('Ship updates are temporarily unavailable. Reload this page to try again.', 'helm')
+                        : esc_html($error['message']),
+                    esc_html__('Unable to load Helm', 'helm'),
+                    ['response' => (int) $error['data']['status']],
+                );
+            }
+            $liveCursors[$channel] = $initial['cursor'];
+        }
+
+        add_action('admin_enqueue_scripts', function () use ($handle, $shipPostId, $diagnostics, $liveCursors): void {
             $origin = $this->container->get(Origin::class);
             $originId = $origin->isInitialized() ? $origin->config()->id : null;
-            $liveCursors = [];
-            if ($shipPostId !== null) {
-                $channel = Channel::privateShip($shipPostId);
-                $liveCursors[$channel] = $this->container
-                    ->get(EventRepository::class)
-                    ->latestCursorForChannel($channel);
-            }
 
             wp_add_inline_script(
                 $handle,

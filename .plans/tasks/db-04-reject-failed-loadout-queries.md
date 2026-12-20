@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p1
 ---
@@ -23,3 +23,12 @@ the ship ID and cause. Keep a successful empty query distinct. Verify a
 safe failure for direct and embedded REST reads, inspection and refits.
 Check that a failed refresh preserves the last good systems in the Bridge
 and that a failed worker read leaves inventory and charge unchanged.
+
+## Resolution
+
+Guarded the fitted inventory and loadout queries. The Bridge keeps
+previous systems when an embedded request fails. WordPress tests covered
+direct and embedded responses, inspection, submission and worker retry.
+A failed inventory read during refit left the original revision intact.
+Repeating the same swap after recovery succeeded. The original UI-08
+incident still has no confirmed cause.

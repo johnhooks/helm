@@ -40,10 +40,7 @@ final class LoadoutSnapshot
         ProductRepository $catalog,
         bool $lock = false,
     ): self {
-        $state = $states->find($shipId);
-        if ($state === null) {
-            throw new HelmException(ErrorCode::LoadoutUnavailable, __('Ship state is unavailable. Refresh to try again.', 'helm'));
-        }
+        $state = $states->requireOperational($shipId);
         $items = $inventory->findAtLocation($owner, LocationType::Ship, $shipId, $lock);
         $products = $catalog->findByIds(array_map(static fn (Item $item): int => $item->product_id, $items));
         $fitted = [];

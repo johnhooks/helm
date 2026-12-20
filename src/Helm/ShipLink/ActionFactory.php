@@ -8,7 +8,9 @@ use Helm\Core\ErrorCode;
 use Psr\Log\LoggerInterface;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
+use Helm\Database\QueryFailure;
 use Helm\Events\Contracts\EventDispatcher;
+use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
@@ -150,6 +152,12 @@ final class ActionFactory
             // Rollback undoes everything: insert, current_action_id update, etc.
             // Ship is left in clean state as if action was never attempted.
             $this->transactions->rollback();
+            if ($e instanceof HelmException && !$e instanceof ActionException) {
+                throw new ActionException($e->errorCode, $e->getMessage(), $e->getPrevious());
+            }
+            if ($e instanceof QueryFailure) {
+                throw new ActionException(ErrorCode::ActionInsertFailed, __('Unable to queue action', 'helm'), $e);
+            }
             throw $e;
         }
     }

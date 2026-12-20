@@ -28,7 +28,7 @@ The milestone added nine abilities and extended four.
 | [ABILITY-08](tasks/ability-08-swap-carried-ship-components.md) done | Add `helm/swap-component` | 06, 07 |
 | [ABILITY-09](tasks/ability-09-list-private-navigation-discoveries.md) done | Add `helm/list-known-nodes` and extend `helm/list-known-edges` | None |
 | [ABILITY-10](tasks/ability-10-search-visible-star-systems.md) done | Add `helm/search-stars` | None |
-| [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) done | Add `helm/list-observations` | None |
+| [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) done | Drive observations retired in [DB-05](tasks/db-05-preserve-drive-observations-on-failure.md) | None |
 | [ABILITY-12](tasks/ability-12-preview-known-jump-routes.md) done | Add `helm/preview-jump` | None |
 | [ABILITY-13](tasks/ability-13-verify-player-abilities-through-mcp.md) done | Compare the Bridge, Abilities REST and authenticated MCP | 02, 04, 05, 08, 09, 10, 11, 12 |
 
@@ -85,7 +85,7 @@ owns the Bridge draft integration.
    Compare the resulting action, inventory and charge with the Bridge.
 3. Check retained System Scan effort, dated observations and remote
    readings. Search a distant star, list known nodes and edges, plan a
-   route and estimate its cost. Check drive history separately.
+   route and estimate its cost.
 4. Repeat with the other pilot and known foreign IDs. Check hidden
    matches, counts and errors. Confirm that switching accounts does not
    carry over access. Verify anonymous rejection and the local-only

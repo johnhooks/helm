@@ -64,7 +64,7 @@ enum ErrorCode: string
     case ShipInsufficientPower = 'ship.insufficient_power';
     case ShipInsufficientCore = 'ship.insufficient_core';
     case ShipSystemsNotFound = 'ship.systems_not_found';
-    case ShipObservationsReadFailed = 'ship.observations_read_failed';
+    case ShipReadFailed = 'ship.read_failed';
     case ShipUpdateFailed = 'ship.update_failed';
     case ShipInvalidPowerMode = 'ship.invalid_power_mode';
 
@@ -155,8 +155,8 @@ enum ErrorCode: string
             self::NavigationRouteReadFailed,
             self::NavigationEdgeReadFailed,
             self::NavigationScanHistoryReadFailed,
-            self::ShipObservationsReadFailed,
             self::StarCatalogInvalid,
+            self::ShipReadFailed,
             self::ShipUpdateFailed,
             self::ActionReadFailed,
             self::ActionInsertFailed => 500,

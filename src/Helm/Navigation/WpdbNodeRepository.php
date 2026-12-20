@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Navigation\Contracts\NodeRepository;
 
@@ -27,6 +28,10 @@ final class WpdbNodeRepository implements NodeRepository
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to load node {$id}: {$wpdb->last_error}");
+        }
 
         return $row ? Node::fromRow($row) : null;
     }
@@ -56,6 +61,11 @@ final class WpdbNodeRepository implements NodeRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            $nodeIds = implode(',', $ids);
+            throw new QueryFailure("Unable to load nodes {$nodeIds}: {$wpdb->last_error}");
+        }
+
         $nodes = [];
         foreach ($rows as $row) {
             $node = Node::fromRow($row);
@@ -77,47 +87,20 @@ final class WpdbNodeRepository implements NodeRepository
         $table = Schema::table(Schema::TABLE_NAV_NODES);
         $offset = ($page - 1) * $perPage;
 
-        if ($type !== null) {
-            $rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT * FROM %i WHERE type = %d ORDER BY id LIMIT %d OFFSET %d",
-                    $table,
-                    $type->value,
-                    $perPage,
-                    $offset
-                ),
-                ARRAY_A
-            );
+        $sql = $type === null
+            ? $wpdb->prepare('SELECT * FROM %i ORDER BY id LIMIT %d OFFSET %d', $table, $perPage, $offset)
+            : $wpdb->prepare('SELECT * FROM %i WHERE type = %d ORDER BY id LIMIT %d OFFSET %d', $table, $type->value, $perPage, $offset);
 
-            $total = (int) $wpdb->get_var(
-                $wpdb->prepare(
-                    "SELECT COUNT(*) FROM %i WHERE type = %d",
-                    $table,
-                    $type->value
-                )
-            );
-        } else {
-            $rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT * FROM %i ORDER BY id LIMIT %d OFFSET %d",
-                    $table,
-                    $perPage,
-                    $offset
-                ),
-                ARRAY_A
-            );
+        $rows = $wpdb->get_results($sql, ARRAY_A);
 
-            $total = (int) $wpdb->get_var(
-                $wpdb->prepare(
-                    "SELECT COUNT(*) FROM %i",
-                    $table
-                )
-            );
+        if ($wpdb->last_error !== '') {
+            $filter = $type->name ?? 'all';
+            throw new QueryFailure("Unable to read nodes page {$page} ({$filter}): {$wpdb->last_error}");
         }
 
         return [
             'nodes' => array_map(fn($row) => Node::fromRow($row), $rows),
-            'total' => $total,
+            'total' => $type === null ? $this->count() : $this->countByType($type),
         ];
     }
 
@@ -136,6 +119,10 @@ final class WpdbNodeRepository implements NodeRepository
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to find waypoint by hash {$hash}: {$wpdb->last_error}");
+        }
 
         return $row ? Node::fromRow($row) : null;
     }
@@ -157,6 +144,10 @@ final class WpdbNodeRepository implements NodeRepository
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to list system nodes: {$wpdb->last_error}");
+        }
 
         return array_map(fn($row) => Node::fromRow($row), $rows);
     }
@@ -203,6 +194,10 @@ final class WpdbNodeRepository implements NodeRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to find nodes within {$maxDistance} ly: {$wpdb->last_error}");
+        }
+
         return array_map(fn($row) => Node::fromRow($row), $rows);
     }
 
@@ -230,18 +225,30 @@ final class WpdbNodeRepository implements NodeRepository
         $table = Schema::table(Schema::TABLE_NAV_NODES);
 
         if ($node->id === 0) {
-            $wpdb->insert($table, $data);
+            $inserted = $wpdb->insert($table, $data);
+
+            if ($inserted === false) {
+                $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+                throw new QueryFailure("Unable to insert {$node->type->name} node: {$cause}");
+            }
+
             $id = (int) $wpdb->insert_id;
         } else {
             $system = $node->isSystem() || $this->get($node->id)?->isSystem();
             $updated = $wpdb->update($table, $data, ['id' => $node->id]);
+
+            if ($updated === false) {
+                $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+                throw new QueryFailure("Unable to update node {$node->id}: {$cause}");
+            }
+
             $id = $node->id;
             if ($updated && $system) {
                 do_action('helm_star_catalog_changed');
             }
         }
 
-        return $this->get($id);
+        return $this->get($id) ?? throw new QueryFailure("Saved node {$id} could not be reloaded.");
     }
 
     /**
@@ -295,11 +302,16 @@ final class WpdbNodeRepository implements NodeRepository
             ['%d']
         );
 
+        if ($result === false) {
+            $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+            throw new QueryFailure("Unable to delete node {$id}: {$cause}");
+        }
+
         if ($result && $system) {
             do_action('helm_star_catalog_changed');
         }
 
-        return $result !== false;
+        return true;
     }
 
     /**
@@ -309,12 +321,18 @@ final class WpdbNodeRepository implements NodeRepository
     {
         global $wpdb;
 
-        return (int) $wpdb->get_var(
+        $count = $wpdb->get_var(
             $wpdb->prepare(
                 "SELECT COUNT(*) FROM %i",
                 Schema::table(Schema::TABLE_NAV_NODES)
             )
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to count nodes: {$wpdb->last_error}");
+        }
+
+        return (int) $count;
     }
 
     /**
@@ -322,15 +340,7 @@ final class WpdbNodeRepository implements NodeRepository
      */
     public function countSystems(): int
     {
-        global $wpdb;
-
-        return (int) $wpdb->get_var(
-            $wpdb->prepare(
-                "SELECT COUNT(*) FROM %i WHERE type = %d",
-                Schema::table(Schema::TABLE_NAV_NODES),
-                NodeType::System->value
-            )
-        );
+        return $this->countByType(NodeType::System);
     }
 
     /**
@@ -338,14 +348,25 @@ final class WpdbNodeRepository implements NodeRepository
      */
     public function countWaypoints(): int
     {
+        return $this->countByType(NodeType::Waypoint);
+    }
+
+    private function countByType(NodeType $type): int
+    {
         global $wpdb;
 
-        return (int) $wpdb->get_var(
+        $count = $wpdb->get_var(
             $wpdb->prepare(
-                "SELECT COUNT(*) FROM %i WHERE type = %d",
+                'SELECT COUNT(*) FROM %i WHERE type = %d',
                 Schema::table(Schema::TABLE_NAV_NODES),
-                NodeType::Waypoint->value
+                $type->value
             )
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to count nodes of type {$type->name}: {$wpdb->last_error}");
+        }
+
+        return (int) $count;
     }
 }

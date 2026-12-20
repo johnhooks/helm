@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Abilities\Player;
 
+use Helm\Broadcasting\Channel;
+use Helm\Broadcasting\Contracts\EventRepository;
+use Helm\Events\Dispatcher;
+use Helm\ShipLink\Broadcasting\ShipActionUpdated;
 use Helm\Ships\ShipPost;
 use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
@@ -42,6 +46,33 @@ class CancelActionTest extends WPTestCase
             'ownerId' => $this->owner, 'node_id' => $this->origin, 'core_life' => 1000.0,
         ]);
         wp_set_current_user($this->owner);
+    }
+
+    public function test_a_replacement_order_remains_the_latest_ship_state_after_cancellation(): void
+    {
+        $id = $this->ship->postId();
+        $input = ['ship_id' => $id, 'target_node_id' => $this->target];
+        $scan = wp_get_ability('helm/scan-route');
+        $first = $scan->execute($input);
+        $restart = static function ($event) use (&$restart, $scan, $input): void {
+            if ($event instanceof ShipActionUpdated) {
+                remove_action(Dispatcher::HOOK, $restart, 20);
+                $scan->execute($input);
+            }
+        };
+        add_action(Dispatcher::HOOK, $restart, 20);
+        try {
+            $stopped = wp_get_ability('helm/cancel-action')->execute(['action_id' => $first['id']]);
+            $this->assertSame('fulfilled', $stopped['status']);
+        } finally {
+            remove_action(Dispatcher::HOOK, $restart, 20);
+        }
+        $active = helm(ShipStateRepository::class)->find($id)->current_action_id;
+        $this->assertNotNull($active);
+        $this->assertNotSame($first['id'], $active);
+        $events = helm(EventRepository::class)->findAfterCursorForChannel(Channel::privateShip($id), 0);
+        $states = array_column(array_column($events, 'payload'), 'ship_state');
+        $this->assertSame($active, array_last($states)['current_action_id']);
     }
 
     public function test_stops_scan_without_another_cycle_and_restart_resets_work(): void

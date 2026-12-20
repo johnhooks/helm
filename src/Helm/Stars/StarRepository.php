@@ -14,6 +14,18 @@ use RuntimeException;
  */
 final class StarRepository
 {
+    public function getBySlug(string $slug): ?StarPost
+    {
+        $posts = get_posts([
+            'post_type' => PostTypeRegistry::POST_TYPE_STAR,
+            'post_status' => 'publish',
+            'name' => $slug,
+            'numberposts' => 1,
+        ]);
+
+        return $posts === [] ? null : StarPost::fromPost($posts[0]);
+    }
+
     /**
      * Get a star by its catalog ID.
      */

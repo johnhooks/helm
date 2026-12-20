@@ -1,10 +1,10 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p1
 ---
 
-# Treat a lost drive reading as a missed detection
+# Remove jump-triggered drive detection
 
 ## Problem
 
@@ -16,8 +16,8 @@ silently.
 
 [Passive detection](../../docs/conflict.md#detection-rules) already
 depends on catching a brief signal. If a receiver loses that signal,
-the ship slips past that observer. Today the server can lose the reading
-without leaving enough evidence to tell a database error from an ordinary
+the ship slips past that observer. The prototype lost readings
+without enough evidence to tell a database error from an ordinary
 miss.
 
 ## Why we changed course
@@ -34,28 +34,23 @@ If a receiver loses the reading, that pilot misses the signal. Retrying
 the jump to recover it would give the observer another chance at the
 traveller's expense.
 
-## Proposed solution
+The prototype also decided who heard a jump at the instant of transfer.
+It rolled a random delay for each ship at either endpoint. No receiver
+cycle, sensor choice or listening time affected the reading.
 
-Treat a lost reading as a missed detection. Let the jump stand and
-continue sampling the other receivers when possible. If the receiver
-list is unavailable, let that observation window pass. Keep the original
-transfer time and eligibility.
+## Resolution
 
-Log the failing operation, cause, jump, leg and observer when known.
-Ordinary misses and duplicate samples need no error report. The
-[departure log](../../docs/ideas/public-star-pages.md) takes a similar
-approach when scheduling fails.
-
-This assumes the transfer itself succeeded. If the database rolled back
-the transfer, the [existing checkpoint rules](../../docs/dev/database-locking.md#deadlocks-and-retries)
-apply.
+Remove the watch from the jump resolver. Retire its private drive history,
+polling, REST route and MCP ability. Omit the dedicated drive table on
+fresh installations. Leave existing tables alone. Keep the jump log and
+the separate system discovery observations, including saved ore and wreck
+readings. [SCAN-27](scan-27-prototype-receiver-side-ship-scans.md) starts
+receiver-side design after the database fixes.
 
 ## Verification
 
--   Give two eligible receivers a guaranteed detection. Fail the first
-    observation write. Check that the second pilot gets one reading,
-    the first gets none and replay preserves that outcome.
--   Fail receiver lookup and sample recording separately. Compare
-    position, charge, core wear and next deadline with a healthy jump.
-    Check that the logs distinguish each failure from a genuine miss.
--   Verify that a rolled-back transfer leaves no observation.
+The WordPress jump, log and private discovery suites passed. On the
+rebuilt local site, the retired route returned 404 and the drive ability
+was absent. The exploration route still returned 200 and matched
+`helm/system-discoveries`. The Bridge no longer requests drive history.
+No existing observation data was deleted.

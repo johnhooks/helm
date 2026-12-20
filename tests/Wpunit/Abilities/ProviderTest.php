@@ -21,7 +21,6 @@ class ProviderTest extends WPTestCase
             'list-actions',
             'list-known-edges',
             'list-known-nodes',
-            'list-observations',
             'list-products',
             'list-scan-targets',
             'list-ships',

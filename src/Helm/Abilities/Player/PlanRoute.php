@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
-use Helm\Core\ErrorCode;
-use Helm\Navigation\NavigationService;
 use Helm\Abilities\Support\PlayerPermissions;
+use Helm\Core\ErrorCode;
+use Helm\Exceptions\HelmException;
+use Helm\Navigation\NavigationService;
 use Helm\ShipLink\ShipFactory;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -80,6 +81,8 @@ final class PlanRoute
         $target = (int) $input['target_node_id'];
         try {
             return $this->plan($shipId, $target);
+        } catch (HelmException $error) {
+            return $error->toRestError();
         } catch (RuntimeException $error) {
             $this->logger->error('Operation {event} failed', [
                 'event' => 'navigation.route_read_failed',
@@ -99,7 +102,7 @@ final class PlanRoute
      */
     private function plan(int $shipId, int $target): array|WP_Error
     {
-        $origin = $this->ships->existing($shipId)?->navigation()->getCurrentPosition();
+        $origin = $this->ships->build($shipId)->navigation()->getCurrentPosition();
         if ($origin === null) {
             return ErrorCode::ShipNoPosition->error(__('Ship has no node position from which to plan a route.', 'helm'), ['ship_id' => $shipId]);
         }

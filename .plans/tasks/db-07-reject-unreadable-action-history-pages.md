@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 ---
@@ -20,3 +20,10 @@ a safe action read error through the Timeline and ability. Stop visit
 reconstruction on failure. Preserve valid empty pages, pagination and
 REST links. Test failure on the first and a later page, then retry
 with the same cursor and verify the missing records are returned.
+
+## Resolution
+
+The repository throws before mapping a failed query to an empty page.
+Timeline and ability requests returned safe errors on both the first
+and subsequent pages. Visit reconstruction stopped. Retrying with the
+same cursor returned the expected action.

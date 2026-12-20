@@ -606,7 +606,7 @@ class SystemActionsTest extends WPTestCase
         $states = helm(ShipStateRepository::class);
         $state = $states->find($this->ship->postId());
         Date::setTestNow($action->deferred_until);
-        $state->node_id = $this->nodeId + 1;
+        $state->node_id = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'ELSEWHERE']))->id;
         $states->update($state);
         try {
             helm(ActionResolver::class)->resolve($action->id);

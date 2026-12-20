@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Helm\Discovery\Systems;
 
 use Helm\Celestials\CelestialService;
+use Helm\Core\ErrorCode;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
+use Helm\Exceptions\HelmException;
+use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Actions\Mine\Rules as MineRules;
 use Helm\ShipLink\Actions\Salvage\Rules as SalvageRules;
 use Helm\ShipLink\Actions\SystemScan\Preview as ScanPreview;
 use Helm\ShipLink\Ship;
 use Helm\ShipLink\ShipFactory;
-use Helm\Core\ErrorCode;
-use Helm\Navigation\Contracts\UserNodeRepository;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use WP_Error;
@@ -38,12 +39,11 @@ final class SystemExploration
     {
         $userId = get_current_user_id();
         try {
-            $ship = $this->ships->existing($shipId);
-            if ($ship === null) {
-                return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
-            }
+            $ship = $this->ships->build($shipId);
             $nodeId ??= (int) $ship->getState()->node_id;
             return $this->records($ship, $userId, $nodeId);
+        } catch (HelmException $error) {
+            return $error->toRestError();
         } catch (Throwable $error) {
             $this->logger->error('Operation {event} failed', [
                 'event' => 'system.exploration_read_failed',

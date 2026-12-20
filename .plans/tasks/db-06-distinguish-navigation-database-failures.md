@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 ---
@@ -24,3 +24,11 @@ visibility and the normal unreachable result.
 Test failed operations against genuine missing nodes, absent edges and
 unchanged rows. Check the planner's safe error and worker rollback with
 no partial waypoint, traversal or pilot knowledge credited.
+
+## Resolution
+
+Node and edge repositories now check reads and writes before using
+results. Tests distinguished absent and unreachable targets from query
+failures and accepted an unchanged edge. A forced edge insert failure
+rolled back the new waypoint and pilot knowledge. Retrying resolved the
+scan once.

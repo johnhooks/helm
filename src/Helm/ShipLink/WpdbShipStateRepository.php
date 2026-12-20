@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Core\ErrorCode;
+use Helm\Database\LockUnavailableException;
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
+use Helm\Exceptions\HelmException;
 use Helm\Lib\Date;
 use Helm\Lib\HydratesModels;
-use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\Contracts\ShipStateRepository;
+use Helm\ShipLink\Models\ShipState;
 use Helm\Ships\ShipPost;
 use RuntimeException;
-use Helm\Database\LockUnavailableException;
 
 /**
  * Repository for ship state table operations.
@@ -39,10 +42,43 @@ final class WpdbShipStateRepository implements ShipStateRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to read state for ship {$shipPostId}: {$wpdb->last_error}");
+        }
+
         if ($row === null) {
             return null;
         }
 
+        return $this->hydrate($row);
+    }
+
+    public function requireOperational(int $shipPostId): ShipState
+    {
+        global $wpdb;
+
+        // A missing node must remain distinguishable from a missing ship state.
+        $row = $wpdb->get_row($wpdb->prepare(
+            'SELECT s.*, n.id AS position_id FROM %i s
+             LEFT JOIN %i n ON n.id = s.node_id
+             WHERE s.ship_post_id = %d',
+            Schema::table(Schema::TABLE_SHIP_STATE),
+            Schema::table(Schema::TABLE_NAV_NODES),
+            $shipPostId
+        ), ARRAY_A);
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to read operational state for ship {$shipPostId}: {$wpdb->last_error}");
+        }
+
+        if ($row === null) {
+            throw new HelmException(ErrorCode::ShipInvalidState, __('Ship state is unavailable.', 'helm'));
+        }
+        if ($row['position_id'] === null) {
+            throw new HelmException(ErrorCode::ShipNoPosition, __('Ship position is unavailable.', 'helm'));
+        }
+
+        unset($row['position_id']);
         return $this->hydrate($row);
     }
 
@@ -61,25 +97,6 @@ final class WpdbShipStateRepository implements ShipStateRepository
     }
 
     /**
-     * Find or create ship state for a post ID.
-     *
-     * If no state record exists, creates one with defaults.
-     */
-    public function findOrCreate(int $shipPostId): ShipState
-    {
-        $state = $this->find($shipPostId);
-
-        if ($state !== null) {
-            return $state;
-        }
-
-        $state = ShipState::defaults($shipPostId);
-        $this->insert($state);
-
-        return $state;
-    }
-
-    /**
      * Check if state exists for a ship.
      */
     public function exists(int $shipPostId): bool
@@ -94,6 +111,10 @@ final class WpdbShipStateRepository implements ShipStateRepository
                 $shipPostId
             )
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to check state for ship {$shipPostId}: {$wpdb->last_error}");
+        }
 
         return (int) $count > 0;
     }
@@ -112,13 +133,15 @@ final class WpdbShipStateRepository implements ShipStateRepository
         $table = $wpdb->prefix . Schema::TABLE_SHIP_STATE;
         $row = $this->serializeToDbRow($state->toArray(), $state);
 
-        $result = $wpdb->insert($table, $row);
+        $inserted = $wpdb->insert($table, $row);
 
-        if ($result !== false) {
-            $state->syncOriginal();
+        if ($inserted === false) {
+            $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+            throw new QueryFailure("Unable to initialize state for ship {$state->ship_post_id}: {$cause}");
         }
 
-        return $result !== false;
+        $state->syncOriginal();
+        return true;
     }
 
     /**
@@ -200,6 +223,10 @@ final class WpdbShipStateRepository implements ShipStateRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to read ships at node {$nodeId}: {$wpdb->last_error}");
+        }
+
         return array_map(
             fn(array $row) => $this->hydrate($row),
             $rows
@@ -221,6 +248,10 @@ final class WpdbShipStateRepository implements ShipStateRepository
             "SELECT * FROM {$table} WHERE current_action_id IS NOT NULL",
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to read ships with active actions: {$wpdb->last_error}");
+        }
 
         return array_map(
             fn(array $row) => $this->hydrate($row),

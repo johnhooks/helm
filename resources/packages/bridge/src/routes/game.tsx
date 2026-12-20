@@ -20,10 +20,8 @@ import { activity } from '../components/activity';
 import { LiveLoadout } from '../components/ship-loadout/live-loadout';
 import { useBridgeCommands } from './commands';
 import { ShipLinks } from '../components/ship-systems-card';
-import type { ObservationCache } from '../components/drive-history';
 
 type MapSession = {
-	observations?: ObservationCache;
 	nodeId?: number | null;
 	actionId?: number;
 	selection?: NavigationTargetSelectEvent | null;

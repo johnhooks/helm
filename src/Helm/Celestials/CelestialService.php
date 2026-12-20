@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Helm\Celestials;
 
+use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\NodeType;
 use Helm\Stars\Star;
 use Helm\Stars\StarPost;
+use Helm\Stars\StarRepository;
+use RuntimeException;
 
 /**
  * Service for querying and serializing celestial contents at nodes.
@@ -14,7 +18,27 @@ final class CelestialService
 {
     public function __construct(
         private readonly CelestialRepository $repository,
+        private readonly StarRepository $stars,
+        private readonly NodeRepository $nodes,
     ) {
+    }
+
+    /**
+     * Resolve the starting system before creating a player ship.
+     */
+    public function solNodeId(): int
+    {
+        $sol = $this->stars->getBySlug('sol');
+        if ($sol === null || $sol->catalogId() !== 'SOL') {
+            throw new RuntimeException('Expected the published star Sol at slug "sol". Check the star catalog.');
+        }
+
+        $body = $this->repository->findByContent(CelestialType::Star, $sol->postId());
+        if ($body === null || $this->nodes->get($body->nodeId)?->type !== NodeType::System) {
+            throw new RuntimeException('Missing Sol navigation node. Check the seeded star catalog.');
+        }
+
+        return $body->nodeId;
     }
 
     /**

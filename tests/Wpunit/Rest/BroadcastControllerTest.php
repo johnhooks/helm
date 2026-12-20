@@ -66,6 +66,44 @@ class BroadcastControllerTest extends WPTestCase
         $this->assertSame(403, $data['private-unknown.1']['error']['data']['status']);
     }
 
+    public function test_replay_and_initial_cursor_failures_are_isolated_and_recoverable(): void
+    {
+        global $wpdb;
+        $this->tester->haveOrigin();
+        $owner = self::factory()->user->create(['role' => 'subscriber']);
+        $ship = $this->tester->haveShip(['ownerId' => $owner])->postId();
+        $channel = Channel::privateShip($ship);
+        wp_set_current_user($owner);
+        $stream = helm(EventStream::class);
+        $this->assertSame(0, $stream->read([$channel => null])['channels'][$channel]['cursor']);
+        $repo = helm(EventRepository::class);
+        $first = $repo->append(new Event([
+            'channel' => $channel, 'type' => EventType::ShipStateUpdated, 'payload' => ['ship_state' => ['id' => $ship]],
+        ]));
+        $next = $repo->append(new Event([
+            'channel' => $channel, 'type' => EventType::ShipStateUpdated, 'payload' => ['ship_state' => ['id' => $ship]],
+        ]));
+        $fail = static fn (string $sql): string => str_contains($sql, 'WHERE channel =') ? 'SELECT missing_cursor_column' : $sql;
+        $old = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            foreach ([null, $first->id] as $cursor) {
+                $result = $stream->read([$channel => $cursor, 'private-unknown.1' => null])['channels'];
+                $this->assertSame(403, $result['private-unknown.1']['error']['data']['status']);
+                $this->assertSame(503, $result[$channel]['error']['data']['status']);
+                $this->assertArrayNotHasKey('cursor', $result[$channel]);
+                $this->assertStringNotContainsString('missing_cursor_column', wp_json_encode($result));
+            }
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($old);
+        }
+        $this->assertSame($next->id, $stream->read([$channel => null])['channels'][$channel]['cursor']);
+        $page = $stream->read([$channel => $first->id])['channels'][$channel];
+        $this->assertSame([$next->toPayload()], $page['events']);
+        $this->assertSame($next->id, $page['cursor']);
+    }
+
     public function test_owned_channel_returns_service_unavailable_without_relay_configuration(): void
     {
         $this->tester->haveOrigin();

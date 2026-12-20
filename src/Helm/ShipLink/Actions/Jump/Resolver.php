@@ -22,7 +22,6 @@ use Helm\ShipLog\DepartureLog;
 final class Resolver implements ActionHandler
 {
     public function __construct(
-        private readonly ?DriveWatch $watch = null,
         private readonly ?DepartureLog $log = null,
     ) {
     }
@@ -108,11 +107,6 @@ final class Resolver implements ActionHandler
             'completed_at' => Date::nowString(),
             'due_at' => $phaseDueAt->format(DATE_ATOM),
         ];
-
-        // Only successful legs emit, even if the following leg cannot start.
-        if ($action->id !== null) {
-            $this->watch?->record($action->id, $phaseIndex, $ship->getOwnerId(), $leg->fromNodeId, $leg->toNodeId);
-        }
 
         if ($phaseIndex === 0 && $action->id !== null) {
             $this->log?->record($action, $ship, $leg->fromNodeId);

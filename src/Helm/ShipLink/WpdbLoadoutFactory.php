@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
@@ -60,6 +61,10 @@ final class WpdbLoadoutFactory implements LoadoutFactory
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to load fitted components for ship {$shipPostId}: {$wpdb->last_error}");
+        }
 
         $slots = [];
 

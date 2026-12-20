@@ -15,7 +15,6 @@ use Helm\Abilities\Player\Jump;
 use Helm\Abilities\Player\ListActions;
 use Helm\Abilities\Player\ListKnownEdges;
 use Helm\Abilities\Player\ListKnownNodes;
-use Helm\Abilities\Player\ListObservations;
 use Helm\Abilities\Player\ListScanTargets;
 use Helm\Abilities\Player\ListShips;
 use Helm\Abilities\Player\PlanRoute;
@@ -50,7 +49,6 @@ final class Provider extends ServiceProvider
         ListActions::class,
         ListKnownEdges::class,
         ListKnownNodes::class,
-        ListObservations::class,
         ListProducts::class,
         ListScanTargets::class,
         ListShips::class,

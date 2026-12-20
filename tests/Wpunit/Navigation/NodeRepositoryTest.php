@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Navigation;
 
+use Helm\Database\QueryFailure;
 use Helm\Navigation\Node;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
@@ -154,6 +155,31 @@ class NodeRepositoryTest extends WPTestCase
         $this->assertSame(3, $this->repository->count());
         $this->assertSame(2, $this->repository->countSystems());
         $this->assertSame(1, $this->repository->countWaypoints());
+    }
+
+    public function test_pagination_checks_the_total_even_when_the_page_is_empty(): void
+    {
+        global $wpdb;
+        $this->repository->create(1.0, 0.0, 0.0, type: NodeType::System);
+        $waypoint = $this->repository->create(2.0, 0.0, 0.0, hash: 'wp_hash');
+        $page = $this->repository->paginate(page: 2, perPage: 1);
+        $this->assertSame(2, $page['total']);
+        $this->assertSame($waypoint->id, $page['nodes'][0]->id);
+        $this->assertSame(['nodes' => [], 'total' => 1], $this->repository->paginate(NodeType::System, 2, 1));
+
+        $fail = static fn (string $sql): string => str_contains($sql, 'SELECT COUNT(*)') && str_contains($sql, 'helm_nav_nodes')
+            ? 'SELECT helm_test_missing_column'
+            : $sql;
+        $previous = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            $this->expectException(QueryFailure::class);
+            $this->expectExceptionMessage('helm_test_missing_column');
+            $this->repository->paginate(NodeType::System, 2, 1);
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
     }
 
     public function test_node_distance_to_calculates_correctly(): void

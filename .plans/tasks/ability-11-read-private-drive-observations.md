@@ -6,6 +6,8 @@ priority: p2
 
 # Read private drive observations
 
+Retired by [DB-05](db-05-preserve-drive-observations-on-failure.md). The results below describe the original prototype.
+
 ## Problem
 
 A pilot using MCP cannot review the drive activity already recorded for
@@ -14,7 +16,7 @@ the ship in the Bridge.
 ## Proposed solution
 
 Add `helm/list-observations` for an owned ship. Use the same bounded
-[DriveWatch history](../../src/Helm/ShipLink/Actions/Jump/DriveWatch.php)
+DriveWatch history
 as the ship endpoint. Preserve its local node, observation time, ordering
 and retention rules.
 

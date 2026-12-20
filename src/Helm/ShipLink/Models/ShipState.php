@@ -9,6 +9,7 @@ use Helm\Lib\Date;
 use Helm\ShipLink\Components\PowerMode;
 use Helm\StellarWP\Models\Model;
 use Helm\StellarWP\Models\ModelPropertyDefinition;
+use InvalidArgumentException;
 
 /**
  * Ship operational state from the helm_ship_state table.
@@ -100,13 +101,17 @@ final class ShipState extends Model
      * Most defaults come from property definitions or database defaults.
      * This just sets the required ship_post_id and starting position.
      */
-    public static function defaults(int $shipPostId): self
+    public static function defaults(int $shipPostId, int $nodeId): self
     {
+        if ($nodeId < 1) {
+            throw new InvalidArgumentException('A new ship requires a starting node.');
+        }
+
         return new self([
             'ship_post_id' => $shipPostId,
             'power_full_at' => Date::now(),
             'shields_full_at' => Date::now(),
-            'node_id' => 1, // Sol - all ships start at Origin
+            'node_id' => $nodeId,
         ]);
     }
 

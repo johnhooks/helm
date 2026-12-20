@@ -96,7 +96,7 @@ class ShipStateTest extends WPTestCase
 
     public function test_defaults_creates_standard_state(): void
     {
-        $state = ShipState::defaults(456);
+        $state = ShipState::defaults(456, 1);
 
         $this->assertSame(456, $state->ship_post_id);
         $this->assertSame(PowerMode::Normal, $state->power_mode);
@@ -113,7 +113,7 @@ class ShipStateTest extends WPTestCase
         $this->tester->haveOrigin();
         $shipPost = $this->tester->haveShipPost();
 
-        $state = ShipState::defaults($shipPost->postId());
+        $state = ShipState::defaults($shipPost->postId(), 1);
         $this->repository->insert($state);
 
         // Reload from database to get database-set timestamps
@@ -128,7 +128,7 @@ class ShipStateTest extends WPTestCase
 
     public function test_dirty_tracking_works(): void
     {
-        $state = ShipState::defaults(100);
+        $state = ShipState::defaults(100, 1);
         $state->syncOriginal();
 
         $this->assertFalse($state->isDirty());
@@ -149,7 +149,7 @@ class ShipStateTest extends WPTestCase
         $this->tester->haveOrigin();
         $shipPost = $this->tester->haveShipPost();
 
-        $original = ShipState::defaults($shipPost->postId());
+        $original = ShipState::defaults($shipPost->postId(), 1);
         $this->repository->insert($original);
 
         $restored = $this->repository->find($shipPost->postId());

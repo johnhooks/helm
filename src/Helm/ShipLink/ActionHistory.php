@@ -60,10 +60,25 @@ final readonly class ActionHistory
         return is_wp_error($action) ? $action : (new ActionResource($action))->resolve();
     }
 
-    /** @return array{actions: array<array<string, mixed>>, has_more: bool, next_before: int|null} */
-    public function page(int $shipId, int $perPage, ?int $before): array
+    /** @return array{actions: array<array<string, mixed>>, has_more: bool, next_before: int|null}|WP_Error */
+    public function page(int $shipId, int $perPage, ?int $before): array|WP_Error
     {
-        $page = $this->actions->findForShipPaginated($shipId, $perPage, $before);
+        try {
+            $page = $this->actions->findForShipPaginated($shipId, $perPage, $before);
+        } catch (RuntimeException | InvalidArgumentException | JsonException | ValueError $error) {
+            $this->logger->error('Failed to read history for ship {ship_id}', [
+                'event' => 'action.history_read_failed',
+                'ship_id' => $shipId,
+                'before' => $before,
+                'per_page' => $perPage,
+                'exception' => $error,
+            ]);
+            return ErrorCode::ActionReadFailed->error(
+                __('Unable to load action history. Try again later.', 'helm'),
+                ['status' => ErrorCode::ActionReadFailed->httpStatus()]
+            );
+        }
+
         return [
             'actions' => array_map(
                 static fn (Action $action): array => (new ActionResource($action))->resolve(),

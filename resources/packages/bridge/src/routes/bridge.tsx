@@ -42,7 +42,6 @@ import { useBridgeViewportPreferences } from '../hooks/use-bridge-viewport-prefe
 
 import { activity } from '../components/activity';
 import { ShipLinks } from '../components/ship-systems-card';
-import { DriveHistory } from '../components/drive-history';
 import './bridge.css';
 
 const Sky = lazy(() =>
@@ -328,13 +327,6 @@ export function BridgePage() {
 								: ''}
 						</span>
 					</div>
-					<DriveHistory
-						session={session}
-						key={shipId}
-						shipId={shipId}
-						name={name}
-						now={now}
-					/>
 					<ShipLinks />
 					{action || draft || !local ? (
 						<div className="helm-sky-action">

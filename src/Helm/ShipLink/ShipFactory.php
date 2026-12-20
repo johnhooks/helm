@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
-use Helm\ShipLink\Contracts\LoadoutFactory;
+use Helm\Core\ErrorCode;
+use Helm\Database\QueryFailure;
+use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Navigation\NavigationService;
 use Helm\Products\Contracts\ProductRepository;
+use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\System\Cargo;
@@ -20,6 +23,7 @@ use Helm\ShipLink\System\Shields;
 use Helm\Ships\ShipIdentity;
 use Helm\Ships\ShipPost;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 
 /**
  * Factory for building ShipLink instances.
@@ -40,6 +44,7 @@ final class ShipFactory
         private readonly NavigationService $navigationService,
         private readonly InventoryRepository $inventoryRepository,
         private readonly ProductRepository $productRepository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -56,20 +61,6 @@ final class ShipFactory
         $this->identityResolver = $resolver;
     }
 
-    /**
-     * Read an existing ship for inspection or preview without initializing missing state.
-     */
-    public function existing(int $shipPostId): ?Ship
-    {
-        $identity = $this->identity($shipPostId);
-        $state = $this->stateRepository->find($shipPostId);
-        if ($identity === null || $state === null) {
-            return null;
-        }
-
-        return $this->buildFromParts($identity, $state, $this->loadoutFactory->build($shipPostId));
-    }
-
     private function identity(int $shipPostId): ?ShipIdentity
     {
         return $this->identityResolver !== null
@@ -81,6 +72,7 @@ final class ShipFactory
      * Build a Ship from a ship post ID.
      *
      * @throws InvalidArgumentException If ship post not found
+     * @throws HelmException If operational state or fittings cannot be loaded
      */
     public function build(int $shipPostId): Ship
     {
@@ -97,8 +89,21 @@ final class ShipFactory
      */
     public function buildFromPost(ShipIdentity $ship): Ship
     {
-        $state = $this->stateRepository->findOrCreate($ship->postId());
-        $loadout = $this->loadoutFactory->build($ship->postId());
+        $id = $ship->postId();
+        try {
+            $state = $this->stateRepository->requireOperational($id);
+            $loadout = $this->loadoutFactory->build($id);
+        } catch (QueryFailure | HelmException $error) {
+            $this->logger->error('Failed to load ship {ship_id}', [
+                'event' => 'ship.read_failed',
+                'ship_id' => $id,
+                'exception' => $error,
+            ]);
+            if ($error instanceof HelmException) {
+                throw $error;
+            }
+            throw new HelmException(ErrorCode::ShipReadFailed, __('Unable to load your ship. Try again later.', 'helm'), $error);
+        }
 
         return $this->buildFromParts($ship, $state, $loadout);
     }

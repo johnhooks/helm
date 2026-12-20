@@ -2,6 +2,8 @@
 status: draft
 area: dsp
 priority: p2
+depends_on:
+    - scan-27-prototype-receiver-side-ship-scans
 ---
 
 # Playtest active ship detection and passive warning
@@ -9,9 +11,10 @@ priority: p2
 ## Problem
 
 A pilot searching for other ships risks giving away their own presence.
-The [jump watch](../../src/Helm/ShipLink/Actions/Jump/DriveWatch.php)
-already records some nearby transfers. It cannot tell us whether a miner
-could hear a hunter's sweep before the hunter resolves the miner.
+Use the [receiver prototype](scan-27-prototype-receiver-side-ship-scans.md)
+to test whether a miner can hear a hunter's sweep before the hunter
+resolves the miner. The jump-triggered prototype was retired in
+[DB-05](db-05-preserve-drive-observations-on-failure.md).
 
 ## Proposed solution
 

@@ -6,8 +6,7 @@ namespace Helm\Abilities\Player;
 
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
-use Helm\Core\ErrorCode;
-use Helm\ShipLink\ActionException;
+use Helm\Exceptions\HelmException;
 use Helm\ShipLink\Actions\ScanRoute\Params;
 use Helm\ShipLink\Actions\ScanRoute\Preview;
 use Helm\ShipLink\ShipFactory;
@@ -70,16 +69,11 @@ final readonly class PreviewRouteScan
      */
     public function execute(array $input): array|WP_Error
     {
-        $ship = $this->ships->existing((int) $input['ship_id']);
-        if ($ship === null) {
-            return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
-        }
         try {
+            $ship = $this->ships->build((int) $input['ship_id']);
             return $this->preview->forecast($ship, Params::fromArray($input)->toArray());
-        } catch (ActionException $error) {
-            $response = $error->toWpError();
-            $response->add_data(['status' => $error->errorCode->httpStatus()]);
-            return $response;
+        } catch (HelmException $error) {
+            return $error->toRestError();
         }
     }
 }

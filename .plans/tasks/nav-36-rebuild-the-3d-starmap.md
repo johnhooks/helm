@@ -67,26 +67,6 @@ legs quiet. A late checkpoint shows “Awaiting update.” A failed leg leaves
 the ship at the last confirmed stop. Preserve current costs, timing and action
 rules. Treat the name and visual treatment as proposals for review.
 
-### Let another pilot notice the jump
-
-Give each jump a chance to leave a private, time-stamped observation for
-another pilot in PvP. Adapt the [DSP drive signatures](../../docs/dev/dsp.md#drive-signatures-and-the-oscillator-envelope-model)
-to the proposed jump model. The older design puts sustained drive activity in
-transit. Here the ship stays at the origin during alignment. Start by testing
-a brief departure pulse and a fading arrival signature. Leave the visibility
-of the longer alignment period open for playtesting.
-
-The jumper sees their own drive activity. Another pilot might come back to
-“Possible drive activity near Sol · 18 min ago” or see nothing. Show the age
-and uncertainty of the observation. Keep the other ship's identity, exact
-position, route and destination private. A past observation must remain
-distinct from a ship currently present.
-
-Have the Origin decide what each pilot observed, even with the bridge closed.
-Exercise a jump with observers at both ends, a missed contact, a failed leg
-and a delayed worker. Arrival requires a successful jump. Replaying an update
-must never create another sighting. Keep this experiment limited to awareness.
-
 ## How to judge the rewrite
 
 -   Play the full sequence on the real bridge. Select a distant star, discover
@@ -101,7 +81,7 @@ must never create another sighting. Keep this experiment limited to awareness.
 -   Profile the full star catalog while navigating, idle, scanning and hidden.
     Keep interaction smooth and let the renderer rest between visible changes.
     Compare with the [existing performance concern](nav-20-investigate-route-animation-performance.md).
--   Deliver automated checks for action transitions and private observations,
+-   Deliver automated checks for action transitions,
     plus screenshots and a short recording of the journey from both pilots'
     perspectives. Review the visuals at actual bridge size.
 

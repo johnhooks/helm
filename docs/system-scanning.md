@@ -13,7 +13,7 @@ with compact recovery entries for resources and wrecks.
 | System Scan   | Search for ore deposits and wrecks together | Stopped by the pilot or out of power          |
 
 Both use the existing survey action. Route scans, mining and salvage recovery
-are separate actions. [Ship Scan](../.plans/tasks/scan-22-playtest-active-ship-detection.md)
+are separate actions. [Ship Scan](../.plans/tasks/scan-27-prototype-receiver-side-ship-scans.md)
 and passive detection remain proposals. The exploration scanner never checks
 for other ships.
 

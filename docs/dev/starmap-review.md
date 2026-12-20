@@ -105,14 +105,9 @@ Normal action timing, prices and cancellation rules remain in effect.
   starting leg two. Reload preserved waypoint 3878, the recharge
   message and access to the destination menu. Only leg one emitted.
 
-The passive detection prototype samples other owners' published ships at
-either endpoint when a leg succeeds. Each receiver samples a random point
-in a five-minute window. The departure lasts 120 seconds and arrival
-decays exponentially with a 240-second time constant. Detection uses the
-passive DSP sigmoid with threshold 8 and a 95% ceiling. Alignment is quiet.
-A database receipt seals each leg even on a miss. Late workers sample
-the actual transfer. Existing development databases need the new
-helm_drive_observations table through Schema::createTables().
+The observations above describe a retired experiment. [DB-05](../../.plans/tasks/db-05-preserve-drive-observations-on-failure.md)
+removed the jump-triggered samples. [SCAN-27](../../.plans/tasks/scan-27-prototype-receiver-side-ship-scans.md)
+tracks the receiver-side design.
 
 ## Performance
 

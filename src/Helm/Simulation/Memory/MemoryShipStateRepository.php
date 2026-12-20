@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\Simulation\Memory;
 
+use Helm\Core\ErrorCode;
+use Helm\Exceptions\HelmException;
 use Helm\Lib\Date;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\ShipState;
@@ -42,16 +44,15 @@ final class MemoryShipStateRepository implements ShipStateRepository, Transactio
         throw new BadMethodCallException('MemoryShipStateRepository::findForUser() is not implemented.');
     }
 
-    public function findOrCreate(int $shipPostId): ShipState
+    public function requireOperational(int $shipPostId): ShipState
     {
         $state = $this->find($shipPostId);
-
-        if ($state !== null) {
-            return $state;
+        if ($state === null) {
+            throw new HelmException(ErrorCode::ShipInvalidState, __('Ship state is unavailable.', 'helm'));
         }
-
-        $state = ShipState::defaults($shipPostId);
-        $this->insert($state);
+        if ($state->node_id === null || $state->node_id < 1) {
+            throw new HelmException(ErrorCode::ShipNoPosition, __('Ship position is unavailable.', 'helm'));
+        }
 
         return $state;
     }

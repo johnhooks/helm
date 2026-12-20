@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink\Actions\ScanRoute;
 
 use Helm\Core\ErrorCode;
+use Helm\Database\QueryFailure;
 use Helm\Lib\Date;
 use Helm\Navigation\NavigationService;
 use Helm\ShipLink\ActionException;
@@ -49,17 +50,25 @@ final class Handler implements ActionHandler
         if ($result->source($origin) === $target) {
             throw new ActionException(ErrorCode::NavigationAlreadyAtTarget, __('This scan has already discovered the destination. Travel along the known route.', 'helm'));
         }
-        $distance = $this->navigation->calculateDistance($origin, $target);
-        if ($distance === null) {
-            throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Scan destination is unavailable.', 'helm'));
-        }
-        $result->distanceLy = $distance;
-        $action->params = $params->toArray();
-        $public = [...$result->toArray(), 'stop_reason' => null];
-        unset($public['error']);
-        $action->result = $public;
-        if (!$this->rules->prepare($state, $action, $ship, Date::now()->getTimestamp())) {
-            throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Scan destination is unavailable.', 'helm'));
+        try {
+            $distance = $this->navigation->calculateDistance($origin, $target);
+            if ($distance === null) {
+                throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Scan destination is unavailable.', 'helm'));
+            }
+            $result->distanceLy = $distance;
+            $action->params = $params->toArray();
+            $public = [...$result->toArray(), 'stop_reason' => null];
+            unset($public['error']);
+            $action->result = $public;
+            if (!$this->rules->prepare($state, $action, $ship, Date::now()->getTimestamp())) {
+                throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Scan destination is unavailable.', 'helm'));
+            }
+        } catch (QueryFailure $error) {
+            throw new ActionException(
+                ErrorCode::NavigationNodeReadFailed,
+                __('Unable to verify scan locations. Try again later.', 'helm'),
+                $error
+            );
         }
         $action->runtime_state = $state->toArray();
         $action->status = ActionStatus::Pending;

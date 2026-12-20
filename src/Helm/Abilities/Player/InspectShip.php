@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
-use Helm\Abilities\Support\Schemas;
 use Helm\Abilities\Support\PlayerPermissions;
+use Helm\Abilities\Support\Schemas;
 use Helm\Core\ErrorCode;
+use Helm\Exceptions\HelmException;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Resources\ShipStateResource;
@@ -98,9 +99,10 @@ final class InspectShip
      */
     public function execute(array $input): array|WP_Error
     {
-        $ship = $this->ships->existing((int) $input['ship_id']);
-        if ($ship === null) {
-            return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
+        try {
+            $ship = $this->ships->build((int) $input['ship_id']);
+        } catch (HelmException $error) {
+            return $error->toRestError();
         }
         $nodeId = $ship->navigation()->getCurrentPosition();
         try {

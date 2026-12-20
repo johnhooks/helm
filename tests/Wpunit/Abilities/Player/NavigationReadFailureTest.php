@@ -5,6 +5,15 @@ declare(strict_types=1);
 namespace Tests\Wpunit\Abilities\Player;
 
 use Helm\Core\ErrorCode;
+use Helm\Database\QueryFailure;
+use Helm\Lib\Date;
+use Helm\Navigation\Contracts\EdgeRepository;
+use Helm\Navigation\Contracts\NodeRepository;
+use Helm\Navigation\Contracts\RandomSource;
+use Helm\Navigation\Contracts\UserEdgeRepository;
+use Helm\Simulation\SimulationRandomSource;
+use Helm\ShipLog\VisitHistory;
+use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\Actions\ScanRoute\RuntimeState;
 use Helm\ShipLink\Actions\ScanRoute\StopReason;
 use Helm\ShipLink\ActionStatus;
@@ -32,6 +41,221 @@ class NavigationReadFailureTest extends WPTestCase
         $this->target = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'TO', 'distanceLy' => 1.0]))->id;
         $this->ship = $this->tester->haveShip(['ownerId' => $owner, 'node_id' => $this->origin])->postId();
         wp_set_current_user($owner);
+    }
+
+    public function test_worker_retries_an_unreadable_ship_without_spending_power(): void
+    {
+        $this->checkWorkerRetry("WHERE s.ship_post_id = {$this->ship}");
+    }
+
+    public function test_worker_retries_an_unreadable_loadout_without_spending_power(): void
+    {
+        $this->checkWorkerRetry('i.id AS i_id');
+    }
+
+    private function checkWorkerRetry(string $fragment): void
+    {
+        Date::withTestNow(Date::now(), function () use ($fragment): void {
+            $actions = helm(ActionRepository::class);
+            $states = helm(ShipStateRepository::class);
+            $input = ['ship_id' => $this->ship];
+            $scan = wp_get_ability('helm/scan-route')->execute($input + ['target_node_id' => $this->target]);
+            $before = $states->find($this->ship);
+            $systems = rest_do_request("/helm/v1/ships/{$this->ship}/systems")->get_data();
+            $deadline = $actions->find($scan['id'])->deferred_until;
+            Date::setTestNow($deadline);
+            $worker = helm(ActionProcessor::class);
+            $this->failRead($fragment, function () use ($worker, $input): void {
+                $this->assertFailure(new WP_REST_Request('GET', "/helm/v1/ships/{$this->ship}"), ErrorCode::ShipReadFailed);
+                $this->assertFailure($this->ability('inspect-ship', $input), ErrorCode::ShipReadFailed);
+                $this->assertSame(1, $worker->processReady()->retried);
+            });
+
+            $this->assertEquals($before, $states->find($this->ship));
+            $this->assertSame($systems, rest_do_request("/helm/v1/ships/{$this->ship}/systems")->get_data());
+            $retry = $actions->find($scan['id']);
+            $this->assertEquals($deadline, $retry->deferred_until);
+            $this->assertSame(0, $retry->runtime_state['completed']);
+            Date::setTestNow($retry->retry_at);
+            $this->assertSame(1, $worker->processReady()->processed);
+            $resolved = $actions->find($scan['id']);
+            $this->assertSame(1, $resolved->runtime_state['completed']);
+        });
+    }
+
+    public function test_missing_location_retries_the_checkpoint_without_spending_power_or_moving(): void
+    {
+        Date::withTestNow(Date::now(), function (): void {
+            $scan = wp_get_ability('helm/scan-route')->execute(['ship_id' => $this->ship, 'target_node_id' => $this->target]);
+            $states = helm(ShipStateRepository::class);
+            $actions = helm(ActionRepository::class);
+            $states->updateNodeId($this->ship, null);
+            $before = $states->find($this->ship);
+            Date::setTestNow($actions->find($scan['id'])->deferred_until);
+            $this->assertSame(1, helm(ActionProcessor::class)->processReady()->retried);
+            $this->assertEquals($before, $states->find($this->ship));
+            $this->assertSame(0, $actions->find($scan['id'])->runtime_state['completed']);
+        });
+    }
+
+    public function test_a_dangling_position_cannot_be_used_as_a_scan_origin(): void
+    {
+        $states = helm(ShipStateRepository::class);
+        $states->updateNodeId($this->ship, 99999999);
+        $this->assertFailure($this->ability('list-scan-targets', ['ship_id' => $this->ship]), ErrorCode::ShipNoPosition);
+        $this->assertSame(99999999, $states->find($this->ship)->node_id);
+    }
+
+    public function test_missing_state_or_position_is_never_recreated_by_a_request(): void
+    {
+        $states = helm(ShipStateRepository::class);
+        $path = "/helm/v1/ships/{$this->ship}";
+        $input = ['ship_id' => $this->ship];
+        foreach ([ErrorCode::ShipNoPosition, ErrorCode::ShipInvalidState] as $code) {
+            if ($code === ErrorCode::ShipNoPosition) {
+                $states->updateNodeId($this->ship, null);
+            } else {
+                $states->delete($this->ship);
+            }
+            $before = $states->find($this->ship);
+            foreach (
+                [
+                    new WP_REST_Request('GET', $path),
+                    new WP_REST_Request('GET', $path . '/loadout'),
+                    $this->ability('list-scan-targets', $input),
+                    $this->ability('inspect-ship', $input),
+                    $this->ability('inspect-loadout', $input),
+                    $this->ability('plan-route', $input + ['target_node_id' => $this->target]),
+                    $this->ability('preview-route-scan', $input + ['target_node_id' => $this->target]),
+                    $this->ability('scan-route', $input + ['target_node_id' => $this->target], 'POST'),
+                ] as $request
+            ) {
+                $this->assertFailure($request, $code);
+            }
+            $this->assertEquals($before, $states->find($this->ship));
+            $this->assertSame([], helm(ActionRepository::class)->findForShip($this->ship));
+        }
+    }
+
+    public function test_fitted_query_failure_cannot_look_like_an_empty_loadout(): void
+    {
+        $path = "/helm/v1/ships/{$this->ship}";
+        $this->failRead('SELECT i.id, i.product_id, i.slot', function () use ($path): void {
+            $this->assertFailure(new WP_REST_Request('GET', $path . '/systems'), ErrorCode::ShipReadFailed);
+            $data = rest_get_server()->response_to_data(rest_do_request($path), ['helm:systems']);
+            $this->assertSame(ErrorCode::ShipReadFailed->code(), $data['_embedded']['helm:systems'][0]['code']);
+            $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($data));
+        });
+        $this->failRead('i.id AS i_id', function () use ($path): void {
+            $this->assertFailure(new WP_REST_Request('GET', $path), ErrorCode::ShipReadFailed);
+            $this->assertFailure($this->ability('inspect-ship', ['ship_id' => $this->ship]), ErrorCode::ShipReadFailed);
+            $this->assertFailure($this->ability('scan-route', ['ship_id' => $this->ship, 'target_node_id' => $this->target], 'POST'), ErrorCode::ShipReadFailed);
+        });
+        $this->assertCount(5, rest_do_request($path . '/systems')->get_data());
+        $this->assertNull(helm(ShipStateRepository::class)->find($this->ship)->current_action_id);
+    }
+
+    public function test_unreachable_and_missing_targets_remain_distinct_from_query_failures(): void
+    {
+        global $wpdb;
+        $plan = ['ship_id' => $this->ship, 'target_node_id' => $this->target];
+        $this->assertFalse(wp_get_ability('helm/plan-route')->execute($plan)['reachable']);
+        $this->assertNull(helm(NodeRepository::class)->get(99999999));
+        $this->failRead("helm_nav_nodes` WHERE id = {$this->target}", function () use ($plan): void {
+            $this->assertFailure($this->ability('plan-route', $plan), ErrorCode::NavigationRouteReadFailed);
+            $this->assertScanFailures(ErrorCode::NavigationNodeReadFailed);
+        });
+        $this->failRead('HAVING dist_squared', function (): void {
+            $this->assertFailure($this->ability('list-scan-targets', ['ship_id' => $this->ship]), ErrorCode::NavigationNodeReadFailed);
+        });
+        $edges = helm(EdgeRepository::class);
+        $this->assertNull($edges->getBetween($this->origin, $this->target));
+        $this->failQuery("INSERT INTO `{$wpdb->prefix}helm_nav_edges`", function () use ($edges): void {
+            try {
+                $edges->create($this->origin, $this->target, 1.0);
+                $this->fail('Expected a failed edge insert.');
+            } catch (QueryFailure $error) {
+                $this->assertStringContainsString('helm_test_missing_column', $error->getMessage());
+            }
+        });
+        $this->assertNull($edges->getBetween($this->origin, $this->target));
+        $edge = $edges->create($this->origin, $this->target, 1.0);
+        $this->assertSame($edge->id, $edges->save($edge)->id);
+        $this->expectException(QueryFailure::class);
+        $this->failRead('WHERE node_a_id =', fn () => $edges->getBetween($this->origin, $this->target));
+    }
+
+    public function test_failed_edge_write_rolls_back_the_waypoint_and_retries_the_scan_once(): void
+    {
+        Date::withTestNow(Date::now(), function (): void {
+            global $wpdb;
+            $target = $this->tester->getNodeForStar($this->tester->haveStar(['id' => 'FAR', 'distanceLy' => 20.0]));
+            $scan = wp_get_ability('helm/scan-route')->execute(['ship_id' => $this->ship, 'target_node_id' => $target->id]);
+            $actions = helm(ActionRepository::class);
+            $states = helm(ShipStateRepository::class);
+            $nodes = helm(NodeRepository::class);
+            $edges = helm(UserEdgeRepository::class);
+            $worker = helm(ActionProcessor::class);
+            $before = $states->find($this->ship);
+            $waypoints = $nodes->countWaypoints();
+            $original = helm(RandomSource::class);
+            $rolls = new SimulationRandomSource();
+            $rolls->setRolls([0.0, 0.0]);
+            helm()->getContainer()->singleton(RandomSource::class, $rolls);
+            try {
+                Date::setTestNow($actions->find($scan['id'])->deferred_until);
+                $this->failQuery("INSERT INTO `{$wpdb->prefix}helm_nav_edges`", function () use ($worker): void {
+                    $this->assertSame(1, $worker->processReady()->retried);
+                });
+                $this->assertEquals($before, $states->find($this->ship));
+                $this->assertSame($waypoints, $nodes->countWaypoints());
+                $this->assertSame(0, $edges->count(get_current_user_id()));
+                Date::setTestNow($actions->find($scan['id'])->retry_at);
+                $this->assertSame(1, $worker->processReady()->processed);
+                $this->assertSame($waypoints + 1, $nodes->countWaypoints());
+                $this->assertSame(1, $edges->count(get_current_user_id()));
+            } finally {
+                helm()->getContainer()->singleton(RandomSource::class, $original);
+            }
+        });
+    }
+
+    public function test_failed_history_page_preserves_the_cursor_for_retry(): void
+    {
+        $path = "/helm/v1/ships/{$this->ship}/actions";
+        $input = ['ship_id' => $this->ship, 'per_page' => 1];
+        $list = wp_get_ability('helm/list-actions');
+        $this->assertSame([], $list->execute($input)['actions']);
+        $history = helm(VisitHistory::class);
+        $actions = helm(ActionRepository::class);
+        foreach ([1, 2] as $index) {
+            $order = new Action([
+                'ship_post_id' => $this->ship,
+                'type' => ActionType::ScanRoute,
+                'params' => ['source_node_id' => $this->origin, 'target_node_id' => $this->target],
+                'status' => ActionStatus::Failed,
+                'result' => [],
+            ]);
+            $this->assertTrue($actions->insert($order));
+            $ids[$index] = $order->id;
+        }
+        $cursor = $list->execute($input)['next_before'];
+        $this->assertSame($ids[2], $cursor);
+        $this->failRead("WHERE ship_post_id = {$this->ship}", function () use ($path, $input, $cursor, $history): void {
+            foreach ([[], ['before' => $cursor]] as $params) {
+                $request = new WP_REST_Request('GET', $path);
+                $request->set_query_params($params);
+                $this->assertFailure($request, ErrorCode::ActionReadFailed);
+                $this->assertFailure($this->ability('list-actions', $input + $params), ErrorCode::ActionReadFailed);
+            }
+            try {
+                $history->visit($this->ship, $cursor);
+                $this->fail('History failure must interrupt visit reconstruction.');
+            } catch (QueryFailure $error) {
+                $this->assertStringContainsString('helm_test_missing_column', $error->getMessage());
+            }
+        });
+        $this->assertSame($ids[1], $list->execute($input + ['before' => $cursor])['actions'][0]['id']);
     }
 
     public function test_node_read_failure_keeps_database_details_private(): void
@@ -69,16 +293,6 @@ class NavigationReadFailureTest extends WPTestCase
         $this->assertSame(12.5, $actions->find($retry['id'])->runtime_state['work']);
     }
 
-    public function test_unavailable_drive_history_is_distinct_from_no_observations(): void
-    {
-        $path = "/helm/v1/ships/{$this->ship}/observations";
-        $this->failRead('SELECT local_node, observed_at', function () use ($path): void {
-            $this->assertFailure(new WP_REST_Request('GET', $path), ErrorCode::ShipObservationsReadFailed);
-            $this->assertFailure($this->ability('list-observations', ['ship_id' => $this->ship]), ErrorCode::ShipObservationsReadFailed);
-        });
-        $this->assertSame([], rest_do_request($path)->get_data());
-    }
-
     private function assertScanFailures(ErrorCode $code): void
     {
         $params = ['target_node_id' => $this->target];
@@ -111,15 +325,20 @@ class NavigationReadFailureTest extends WPTestCase
     private function assertFailure(WP_REST_Request $request, ErrorCode $code): void
     {
         $response = rest_do_request($request);
-        $this->assertSame(500, $response->get_status(), $request->get_route() . ' ' . wp_json_encode($response->get_data()));
+        $this->assertSame($code->httpStatus(), $response->get_status(), $request->get_route() . ' ' . wp_json_encode($response->get_data()));
         $this->assertSame($code->code(), $response->get_data()['code']);
         $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($response->get_data()));
     }
 
     private function failRead(string $fragment, callable $check): void
     {
+        $this->failQuery($fragment, $check, 'SELECT');
+    }
+
+    private function failQuery(string $fragment, callable $check, string $prefix = ''): void
+    {
         global $wpdb;
-        $filter = static fn (string $sql): string => str_starts_with(ltrim($sql), 'SELECT') && str_contains($sql, $fragment)
+        $filter = static fn (string $sql): string => str_starts_with(ltrim($sql), $prefix) && str_contains($sql, $fragment)
             ? 'SELECT helm_test_missing_column'
             : $sql;
         $previous = $wpdb->suppress_errors();

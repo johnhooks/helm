@@ -86,14 +86,15 @@ class InspectShipTest extends WPTestCase
         });
     }
 
-    public function test_unpositioned_ship_has_null_coordinates(): void
+    public function test_unpositioned_ship_reports_a_missing_position(): void
     {
         $states = helm(ShipStateRepository::class);
         $state = $states->find($this->ship->postId());
         $state->node_id = null;
         $states->save($state);
         $result = wp_get_ability('helm/inspect-ship')->execute(['ship_id' => $this->ship->postId()]);
-        $this->assertNull($result['position']);
+        $this->assertWPError($result);
+        $this->assertSame('helm.ship.no_position', $result->get_error_code());
     }
 
     public function test_rest_ability_execution_uses_same_permissions_and_schema(): void

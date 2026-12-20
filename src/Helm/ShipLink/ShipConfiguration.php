@@ -40,10 +40,7 @@ final readonly class ShipConfiguration
             return Transaction::run(function () use ($shipId, $mode): ShipState {
                 // Serialize with refits before reading the core's charge and regeneration rate.
                 $this->states->lockForUpdate($shipId);
-                $state = $this->states->find($shipId);
-                if ($state === null) {
-                    throw new HelmException(ErrorCode::ShipNotFound, __('Ship not found.', 'helm'));
-                }
+                $state = $this->states->requireOperational($shipId);
                 if ($state->power_mode === $mode) {
                     return $state;
                 }

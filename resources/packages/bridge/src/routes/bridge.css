@@ -131,29 +131,6 @@
 	right: 22px;
 	max-width: min(480px, calc(100% - 166px));
 }
-.helm-drive-history {
-	position: absolute;
-	left: 20px;
-	top: 104px;
-	max-height: 45%;
-	overflow: auto;
-	max-width: 85%;
-	color: #b4c8ed;
-	z-index: 2;
-	font-size: 12px;
-	background: #080d17db;
-	border-radius: 5px;
-	padding: 6px 9px;
-}
-.helm-drive-history summary {
-	cursor: pointer;
-}
-.helm-drive-history[open] summary {
-	margin-bottom: 9px;
-}
-.helm-drive-history p {
-	font-size: 12px;
-}
 @container (width < 720px) {
 	.helm-sky-heading {
 		top: 53px;
@@ -164,11 +141,6 @@
 	}
 	.helm-sky-heading span {
 		display: none;
-	}
-	.helm-drive-history {
-		top: 94px;
-		left: 10px;
-		font-size: 10px;
 	}
 	.helm-sky-action {
 		bottom: 6px;

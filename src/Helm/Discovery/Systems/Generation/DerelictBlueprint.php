@@ -18,8 +18,7 @@ final class DerelictBlueprint
 
     public function state(int $shipId, int $nodeId): ShipState
     {
-        $state = ShipState::defaults($shipId);
-        $state->node_id = $nodeId;
+        $state = ShipState::defaults($shipId, $nodeId);
         $state->power_max = 0.0;
         $state->shields_max = 0.0;
         $state->hull_integrity = 15.0;

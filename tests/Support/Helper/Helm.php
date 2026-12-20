@@ -26,6 +26,7 @@ use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\ShipFittingSlot;
 use Helm\ShipLink\Contracts\ShipStateRepository;
+use Helm\ShipLink\Models\ShipState;
 use Helm\Ships\ShipPost;
 use Helm\Stars\Star;
 use Helm\Stars\StarPost;
@@ -299,7 +300,10 @@ class Helm extends Module
         // Create state record (operational state)
         /** @var ShipStateRepository $stateRepository */
         $stateRepository = helm(ShipStateRepository::class);
-        $state = $stateRepository->findOrCreate($postId);
+        $nodeId = $data['node_id'] ?? $this->getNodeForStar($this->haveStar([
+            'id' => 'SOL', 'name' => 'Sol', 'distanceLy' => 0.0,
+        ]))->id;
+        $state = ShipState::defaults($postId, $nodeId);
 
         // Apply state overrides
         foreach (['power_full_at', 'power_max'] as $property) {
@@ -315,8 +319,8 @@ class Helm extends Module
             $state->current_action_id = $data['current_action_id'];
         }
 
-        if ($state->isDirty()) {
-            $stateRepository->update($state);
+        if (!$stateRepository->insert($state)) {
+            throw new RuntimeException("Failed to create test ship state for {$postId}.");
         }
 
         // Create default loadout (components in inventory)

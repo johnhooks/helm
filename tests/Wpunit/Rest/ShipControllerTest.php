@@ -173,7 +173,21 @@ class ShipControllerTest extends WPRestApiTestCase
         $this->assertSame(50, $data['fuel']);
     }
 
-    public function test_cargo_items_include_loose_equipment_and_resources_without_a_system_position(): void
+    public function test_cargo_reads_require_a_ship_position(): void
+    {
+        $id = $this->createShip(['node_id' => null])->postId();
+        wp_set_current_user($this->ownerId);
+
+        $this->assertErrorResponse('helm.ship.no_position', $this->getCargo($id), 422);
+        $this->assertErrorResponse('helm.ship.no_position', rest_do_request("/helm/v1/ships/{$id}/cargo-items"), 422);
+
+        $result = wp_get_ability('helm/inspect-cargo')->execute(['ship_id' => $id]);
+        $this->assertWPError($result);
+        $this->assertSame('helm.ship.no_position', $result->get_error_code());
+        $this->assertSame(422, $result->get_error_data()['status']);
+    }
+
+    public function test_cargo_items_include_loose_equipment_and_resources(): void
     {
         $ore = $this->tester->haveProduct(['slug' => 'ore', 'type' => 'resource', 'label' => 'Ore']);
         $sensor = $this->tester->haveProduct(['slug' => 'spare_sensor', 'type' => 'sensor', 'label' => 'Spare sensor', 'hp' => 100]);
@@ -185,9 +199,6 @@ class ShipControllerTest extends WPRestApiTestCase
             'location_type' => LocationType::Ship, 'location_id' => $post->postId(),
             'slot' => null, 'life' => 40,
         ]));
-        $state = helm(ShipStateRepository::class)->find($post->postId());
-        $state->node_id = null;
-        helm(ShipStateRepository::class)->update($state);
         wp_set_current_user($this->ownerId);
         wp_cache_delete($ore->id, 'helm_products');
         wp_cache_delete($sensor->id, 'helm_products');

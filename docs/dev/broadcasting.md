@@ -171,8 +171,12 @@ with the WordPress REST nonce, and signs subscriptions only for the current ship
 owner. Unknown channels are denied. `POST /helm/v1/broadcast/events` accepts the
 same `channels` cursor map as Heartbeat, with the same ownership checks and
 16-channel limit. Replay returns at most 100 events per channel; `has_more`
-requests another page. A null cursor initializes at the current channel tail;
-initial ship/action snapshots are loaded by the page normally.
+requests another page. A null cursor initializes at the current channel tail.
+Bridge and Settings read that cursor before preloading ship state so updates
+during page load are eligible for replay. An empty channel starts at zero.
+If that initial database read fails, WordPress stops the page with HTTP 503
+and asks the pilot to reload. A replay failure on an open page preserves
+the last successfully applied cursor.
 
 Subscribe before fetching catch-up events on every connection. Socket delivery
 updates stores immediately but does not advance the replay cursor, because an

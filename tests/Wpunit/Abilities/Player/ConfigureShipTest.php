@@ -68,7 +68,7 @@ class ConfigureShipTest extends WPTestCase
             $states = helm(ShipStateRepository::class);
             $from = $this->tester->haveStar(['id' => 'ORIGIN', 'distanceLy' => 0.0]);
             $to = $this->tester->haveStar(['id' => 'TARGET', 'distanceLy' => 3.6]);
-            $ship = helm(ShipFactory::class)->existing($this->ship);
+            $ship = helm(ShipFactory::class)->build($this->ship);
             $state = $ship->getState();
             $state->node_id = $this->tester->getNodeForStar($from)->id;
             $state->power_full_at = $ship->power()->calculatePowerFullAtForLevel(0.25);

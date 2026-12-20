@@ -19,7 +19,7 @@ map over several hours.
 Replay a busy system and a sparsely visited system with known arrival
 and departure times. Compare the inferences available to a signed-out
 reader with the observations available to a nearby pilot under the
-[passive detection rules](../../src/Helm/ShipLink/Actions/Jump/DriveWatch.php).
+[proposed passive detection rules](../../docs/scanning.md#passive-detection).
 
 Record what the current delay reveals. Recommend keeping or changing the
 delay or attribution, with a concrete example for each concern.

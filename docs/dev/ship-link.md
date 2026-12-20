@@ -29,145 +29,35 @@ ActionResult returned to caller
 
 ## Core Components
 
-### Storage: Hybrid CPT + Custom Table
+### Ship creation and state
 
-Ship data is split between two storage mechanisms:
+`wp helm ship create` checks that the owner exists and has no published
+ship. [CelestialService](../../src/Helm/Celestials/CelestialService.php)
+resolves the published star with slug `sol`, checks its catalog identity
+and looks up its navigation node. Node IDs depend on the seed order.
+An unavailable starting system stops creation.
 
-**Ship CPT (wp_posts + meta)** - Identity and WordPress integration
+The [ship command](../../src/Helm/CLI/ShipCommand.php) creates the ship
+post, assigns its UUID, inserts the initial state at Sol and fits the
+starter equipment before publishing. These writes share a transaction.
+Derelicts and simulations supply their own starting nodes.
 
--   Post title → ship name
--   Post content → captain's log / description
--   Post author → owner user ID
--   Comments → crew notes, event log
--   Meta: ship UUID
-
-**Ship Systems Table (helm_ship_systems)** - All mutable state
-
--   Component configuration (core_type, drive_type, sensor_type, etc.)
--   power_full_at, power_max, core_life
--   shields_full_at, shields_max
--   hull_integrity, hull_max
--   node_id (current position)
--   cargo
--   current_action_id
-
-**User Meta** - Player-level data
-
--   credits (economy is per-player, not per-ship)
-
-This split gives us WordPress admin integration while keeping operational state in a fast, typed custom table with dirty tracking.
-
-### ShipPost
-
-Immutable identity wrapper for the WordPress CPT:
-
-```php
-readonly class ShipPost {
-    public function postId(): int;
-    public function shipId(): string;  // UUID
-    public function name(): string;
-    public function ownerId(): int;
-
-    public static function fromId(int $postId): ?self;
-}
-```
-
-### ShipSystems
-
-Pure data model for operational state. Extends `Database\Model` for dirty tracking. Contains NO domain logic - all behavior lives in System classes.
-
-```php
-class ShipSystems extends Model {
-    // Configuration (from enums)
-    public CoreType $coreType;
-    public DriveType $driveType;
-    public SensorType $sensorType;
-    public ShieldType $shieldType;
-    public NavTier $navTier;
-
-    // State (mutated by Ship during processing)
-    public PowerMode $powerMode;
-    public ?DateTimeImmutable $powerFullAt;
-    public float $powerMax;
-    public ?DateTimeImmutable $shieldsFullAt;
-    public float $shieldsMax;
-    public float $coreLife;
-    public float $hullIntegrity;
-    public float $hullMax;
-    public ?int $nodeId;
-    public array $cargo;
-    public ?int $currentActionId;
-
-    // Dirty tracking inherited from Model
-    public function isDirty(): bool;
-    public function getDirty(): array;
-    public function syncOriginal(): void;
-}
-```
-
-### ShipSystemsRepository
-
-Persistence layer using dirty tracking for efficient partial updates.
-
-```php
-class ShipSystemsRepository {
-    public function find(int $shipPostId): ?ShipSystems;
-    public function findOrCreate(int $shipPostId): ShipSystems;
-    public function save(ShipSystems $systems): bool;  // Uses getDirtyRow()
-    public function update(ShipSystems $systems): bool;
-}
-```
+-   [ShipPost](../../src/Helm/Ships/ShipPost.php) wraps the WordPress
+    post with the name, UUID and owner.
+-   [ShipState](../../src/Helm/ShipLink/Models/ShipState.php) tracks the
+    operational values in `helm_ship_state`, including the navigation
+    node, pending action, hull, power and shields.
+-   `helm_inventory` holds the fitted components and loose cargo.
 
 ### ShipFactory
 
-Builds a live ShipLink from post ID. Loads data and wires all system dependencies.
-
-```php
-class ShipFactory {
-    public function __construct(
-        private ShipSystemsRepository $systemsRepository,
-        private NavigationService $navigationService,
-    ) {}
-
-    public function build(int $shipPostId): ShipLink
-    {
-        $shipPost = ShipPost::fromId($shipPostId);
-        $systems = $this->systemsRepository->findOrCreate($shipPostId);
-
-        return $this->buildFromParts($shipPost, $systems);
-    }
-
-    public function buildFromParts(ShipPost $post, ShipSystems $systems): ShipLink
-    {
-        // Power system first - others depend on it for power calculations
-        $power = new Power($systems);
-
-        // Systems that need power metrics for calculations
-        $propulsion = new Propulsion($systems, $power);
-        $sensors = new Sensors($systems, $power);
-
-        // Remaining systems
-        $navigation = new Navigation($systems, $this->navigationService);
-        $shields = new Shields($systems);
-        $hull = new Hull($systems);
-        $cargo = new Cargo($systems);
-
-        return new Ship(
-            post: $post,
-            systems: $systems,
-            powerSystem: $power,
-            propulsionSystem: $propulsion,
-            sensorSystem: $sensors,
-            navigationSystem: $navigation,
-            shieldSystem: $shields,
-            hullSystem: $hull,
-            cargoSystem: $cargo,
-        );
-    }
-}
-```
-
-Component types (CoreType, DriveType, etc.) are enums with behavior. The same System classes work with any component - behavior varies based on enum values.
+[ShipFactory](../../src/Helm/ShipLink/ShipFactory.php) assembles a ship
+from its identity, operational state and fitted components. The
+[repository](../../src/Helm/ShipLink/Contracts/ShipStateRepository.php)
+offers `find()` for raw lookups and `requireOperational()` for gameplay.
+The latter requires a state row and a position on the map. An absent
+row, missing node or failed query stops the operation. The worker can
+retry a failed checkpoint without resetting the ship.
 
 ### ShipLink
 

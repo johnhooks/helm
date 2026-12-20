@@ -79,8 +79,7 @@ final class Simulation
         $identity = $this->ships->create($name, $ownerId);
         $postId = $identity->postId();
 
-        $state = ShipState::defaults($postId);
-        $state->node_id = $nodeId;
+        $state = ShipState::defaults($postId, $nodeId);
         $this->stateRepository->insert($state);
         $loadout = $this->loadoutFactory->buildDefaults($postId, $ownerId);
 

@@ -218,6 +218,30 @@ class ShipLoadoutTest extends WPRestApiTestCase
         $this->assertSame($view, $this->request()->get_data());
     }
 
+    public function test_unreadable_inventory_preserves_the_loadout_for_retry(): void
+    {
+        global $wpdb;
+        $drive = $this->spare('dr_705');
+        $before = $this->request()->get_data();
+        $command = ['slot' => 'drive', 'inventory_id' => $drive, 'revision' => $before['revision']];
+        $fail = static fn (string $sql): string => str_contains($sql, 'helm_inventory') && str_contains($sql, 'ORDER BY created_at DESC FOR UPDATE')
+            ? 'SELECT helm_test_missing_column'
+            : $sql;
+        $previous = $wpdb->suppress_errors();
+        add_filter('query', $fail);
+        try {
+            $result = $this->request($command);
+            $this->assertSame(500, $result->get_status());
+            $this->assertSame(ErrorCode::ShipReadFailed->code(), $result->get_data()['code']);
+            $this->assertStringNotContainsString('helm_test_missing_column', wp_json_encode($result->get_data()));
+        } finally {
+            remove_filter('query', $fail);
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame($before, $this->request()->get_data());
+        $this->assertSame(200, $this->request($command)->get_status());
+    }
+
     public function test_failure_after_stowing_old_component_rolls_back_the_exchange(): void
     {
         $drive = $this->spare('dr_705');

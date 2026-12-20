@@ -84,21 +84,21 @@ class PreviewJumpTest extends WPTestCase
             $this->assertNull($state->current_action_id);
             $this->assertSame($this->origin, $state->node_id);
             $factory = helm(ShipFactory::class);
-            $this->assertEquals(7, $factory->existing($id)->power()->getCurrentPower());
-            $this->assertEquals(100, $factory->existing($id)->power()->getCoreLife());
+            $this->assertEquals(7, $factory->build($id)->power()->getCurrentPower());
+            $this->assertEquals(100, $factory->build($id)->power()->getCoreLife());
 
             $submitted = wp_get_ability('helm/jump')->execute($input);
             $action = helm(ActionRepository::class)->find($submitted['id']);
             $start = Date::now();
             foreach ($preview['legs'] as $leg) {
                 $this->assertSame($leg['duration_seconds'], $action->deferred_until->getTimestamp() - Date::now()->getTimestamp());
-                $this->assertEqualsWithDelta(7 - $leg['power_mj'], $factory->existing($id)->power()->getCurrentPower(), 0.003);
+                $this->assertEqualsWithDelta(7 - $leg['power_mj'], $factory->build($id)->power()->getCurrentPower(), 0.003);
                 Date::setTestNow($action->deferred_until);
                 $action = helm(ActionResolver::class)->resolve($action->id);
-                $this->assertSame($leg['to_node_id'], $factory->existing($id)->getState()->node_id);
+                $this->assertSame($leg['to_node_id'], $factory->build($id)->getState()->node_id);
             }
             $this->assertSame($preview['total_duration_seconds'], Date::now()->getTimestamp() - $start->getTimestamp());
-            $this->assertEquals(96, $factory->existing($id)->power()->getCoreLife());
+            $this->assertEquals(96, $factory->build($id)->power()->getCoreLife());
         });
     }
 

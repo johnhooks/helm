@@ -114,6 +114,20 @@ describe('receiveShipEmbeds', () => {
 		expect(registry.dispatch).not.toHaveBeenCalled();
 	});
 
+	it('reports an embedded failure without replacing the last systems', () => {
+		receiveShipEmbeds({
+			[LinkRel.Systems]: [
+				{ code: 'helm.ship.read_failed', message: 'Unavailable' },
+			],
+		})({ dispatch, registry } as never);
+		expect(dispatch).toHaveBeenCalledTimes(1);
+		expect(dispatch).toHaveBeenCalledWith({
+			type: 'FETCH_SYSTEMS_FAILED',
+			error: expect.any(HelmError),
+		});
+		expect(registry.dispatch).not.toHaveBeenCalled();
+	});
+
 	it('does not dispatch when helm:systems is absent', () => {
 		receiveShipEmbeds({})({ dispatch, registry } as never);
 

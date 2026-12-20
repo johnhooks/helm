@@ -80,7 +80,7 @@ class ShipFactoryTest extends WPTestCase
     {
         $shipPost = $this->tester->haveShip(['name' => 'From Parts']);
         $postId = $shipPost->postId();
-        $state = $this->stateRepository->findOrCreate($postId);
+        $state = $this->stateRepository->find($postId);
         $loadout = $this->loadoutFactory->build($postId);
 
         $shipLink = $this->factory->buildFromParts($shipPost, $state, $loadout);

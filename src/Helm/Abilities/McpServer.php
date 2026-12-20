@@ -40,7 +40,6 @@ final class McpServer
                 'helm/list-actions',
                 'helm/list-known-edges',
                 'helm/list-known-nodes',
-                'helm/list-observations',
                 'helm/list-products',
                 'helm/list-scan-targets',
                 'helm/list-ships',

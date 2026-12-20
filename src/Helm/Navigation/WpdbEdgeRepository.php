@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Navigation\Contracts\EdgeRepository;
 
@@ -27,6 +28,10 @@ final class WpdbEdgeRepository implements EdgeRepository
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to load edge {$id}: {$wpdb->last_error}");
+        }
 
         return $row ? Edge::fromRow($row) : null;
     }
@@ -52,6 +57,10 @@ final class WpdbEdgeRepository implements EdgeRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to load edge between nodes {$a} and {$b}: {$wpdb->last_error}");
+        }
+
         return $row ? Edge::fromRow($row) : null;
     }
 
@@ -74,6 +83,10 @@ final class WpdbEdgeRepository implements EdgeRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to list edges for node {$nodeId}: {$wpdb->last_error}");
+        }
+
         return array_map(fn($row) => Edge::fromRow($row), $rows);
     }
 
@@ -94,6 +107,10 @@ final class WpdbEdgeRepository implements EdgeRepository
             ),
             ARRAY_A
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to list public edges: {$wpdb->last_error}");
+        }
 
         return array_map(fn($row) => Edge::fromRow($row), $rows);
     }
@@ -116,6 +133,10 @@ final class WpdbEdgeRepository implements EdgeRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to list edges for ship {$shipId}: {$wpdb->last_error}");
+        }
+
         return array_map(fn($row) => Edge::fromRow($row), $rows);
     }
 
@@ -130,14 +151,26 @@ final class WpdbEdgeRepository implements EdgeRepository
         $table = Schema::table(Schema::TABLE_NAV_EDGES);
 
         if ($edge->id === 0) {
-            $wpdb->insert($table, $data);
+            $inserted = $wpdb->insert($table, $data);
+
+            if ($inserted === false) {
+                $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+                throw new QueryFailure("Unable to insert edge between nodes {$edge->nodeAId} and {$edge->nodeBId}: {$cause}");
+            }
+
             $id = (int) $wpdb->insert_id;
         } else {
-            $wpdb->update($table, $data, ['id' => $edge->id]);
+            $updated = $wpdb->update($table, $data, ['id' => $edge->id]);
+
+            if ($updated === false) {
+                $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+                throw new QueryFailure("Unable to update edge {$edge->id}: {$cause}");
+            }
+
             $id = $edge->id;
         }
 
-        return $this->get($id);
+        return $this->get($id) ?? throw new QueryFailure("Saved edge {$id} could not be reloaded.");
     }
 
     /**
@@ -174,13 +207,18 @@ final class WpdbEdgeRepository implements EdgeRepository
     {
         global $wpdb;
 
-        $wpdb->query(
+        $result = $wpdb->query(
             $wpdb->prepare(
                 "UPDATE %i SET traversal_count = traversal_count + 1 WHERE id = %d",
                 Schema::table(Schema::TABLE_NAV_EDGES),
                 $edgeId
             )
         );
+
+        if ($result === false) {
+            $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+            throw new QueryFailure("Unable to record traversal of edge {$edgeId}: {$cause}");
+        }
     }
 
     /**
@@ -207,7 +245,12 @@ final class WpdbEdgeRepository implements EdgeRepository
             ['%d']
         );
 
-        return $result !== false;
+        if ($result === false) {
+            $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+            throw new QueryFailure("Unable to delete edge {$id}: {$cause}");
+        }
+
+        return true;
     }
 
     /**
@@ -217,7 +260,7 @@ final class WpdbEdgeRepository implements EdgeRepository
     {
         global $wpdb;
 
-        return (int) $wpdb->query(
+        $result = $wpdb->query(
             $wpdb->prepare(
                 "DELETE FROM %i WHERE node_a_id = %d OR node_b_id = %d",
                 Schema::table(Schema::TABLE_NAV_EDGES),
@@ -225,6 +268,13 @@ final class WpdbEdgeRepository implements EdgeRepository
                 $nodeId
             )
         );
+
+        if ($result === false) {
+            $cause = $wpdb->last_error !== '' ? $wpdb->last_error : 'database write failed';
+            throw new QueryFailure("Unable to delete edges for node {$nodeId}: {$cause}");
+        }
+
+        return (int) $result;
     }
 
     /**
@@ -234,12 +284,18 @@ final class WpdbEdgeRepository implements EdgeRepository
     {
         global $wpdb;
 
-        return (int) $wpdb->get_var(
+        $count = $wpdb->get_var(
             $wpdb->prepare(
                 "SELECT COUNT(*) FROM %i",
                 Schema::table(Schema::TABLE_NAV_EDGES)
             )
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to count edges: {$wpdb->last_error}");
+        }
+
+        return (int) $count;
     }
 
     /**

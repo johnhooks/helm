@@ -25,6 +25,16 @@ class HelmException extends RuntimeException
     }
 
     /**
+     * Include the HTTP status when returning a failure through REST or an ability.
+     */
+    public function toRestError(): WP_Error
+    {
+        $error = $this->toWpError();
+        $error->add_data(['status' => $this->errorCode->httpStatus()]);
+        return $error;
+    }
+
+    /**
      * Convert to WP_Error for REST API responses.
      *
      * Chains any previous HelmException errors.

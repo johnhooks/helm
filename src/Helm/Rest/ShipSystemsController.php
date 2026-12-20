@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
+use Helm\Core\ErrorCode;
+use Helm\Database\QueryFailure;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Products\Contracts\ProductRepository;
+use Psr\Log\LoggerInterface;
+use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -23,6 +27,7 @@ final class ShipSystemsController
         private readonly ShipPermissions $permissions,
         private readonly InventoryRepository $inventoryRepository,
         private readonly ProductRepository $productRepository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -47,12 +52,22 @@ final class ShipSystemsController
      *
      * @param WP_REST_Request<array<string, mixed>> $request
      */
-    public function index(WP_REST_Request $request): WP_REST_Response
+    public function index(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $shipPostId = (int) $request->get_param('id');
 
-        // Lightweight query - only inventory + components, no products
-        $systems = $this->inventoryRepository->findFittedByLocation(LocationType::Ship, $shipPostId);
+        try {
+            $systems = $this->inventoryRepository->findFittedByLocation(LocationType::Ship, $shipPostId);
+        } catch (QueryFailure $error) {
+            $this->logger->error('Failed to read systems for ship {ship_id}', [
+                'ship_id' => $shipPostId,
+                'exception' => $error,
+            ]);
+            return ErrorCode::ShipReadFailed->error(
+                __('Unable to load your ship. Try again later.', 'helm'),
+                ['status' => ErrorCode::ShipReadFailed->httpStatus()]
+            );
+        }
 
         // Prime the product cache so embed resolution hits warm cache instead of N queries.
         $embed = $request->get_param('_embed');

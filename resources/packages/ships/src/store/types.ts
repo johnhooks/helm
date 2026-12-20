@@ -59,7 +59,9 @@ export interface State {
 }
 
 export type ShipEmbeds = {
-	[LinkRel.Systems]?: SystemComponentResponse[][];
+	[LinkRel.Systems]?: Array<
+		SystemComponentResponse[] | { code: string; message: string }
+	>;
 };
 
 export type ShipResponse = WithRestLinks<ShipState> & {

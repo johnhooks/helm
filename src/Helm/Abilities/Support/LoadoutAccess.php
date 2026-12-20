@@ -6,6 +6,7 @@ namespace Helm\Abilities\Support;
 
 use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
+use Helm\Database\QueryFailure;
 use Helm\Database\Transaction;
 use Helm\Exceptions\HelmException;
 use Helm\ShipLink\LoadoutSnapshot;
@@ -44,9 +45,7 @@ final readonly class LoadoutAccess
     private function failure(string $operation, int $shipId, RuntimeException $error): WP_Error
     {
         if ($error instanceof HelmException) {
-            $response = $error->toWpError();
-            $response->add_data(['status' => $error->errorCode->httpStatus()]);
-            return $response;
+            return $error->toRestError();
         }
         if ($error instanceof LockUnavailableException) {
             return ErrorCode::LoadoutBusy->error(
@@ -59,6 +58,12 @@ final readonly class LoadoutAccess
             'ship_id' => $shipId,
             'exception' => $error,
         ]);
+        if ($error instanceof QueryFailure) {
+            return ErrorCode::ShipReadFailed->error(
+                __('Unable to load your ship. Try again later.', 'helm'),
+                ['status' => ErrorCode::ShipReadFailed->httpStatus()]
+            );
+        }
         return ErrorCode::LoadoutUnavailable->error(
             __('Unable to verify ship inventory. Inspect the loadout again.', 'helm'),
             ['status' => ErrorCode::LoadoutUnavailable->httpStatus()]

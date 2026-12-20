@@ -6,20 +6,20 @@ namespace Helm\Rest;
 
 use Helm\Core\ErrorCode;
 use Helm\Database\LockUnavailableException;
+use Helm\Database\QueryFailure;
 use Helm\Database\Transaction;
 use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
 use Helm\Products\Contracts\ProductRepository;
-use Helm\ShipLink\Actions\Jump\DriveWatch;
 use Helm\ShipLink\Components\PowerMode;
 use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\Refit;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipConfiguration;
 use Helm\ShipLink\ShipFactory;
-use Helm\Ships\ShipPost;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use WP_Error;
 use WP_REST_Request;
@@ -41,12 +41,12 @@ final class ShipController
 
     public function __construct(
         private readonly ShipPermissions $permissions,
-        private readonly ShipFactory $shipFactory,
+        private readonly ShipFactory $ships,
         private readonly ShipConfiguration $configuration,
         private readonly InventoryRepository $inventory,
         private readonly ProductRepository $products,
         private readonly Refit $refit,
-        private readonly DriveWatch $watch,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -90,9 +90,6 @@ final class ShipController
                 'permission_callback' => [$this->permissions, 'ship'],
             ]
         );
-        register_rest_route(Provider::REST_NAMESPACE, '/ships/(?P<id>\d+)/observations', [
-            'methods' => 'GET', 'callback' => [$this, 'observations'], 'permission_callback' => [$this->permissions, 'ship'],
-        ]);
         register_rest_route(Provider::REST_NAMESPACE, '/ships/(?P<id>\d+)/loadout', [
             'methods' => ['GET', 'POST'], 'callback' => [$this, 'loadout'], 'permission_callback' => [$this->permissions, 'ship'],
         ]);
@@ -101,26 +98,19 @@ final class ShipController
         ]);
     }
 
-    /** @param WP_REST_Request<array<string, mixed>> $request */
-    public function observations(WP_REST_Request $request): WP_REST_Response|WP_Error
-    {
-        $history = $this->watch->history(get_current_user_id(), (int) $request->get_param('id'));
-        if (is_wp_error($history)) {
-            return $history;
-        }
-
-        return new WP_REST_Response($history, 200, ['Cache-Control' => 'private, no-store']);
-    }
-
     /**
      * Get ship state.
      *
      * @param WP_REST_Request<array<string, mixed>> $request
      */
-    public function show(WP_REST_Request $request): WP_REST_Response
+    public function show(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $shipPostId = (int) $request->get_param('id');
-        $ship = $this->shipFactory->build($shipPostId);
+        try {
+            $ship = $this->ships->build($shipPostId);
+        } catch (HelmException $error) {
+            return $error->toRestError();
+        }
 
         return $this->shipResponse($ship->getState());
     }
@@ -169,9 +159,7 @@ final class ShipController
             $state = $this->configuration->setPowerMode($shipPostId, $mode);
             return $this->shipResponse($state);
         } catch (HelmException $exception) {
-            $error = $exception->toWpError();
-            $error->add_data(['status' => $exception->errorCode->httpStatus()]);
-            return $error;
+            return $exception->toRestError();
         }
     }
 
@@ -197,15 +185,23 @@ final class ShipController
             }
             return new WP_REST_Response($snapshot->toArray(), 200, ['Cache-Control' => 'private, no-store']);
         } catch (HelmException $exception) {
-            $error = $exception->toWpError();
-            $error->add_data(['status' => $exception->errorCode->httpStatus()]);
-            return $error;
+            return $exception->toRestError();
         } catch (LockUnavailableException $error) {
             return ErrorCode::LoadoutBusy->error(
                 __('Ship is busy. Refresh to try again.', 'helm'),
                 ['status' => ErrorCode::LoadoutBusy->httpStatus()]
             );
         } catch (RuntimeException $error) {
+            $this->logger->error('Failed to read loadout for ship {ship_id}', [
+                'ship_id' => $id,
+                'exception' => $error,
+            ]);
+            if ($error instanceof QueryFailure) {
+                return ErrorCode::ShipReadFailed->error(
+                    __('Unable to load your ship. Try again later.', 'helm'),
+                    ['status' => ErrorCode::ShipReadFailed->httpStatus()]
+                );
+            }
             return ErrorCode::LoadoutUnavailable->error(
                 __('Unable to verify ship loadout. Refresh to try again.', 'helm'),
                 ['status' => ErrorCode::LoadoutUnavailable->httpStatus()]
@@ -218,10 +214,14 @@ final class ShipController
      *
      * @param WP_REST_Request<array<string, mixed>> $request
      */
-    public function cargo(WP_REST_Request $request): WP_REST_Response
+    public function cargo(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $shipPostId = (int) $request->get_param('id');
-        $ship = $this->shipFactory->build($shipPostId);
+        try {
+            $ship = $this->ships->build($shipPostId);
+        } catch (HelmException $error) {
+            return $error->toRestError();
+        }
 
         return new WP_REST_Response($ship->cargo()->all());
     }
@@ -230,11 +230,13 @@ final class ShipController
     public function cargoItems(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $id = (int) $request->get_param('id');
-        $owner = ShipPost::fromId($id);
-        if ($owner === null) {
-            return ErrorCode::ShipNotFound->error(__('Ship not found.', 'helm'));
+        try {
+            $ship = $this->ships->build($id);
+        } catch (HelmException $error) {
+            return $error->toRestError();
         }
-        $cargo = $this->inventory->findAllCargoAtLocation($owner->ownerId(), LocationType::Ship, $id);
+
+        $cargo = $this->inventory->findAllCargoAtLocation($ship->getOwnerId(), LocationType::Ship, $id);
         $products = $this->products->findByIds(array_map(static fn (Item $item): int => $item->product_id, $cargo));
         $items = [];
         foreach ($cargo as $item) {

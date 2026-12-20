@@ -6,7 +6,9 @@ namespace Helm\Broadcasting;
 
 use Helm\Broadcasting\Contracts\EventRepository;
 use Helm\Core\ErrorCode;
+use Helm\Database\QueryFailure;
 use Helm\Ships\ShipPost;
+use Psr\Log\LoggerInterface;
 use WP_Error;
 
 /**
@@ -18,6 +20,7 @@ final class EventStream
 
     public function __construct(
         private readonly EventRepository $events,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -70,7 +73,24 @@ final class EventStream
                 continue;
             }
 
-            $responses[$channel] = $this->channelResponse($channel, $cursor, $userId);
+            try {
+                $responses[$channel] = $this->channelResponse($channel, $cursor, $userId);
+            } catch (QueryFailure $error) {
+                $this->logger->error('Failed to read broadcast channel {channel}', [
+                    'event' => 'broadcast.read_failed',
+                    'channel' => $channel,
+                    'cursor' => is_numeric($cursor) ? (int) $cursor : null,
+                    'exception' => $error,
+                ]);
+                // Omit the cursor so the next request retries from the last confirmed event.
+                $responses[$channel] = [
+                    'events' => [],
+                    'error' => $this->serializeError(ErrorCode::BroadcastUnavailable->error(
+                        __('Ship updates are temporarily unavailable.', 'helm'),
+                        ['status' => ErrorCode::BroadcastUnavailable->httpStatus()]
+                    )),
+                ];
+            }
         }
 
         return $responses;

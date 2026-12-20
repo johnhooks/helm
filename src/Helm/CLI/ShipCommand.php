@@ -4,20 +4,25 @@ declare(strict_types=1);
 
 namespace Helm\CLI;
 
-use Psr\Log\LoggerInterface;
 use Helm\Celestials\CelestialService;
+use Helm\Database\Transaction;
+use Helm\Exceptions\HelmException;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NavigationService;
 use Helm\PostTypes\PostTypeRegistry;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Contracts\ActionRepository;
+use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\Contracts\ShipLink;
 use Helm\ShipLink\Contracts\ShipStateRepository;
-use Helm\ShipLink\Contracts\LoadoutFactory;
+use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\ShipFactory;
 use Helm\Ships\ShipPost;
-use WP_CLI;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use Throwable;
+use WP_CLI;
 
 use function WP_CLI\Utils\format_items;
 
@@ -89,25 +94,46 @@ class ShipCommand
             ));
         }
 
-        // Create the ship CPT post
-        $postId = wp_insert_post([
-            'post_type' => PostTypeRegistry::POST_TYPE_SHIP,
-            'post_title' => $name,
-            'post_status' => 'publish',
-            'post_author' => $ownerId,
-        ], true);
-
-        if (is_wp_error($postId)) {
-            WP_CLI::error(sprintf('Failed to create ship: %s', $postId->get_error_message()));
-        }
-
-        // Generate a unique ship ID
         $shipId = wp_generate_uuid4();
-        update_post_meta($postId, PostTypeRegistry::META_SHIP_ID, $shipId);
+        $postId = null;
+        try {
+            $nodeId = $this->celestialService->solNodeId();
+            Transaction::run(function () use ($ownerId, $name, $shipId, $nodeId, &$postId): void {
+                $draft = wp_insert_post([
+                    'post_type' => PostTypeRegistry::POST_TYPE_SHIP,
+                    'post_title' => $name,
+                    'post_status' => 'draft',
+                    'post_author' => $ownerId,
+                ], true);
+                if (is_wp_error($draft)) {
+                    throw new RuntimeException($draft->get_error_message());
+                }
+                $postId = $draft;
+                if (!add_post_meta($postId, PostTypeRegistry::META_SHIP_ID, $shipId, true)) {
+                    throw new RuntimeException("Could not assign an ID to ship {$postId}.");
+                }
+                $state = ShipState::defaults($postId, $nodeId);
+                if (!$this->stateRepository->insert($state)) {
+                    throw new RuntimeException("Failed to initialize state for ship {$postId}.");
+                }
+                $this->loadoutFactory->buildDefaults($postId, $ownerId);
 
-        // Create state and default loadout
-        $this->stateRepository->findOrCreate($postId);
-        $this->loadoutFactory->buildDefaults($postId, $ownerId);
+                $published = wp_update_post(['ID' => $postId, 'post_status' => 'publish'], true);
+                if (is_wp_error($published)) {
+                    throw new RuntimeException($published->get_error_message());
+                }
+            });
+        } catch (Throwable $error) {
+            if ($postId !== null) {
+                clean_post_cache($postId);
+            }
+            $this->logger->error('Failed to create ship for user {user_id}', [
+                'user_id' => $ownerId,
+                'ship_id' => $postId,
+                'exception' => $error,
+            ]);
+            WP_CLI::error('Failed to create ship: ' . $error->getMessage());
+        }
 
         WP_CLI::success(sprintf(
             'Created ship "%s" (Post ID: %d, Ship ID: %s)',
@@ -160,7 +186,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException | HelmException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
@@ -218,7 +244,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException | HelmException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,
@@ -698,7 +724,7 @@ class ShipCommand
 
         try {
             $ship = $this->factory->build($postId);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException | HelmException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'cli.ship_failed',
                 'command' => __FUNCTION__,

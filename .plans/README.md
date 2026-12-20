@@ -47,12 +47,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [db-03-stop-on-unreadable-ship-state](tasks/db-03-stop-on-unreadable-ship-state.md) - Stop ship operations when state cannot be read. `dev` `p1`
--   [db-04-reject-failed-loadout-queries](tasks/db-04-reject-failed-loadout-queries.md) - Reject failed fitted component queries. `dev` `p1`
--   [db-05-preserve-drive-observations-on-failure](tasks/db-05-preserve-drive-observations-on-failure.md) - Treat a lost drive reading as a missed detection. `dev` `p1`
--   [db-06-distinguish-navigation-database-failures](tasks/db-06-distinguish-navigation-database-failures.md) - Distinguish navigation failures from missing nodes and edges. `dev` `p2`
--   [db-07-reject-unreadable-action-history-pages](tasks/db-07-reject-unreadable-action-history-pages.md) - Reject unreadable action history pages. `dev` `p2`
--   [db-08-report-event-stream-read-failures](tasks/db-08-report-event-stream-read-failures.md) - Report failed event and cursor reads. `dev` `p2`
+-   [ship-03-create-ship-on-user-registration](tasks/ship-03-create-ship-on-user-registration.md) - Create a ship when a user registers. `dev` `p2`
+-   [scan-27-prototype-receiver-side-ship-scans](tasks/scan-27-prototype-receiver-side-ship-scans.md) - Prototype receiver-side ship scans. `dsp` `p2`
 -   [nav-56-share-star-selection-across-maps](tasks/nav-56-share-star-selection-across-maps.md) - Share star selection across maps. `navigation` `p2`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
@@ -109,6 +105,12 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [db-03-stop-on-unreadable-ship-state](tasks/db-03-stop-on-unreadable-ship-state.md) - Stop ship operations when state cannot be read. `dev` `p1`
+-   [db-04-reject-failed-loadout-queries](tasks/db-04-reject-failed-loadout-queries.md) - Reject failed fitted component queries. `dev` `p1`
+-   [db-05-preserve-drive-observations-on-failure](tasks/db-05-preserve-drive-observations-on-failure.md) - Remove jump-triggered drive detection. `dev` `p1`
+-   [db-06-distinguish-navigation-database-failures](tasks/db-06-distinguish-navigation-database-failures.md) - Distinguish navigation failures from missing nodes and edges. `dev` `p2`
+-   [db-07-reject-unreadable-action-history-pages](tasks/db-07-reject-unreadable-action-history-pages.md) - Reject unreadable action history pages. `dev` `p2`
+-   [db-08-report-event-stream-read-failures](tasks/db-08-report-event-stream-read-failures.md) - Report failed event and cursor reads. `dev` `p2`
 -   [db-01-survey-database-failure-handling](tasks/db-01-survey-database-failure-handling.md) - Survey database failure handling across Helm. `dev` `p2`
 -   [db-02-reject-unverified-power-mode-changes](tasks/db-02-reject-unverified-power-mode-changes.md) - Reject power mode changes when the current action cannot be read. `dev` `p1`
 -   [ability-13-verify-player-abilities-through-mcp](tasks/ability-13-verify-player-abilities-through-mcp.md) - Verify player abilities through MCP. `testing` `p1`

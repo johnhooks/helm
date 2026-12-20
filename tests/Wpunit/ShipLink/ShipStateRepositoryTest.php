@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\ShipLink;
 
+use Helm\Database\QueryFailure;
 use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\WpdbShipStateRepository;
 use lucatume\WPBrowser\TestCase\WPTestCase;
@@ -36,7 +37,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $state = ShipState::defaults($postId);
+        $state = ShipState::defaults($postId, 1);
         $this->repository->insert($state);
 
         $found = $this->repository->find($postId);
@@ -46,6 +47,25 @@ class ShipStateRepositoryTest extends WPTestCase
         $this->assertSame(1, $found->node_id); // Sol default
     }
 
+    public function test_failed_insert_reports_the_ship_and_preserves_existing_state(): void
+    {
+        global $wpdb;
+        $id = $this->tester->haveShipPost()->postId();
+        $this->repository->insert(ShipState::defaults($id, 42));
+        $previous = $wpdb->suppress_errors();
+        try {
+            $this->repository->insert(ShipState::defaults($id, 1));
+            $this->fail('A duplicate state insert must fail.');
+        } catch (QueryFailure $error) {
+            $this->assertStringContainsString("ship {$id}", $error->getMessage());
+            $this->assertNotEmpty($wpdb->last_error);
+            $this->assertStringContainsString($wpdb->last_error, $error->getMessage());
+        } finally {
+            $wpdb->suppress_errors($previous);
+        }
+        $this->assertSame(42, $this->repository->find($id)->node_id);
+    }
+
     public function test_exists_returns_correct_value(): void
     {
         $shipPost = $this->tester->haveShipPost();
@@ -53,36 +73,9 @@ class ShipStateRepositoryTest extends WPTestCase
 
         $this->assertFalse($this->repository->exists($postId));
 
-        $this->repository->insert(ShipState::defaults($postId));
+        $this->repository->insert(ShipState::defaults($postId, 1));
 
         $this->assertTrue($this->repository->exists($postId));
-    }
-
-    public function test_find_or_create_creates_when_missing(): void
-    {
-        $shipPost = $this->tester->haveShipPost();
-        $postId = $shipPost->postId();
-
-        $this->assertFalse($this->repository->exists($postId));
-
-        $state = $this->repository->findOrCreate($postId);
-
-        $this->assertNotNull($state);
-        $this->assertTrue($this->repository->exists($postId));
-    }
-
-    public function test_find_or_create_returns_existing(): void
-    {
-        $shipPost = $this->tester->haveShipPost();
-        $postId = $shipPost->postId();
-
-        $custom = ShipState::defaults($postId);
-        $custom->node_id = 42;
-        $this->repository->insert($custom);
-
-        $found = $this->repository->findOrCreate($postId);
-
-        $this->assertSame(42, $found->node_id);
     }
 
     public function test_update_modifies_record(): void
@@ -90,7 +83,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $state = ShipState::defaults($postId);
+        $state = ShipState::defaults($postId, 1);
         $this->repository->insert($state);
 
         // Reload and modify
@@ -110,7 +103,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $state = ShipState::defaults($postId);
+        $state = ShipState::defaults($postId, 1);
         $result = $this->repository->save($state);
 
         $this->assertTrue($result);
@@ -122,7 +115,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $state = ShipState::defaults($postId);
+        $state = ShipState::defaults($postId, 1);
         $this->repository->save($state);
 
         // Reload to get a non-new model, then modify and save
@@ -139,7 +132,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $this->repository->insert(ShipState::defaults($postId));
+        $this->repository->insert(ShipState::defaults($postId, 1));
         $this->assertTrue($this->repository->exists($postId));
 
         $result = $this->repository->delete($postId);
@@ -175,7 +168,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $this->repository->insert(ShipState::defaults($postId));
+        $this->repository->insert(ShipState::defaults($postId, 1));
 
         $this->repository->updateNodeId($postId, 42);
 
@@ -188,7 +181,7 @@ class ShipStateRepositoryTest extends WPTestCase
         $shipPost = $this->tester->haveShipPost();
         $postId = $shipPost->postId();
 
-        $this->repository->insert(ShipState::defaults($postId));
+        $this->repository->insert(ShipState::defaults($postId, 1));
 
         $this->repository->updateCurrentAction($postId, 99);
 
@@ -201,8 +194,8 @@ class ShipStateRepositoryTest extends WPTestCase
         $ship1 = $this->tester->haveShipPost();
         $ship2 = $this->tester->haveShipPost();
 
-        $this->repository->insert(ShipState::defaults($ship1->postId()));
-        $this->repository->insert(ShipState::defaults($ship2->postId()));
+        $this->repository->insert(ShipState::defaults($ship1->postId(), 1));
+        $this->repository->insert(ShipState::defaults($ship2->postId(), 1));
 
         // Only ship1 has an active action
         $this->repository->updateCurrentAction($ship1->postId(), 42);
@@ -217,7 +210,7 @@ class ShipStateRepositoryTest extends WPTestCase
     {
         $userId = $this->factory()->user->create();
         $shipPost = $this->tester->haveShipPost(['ownerId' => $userId]);
-        $this->repository->insert(ShipState::defaults($shipPost->postId()));
+        $this->repository->insert(ShipState::defaults($shipPost->postId(), 1));
 
         $state = $this->repository->findForUser($userId);
 
@@ -239,7 +232,7 @@ class ShipStateRepositoryTest extends WPTestCase
      */
     private function insertWithNode(int $postId, int $nodeId): void
     {
-        $state = ShipState::defaults($postId);
+        $state = ShipState::defaults($postId, 1);
         $state->node_id = $nodeId;
         $this->repository->insert($state);
     }

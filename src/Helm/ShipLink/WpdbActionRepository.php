@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use DateTimeImmutable;
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Database\Transaction;
 use Helm\Lib\Date;
@@ -130,6 +131,11 @@ final class WpdbActionRepository implements ActionRepository
         }
 
         $rows = $wpdb->get_results($sql, ARRAY_A);
+
+        if ($wpdb->last_error !== '') {
+            $cursor = $before ?? 'latest';
+            throw new QueryFailure("Unable to read action history for ship {$shipPostId} before {$cursor}: {$wpdb->last_error}");
+        }
 
         $hasMore = count($rows) > $perPage;
 

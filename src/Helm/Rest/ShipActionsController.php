@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Helm\Rest;
 
-use Helm\ShipLink\Actions\SystemScan\Preview as SystemScanPreview;
-use Psr\Log\LoggerInterface;
-use Helm\Core\ErrorCode;
-use Helm\ShipLink\ActionException;
+use Helm\Exceptions\HelmException;
 use Helm\ShipLink\ActionCancellation;
 use Helm\ShipLink\ActionFactory;
-use Helm\ShipLink\ActionType;
-use Helm\ShipLink\Actions\ScanRoute\Preview;
-use Helm\ShipLink\ShipFactory;
 use Helm\ShipLink\ActionHistory;
+use Helm\ShipLink\Actions\ScanRoute\Preview;
+use Helm\ShipLink\Actions\SystemScan\Preview as SystemScanPreview;
+use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Resources\ActionResource;
+use Helm\ShipLink\ShipFactory;
+use Psr\Log\LoggerInterface;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -144,20 +143,15 @@ final class ShipActionsController
     public function previewSystemScan(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $id = (int) $request->get_param('id');
-        $ship = $this->ships->existing($id);
-        if ($ship === null) {
-            return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
-        }
         try {
+            $ship = $this->ships->build($id);
             $response = new WP_REST_Response($this->systemScanPreview->forShip($ship, [
                 'node_id' => $request->get_param('node_id'), 'focus' => $request->get_param('focus'),
             ]));
             $response->header('Cache-Control', 'private, no-store');
             return $response;
-        } catch (ActionException $exception) {
-            $error = $exception->toWpError();
-            $error->add_data(['status' => $exception->errorCode->httpStatus()]);
-            return $error;
+        } catch (HelmException $exception) {
+            return $exception->toRestError();
         }
     }
 
@@ -170,18 +164,13 @@ final class ShipActionsController
         }
         try {
             $id = (int) $request->get_param('id');
-            $ship = $this->ships->existing($id);
-            if ($ship === null) {
-                return ErrorCode::ShipInvalidState->error(__('Ship state is unavailable.', 'helm'));
-            }
+            $ship = $this->ships->build($id);
             $preview = $this->scanPreview->forecast($ship, $params);
             $response = new WP_REST_Response($preview);
             $response->header('Cache-Control', 'no-store');
             return $response;
-        } catch (ActionException $error) {
-            $response = $error->toWpError();
-            $response->add_data(['status' => $error->errorCode->httpStatus()]);
-            return $response;
+        } catch (HelmException $error) {
+            return $error->toRestError();
         }
     }
 
@@ -193,10 +182,8 @@ final class ShipActionsController
         try {
             $action = $this->cancellation->cancel((int) $request->get_param('actionId'));
             return new WP_REST_Response((new ActionResource($action))->resolve());
-        } catch (ActionException $exception) {
-            $error = $exception->toWpError();
-            $error->add_data(['status' => $exception->errorCode->httpStatus()]);
-            return $error;
+        } catch (HelmException $exception) {
+            return $exception->toRestError();
         }
     }
 
@@ -204,15 +191,18 @@ final class ShipActionsController
      * List ship actions (newest first) with cursor-based pagination.
      *
      * @param WP_REST_Request<array<string, mixed>> $request
-     * @return WP_REST_Response
+     * @return WP_REST_Response|WP_Error
      */
-    public function index(WP_REST_Request $request): WP_REST_Response
+    public function index(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $shipPostId = (int) $request->get_param('id');
         $perPage    = (int) $request->get_param('per_page');
         $before     = $request->get_param('before');
 
         $page = $this->history->page($shipPostId, $perPage, $before === null ? null : (int) $before);
+        if (is_wp_error($page)) {
+            return $page;
+        }
         $response = new WP_REST_Response($page['actions']);
 
         if ($page['next_before'] !== null) {
@@ -241,7 +231,7 @@ final class ShipActionsController
 
         try {
             $action = $this->actionFactory->create($shipPostId, $type, $params);
-        } catch (ActionException $e) {
+        } catch (HelmException $e) {
             $this->logger->warning('Operation {event} failed', [
                 'event' => 'rest.action_rejected',
                 'ship_id' => $shipPostId,

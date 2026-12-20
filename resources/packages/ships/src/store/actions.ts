@@ -77,18 +77,34 @@ export const receiveShipEmbeds =
 	(embedded: ShipEmbeds): Thunk<Action, typeof store> =>
 	async ({ dispatch, registry }) => {
 		// WordPress wraps each linked collection as one embedded resource.
-		const systems = embedded[LinkRel.Systems]?.flat();
-
-		if (systems) {
-			const products = systems
-				.map((system) => system._embedded?.[LinkRel.Product]?.[0])
-				.filter((p): p is NonNullable<typeof p> => p !== undefined);
-
-			if (products.length > 0) {
-				registry.dispatch(productsStore).receiveProducts(products);
-			}
-			dispatch(receiveSystems(systems));
+		const collections = embedded[LinkRel.Systems];
+		if (!collections) {
+			return;
 		}
+		// A successful ship response can contain a failed systems subrequest.
+		if (!collections.every(Array.isArray)) {
+			dispatch({
+				type: 'FETCH_SYSTEMS_FAILED',
+				error: HelmError.safe(
+					ErrorCode.ShipsSystemsInvalidResponse,
+					__(
+						'Ship link failed to retrieve system components',
+						'helm'
+					),
+					collections.find((value) => !Array.isArray(value))
+				),
+			});
+			return;
+		}
+		const systems = collections.flat();
+		const products = systems
+			.map((system) => system._embedded?.[LinkRel.Product]?.[0])
+			.filter((p): p is NonNullable<typeof p> => p !== undefined);
+
+		if (products.length > 0) {
+			registry.dispatch(productsStore).receiveProducts(products);
+		}
+		dispatch(receiveSystems(systems));
 	};
 
 // Replace both caches in one dispatch. A broadcast without a replacement

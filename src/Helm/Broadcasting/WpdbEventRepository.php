@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\Broadcasting;
 
 use Helm\Broadcasting\Contracts\EventRepository;
+use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Lib\Date;
 use Helm\Lib\HydratesModels;
@@ -66,6 +67,10 @@ final class WpdbEventRepository implements EventRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to replay channel {$channel} after event {$cursor}: {$wpdb->last_error}");
+        }
+
         return array_map(
             fn (array $row): Event => $this->hydrate($row),
             $rows ?? []
@@ -83,6 +88,10 @@ final class WpdbEventRepository implements EventRepository
                 $channel,
             )
         );
+
+        if ($wpdb->last_error !== '') {
+            throw new QueryFailure("Unable to read latest cursor for channel {$channel}: {$wpdb->last_error}");
+        }
 
         return max(0, (int) $cursor);
     }

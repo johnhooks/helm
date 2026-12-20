@@ -76,10 +76,8 @@ try {
             throw new RuntimeException('Could not create Peregrine.');
         }
         $states = helm(ShipStateRepository::class);
-        if ($states->find($ship)->node_id !== $nodes['SOL']) {
-            if (! $states->updateNodeId($ship, $nodes['SOL'])) {
-                throw new RuntimeException('Could not position Peregrine at Sol.');
-            }
+        if ($states->find($ship)?->node_id !== $nodes['SOL']) {
+            throw new RuntimeException('Expected Peregrine to start at Sol.');
         }
 
         // Swap through Refit so the starter parts go back into the hold.
@@ -122,8 +120,7 @@ try {
                     throw new RuntimeException("No charted route to $step[1] at $offset.");
                 }
             }
-            // Leave the last scan open. A roll of 1 also prevents passive jump
-            // detections from appearing in other pilots' histories.
+            // Leave the last scan open.
             $live = $offset === array_key_last($demo['itinerary']);
             $random->setRolls(isset($step[2])
                 ? [...array_fill(0, $step[2], 1.0), ...array_fill(0, 100, 0.0)]
