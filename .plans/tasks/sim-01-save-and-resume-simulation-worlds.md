@@ -20,8 +20,8 @@ Support bounded runs over days or weeks of game time, with a concise report of e
 
 ## Validation
 
-- Compare an uninterrupted run with the same run saved, loaded into a fresh environment, and continued. Final world state and subsequent random outcomes must match.
-- Save with active actions and verify checkpoint timing, energy accounting, and accumulated results resume without duplicate awards or lost progress.
-- Verify two pilots retain separate knowledge while sharing depletion and original salvaged item identities across reloads.
-- Continue into an unexplored system after loading and verify seeded contents match the uninterrupted run.
-- Verify save and load do not read or mutate live game state, and loading a snapshot twice creates independent worlds.
+-   Compare an uninterrupted run with the same run saved, loaded into a fresh environment, and continued. Final world state and subsequent random outcomes must match.
+-   Save with active actions and verify checkpoint timing, energy accounting, and accumulated results resume without duplicate awards or lost progress.
+-   Verify two pilots retain separate knowledge while sharing depletion and original salvaged item identities across reloads.
+-   Continue into an unexplored system after loading and verify seeded contents match the uninterrupted run.
+-   Verify save and load do not read or mutate live game state, and loading a snapshot twice creates independent worlds.

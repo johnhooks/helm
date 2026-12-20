@@ -16,21 +16,21 @@ The milestone added nine abilities and extended four.
 
 ## Delivery
 
-| Task | Scope | Requires |
-| --- | --- | --- |
-| [ABILITY-01](tasks/ability-01-expand-ship-system-readings.md) done | Extend `helm/inspect-ship` | None |
-| [ABILITY-02](tasks/ability-02-configure-owned-ship-settings.md) done | Add `helm/configure-ship` | 01 |
-| [ABILITY-03](tasks/ability-03-preview-route-scan-costs.md) done | Add `helm/preview-route-scan` | None |
-| [ABILITY-04](tasks/ability-04-select-route-scan-intensity.md) done | Extend `helm/scan-route` | 03 |
-| [ABILITY-05](tasks/ability-05-complete-system-scan-quotes.md) done | Extend `helm/system-discoveries` | None |
-| [ABILITY-06](tasks/ability-06-inspect-ship-cargo-hold.md) done | Add `helm/inspect-cargo` | None |
-| [ABILITY-07](tasks/ability-07-inspect-loadout-and-spares.md) done | Add `helm/inspect-loadout` | None |
-| [ABILITY-08](tasks/ability-08-swap-carried-ship-components.md) done | Add `helm/swap-component` | 06, 07 |
-| [ABILITY-09](tasks/ability-09-list-private-navigation-discoveries.md) done | Add `helm/list-known-nodes` and extend `helm/list-known-edges` | None |
-| [ABILITY-10](tasks/ability-10-search-visible-star-systems.md) done | Add `helm/search-stars` | None |
-| [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) done | Drive observations retired in [DB-05](tasks/db-05-preserve-drive-observations-on-failure.md) | None |
-| [ABILITY-12](tasks/ability-12-preview-known-jump-routes.md) done | Add `helm/preview-jump` | None |
-| [ABILITY-13](tasks/ability-13-verify-player-abilities-through-mcp.md) done | Compare the Bridge, Abilities REST and authenticated MCP | 02, 04, 05, 08, 09, 10, 11, 12 |
+| Task                                                                       | Scope                                                                                        | Requires                       |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
+| [ABILITY-01](tasks/ability-01-expand-ship-system-readings.md) done         | Extend `helm/inspect-ship`                                                                   | None                           |
+| [ABILITY-02](tasks/ability-02-configure-owned-ship-settings.md) done       | Add `helm/configure-ship`                                                                    | 01                             |
+| [ABILITY-03](tasks/ability-03-preview-route-scan-costs.md) done            | Add `helm/preview-route-scan`                                                                | None                           |
+| [ABILITY-04](tasks/ability-04-select-route-scan-intensity.md) done         | Extend `helm/scan-route`                                                                     | 03                             |
+| [ABILITY-05](tasks/ability-05-complete-system-scan-quotes.md) done         | Extend `helm/system-discoveries`                                                             | None                           |
+| [ABILITY-06](tasks/ability-06-inspect-ship-cargo-hold.md) done             | Add `helm/inspect-cargo`                                                                     | None                           |
+| [ABILITY-07](tasks/ability-07-inspect-loadout-and-spares.md) done          | Add `helm/inspect-loadout`                                                                   | None                           |
+| [ABILITY-08](tasks/ability-08-swap-carried-ship-components.md) done        | Add `helm/swap-component`                                                                    | 06, 07                         |
+| [ABILITY-09](tasks/ability-09-list-private-navigation-discoveries.md) done | Add `helm/list-known-nodes` and extend `helm/list-known-edges`                               | None                           |
+| [ABILITY-10](tasks/ability-10-search-visible-star-systems.md) done         | Add `helm/search-stars`                                                                      | None                           |
+| [ABILITY-11](tasks/ability-11-read-private-drive-observations.md) done     | Drive observations retired in [DB-05](tasks/db-05-preserve-drive-observations-on-failure.md) | None                           |
+| [ABILITY-12](tasks/ability-12-preview-known-jump-routes.md) done           | Add `helm/preview-jump`                                                                      | None                           |
+| [ABILITY-13](tasks/ability-13-verify-player-abilities-through-mcp.md) done | Compare the Bridge, Abilities REST and authenticated MCP                                     | 02, 04, 05, 08, 09, 10, 11, 12 |
 
 Keep the current one-ship rule. Ship configuration initially accepts only
 power mode. A component swap moves inventory and needs a revision check.
@@ -101,17 +101,17 @@ optional MCP Adapter. Sent authenticated HTTP requests to the dedicated
 server, WordPress Abilities REST and Bridge REST. Inspected Loadout in
 a browser while changing equipment over MCP.
 
-| Check | Observation |
-| --- | --- |
-| Tool discovery | All 27 names, input and output schemas, and read-only, destructive and idempotent hints agreed with the WordPress registrations. |
-| Power and route scans | Mode changes preserved charge. Forecasts matched the Bridge. Economy, Normal and Fast started at 3, 12 and 48 MJ/hour on the test ship. |
-| Interrupted scan | A Fast attempt toward Tau Ceti started at 8 MJ and ran out of power. The next preview retained 3.57 work. Manually stopping the retry cleared it. |
-| System Scan | Stopping and restarting retained effort. Remote reads omitted local work. An Endurance core in Efficiency mode sustained the scan. |
-| Cargo and refit | Mining ten copper units added 1 m³. Two swaps submitted with one revision produced one success and one conflict. The open Bridge changed from 24 to 19.44 LY/day and back without a reload. |
-| Private navigation | The second pilot could not enumerate the private waypoint, hidden star or two edges. Searching by the hidden catalog ID also returned no match. A controlled drive detection returned only the local node and observation time. |
-| Jump | A 9 MJ departure covered a two-leg route costing 18.35 MJ through recharge in transit. The forecast matched 13,210 seconds and four core life. Flew the reverse route and a single leg in each direction. |
-| Access | Anonymous MCP and REST requests returned 401. Subscribers could not run the local simulator. A stale origin returned a structured Helm error. The adapter rejected foreign ships before execution. |
-| Optional adapter | Separate WordPress bootstraps confirmed that ship reads worked with the adapter skipped and with Helm MCP disabled. Only the latter retained the adapter's default server. |
+| Check                 | Observation                                                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool discovery        | All 27 names, input and output schemas, and read-only, destructive and idempotent hints agreed with the WordPress registrations.                                                                                                |
+| Power and route scans | Mode changes preserved charge. Forecasts matched the Bridge. Economy, Normal and Fast started at 3, 12 and 48 MJ/hour on the test ship.                                                                                         |
+| Interrupted scan      | A Fast attempt toward Tau Ceti started at 8 MJ and ran out of power. The next preview retained 3.57 work. Manually stopping the retry cleared it.                                                                               |
+| System Scan           | Stopping and restarting retained effort. Remote reads omitted local work. An Endurance core in Efficiency mode sustained the scan.                                                                                              |
+| Cargo and refit       | Mining ten copper units added 1 m³. Two swaps submitted with one revision produced one success and one conflict. The open Bridge changed from 24 to 19.44 LY/day and back without a reload.                                     |
+| Private navigation    | The second pilot could not enumerate the private waypoint, hidden star or two edges. Searching by the hidden catalog ID also returned no match. A controlled drive detection returned only the local node and observation time. |
+| Jump                  | A 9 MJ departure covered a two-leg route costing 18.35 MJ through recharge in transit. The forecast matched 13,210 seconds and four core life. Flew the reverse route and a single leg in each direction.                       |
+| Access                | Anonymous MCP and REST requests returned 401. Subscribers could not run the local simulator. A stale origin returned a structured Helm error. The adapter rejected foreign ships before execution.                              |
+| Optional adapter      | Separate WordPress bootstraps confirmed that ship reads worked with the adapter skipped and with Helm MCP disabled. Only the latter retained the adapter's default server.                                                      |
 
 Advanced specific fixture actions at their own deadlines using
 `Date::withTestNow` and the normal resolver, including 180 five-minute

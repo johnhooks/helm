@@ -2,11 +2,11 @@
 
 Helm has three test layers, each targeting a different boundary.
 
-| Layer           | Tool                              | What it tests                                | Runs against                       |
-| --------------- | --------------------------------- | -------------------------------------------- | ---------------------------------- |
-| PHP integration | wp-browser (Codeception) via Slic | Models, repos, REST endpoints, services      | Real WordPress + MariaDB in Docker |
-| JS unit         | Vitest                            | Pure logic, repositories, fake IndexedDB     | Node / happy-dom                   |
-| E2E             | Playwright                        | IndexedDB, navigation and cross-tab updates  | Vite dev server (no WordPress)     |
+| Layer           | Tool                              | What it tests                               | Runs against                       |
+| --------------- | --------------------------------- | ------------------------------------------- | ---------------------------------- |
+| PHP integration | wp-browser (Codeception) via Slic | Models, repos, REST endpoints, services     | Real WordPress + MariaDB in Docker |
+| JS unit         | Vitest                            | Pure logic, repositories, fake IndexedDB    | Node / happy-dom                   |
+| E2E             | Playwright                        | IndexedDB, navigation and cross-tab updates | Vite dev server (no WordPress)     |
 
 ## Commands
 
@@ -171,16 +171,16 @@ The Vite app in `tests-e2e/app/` exposes Datacore and the WordPress
 navigation store to Chromium on port 5188. Each Playwright test gets
 a fresh browser context. Pages inside one context share IndexedDB.
 
-- Use `tests-e2e/fixtures.ts` for an open `window.helm.dc` connection.
-- Use `context.newPage()` for another tab in the same profile. The
-  [cross-tab tests](../../tests-e2e/datacore-tabs.spec.ts) run two
-  navigation stores and a Settings reader. Deliver a discovery to one
-  store only and check both cached paths and the Settings count.
-- Verify explicit transaction scope, atomic rollback and commit behavior with
-  [transaction cases](../../tests-e2e/datacore.spec.ts) and
-  [contract tests](../../tests-e2e/datacore-contract.spec.ts).
-- Run `bun run test:e2e` for the complete browser suite, including compact
-  catalogs, paginated REST recovery and pilot changes.
+-   Use `tests-e2e/fixtures.ts` for an open `window.helm.dc` connection.
+-   Use `context.newPage()` for another tab in the same profile. The
+    [cross-tab tests](../../tests-e2e/datacore-tabs.spec.ts) run two
+    navigation stores and a Settings reader. Deliver a discovery to one
+    store only and check both cached paths and the Settings count.
+-   Verify explicit transaction scope, atomic rollback and commit behavior with
+    [transaction cases](../../tests-e2e/datacore.spec.ts) and
+    [contract tests](../../tests-e2e/datacore-contract.spec.ts).
+-   Run `bun run test:e2e` for the complete browser suite, including compact
+    catalogs, paginated REST recovery and pilot changes.
 
 ### Pattern
 

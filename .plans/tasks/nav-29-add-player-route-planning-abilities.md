@@ -79,6 +79,6 @@ absence of state changes. Exercise the exposed contract through REST and MCP.
 
 ## Related work
 
-- [Add jump route preview](nav-25-add-jump-route-preview.md) covers validating an
-  explicit route and estimating duration and core cost. Coordinate shared route
-  representations without making route discovery depend on that preview work.
+-   [Add jump route preview](nav-25-add-jump-route-preview.md) covers validating an
+    explicit route and estimating duration and core cost. Coordinate shared route
+    representations without making route discovery depend on that preview work.

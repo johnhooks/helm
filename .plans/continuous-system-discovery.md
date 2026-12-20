@@ -39,11 +39,11 @@ five planets in one system. A second pilot had 10,000 deposits there.
 [ANALYZE](https://mariadb.com/docs/server/reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/analyze-statement)
 gave the following results for this distribution.
 
-| Read | Observed behavior |
-| --- | --- |
-| Current full list ordered by ID | Examined 20,005 rows and returned 10,005 observations for decoding. |
-| Pilot, node and exact key | Used the unique `player_discovery` index. One matching row or none. |
-| Six candidate keys, one missing | Returned five keys using only the index. No observation JSON needed. |
+| Read                            | Observed behavior                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Current full list ordered by ID | Examined 20,005 rows and returned 10,005 observations for decoding.                                                          |
+| Pilot, node and exact key       | Used the unique `player_discovery` index. One matching row or none.                                                          |
+| Six candidate keys, one missing | Returned five keys using only the index. No observation JSON needed.                                                         |
 | Eleven IDs after skipping 9,900 | Offset and cursor returned the same IDs. The session recorded 9,910 previous-index reads with offset and 10 with the cursor. |
 
 The [composite index](https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html)
@@ -253,8 +253,7 @@ claim conflicts, allocation rollback, 45 depleted deposits among 50 and
 private readings through REST and the registered ability.
 [SCAN-19](tasks/scan-19-show-current-deposit-reserves.md#verification)
 replaces [SCAN-18's live reads](tasks/scan-18-expose-known-deposit-reserves.md#verification).
-The miner recorded 100, 70 and zero while a second pilot retained
-100. Confirming a stale mining draft failed without charging the ship.
+The miner recorded 100, 70 and zero while a second pilot retained 100. Confirming a stale mining draft failed without charging the ship.
 The simulator runs real mining and repeated scans across recharges.
 
 Authenticated MCP also rejected
@@ -319,11 +318,11 @@ System Scan. Mira's list still contained 50 entries until her own scan
 found the same pocket. Elias jumped away, Mira mined three ten-unit cycles
 and stopped, Elias returned, then Mira mined the rest.
 
-| Reading in Sol | Mira | Elias | Nova |
-| --- | --- | --- | --- |
-| After independent discovery | 100 | 100 | Unknown |
-| After mining 30 while Elias was away | 70 | 100 | Unknown |
-| After return and final extraction | 0 | 100 | Unknown |
+| Reading in Sol                       | Mira | Elias | Nova    |
+| ------------------------------------ | ---- | ----- | ------- |
+| After independent discovery          | 100  | 100   | Unknown |
+| After mining 30 while Elias was away | 70   | 100   | Unknown |
+| After return and final extraction    | 0    | 100   | Unknown |
 
 Two Chromium sessions showed the dated 70 and zero readings alongside
 Mira's original 100. Elias kept the same timestamp and 100. Remote mining

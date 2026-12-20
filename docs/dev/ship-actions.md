@@ -10,7 +10,7 @@ scan. It persists the command, execution state, public results, and lifecycle in
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `id`, `ship_post_id`, `type` | Identify the action, its ship, and the operation.                                                               |
 | `params`                     | Accepted command and context, populated during initialization and unchanged during execution.                   |
-| `runtime_state`              | Private execution bookkeeping and history retained after termination.                                            |
+| `runtime_state`              | Private execution bookkeeping and history retained after termination.                                           |
 | `result`                     | Accumulated public state produced during execution, exposed through the API while running and after completion. |
 | `status`                     | Lifecycle state: `pending`, `running`, `fulfilled`, `partial`, or `failed`.                                     |
 | `deferred_until`             | Due time for the next processing checkpoint, not necessarily the whole action's completion time.                |

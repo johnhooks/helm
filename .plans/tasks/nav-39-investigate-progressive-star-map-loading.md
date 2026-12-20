@@ -65,12 +65,12 @@ start to the last response end. Worker init and the first Datacore
 transaction are message round trips and fall within the overall timings.
 The menu time includes Playwright interacting with the search control.
 
-| Network and cache | Runs | Worker init | First node request | Node span | First transaction | Canvas | Menu |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Local cold | 5 | 53 | 492 | 454 | 69 | 1,143 | 1,440 |
-| Local warm | 5 | 21 | none | 0 | 10 | 366 | 414 |
-| Throttled cold | 3 | 330 | 2,182 | 2,440 | 67 | 4,998 | 5,059 |
-| Throttled warm | 3 | 23 | none | 0 | 8 | 550 | 594 |
+| Network and cache | Runs | Worker init | First node request | Node span | First transaction | Canvas |  Menu |
+| ----------------- | ---: | ----------: | -----------------: | --------: | ----------------: | -----: | ----: |
+| Local cold        |    5 |          53 |                492 |       454 |                69 |  1,143 | 1,440 |
+| Local warm        |    5 |          21 |               none |         0 |                10 |    366 |   414 |
+| Throttled cold    |    3 |         330 |              2,182 |     2,440 |                67 |  4,998 | 5,059 |
+| Throttled warm    |    3 |          23 |               none |         0 |                 8 |    550 |   594 |
 
 Chromium network emulation used 80 ms latency, 10 Mbps down and 5 Mbps
 up. Each cold visit fetched 2,199,524 encoded body bytes across eight

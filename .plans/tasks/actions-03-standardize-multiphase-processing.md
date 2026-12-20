@@ -20,9 +20,9 @@ Keep the queue model authoritative. Resolvers should report phase progress and t
 
 For multiphase timing, do not add extra persisted timeline fields unless a later UI or audit need requires them. The action row remains the scheduler record:
 
-- `deferred_until` is the scheduled due time for the phase or cycle currently being resolved.
-- Non-final actions keep the ship busy through `current_action_id` until the action reaches a final state.
-- Resolvers should calculate the next `deferred_until` from the prior due-time anchor, not from processing time.
+-   `deferred_until` is the scheduled due time for the phase or cycle currently being resolved.
+-   Non-final actions keep the ship busy through `current_action_id` until the action reaches a final state.
+-   Resolvers should calculate the next `deferred_until` from the prior due-time anchor, not from processing time.
 
 For actions whose progress is public action state, such as jumps, `result['phases']` can record the completed phases. For actions whose progress is private, such as route scans, the private cycle bookkeeping belongs in the action's private runtime state, tracked in `actions-06-store-private-action-state.md`, and only the public outcome belongs in `result`.
 

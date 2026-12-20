@@ -22,14 +22,14 @@ discovery times. Repeat without the fixture to prove ordinary scanning works.
 
 ## Decisions
 
-| Concern | Rule |
-| --- | --- |
-| World identity | Keep one node per generated location and one edge per pair. Keep waypoint hashes, generation and coordinates unchanged. |
-| Visibility | Public nodes include today’s visible star systems. Waypoints start hidden. Visibility is independent of node type and attached content. |
-| Knowledge | A pilot may read a public node or one they discovered. Knowing an edge grants its hidden endpoints. Knowing two nodes grants no edge. |
-| Ownership | Resolve discoveries for the ship owner, including background work. Use the authenticated pilot for player queries. Keep trusted world generation separate. |
-| Durability | WordPress owns discoveries across devices, interrupted scans and action cleanup. Preserve the first discovery time. |
-| Presentation | Share the public catalog. Scope hidden rows, counts, revisions and derived map state to the pilot. A known isolated node can appear without a jump path. |
+| Concern        | Rule                                                                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| World identity | Keep one node per generated location and one edge per pair. Keep waypoint hashes, generation and coordinates unchanged.                                    |
+| Visibility     | Public nodes include today’s visible star systems. Waypoints start hidden. Visibility is independent of node type and attached content.                    |
+| Knowledge      | A pilot may read a public node or one they discovered. Knowing an edge grants its hidden endpoints. Knowing two nodes grants no edge.                      |
+| Ownership      | Resolve discoveries for the ship owner, including background work. Use the authenticated pilot for player queries. Keep trusted world generation separate. |
+| Durability     | WordPress owns discoveries across devices, interrupted scans and action cleanup. Preserve the first discovery time.                                        |
+| Presentation   | Share the public catalog. Scope hidden rows, counts, revisions and derived map state to the pilot. A known isolated node can appear without a jump path.   |
 
 [Node discoveries](../src/Helm/Navigation/Contracts/UserNodeRepository.php)
 and [edge discoveries](../src/Helm/Navigation/Contracts/UserEdgeRepository.php)
@@ -81,15 +81,15 @@ Tested production code at `687bdcc` with the NAV-55 regression tests in `af8e992
 The local site and isolated WordPress suites started with empty databases.
 No server records were migrated.
 
-| Check | Result |
-| --- | --- |
-| `bin/test-wpunit` on WordPress 7.2 and PHP 8.5 | 1,122 tests and 11,688 assertions passed, including simulation |
-| `composer analyse` and `composer lint` | Passed |
-| `bun run test` | 1,395 tests passed |
-| `bun run test:e2e` | 58 Chromium tests passed |
-| `bun run check-types` and `bun run lint:js` | Passed |
-| `bun run build` | Passed with webpack size warnings for the UI and an app chunk |
-| Local site integration | Nine theme and site tests passed. Guest map, sign-in, Bridge, Timeline, worker and private subscription checks passed. |
+| Check                                          | Result                                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `bin/test-wpunit` on WordPress 7.2 and PHP 8.5 | 1,122 tests and 11,688 assertions passed, including simulation                                                         |
+| `composer analyse` and `composer lint`         | Passed                                                                                                                 |
+| `bun run test`                                 | 1,395 tests passed                                                                                                     |
+| `bun run test:e2e`                             | 58 Chromium tests passed                                                                                               |
+| `bun run check-types` and `bun run lint:js`    | Passed                                                                                                                 |
+| `bun run build`                                | Passed with webpack size warnings for the UI and an app chunk                                                          |
+| Local site integration                         | Nine theme and site tests passed. Guest map, sign-in, Bridge, Timeline, worker and private subscription checks passed. |
 
 The [simulation flight](../tests/Wpunit/Simulation/WorkScanTest.php)
 uses a 20 LY corridor, controlled rolls and a depleted battery. The

@@ -4,10 +4,10 @@ A slow, asynchronous space exploration game built on WordPress.
 
 ## Conversational Style
 
-- Keep answers short and concise
-- No emojis in commits, issues, PR comments, or code
-- No fluff or cheerful filler text
-- Technical prose only, be kind but direct
+-   Keep answers short and concise
+-   No emojis in commits, issues, PR comments, or code
+-   No fluff or cheerful filler text
+-   Technical prose only, be kind but direct
 
 ## What This Is
 
@@ -37,8 +37,8 @@ Use [helm-design](.agents/skills/helm-design/SKILL.md) when planning, building o
 
 Check project conventions during every code review and before handing off your own changes. Use the relevant skills automatically, including both sides of a change that crosses the API.
 
-- [helm-php-review](.agents/skills/helm-php-review/SKILL.md) for the WordPress plugin, PHP services and tests.
-- [helm-js-review](.agents/skills/helm-js-review/SKILL.md) for JavaScript, TypeScript, React, browser data flow and tests.
+-   [helm-php-review](.agents/skills/helm-php-review/SKILL.md) for the WordPress plugin, PHP services and tests.
+-   [helm-js-review](.agents/skills/helm-js-review/SKILL.md) for JavaScript, TypeScript, React, browser data flow and tests.
 
 Trace the changed behavior through its callers and tests. Distinguish regressions from existing issues, proposals and deferred work. For each material finding, give the location, trigger, observable consequence and smallest useful fix. Say what you verified and what remains an inference. A clean review is a valid outcome.
 

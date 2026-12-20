@@ -18,9 +18,9 @@ Review the `HelmError` API and decide whether the current `message` as code and 
 
 The decision should answer these questions:
 
-- Should `HelmError` keep using `Error.message` as the stable machine-readable code?
-- Should `HelmError` add an explicit `code` alias even if `message` remains the code for compatibility?
-- Should display helpers prefer `detail` directly, or should they go through a formatter that makes the code/detail distinction harder to misuse?
-- How should serialized WordPress REST errors and `additional_errors` map into `HelmError` going forward?
+-   Should `HelmError` keep using `Error.message` as the stable machine-readable code?
+-   Should `HelmError` add an explicit `code` alias even if `message` remains the code for compatibility?
+-   Should display helpers prefer `detail` directly, or should they go through a formatter that makes the code/detail distinction harder to misuse?
+-   How should serialized WordPress REST errors and `additional_errors` map into `HelmError` going forward?
 
 If the API changes, update the error package, callers, tests, and documentation together so UI code has one obvious way to render safe user-facing error text.

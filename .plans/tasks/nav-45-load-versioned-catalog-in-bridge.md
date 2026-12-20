@@ -3,9 +3,9 @@ status: done
 area: navigation
 priority: p2
 depends_on:
-  - nav-42-publish-versioned-star-catalog-manifests
-  - nav-43-decode-and-validate-star-catalogs
-  - nav-44-separate-catalog-and-route-sync
+    - nav-42-publish-versioned-star-catalog-manifests
+    - nav-43-decode-and-validate-star-catalogs
+    - nav-44-separate-catalog-and-route-sync
 ---
 
 # Load the versioned catalog in the Bridge

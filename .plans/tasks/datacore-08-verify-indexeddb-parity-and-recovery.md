@@ -3,7 +3,7 @@ status: done
 area: testing
 priority: p1
 depends_on:
-  - datacore-07-retire-sqlite-and-worker-assets
+    - datacore-07-retire-sqlite-and-worker-assets
 ---
 
 # Verify cross-tab consistency and recovery
@@ -24,23 +24,23 @@ for the intended behavior across tabs.
 
 ## Validation
 
-- Run the repository and navigation suites, Playwright, type checks,
-  lint, production build, PHP analysis, PHP lint and WordPress tests.
-  Record retired SQLite savepoint cases and verify native rollback.
-  Verify commit timing, late aborts and upgrades blocked by older tabs
-  in a real browser. Confirm Settings makes no automatic map requests.
-- Verify login, direct Bridge and Timeline loads, search and selection,
-  companion details, route previews, mid-jump reload, active route
-  rendering, back navigation, Settings and the anonymous public map.
-- Exercise live route discovery over WebSocket and Heartbeat, concurrent
-  cold loads, tab handoff, interrupted imports, storage failure, retry,
-  player changes and Origin changes. Confirm gameplay and saved actions
-  survive cache replacement.
-- Record the results for both Bridges and Settings after each change.
-  Compare visible route previews, counts and catalog data with the
-  committed snapshot. Include a missed notification, a failed write,
-  a same-count replacement and closing the original writer. No surviving
-  tab should need a manual refresh.
+-   Run the repository and navigation suites, Playwright, type checks,
+    lint, production build, PHP analysis, PHP lint and WordPress tests.
+    Record retired SQLite savepoint cases and verify native rollback.
+    Verify commit timing, late aborts and upgrades blocked by older tabs
+    in a real browser. Confirm Settings makes no automatic map requests.
+-   Verify login, direct Bridge and Timeline loads, search and selection,
+    companion details, route previews, mid-jump reload, active route
+    rendering, back navigation, Settings and the anonymous public map.
+-   Exercise live route discovery over WebSocket and Heartbeat, concurrent
+    cold loads, tab handoff, interrupted imports, storage failure, retry,
+    player changes and Origin changes. Confirm gameplay and saved actions
+    survive cache replacement.
+-   Record the results for both Bridges and Settings after each change.
+    Compare visible route previews, counts and catalog data with the
+    committed snapshot. Include a missed notification, a failed write,
+    a same-count replacement and closing the original writer. No surviving
+    tab should need a manual refresh.
 
 ## Verification
 

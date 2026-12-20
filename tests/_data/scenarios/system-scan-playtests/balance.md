@@ -164,18 +164,18 @@ started with 100 MJ, checked daily, and restarted a stopped scan at check-in.
 These are means over seven days. Starts include the first dispatch. Times
 are minutes since that dispatch. Pilots searched alone and recovered nothing.
 
-| Sensor | Core | Mode | First deposit (min) | First wreck (min) | Deposits | Wrecks | Starts |
-| ------ | ---- | ---- | ------------------: | ----------------: | -------: | -----: | -----: |
-| ACU | Endurance | Efficiency | 295 | 540 | 18.10 | 9.08 | 1 |
-| ACU | Standard | Normal | 182 | 325 | 9.59 | 4.83 | 7 |
-| ACU | Rapid | Normal | 165 | 295 | 9.48 | 4.83 | 7 |
-| ACU | Rapid | Overdrive | 127 | 228 | 6.84 | 3.39 | 7 |
-| DSC | Endurance | Efficiency | 145 | 2,647 | 44.83 | 2.27 | 1 |
-| DSC | Standard | Normal | 92 | 2,853 | 34.56 | 1.52 | 7 |
-| DSC | Rapid | Normal | 83 | 1,887 | 38.84 | 1.89 | 6 |
-| VRS | Endurance | Efficiency | 202 | 1,810 | 32.27 | 3.19 | 1 |
-| VRS | Standard | Normal | 127 | 1,141 | 24.72 | 2.42 | 7 |
-| VRS | Rapid | Normal | 117 | 1,028 | 27.99 | 2.64 | 6 |
+| Sensor | Core      | Mode       | First deposit (min) | First wreck (min) | Deposits | Wrecks | Starts |
+| ------ | --------- | ---------- | ------------------: | ----------------: | -------: | -----: | -----: |
+| ACU    | Endurance | Efficiency |                 295 |               540 |    18.10 |   9.08 |      1 |
+| ACU    | Standard  | Normal     |                 182 |               325 |     9.59 |   4.83 |      7 |
+| ACU    | Rapid     | Normal     |                 165 |               295 |     9.48 |   4.83 |      7 |
+| ACU    | Rapid     | Overdrive  |                 127 |               228 |     6.84 |   3.39 |      7 |
+| DSC    | Endurance | Efficiency |                 145 |             2,647 |    44.83 |   2.27 |      1 |
+| DSC    | Standard  | Normal     |                  92 |             2,853 |    34.56 |   1.52 |      7 |
+| DSC    | Rapid     | Normal     |                  83 |             1,887 |    38.84 |   1.89 |      6 |
+| VRS    | Endurance | Efficiency |                 202 |             1,810 |    32.27 |   3.19 |      1 |
+| VRS    | Standard  | Normal     |                 127 |             1,141 |    24.72 |   2.42 |      7 |
+| VRS    | Rapid     | Normal     |                 117 |             1,028 |    27.99 |   2.64 |      6 |
 
 Testing Endurance draw divisors of 2, 2.5 and 3 yielded 8.11, 9.08 and
 9.90 wrecks with ACU. The middle setting keeps the first wreck about

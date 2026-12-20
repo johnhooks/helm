@@ -50,16 +50,16 @@ alone cannot establish parity. Map each existing test to a retained
 assertion, a replacement covering the same outcome, or a retired
 SQLite implementation detail with a reason.
 
-| Area | What must remain true |
-| --- | --- |
-| Repository reads and writes | IDs, types, order, nulls, counts, duplicate handling, bulk writes and clearing match the reference. |
-| Transactions | Use the supplied repositories for every operation in a write. Failed requests and callback errors abort the active transaction. Readers see complete commits. |
-| Map and navigation | Primary stars use system coordinates. Companion details, waypoint positions and shortest known paths survive reloads. |
-| Catalog and route sync | Warm visits reuse the catalog. A discovery updates only the affected graph. Failed imports leave the previous snapshot usable. |
-| Isolation | Changing pilot or Origin, including during a pending sync, cannot expose another pilot's routes or accept stale results. |
-| Concurrent tabs | Two cold Bridges share a successful catalog download. Settings reads committed metadata without fetching the map. No tab holds the disk for its lifetime. |
-| Failure and recovery | Interrupted writes, denied storage, stale builds and failed requests produce useful diagnostics. A retry can restore a usable map. |
-| Release | The plugin builds and runs without SQLite assets. Existing users can upgrade without changing ship or action data. |
+| Area                        | What must remain true                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository reads and writes | IDs, types, order, nulls, counts, duplicate handling, bulk writes and clearing match the reference.                                                           |
+| Transactions                | Use the supplied repositories for every operation in a write. Failed requests and callback errors abort the active transaction. Readers see complete commits. |
+| Map and navigation          | Primary stars use system coordinates. Companion details, waypoint positions and shortest known paths survive reloads.                                         |
+| Catalog and route sync      | Warm visits reuse the catalog. A discovery updates only the affected graph. Failed imports leave the previous snapshot usable.                                |
+| Isolation                   | Changing pilot or Origin, including during a pending sync, cannot expose another pilot's routes or accept stale results.                                      |
+| Concurrent tabs             | Two cold Bridges share a successful catalog download. Settings reads committed metadata without fetching the map. No tab holds the disk for its lifetime.     |
+| Failure and recovery        | Interrupted writes, denied storage, stale builds and failed requests produce useful diagnostics. A retry can restore a usable map.                            |
+| Release                     | The plugin builds and runs without SQLite assets. Existing users can upgrade without changing ship or action data.                                            |
 
 The decisive test runs two Bridges and Settings in one browser context.
 Deliver a discovery to only one Bridge. Verify the other Bridge can
@@ -83,12 +83,12 @@ keeps a committed discovery if a concurrent manual refresh fails. The
 writing Bridge reads the graph once and updates its store before the
 discovery action resolves.
 
-| Previous coverage | Current check |
-| --- | --- |
-| Worker initialization, termination and OPFS leases | [Client tests](../resources/packages/datacore/src/client.test.ts) cover denied opens, error causes, reopening and Origin separation. Browser tests cover two connections, schema changes, old files and missed signals. Worker messages and temporary lease fallback were removed with their runtime. |
-| SQL strings, row conversion and raw database helpers | [Repository cases](../tests-e2e/datacore.spec.ts) and [contract cases](../tests-e2e/datacore-contract.spec.ts) exercise returned data, the primary-star join, bulk operations and clearing. No public method accepts SQL. |
-| Savepoints and worker errors | No production caller used nested transactions. Replaced the SQLite savepoint cases with explicit scope, read-your-writes, expired repositories, duplicate keys, concurrent writes and late aborts. |
-| Edge queries and caching | [Route tests](../resources/packages/datacore/src/user-edges.test.ts) exercise pilot keys, both indexed directions, ordered neighbors and lazy shortest paths. [Catalog](../tests-e2e/catalog.spec.ts) and [paged REST](../tests-e2e/cache.spec.ts) exercise replacement, repair and retry. |
+| Previous coverage                                    | Current check                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker initialization, termination and OPFS leases   | [Client tests](../resources/packages/datacore/src/client.test.ts) cover denied opens, error causes, reopening and Origin separation. Browser tests cover two connections, schema changes, old files and missed signals. Worker messages and temporary lease fallback were removed with their runtime. |
+| SQL strings, row conversion and raw database helpers | [Repository cases](../tests-e2e/datacore.spec.ts) and [contract cases](../tests-e2e/datacore-contract.spec.ts) exercise returned data, the primary-star join, bulk operations and clearing. No public method accepts SQL.                                                                             |
+| Savepoints and worker errors                         | No production caller used nested transactions. Replaced the SQLite savepoint cases with explicit scope, read-your-writes, expired repositories, duplicate keys, concurrent writes and late aborts.                                                                                                    |
+| Edge queries and caching                             | [Route tests](../resources/packages/datacore/src/user-edges.test.ts) exercise pilot keys, both indexed directions, ordered neighbors and lazy shortest paths. [Catalog](../tests-e2e/catalog.spec.ts) and [paged REST](../tests-e2e/cache.spec.ts) exercise replacement, repair and retry.            |
 
 The final runs passed 1,392 Vitest tests, 51 Playwright tests and
 1,077 WordPress tests. TypeScript, ESLint, PHPStan, PHPCS and the

@@ -47,12 +47,12 @@ checkpoint commit and checked the second connection's pending `FOR UPDATE`
 in the process list before releasing the first. Repeated six cases three
 times each in separate systems. All 18 overlaps completed without retries.
 
-| Competing actions | Observed result |
-| --- | --- |
-| First scans by different pilots | Both snapshots saw empty supply. Each kind received distinct generation indices 1 and 2. Each pilot recorded only their two finds. |
-| Concurrent scans in the two-ship test fixture | Both ships contributed five minutes of work and paid for one interval each. The pilot crossed each threshold once and knew one deposit and one wreck. |
-| Discovery before final mining or salvage | The scanner recorded seven units or the original sensor. The other ship took exactly those units or that inventory instance. The observation remained historical. |
-| Final mining or salvage before discovery | The scanner rechecked the spent target under lock and generated a new one in the same checkpoint. The pilot learned nothing about the spent target. |
+| Competing actions                             | Observed result                                                                                                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First scans by different pilots               | Both snapshots saw empty supply. Each kind received distinct generation indices 1 and 2. Each pilot recorded only their two finds.                                |
+| Concurrent scans in the two-ship test fixture | Both ships contributed five minutes of work and paid for one interval each. The pilot crossed each threshold once and knew one deposit and one wreck.             |
+| Discovery before final mining or salvage      | The scanner recorded seven units or the original sensor. The other ship took exactly those units or that inventory instance. The observation remained historical. |
+| Final mining or salvage before discovery      | The scanner rechecked the spent target under lock and generated a new one in the same checkpoint. The pilot learned nothing about the spent target.               |
 
 First finds used thresholds of 0.01 study hours. Recovery races used
 pilot IDs whose seeded choice selected the shared target. These fixtures

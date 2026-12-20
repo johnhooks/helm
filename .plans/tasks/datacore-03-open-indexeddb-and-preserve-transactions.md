@@ -3,7 +3,7 @@ status: done
 area: navigation
 priority: p1
 depends_on:
-  - datacore-02-capture-storage-contract-and-baseline
+    - datacore-02-capture-storage-contract-and-baseline
 ---
 
 # Prove native IndexedDB transactions and connection handling
@@ -34,16 +34,16 @@ through `tx`. All production callers use one atomic write per update.
 
 ## Validation
 
-- Open twice, close either connection, reopen and read committed records.
-  Test a version upgrade with an older tab and a denied database open.
-- Verify return values, read-your-writes, full rollback and rejection
-  of writes using expired transaction repositories.
-- Overlap unrelated calls and check that one caller's abort cannot
-  discard the other's work. Exercise a request that succeeds before a
-  later abort. Verify that the caller sees the failure.
-- Fail a bulk write midway and interrupt a writer before commit. Other readers
-  must see the last complete state. Surface storage failures without
-  claiming that a partial write succeeded.
+-   Open twice, close either connection, reopen and read committed records.
+    Test a version upgrade with an older tab and a denied database open.
+-   Verify return values, read-your-writes, full rollback and rejection
+    of writes using expired transaction repositories.
+-   Overlap unrelated calls and check that one caller's abort cannot
+    discard the other's work. Exercise a request that succeeds before a
+    later abort. Verify that the caller sees the failure.
+-   Fail a bulk write midway and interrupt a writer before commit. Other readers
+    must see the last complete state. Surface storage failures without
+    claiming that a partial write succeeded.
 
 ## Verification
 

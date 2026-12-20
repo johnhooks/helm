@@ -3,7 +3,7 @@ status: done
 area: navigation
 priority: p1
 depends_on:
-  - datacore-03-open-indexeddb-and-preserve-transactions
+    - datacore-03-open-indexeddb-and-preserve-transactions
 ---
 
 # Store the catalog and metadata in native object stores
@@ -27,15 +27,15 @@ Origin's metadata store. Scope discovery freshness to the pilot.
 
 ## Validation
 
-- Exercise single and bulk inserts, duplicate keys, missing rows, empty
-  inputs, repeated IDs and requests larger than the old SQL chunk size.
-- Compare map rows by ID and coordinates, system details with multiple
-  stars, counts, metadata and deterministic ordering with the fixtures.
-- Verify clearing systems preserves waypoints, clearing stars leaves nodes
-  intact, and a full Origin reset removes stale navigation records.
-- Replace a catalog through one connection. Check that another open
-  connection reads the new coordinates and metadata together, including
-  a replacement with the same number of stars.
+-   Exercise single and bulk inserts, duplicate keys, missing rows, empty
+    inputs, repeated IDs and requests larger than the old SQL chunk size.
+-   Compare map rows by ID and coordinates, system details with multiple
+    stars, counts, metadata and deterministic ordering with the fixtures.
+-   Verify clearing systems preserves waypoints, clearing stars leaves nodes
+    intact, and a full Origin reset removes stale navigation records.
+-   Replace a catalog through one connection. Check that another open
+    connection reads the new coordinates and metadata together, including
+    a replacement with the same number of stars.
 
 ## Verification
 

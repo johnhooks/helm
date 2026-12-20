@@ -3,8 +3,8 @@ status: done
 area: navigation
 priority: p1
 depends_on:
-  - datacore-04-store-nodes-stars-and-metadata
-  - datacore-05-preserve-pilot-routes-and-pathfinding
+    - datacore-04-store-nodes-stars-and-metadata
+    - datacore-05-preserve-pilot-routes-and-pathfinding
 ---
 
 # Publish complete navigation snapshots atomically
@@ -32,17 +32,17 @@ the previous data and revision intact.
 
 ## Validation
 
-- Exercise compact cold, unchanged warm, changed digest, missing manifest,
-  corrupt or interrupted download and paginated REST fallback. Include
-  a failed second page, 403, 500 and retry.
-- Check edge freshness with MySQL and ISO timestamps, targeted discovery
-  updates, missing endpoint repair and incomplete local data despite a
-  matching digest. Preserve known routes through a catalog replacement.
-- Verify Settings reads metadata only. Manual sync refreshes catalog and
-  routes, fetching only missing endpoints. A warm return to the Bridge
-  should require only the route freshness check on an unchanged sky.
-- Force a write failure and a pilot switch during sync. Compare the
-  previous snapshot, metadata and usable paths after reopening the cache.
+-   Exercise compact cold, unchanged warm, changed digest, missing manifest,
+    corrupt or interrupted download and paginated REST fallback. Include
+    a failed second page, 403, 500 and retry.
+-   Check edge freshness with MySQL and ISO timestamps, targeted discovery
+    updates, missing endpoint repair and incomplete local data despite a
+    matching digest. Preserve known routes through a catalog replacement.
+-   Verify Settings reads metadata only. Manual sync refreshes catalog and
+    routes, fetching only missing endpoints. A warm return to the Bridge
+    should require only the route freshness check on an unchanged sky.
+-   Force a write failure and a pilot switch during sync. Compare the
+    previous snapshot, metadata and usable paths after reopening the cache.
 
 ## Verification
 

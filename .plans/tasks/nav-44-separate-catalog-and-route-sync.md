@@ -3,7 +3,7 @@ status: done
 area: navigation
 priority: p2
 depends_on:
-  - nav-40-define-star-catalog-wire-format
+    - nav-40-define-star-catalog-wire-format
 ---
 
 # Separate catalog and route sync

@@ -36,12 +36,12 @@ Keep query logic in the repositories. Each tab opens its own connection
 to one database per WordPress site and Origin. Use the same database
 when the compact manifest is unavailable.
 
-| Data | Storage and access |
-| --- | --- |
-| Nodes | Key by ID and index by type. Replace systems without deleting waypoints. |
-| Stars | Key by ID and index by node. Match primary stars to system positions in memory and retain individual companion coordinates for details. |
-| Routes | Key by pilot and edge ID. Index both endpoints by pilot for undirected lookups and reuse the [path search](../../resources/packages/datacore/src/user-edges.ts). |
-| Metadata | Keep catalog identity and counts shared. Scope route freshness and revisions to the pilot. |
+| Data     | Storage and access                                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nodes    | Key by ID and index by type. Replace systems without deleting waypoints.                                                                                         |
+| Stars    | Key by ID and index by node. Match primary stars to system positions in memory and retain individual companion coordinates for details.                          |
+| Routes   | Key by pilot and edge ID. Index both endpoints by pilot for undirected lookups and reuse the [path search](../../resources/packages/datacore/src/user-edges.ts). |
+| Metadata | Keep catalog identity and counts shared. Scope route freshness and revisions to the pilot.                                                                       |
 
 The first upgraded Bridge rebuilds its cache from WordPress. Leave OPFS
 and unrelated browser data untouched. Opening Settings alone must never
@@ -55,9 +55,9 @@ bound to a single native IndexedDB transaction.
 
 ```ts
 await datacore.transaction(async (tx) => {
-    await tx.clearStars();
-    await tx.insertStars(stars);
-    await tx.setMeta(META_STAR_COUNT, String(stars.length));
+	await tx.clearStars();
+	await tx.insertStars(stars);
+	await tx.setMeta(META_STAR_COUNT, String(stars.length));
 });
 ```
 
@@ -95,14 +95,14 @@ Give only one Bridge the server event. This isolates local propagation
 from WebSocket and Heartbeat delivery. Tabs may update at different
 moments, but the rendered views must converge without a reload.
 
-| Scenario | Expected outcome |
-| --- | --- |
-| One Bridge discovers a route | Both maps show it, a cached route preview updates and Settings shows the new count. |
-| Settings syncs a replacement catalog of the same size | Both maps reflect the new data and retain independent camera positions. |
-| A tab misses a notification | On focus or resume it compares saved revisions and reloads affected data. |
-| A writer fails during import | Every tab retains the last committed snapshot. |
-| The first Bridge closes | Another Bridge can still read and update the same cache. |
-| Persistent storage is denied | The tab reports a recoverable error without creating a private copy. |
-| The pilot changes | The new pilot sees only their own routes, even if an earlier read completes late. |
+| Scenario                                              | Expected outcome                                                                    |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| One Bridge discovers a route                          | Both maps show it, a cached route preview updates and Settings shows the new count. |
+| Settings syncs a replacement catalog of the same size | Both maps reflect the new data and retain independent camera positions.             |
+| A tab misses a notification                           | On focus or resume it compares saved revisions and reloads affected data.           |
+| A writer fails during import                          | Every tab retains the last committed snapshot.                                      |
+| The first Bridge closes                               | Another Bridge can still read and update the same cache.                            |
+| Persistent storage is denied                          | The tab reports a recoverable error without creating a private copy.                |
+| The pilot changes                                     | The new pilot sees only their own routes, even if an earlier read completes late.   |
 
 Record results in the [verification task](../../.plans/tasks/datacore-08-verify-indexeddb-parity-and-recovery.md).

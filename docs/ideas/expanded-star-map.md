@@ -17,12 +17,12 @@ The [catalog generator](../../bin/generate-star-catalog.php) already
 accepts a distance limit. Using the original [HYG v4.2](https://www.astronexus.com/projects/hyg)
 and planet data gives these cumulative counts.
 
-| Radius from Sol | Stars | Stars with names | Planets in the catalog |
-| --- | ---: | ---: | ---: |
-| 100 ly today | 4,060 | 158 | 373 |
-| 200 ly | 11,976 | 291 | 765 |
-| 500 ly | 42,735 | 441 | 1,014 |
-| 1,000 ly | 78,807 | 482 | 1,047 |
+| Radius from Sol |  Stars | Stars with names | Planets in the catalog |
+| --------------- | -----: | ---------------: | ---------------------: |
+| 100 ly today    |  4,060 |              158 |                    373 |
+| 200 ly          | 11,976 |              291 |                    765 |
+| 500 ly          | 42,735 |              441 |                  1,014 |
+| 1,000 ly        | 78,807 |              482 |                  1,047 |
 
 These are catalog records. Companions can share a navigation node. The
 current Origin has 3,873 systems and draws 3,679 primary stars when all
@@ -104,10 +104,10 @@ In an isolated Chromium test, the Classic canvas rotated around Sol at
 frames. The larger samples used primary stars from the generated catalog.
 
 | Catalog radius | Default zoom | Maximum zoom out |
-| --- | ---: | ---: |
-| 100 ly | 60 fps | 60 fps |
-| 200 ly | 60 fps | 60 fps |
-| 500 ly | 60 fps | 31 fps |
+| -------------- | -----------: | ---------------: |
+| 100 ly         |       60 fps |           60 fps |
+| 200 ly         |       60 fps |           60 fps |
+| 500 ly         |       60 fps |           31 fps |
 
 At 500 ly the median draw took 7.1 ms at the default view and 29.5 ms
 fully zoomed out. Repeat on the full Bridge and a phone before setting

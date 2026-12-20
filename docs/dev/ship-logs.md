@@ -10,16 +10,16 @@ These are consecutive entries for system 47 in the seeded run. Day zero
 is the first simulated publication day. Read down the ship column to
 see what ship 11 can learn on its return.
 
-| Day | Ship | Public text |
-| ---: | ---: | --- |
-| 0 | 11 | First recorded arrival. The wreck yielded salvage. |
-| 3 | 35 | Logged a discovery after an empty scan. |
-| 18 | 4 | Recovered equipment and added to the survey log. |
-| 20 | 1 | Passage charted in 2 attempts. |
-| 23 | 0 | We mapped the passage on try 3 after 2 power interruptions. |
-| 32 | 15 | My first visit to this system. |
-| 37 | 19 | We found a direct passage. |
-| 40 | 11 | An empty scan, then a new find. Counted 6 distinct signatures between our reports. |
+| Day | Ship | Public text                                                                        |
+| --: | ---: | ---------------------------------------------------------------------------------- |
+|   0 |   11 | First recorded arrival. The wreck yielded salvage.                                 |
+|   3 |   35 | Logged a discovery after an empty scan.                                            |
+|  18 |    4 | Recovered equipment and added to the survey log.                                   |
+|  20 |    1 | Passage charted in 2 attempts.                                                     |
+|  23 |    0 | We mapped the passage on try 3 after 2 power interruptions.                        |
+|  32 |   15 | My first visit to this system.                                                     |
+|  37 |   19 | We found a direct passage.                                                         |
+|  40 |   11 | An empty scan, then a new find. Counted 6 distinct signatures between our reports. |
 
 ## What the captain knows
 
@@ -75,12 +75,12 @@ comment on the log more often.
 Choose **Profile → Helm → Captain voice** to preview the same scan with
 three attempts and two stops for power.
 
-| Voice | Preview |
-| --- | --- |
-| Neutral | Charted a passage in 3 attempts, with 2 stops for power. |
-| Grump | Three tries. Two stops for power. One line on the chart. |
-| Hero | Twice we had to stop for power. On the third try we put the passage on the map. |
-| Scientist | Of 3 scans, 2 ended at the power limit. The last resolved the passage. |
+| Voice     | Preview                                                                         |
+| --------- | ------------------------------------------------------------------------------- |
+| Neutral   | Charted a passage in 3 attempts, with 2 stops for power.                        |
+| Grump     | Three tries. Two stops for power. One line on the chart.                        |
+| Hero      | Twice we had to stop for power. On the third try we put the passage on the map. |
+| Scientist | Of 3 scans, 2 ended at the power limit. The last resolved the passage.          |
 
 Shared prose stays in English. WordPress translates the profile labels,
 instructions, summary counts and error messages. Stored reports keep
@@ -133,21 +133,21 @@ fallen out of the star’s window. Excluding that star from the ship’s
 history left a blind spot. Reading the ship’s last 36 public reports
 across all stars fixed it without expanding the window for factual claims.
 
-| 100,000 comments | Before | After |
-| --- | ---: | ---: |
-| Consecutive masked repeats by ship | 7 | 0 |
-| Masked repeats in the previous 12 by ship | 981 | 37 |
-| Masked repeats in the previous 12 at a star | 8 | 7 |
-| Repeated three-word openings in the previous 12 by ship | 1,795 | 89 |
-| Repeated three-word openings in the previous 12 at a star | 852 | 32 |
-| Consecutive routine direct reports at a star | 2,533 | 2,288 |
-| Long searches mentioning the single power stop and attempt count | 0 of 2,506 | 2,506 |
-| Successful mining retries mentioned in prose | 591 of 877 | 877 |
-| Routine direct passages also mentioning the visit’s discoveries | 0 of 884 | 884 |
-| First recorded arrivals in prose | 96 | 96 |
-| One sentence | 85,512 | 82,949 |
-| Fleet-wide exact duplicates | 97,558 | 97,552 |
-| Fleet-wide masked duplicates | 98,447 | 98,431 |
+| 100,000 comments                                                 |     Before |  After |
+| ---------------------------------------------------------------- | ---------: | -----: |
+| Consecutive masked repeats by ship                               |          7 |      0 |
+| Masked repeats in the previous 12 by ship                        |        981 |     37 |
+| Masked repeats in the previous 12 at a star                      |          8 |      7 |
+| Repeated three-word openings in the previous 12 by ship          |      1,795 |     89 |
+| Repeated three-word openings in the previous 12 at a star        |        852 |     32 |
+| Consecutive routine direct reports at a star                     |      2,533 |  2,288 |
+| Long searches mentioning the single power stop and attempt count | 0 of 2,506 |  2,506 |
+| Successful mining retries mentioned in prose                     | 591 of 877 |    877 |
+| Routine direct passages also mentioning the visit’s discoveries  |   0 of 884 |    884 |
+| First recorded arrivals in prose                                 |         96 |     96 |
+| One sentence                                                     |     85,512 | 82,949 |
+| Fleet-wide exact duplicates                                      |     97,558 | 97,552 |
+| Fleet-wide masked duplicates                                     |     98,447 | 98,431 |
 
 The reader counts an adjacent pair of routine direct reports when both
 visits produced a single passage in one attempt, with no waypoints,
@@ -155,12 +155,12 @@ fewer than two misses, no retries or salvage, and neither story mentions
 discoveries or compares reports. These English wording checks flag passages
 for inspection. Read the counts alongside the facts in the histories.
 
-| Entry | Before | After |
-| ---: | --- | --- |
-| 817 | A new passage. Took us 5 tries to draw one line. | 5 tries for one passage. I can blame the power supply for one of them. |
-| 906 | Plotted a new route with no stops along the way. | We charted a direct passage and logged 3 discoveries. |
-| 2555 | Scanned again and added to the catalog. | Same deposit, different result. The repeat run yielded material. |
-| 5605 | Logged 2 discoveries during this visit. 22 other names since we last signed. So much for a quiet log. | Our last report here listed 3 discoveries. Add 2 more. |
+| Entry | Before                                                                                                | After                                                                  |
+| ----: | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+|   817 | A new passage. Took us 5 tries to draw one line.                                                      | 5 tries for one passage. I can blame the power supply for one of them. |
+|   906 | Plotted a new route with no stops along the way.                                                      | We charted a direct passage and logged 3 discoveries.                  |
+|  2555 | Scanned again and added to the catalog.                                                               | Same deposit, different result. The repeat run yielded material.       |
+|  5605 | Logged 2 discoveries during this visit. 22 other names since we last signed. So much for a quiet log. | Our last report here listed 3 discoveries. Add 2 more.                 |
 
 Ship 689’s earlier entry at star 67, number 1689, actually reads
 “This stop added 3 discoveries to our log.” Only 98 entries compared
@@ -168,10 +168,10 @@ the ship’s earlier work in the large run. Smaller fleets encounter their
 own reports more often.
 
 | Entries and pilots | Recent repeats by ship, before → after | At a star | Comparisons |
-| --- | ---: | ---: | ---: |
-| 10,000 and 40 | 24 → 0 | 0 → 0 | 91 |
-| 1,000 and 4 | 5 → 5 | 1 → 1 | 29 |
-| 1,000 and 1 | 4 → 4 | 0 → 0 | 37 |
+| ------------------ | -------------------------------------: | --------: | ----------: |
+| 10,000 and 40      |                                 24 → 0 |     0 → 0 |          91 |
+| 1,000 and 4        |                                  5 → 5 |     1 → 1 |          29 |
+| 1,000 and 1        |                                  4 → 4 |     0 → 0 |          37 |
 
 We sampled consecutive runs by ship and star, read repeated clusters
 and checked unusual reports against their facts. The first revision
@@ -209,13 +209,13 @@ The seeded samples include runs of similar work. Here are five consecutive
 entries from ship 10. Notice how the second one explains why that recovery
 mattered.
 
-| Entry | Before | After |
-| ---: | --- | --- |
-| 5599 | Salvage run successful. | Salvage brought aboard. |
-| 5636 | Recovered equipment on a later attempt at the same wreck. | An earlier salvage run came back empty. This one brought equipment aboard. |
-| 5671 | Salvage run successful. | We brought back salvage from this system. |
-| 5738 | 2 new discoveries on this survey. | We counted 2 new finds at this stop. |
-| 5770 | Salvage run successful. | Transferred salvage to the ship. |
+| Entry | Before                                                    | After                                                                      |
+| ----: | --------------------------------------------------------- | -------------------------------------------------------------------------- |
+|  5599 | Salvage run successful.                                   | Salvage brought aboard.                                                    |
+|  5636 | Recovered equipment on a later attempt at the same wreck. | An earlier salvage run came back empty. This one brought equipment aboard. |
+|  5671 | Salvage run successful.                                   | We brought back salvage from this system.                                  |
+|  5738 | 2 new discoveries on this survey.                         | We counted 2 new finds at this stop.                                       |
+|  5770 | Salvage run successful.                                   | Transferred salvage to the ship.                                           |
 
 ### Which variations to keep
 
@@ -241,27 +241,27 @@ means a masked entry already appeared in that ship’s or star’s previous
 12 reports. Openings use the first three words. Phrases use five words
 and count at most once per report.
 
-| 10,000 reports | Before | After |
-| --- | ---: | ---: |
-| Exact duplicates across the fleet | 9,486 | 9,303 |
-| Masked duplicates across the fleet | 9,673 | 9,468 |
-| Masked repeats within each ship’s full history, summed | 7,948 | 5,515 |
-| Recent repeats for a ship | 1,542 | 24 |
-| Recent repeats at a star | 1,304 | 0 |
-| Recent opening repeats for a ship | 2,224 | 164 |
-| Recent opening repeats at a star | 1,878 | 77 |
-| Most frequent opening | charted a passage (698) | charted a route (207) |
-| Most frequent phrase | survey turned up a new (375) | turned up a new find (179) |
-| One sentence | 8,332 | 8,390 |
-| Gap observations | 170 | 168 |
-| Observations about other names | 184 | 184 |
+| 10,000 reports                                         |                       Before |                      After |
+| ------------------------------------------------------ | ---------------------------: | -------------------------: |
+| Exact duplicates across the fleet                      |                        9,486 |                      9,303 |
+| Masked duplicates across the fleet                     |                        9,673 |                      9,468 |
+| Masked repeats within each ship’s full history, summed |                        7,948 |                      5,515 |
+| Recent repeats for a ship                              |                        1,542 |                         24 |
+| Recent repeats at a star                               |                        1,304 |                          0 |
+| Recent opening repeats for a ship                      |                        2,224 |                        164 |
+| Recent opening repeats at a star                       |                        1,878 |                         77 |
+| Most frequent opening                                  |      charted a passage (698) |      charted a route (207) |
+| Most frequent phrase                                   | survey turned up a new (375) | turned up a new find (179) |
+| One sentence                                           |                        8,332 |                      8,390 |
+| Gap observations                                       |                          170 |                        168 |
+| Observations about other names                         |                          184 |                        184 |
 
-| Sample | Recent ship repeats, before → after | Recent star repeats, before → after | First arrivals reported | Gap notes | Other names |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1,000 entries, 40 ships | 94 → 1 | 71 → 0 | 95/95 | 4 | 1 |
-| 10,000 entries, 40 ships | 1,542 → 24 | 1,304 → 0 | 96/96 | 168 | 184 |
-| 1,000 entries, 3 ships | 109 → 4 | 80 → 0 | 96/96 | 50 | 22 |
-| 1,000 entries, 1 ship | 153 → 4 | 108 → 0 | 96/96 | 51 | 0 |
+| Sample                   | Recent ship repeats, before → after | Recent star repeats, before → after | First arrivals reported | Gap notes | Other names |
+| ------------------------ | ----------------------------------: | ----------------------------------: | ----------------------: | --------: | ----------: |
+| 1,000 entries, 40 ships  |                              94 → 1 |                              71 → 0 |                   95/95 |         4 |           1 |
+| 10,000 entries, 40 ships |                          1,542 → 24 |                           1,304 → 0 |                   96/96 |       168 |         184 |
+| 1,000 entries, 3 ships   |                             109 → 4 |                              80 → 0 |                   96/96 |        50 |          22 |
+| 1,000 entries, 1 ship    |                             153 → 4 |                             108 → 0 |                   96/96 |        51 |           0 |
 
 There were no consecutive masked duplicates in either version’s complete
 ship or system histories. The large sample retained the power detail in

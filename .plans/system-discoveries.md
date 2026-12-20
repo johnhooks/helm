@@ -15,37 +15,37 @@ list of discoveries. Open discoveries in a modal from a star’s context menu; k
 
 ## Prototype decisions
 
-- Reuse the existing seeded planet and belt generator. Do not reveal the whole
-  system on arrival. Continuous scans accumulate work and reveal eligible findings
-  at five-minute checkpoints. Empty checkpoints add no discovery records.
-- Every prototype system has one seeded ore pocket of 30–80 units and one derelict
-  carrying a used ACU Mk I. Guaranteed rewards make the loop easy to try. Richness,
-  scarcity and broader content remain tuning decisions. Survey, resource and
-  salvage focuses use separate retained work and module rates.
-- Candidate identities include a generation version. Resource selection uses a
-  separate derived seed, so adding POIs does not change generated planets.
-- Player observations are private historical snapshots. Shared deposits and
-  explicitly registered derelicts have separate tables. Replaying a seed never
-  refills resources or replaces transferred modules. Discovery does not reserve.
-- Wrecks are actual unowned ship posts and ship state with existing inventory.
-  The derelict record grants salvage eligibility; lack of an owner or an empty
-  capacitor alone never does. A stripped wreck persists.
-- Survey is one multiphase ship action with survey, resources and salvage focuses.
-  Structural surveys complete at the last planet or belt; focused searches remain continuous.
-  VRS leads surveying, DSC resources, ACU salvage. Core output scales work and draw;
-  draw doubles per 24 accumulated study hours. Recharge offsets draw and exhaustion
-  stops the action, retaining work and discoveries. The context menu progresses from a structural survey draft to focused scan drafts;
-  no backend prerequisite gate is added. System records and recovery drafts open separately.
-  See [system scanning](../docs/system-scanning.md) for the equations and rates.
-- Mining extracts up to ten units per cycle. Salvage transfers the same module
-  instance, preserving its catalog version, life and usage. Both recheck shared
-  availability and cargo volume under transaction locks at every acquisition cycle.
-  Both repeat until exhausted, unavailable, cargo full, insufficient power, or stopped.
-  Each cycle is prepaid even if another pilot gets the reward first. Scans and recovery
-  may be stopped; jumps remain noncancelable.
-- All rewards and knowledge writes occur in the scheduled action transaction.
-  Lock shared targets and retain exhausted records. Repeated resolution cannot
-  repeat a reward. The UI and abilities use the same action services.
+-   Reuse the existing seeded planet and belt generator. Do not reveal the whole
+    system on arrival. Continuous scans accumulate work and reveal eligible findings
+    at five-minute checkpoints. Empty checkpoints add no discovery records.
+-   Every prototype system has one seeded ore pocket of 30–80 units and one derelict
+    carrying a used ACU Mk I. Guaranteed rewards make the loop easy to try. Richness,
+    scarcity and broader content remain tuning decisions. Survey, resource and
+    salvage focuses use separate retained work and module rates.
+-   Candidate identities include a generation version. Resource selection uses a
+    separate derived seed, so adding POIs does not change generated planets.
+-   Player observations are private historical snapshots. Shared deposits and
+    explicitly registered derelicts have separate tables. Replaying a seed never
+    refills resources or replaces transferred modules. Discovery does not reserve.
+-   Wrecks are actual unowned ship posts and ship state with existing inventory.
+    The derelict record grants salvage eligibility; lack of an owner or an empty
+    capacitor alone never does. A stripped wreck persists.
+-   Survey is one multiphase ship action with survey, resources and salvage focuses.
+    Structural surveys complete at the last planet or belt; focused searches remain continuous.
+    VRS leads surveying, DSC resources, ACU salvage. Core output scales work and draw;
+    draw doubles per 24 accumulated study hours. Recharge offsets draw and exhaustion
+    stops the action, retaining work and discoveries. The context menu progresses from a structural survey draft to focused scan drafts;
+    no backend prerequisite gate is added. System records and recovery drafts open separately.
+    See [system scanning](../docs/system-scanning.md) for the equations and rates.
+-   Mining extracts up to ten units per cycle. Salvage transfers the same module
+    instance, preserving its catalog version, life and usage. Both recheck shared
+    availability and cargo volume under transaction locks at every acquisition cycle.
+    Both repeat until exhausted, unavailable, cargo full, insufficient power, or stopped.
+    Each cycle is prepaid even if another pilot gets the reward first. Scans and recovery
+    may be stopped; jumps remain noncancelable.
+-   All rewards and knowledge writes occur in the scheduled action transaction.
+    Lock shared targets and retain exhausted records. Repeated resolution cannot
+    repeat a reward. The UI and abilities use the same action services.
 
 ## Tasks
 

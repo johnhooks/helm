@@ -3,8 +3,8 @@ status: done
 area: dev
 priority: p1
 depends_on:
-  - actions-09-reject-unsaved-queue-claims
-  - actions-08-guard-reclaimed-mining-checkpoints
+    - actions-09-reject-unsaved-queue-claims
+    - actions-08-guard-reclaimed-mining-checkpoints
 ---
 
 # Separate technical retries from game time

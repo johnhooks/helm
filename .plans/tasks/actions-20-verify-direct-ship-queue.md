@@ -3,8 +3,8 @@ status: done
 area: testing
 priority: p1
 depends_on:
-  - actions-18-diagnose-and-resume-blocked-actions
-  - actions-19-configure-direct-ship-worker
+    - actions-18-diagnose-and-resume-blocked-actions
+    - actions-19-configure-direct-ship-worker
 ---
 
 # Verify the direct ship queue

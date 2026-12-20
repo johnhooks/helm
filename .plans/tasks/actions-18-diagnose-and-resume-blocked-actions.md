@@ -3,7 +3,7 @@ status: done
 area: dev
 priority: p1
 depends_on:
-  - actions-16-separate-retries-from-game-time
+    - actions-16-separate-retries-from-game-time
 ---
 
 # Diagnose and resume blocked actions

@@ -3,7 +3,7 @@ status: done
 area: dev
 priority: p1
 depends_on:
-  - actions-17-run-ship-actions-directly
+    - actions-17-run-ship-actions-directly
 ---
 
 # Configure the direct ship worker

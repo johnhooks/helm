@@ -27,10 +27,10 @@ five-minute checkpoint unresolved. At minute nine, evict the action from
 the object cache and fail only its lookup while requesting Overdrive.
 Restore the query and resolve the checkpoint.
 
-| Action lookup | Mode change | Charge at minute five | First cycle |
-| --- | --- | --- | --- |
-| Successful | HTTP 409, stays in Normal | 1.083 MJ | Completed |
-| Failed | HTTP 200, saves Overdrive | 0.882 MJ | Failed with `resource_exhausted` |
+| Action lookup | Mode change               | Charge at minute five | First cycle                      |
+| ------------- | ------------------------- | --------------------- | -------------------------------- |
+| Successful    | HTTP 409, stays in Normal | 1.083 MJ              | Completed                        |
+| Failed        | HTTP 200, saves Overdrive | 0.882 MJ              | Failed with `resource_exhausted` |
 
 Both ships had about 1.75 MJ at minute nine. Only the failed lookup
 produced a `ship.state.updated` event for the mode change.

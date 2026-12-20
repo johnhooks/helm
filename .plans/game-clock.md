@@ -10,14 +10,14 @@ This is a proposal. Helm currently runs at real time. Start with
 
 ## Which clock answers the question?
 
-| Question | Clock |
-|---|---|
-| Is this checkpoint due? When did the pilot start, discover, arrive or finish? | GameClock |
-| How much charge, shield strength, work or ore has accumulated? | GameClock |
-| How long has a worker held this claim? When may it retry? | Real UTC |
-| When should WordPress publish a delayed departure, expire a nonce or run cron? | Real UTC |
-| When should the client reconnect, poll, animate or time out? | Real elapsed time |
-| When should an MCP client check back? | Real estimate derived from a game deadline |
+| Question                                                                       | Clock                                      |
+| ------------------------------------------------------------------------------ | ------------------------------------------ |
+| Is this checkpoint due? When did the pilot start, discover, arrive or finish?  | GameClock                                  |
+| How much charge, shield strength, work or ore has accumulated?                 | GameClock                                  |
+| How long has a worker held this claim? When may it retry?                      | Real UTC                                   |
+| When should WordPress publish a delayed departure, expire a nonce or run cron? | Real UTC                                   |
+| When should the client reconnect, poll, animate or time out?                   | Real elapsed time                          |
+| When should an MCP client check back?                                          | Real estimate derived from a game deadline |
 
 Keep [Date](../src/Helm/Lib/Date.php) as the UTC source. Give gameplay its
 own clock. Keep the detached simulator and fixed-time tests independent of
@@ -59,15 +59,15 @@ simulator for tests that need to jump directly to a particular instant.
 
 ## Delivery order
 
-| Task | Outcome |
-|---|---|
-| [DEV-01](tasks/dev-01-time-scale-constant.md) | Shared clock, persisted anchors and deterministic tests |
-| [CLOCK-01](tasks/clock-01-separate-queue-clock-domains.md) | Worker claims and retries use the correct clocks |
+| Task                                                        | Outcome                                                   |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| [DEV-01](tasks/dev-01-time-scale-constant.md)               | Shared clock, persisted anchors and deterministic tests   |
+| [CLOCK-01](tasks/clock-01-separate-queue-clock-domains.md)  | Worker claims and retries use the correct clocks          |
 | [CLOCK-02](tasks/clock-02-advance-gameplay-on-game-time.md) | Gameplay, forecasts and history agree at equal game times |
-| [CLOCK-03](tasks/clock-03-expose-game-time-to-clients.md) | REST, live updates and MCP expose consistent timing |
-| [CLOCK-04](tasks/clock-04-synchronize-bridge-game-time.md) | Bridge views follow the configured game clock |
-| [CLOCK-05](tasks/clock-05-control-local-game-speed.md) | Local WP-CLI speed controls |
-| [CLOCK-06](tasks/clock-06-verify-accelerated-gameplay.md) | Two-pilot verification and operator guide |
+| [CLOCK-03](tasks/clock-03-expose-game-time-to-clients.md)   | REST, live updates and MCP expose consistent timing       |
+| [CLOCK-04](tasks/clock-04-synchronize-bridge-game-time.md)  | Bridge views follow the configured game clock             |
+| [CLOCK-05](tasks/clock-05-control-local-game-speed.md)      | Local WP-CLI speed controls                               |
+| [CLOCK-06](tasks/clock-06-verify-accelerated-gameplay.md)   | Two-pilot verification and operator guide                 |
 
 Keep normal operation at 1× until all consumers agree. Use explicit clock
 fixtures during implementation.

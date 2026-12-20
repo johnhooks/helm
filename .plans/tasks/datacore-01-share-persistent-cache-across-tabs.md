@@ -3,7 +3,7 @@ status: done
 area: navigation
 priority: p1
 depends_on:
-  - datacore-06-publish-navigation-snapshots-atomically
+    - datacore-06-publish-navigation-snapshots-atomically
 ---
 
 # Coordinate Datacore refreshes and updates across tabs
@@ -33,23 +33,23 @@ Settings reads metadata until the pilot explicitly requests a sync.
 
 ## Validation
 
-- Start two cold Bridges together. Count one successful catalog download
-  and verify both maps and route queries. Open Settings concurrently and
-  assert that it needs no map requests.
-- Deliver a discovery to just one Bridge. The other must update its map
-  and a previously cached path without a server event or reload. Check
-  Settings and repeat with the other Bridge as writer.
-- Trigger manual sync from Settings. Verify both Bridges see a replacement
-  with unchanged counts. Race a stale response against a newer discovery
-  and deliver duplicate notifications. The newest committed data wins.
-- Suppress a notification while a tab is hidden. Restore it and verify
-  the rendered map and cached paths catch up without manual sync.
-- Close or suspend the syncing tab, reload either tab, resume a stale tab
-  and change accounts. No surviving tab should hang, leak another pilot's
-  records or require a reload to recover access to committed data.
-- Verify listener cleanup and schema upgrades with an older tab open.
-  Deny storage and verify a visible error and retry without a private
-  in-memory fallback.
+-   Start two cold Bridges together. Count one successful catalog download
+    and verify both maps and route queries. Open Settings concurrently and
+    assert that it needs no map requests.
+-   Deliver a discovery to just one Bridge. The other must update its map
+    and a previously cached path without a server event or reload. Check
+    Settings and repeat with the other Bridge as writer.
+-   Trigger manual sync from Settings. Verify both Bridges see a replacement
+    with unchanged counts. Race a stale response against a newer discovery
+    and deliver duplicate notifications. The newest committed data wins.
+-   Suppress a notification while a tab is hidden. Restore it and verify
+    the rendered map and cached paths catch up without manual sync.
+-   Close or suspend the syncing tab, reload either tab, resume a stale tab
+    and change accounts. No surviving tab should hang, leak another pilot's
+    records or require a reload to recover access to committed data.
+-   Verify listener cleanup and schema upgrades with an older tab open.
+    Deny storage and verify a visible error and retry without a private
+    in-memory fallback.
 
 ## Verification
 

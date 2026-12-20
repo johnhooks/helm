@@ -12,8 +12,8 @@ priority: p2
 
 Both failed-action cards in shell already do this the same way:
 
-- `resources/packages/shell/src/ship-actions/scan/complete-scan-card.tsx` passes `variant="default"` plus `style={{ borderColor: 'var(--helm-ui-color-danger)' }}`
-- `resources/packages/shell/src/ship-actions/jump/complete-jump-card.tsx` does the identical override
+-   `resources/packages/shell/src/ship-actions/scan/complete-scan-card.tsx` passes `variant="default"` plus `style={{ borderColor: 'var(--helm-ui-color-danger)' }}`
+-   `resources/packages/shell/src/ship-actions/jump/complete-jump-card.tsx` does the identical override
 
 This is the component API failing quietly. The inline override couples consumers to a specific token name and a specific piece of LogCard's internal styling (the border). If LogCard's failed look should ever involve more than a border color, every consumer has to be found and updated. And every new action type that can fail (there will be more) will copy this pattern, because the two existing cards are the reference implementation.
 

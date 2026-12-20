@@ -85,10 +85,10 @@ that labels remain understandable with reduced motion and without color cues.
 
 ## Related work
 
-- [Add accumulated work to route scans](nav-31-add-accumulated-route-scan-work.md)
-  defines the backend model and simulator comparisons.
+-   [Add accumulated work to route scans](nav-31-add-accumulated-route-scan-work.md)
+    defines the backend model and simulator comparisons.
 
-- [Add multiphase route scan](nav-21-add-multiphase-route-scan.md) defines the scan
-  action lifecycle and private runtime state.
-- [Show active scan lines](nav-16-show-active-scan-line.md) covers the starfield
-  visualization of an active scan.
+-   [Add multiphase route scan](nav-21-add-multiphase-route-scan.md) defines the scan
+    action lifecycle and private runtime state.
+-   [Show active scan lines](nav-16-show-active-scan-line.md) covers the starfield
+    visualization of an active scan.

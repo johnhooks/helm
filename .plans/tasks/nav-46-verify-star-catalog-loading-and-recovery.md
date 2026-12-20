@@ -3,7 +3,7 @@ status: active
 area: testing
 priority: p2
 depends_on:
-  - nav-45-load-versioned-catalog-in-bridge
+    - nav-45-load-versioned-catalog-in-bridge
 ---
 
 # Verify star catalog loading and recovery

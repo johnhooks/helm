@@ -332,24 +332,24 @@ while mining and salvage have separate `ShipLink/Actions/Mine` and
 to the memory repositories by the simulation provider. See the
 [system discovery integration review](system-discovery-review.md) for those boundaries.
 
-| File | Role |
-| --- | --- |
-| `src/Helm/Simulation/Environment.php` | Builds a detached simulation container |
-| `src/Helm/Simulation/Provider.php` | Binds memory implementations and shared game services |
-| `src/Helm/Simulation/Simulation.php` | Creates ships, dispatches actions and advances time |
-| `src/Helm/Simulation/ScanRunner.php` | Runs bounded route scan comparisons |
-| `src/Helm/Simulation/Memory/MemoryShipIdentity.php` | Ship identity without a WordPress post |
-| `src/Helm/Simulation/Memory/MemoryShipRegistry.php` | Allocates player and derelict ship identities |
-| `src/Helm/Simulation/Memory/MemoryShipStateRepository.php` | In-memory ship state |
-| `src/Helm/Simulation/Memory/MemoryActionRepository.php` | In-memory actions and queue claims |
-| `src/Helm/Simulation/Memory/MemoryInventoryRepository.php` | In-memory inventory |
-| `src/Helm/Simulation/Memory/MemoryProductRepository.php` | In-memory product catalog |
-| `src/Helm/Simulation/Memory/MemoryNodeRepository.php` | In-memory navigation nodes |
-| `src/Helm/Simulation/Memory/MemoryEdgeRepository.php` | In-memory navigation edges |
-| `src/Helm/Simulation/Memory/MemoryUserEdgeRepository.php` | Player-known route edges |
-| `src/Helm/Simulation/Memory/MemoryDiscoveryRepository.php` | Private observations, study work and shared reserves |
-| `src/Helm/Simulation/Memory/MemorySystemCatalog.php` | Seeded candidates from detached star identities |
-| `src/Helm/Simulation/Memory/MemoryLoadoutFactory.php` | Builds loadouts from memory repositories |
+| File                                                       | Role                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------- |
+| `src/Helm/Simulation/Environment.php`                      | Builds a detached simulation container                |
+| `src/Helm/Simulation/Provider.php`                         | Binds memory implementations and shared game services |
+| `src/Helm/Simulation/Simulation.php`                       | Creates ships, dispatches actions and advances time   |
+| `src/Helm/Simulation/ScanRunner.php`                       | Runs bounded route scan comparisons                   |
+| `src/Helm/Simulation/Memory/MemoryShipIdentity.php`        | Ship identity without a WordPress post                |
+| `src/Helm/Simulation/Memory/MemoryShipRegistry.php`        | Allocates player and derelict ship identities         |
+| `src/Helm/Simulation/Memory/MemoryShipStateRepository.php` | In-memory ship state                                  |
+| `src/Helm/Simulation/Memory/MemoryActionRepository.php`    | In-memory actions and queue claims                    |
+| `src/Helm/Simulation/Memory/MemoryInventoryRepository.php` | In-memory inventory                                   |
+| `src/Helm/Simulation/Memory/MemoryProductRepository.php`   | In-memory product catalog                             |
+| `src/Helm/Simulation/Memory/MemoryNodeRepository.php`      | In-memory navigation nodes                            |
+| `src/Helm/Simulation/Memory/MemoryEdgeRepository.php`      | In-memory navigation edges                            |
+| `src/Helm/Simulation/Memory/MemoryUserEdgeRepository.php`  | Player-known route edges                              |
+| `src/Helm/Simulation/Memory/MemoryDiscoveryRepository.php` | Private observations, study work and shared reserves  |
+| `src/Helm/Simulation/Memory/MemorySystemCatalog.php`       | Seeded candidates from detached star identities       |
+| `src/Helm/Simulation/Memory/MemoryLoadoutFactory.php`      | Builds loadouts from memory repositories              |
 
 ### Contracts
 

@@ -29,11 +29,11 @@ and 4,060 stars, of which 3,679 were marked primary. Four other nodes were
 excluded. The REST baseline used eight pages of up to 500 nodes with
 `_embed=helm:stars`.
 
-| Representation | Raw bytes | Gzip bytes |
-| --- | ---: | ---: |
-| Eight REST responses | 2,199,524 | 193,183 |
-| One compact JSON catalog | 382,152 | 96,145 |
-| One binary catalog | 263,665 | 78,403 |
+| Representation           | Raw bytes | Gzip bytes |
+| ------------------------ | --------: | ---------: |
+| Eight REST responses     | 2,199,524 |    193,183 |
+| One compact JSON catalog |   382,152 |     96,145 |
+| One binary catalog       |   263,665 |     78,403 |
 
 These are payload sizes from a local encoding experiment. Gzip was applied
 to each REST response separately and to each snapshot as a whole. The REST
@@ -63,12 +63,12 @@ All four representations omitted REST links and waypoints. This run used
 Node 20.19.6 gzip level 9 throughout. The earlier size experiment used a
 different encoder, so compare sizes within each table.
 
-| Same catalog | Raw bytes | Gzip bytes | Gzip build | Browser inflate |
-| --- | ---: | ---: | ---: | ---: |
-| JSON objects | 1,193,308 | 182,644 | 29.1 ms | 1.6 ms |
-| JSON arrays with every field | 619,647 | 158,309 | 19.9 ms | 1.2 ms |
-| Compact JSON arrays | 382,152 | 95,086 | 13.9 ms | 0.7 ms |
-| Binary columns | 263,665 | 86,852 | 13.1 ms | 0.5 ms |
+| Same catalog                 | Raw bytes | Gzip bytes | Gzip build | Browser inflate |
+| ---------------------------- | --------: | ---------: | ---------: | --------------: |
+| JSON objects                 | 1,193,308 |    182,644 |    29.1 ms |          1.6 ms |
+| JSON arrays with every field |   619,647 |    158,309 |    19.9 ms |          1.2 ms |
+| Compact JSON arrays          |   382,152 |     95,086 |    13.9 ms |          0.7 ms |
+| Binary columns               |   263,665 |     86,852 |    13.1 ms |          0.5 ms |
 
 Compression is a median of 25 calls to `gzipSync`. The browser numbers
 are medians of 35 in-memory runs through Chromium's `DecompressionStream`
@@ -93,13 +93,13 @@ since navigation start across 100 visits. Compare rows within this run.
 The earlier baseline used Playwright polling to drive search, while this
 run selected the matching result on the next animation frame.
 
-| Strategy | Local cold | Local warm | Throttled cold | Throttled warm |
-| --- | ---: | ---: | ---: | ---: |
-| Eight REST pages | 1,154 | 382 | 5,002 | 575 |
-| Compact JSON | 712 | 370 | 2,727 | 589 |
-| Binary | 733 | 376 | 2,710 | 574 |
-| Early compact JSON | 721 | 380 | 2,714 | 593 |
-| Early binary | 738 | 388 | 2,701 | 594 |
+| Strategy           | Local cold | Local warm | Throttled cold | Throttled warm |
+| ------------------ | ---------: | ---------: | -------------: | -------------: |
+| Eight REST pages   |      1,154 |        382 |          5,002 |            575 |
+| Compact JSON       |        712 |        370 |          2,727 |            589 |
+| Binary             |        733 |        376 |          2,710 |            574 |
+| Early compact JSON |        721 |        380 |          2,714 |            593 |
+| Early binary       |        738 |        388 |          2,701 |            594 |
 
 The existing node responses transferred 2,199,524 body bytes without
 gzip. Each prototype fetched one precompressed file from a loopback
@@ -133,19 +133,19 @@ All multibyte values are little-endian. The 16-byte header contains ASCII
 and star count. Columns follow in the order below. Each contains one value
 per row of its table. There is no padding or embedded lookup index.
 
-| Table | Ordered columns | Implicit fields |
-| --- | --- | --- |
-| Systems | `id, x, y, z, created_at` | `type = system` |
-| Stars | `id, node_id, title, catalog_id, spectral_class, radius, mass, is_primary, dx, dy, dz` | `post_type = helm_star` |
+| Table   | Ordered columns                                                                        | Implicit fields         |
+| ------- | -------------------------------------------------------------------------------------- | ----------------------- |
+| Systems | `id, x, y, z, created_at`                                                              | `type = system`         |
+| Stars   | `id, node_id, title, catalog_id, spectral_class, radius, mass, is_primary, dx, dy, dz` | `post_type = helm_star` |
 
 Each column starts with a single ASCII tag.
 
-| Tag | Bytes after the tag |
-| --- | --- |
-| `i` | Unsigned 32-bit scale, then signed 32-bit values. Divide by the scale to decode. Reserve −2,147,483,648 for null. |
-| `f` | IEEE 754 binary64 values. NaN represents null. |
+| Tag | Bytes after the tag                                                                                                         |
+| --- | --------------------------------------------------------------------------------------------------------------------------- |
+| `i` | Unsigned 32-bit scale, then signed 32-bit values. Divide by the scale to decode. Reserve −2,147,483,648 for null.           |
+| `f` | IEEE 754 binary64 values. NaN represents null.                                                                              |
 | `d` | Unsigned 32-bit byte length, then a UTF-8 JSON array of strings or nulls, then one unsigned 8-bit dictionary index per row. |
-| `s` | For each row, an unsigned 16-bit byte length and UTF-8 bytes. Length 65,535 represents null with no following bytes. |
+| `s` | For each row, an unsigned 16-bit byte length and UTF-8 bytes. Length 65,535 represents null with no following bytes.        |
 
 Use the smallest power of ten that round-trips the whole numeric column
 as scaled integers. Use doubles when no such scale fits. IDs, flags,

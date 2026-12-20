@@ -278,10 +278,10 @@ predictable. Independent rolls each checkpoint allow arbitrarily long dry
 spells. A seeded interval gives varied pacing while keeping a limit on
 the effort needed for another opportunity.
 
-| Search   | First find in study hours | Additional study hours per later find |
-| -------- | ------------------------: | ------------------------------------: |
-| Deposit  |                         2 |                             2, 3 or 4 |
-| Wreck    |                        18 |                          24, 30 or 36 |
+| Search  | First find in study hours | Additional study hours per later find |
+| ------- | ------------------------: | ------------------------------------: |
+| Deposit |                         2 |                             2, 3 or 4 |
+| Wreck   |                        18 |                          24, 30 or 36 |
 
 Each later interval has three equally likely values. Divide each interval,
 including the first, by the system's richness for that search. Sparse

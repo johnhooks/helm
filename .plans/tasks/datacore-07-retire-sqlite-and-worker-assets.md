@@ -3,7 +3,7 @@ status: done
 area: dev
 priority: p1
 depends_on:
-  - datacore-01-share-persistent-cache-across-tabs
+    - datacore-01-share-persistent-cache-across-tabs
 ---
 
 # Retire the SQLite runtime and worker assets
@@ -29,14 +29,14 @@ through normal authenticated hydration.
 
 ## Validation
 
-- Build from a clean dependency install, inspect the release archive and
-  loaded scripts for retired assets or bundled database libraries.
-  Verify no requests target the removed worker or WASM.
-- Exercise Settings and the Bridge on a fresh install and in a browser
-  profile previously populated by SQLite. Confirm manual sync, storage
-  errors, console output and authenticated error reporting still work.
-- Update the test guide and catalog recovery instructions. Verify PHP
-  asset registration, TypeScript globals and mocks agree with the build.
+-   Build from a clean dependency install, inspect the release archive and
+    loaded scripts for retired assets or bundled database libraries.
+    Verify no requests target the removed worker or WASM.
+-   Exercise Settings and the Bridge on a fresh install and in a browser
+    profile previously populated by SQLite. Confirm manual sync, storage
+    errors, console output and authenticated error reporting still work.
+-   Update the test guide and catalog recovery instructions. Verify PHP
+    asset registration, TypeScript globals and mocks agree with the build.
 
 ## Verification
 

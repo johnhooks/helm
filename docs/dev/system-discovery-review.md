@@ -6,30 +6,30 @@ and ship identity allocation; it does not contain a second set of scan equations
 
 ## Code organization
 
-- `Discovery/` retains the existing star-visit service: first arrivals, visit
-  counts and known-space status. Nodes and edges remain in `Navigation/`.
-- `Discovery/Systems/` owns recorded system findings and their storage contracts.
-  `DiscoveryService` records server-selected findings and looks up known targets
-  using owner and node IDs. It does not accept a Ship or perform scan progression.
-  `Generation/` contains seeded candidates and the derelict starting blueprint.
-- `ShipLink/Actions/SystemScan/` owns continuous scanning: work accumulation,
-  discovery thresholds, interval energy accounting and stopping.
-- `ShipLink/Actions/Mine/` owns mining, including locking and consuming shared
-  deposits. `ShipLink/Actions/Salvage/` owns wreck eligibility, stripping and
-  transferring actual equipment. Each has its own validator, handler, resolver,
-  rules, Params and Result value objects.
-- `Logistics/CargoSpace` shares volume and capacity accounting across both actions.
-  It counts resources and loose equipment at an inventory location using IDs and
-  an explicit capacity; it does not accept a Ship or throw action-specific errors.
-- `AcquisitionCycle` shares only recovery scheduling and terminal outcomes. Each resolver
-  owns availability checks and acquisition. Recovery results accumulate rewards and
-  prepaid energy without storing empty cycle records.
-- `SystemOperationValidator` shares system-location and known-target checks. The discovery service returns
-  missing targets as null; the action layer chooses the appropriate action error.
-- `SalvageEligibility` stays in `Discovery/Systems/` because both recording an
-  observation and recovering a wreck need the same availability rule.
-- `Simulation/Memory/` contains the memory adapters, ship identities, registry
-  and loadout factory. Simulation orchestration stays at the simulation root.
+-   `Discovery/` retains the existing star-visit service: first arrivals, visit
+    counts and known-space status. Nodes and edges remain in `Navigation/`.
+-   `Discovery/Systems/` owns recorded system findings and their storage contracts.
+    `DiscoveryService` records server-selected findings and looks up known targets
+    using owner and node IDs. It does not accept a Ship or perform scan progression.
+    `Generation/` contains seeded candidates and the derelict starting blueprint.
+-   `ShipLink/Actions/SystemScan/` owns continuous scanning: work accumulation,
+    discovery thresholds, interval energy accounting and stopping.
+-   `ShipLink/Actions/Mine/` owns mining, including locking and consuming shared
+    deposits. `ShipLink/Actions/Salvage/` owns wreck eligibility, stripping and
+    transferring actual equipment. Each has its own validator, handler, resolver,
+    rules, Params and Result value objects.
+-   `Logistics/CargoSpace` shares volume and capacity accounting across both actions.
+    It counts resources and loose equipment at an inventory location using IDs and
+    an explicit capacity; it does not accept a Ship or throw action-specific errors.
+-   `AcquisitionCycle` shares only recovery scheduling and terminal outcomes. Each resolver
+    owns availability checks and acquisition. Recovery results accumulate rewards and
+    prepaid energy without storing empty cycle records.
+-   `SystemOperationValidator` shares system-location and known-target checks. The discovery service returns
+    missing targets as null; the action layer chooses the appropriate action error.
+-   `SalvageEligibility` stays in `Discovery/Systems/` because both recording an
+    observation and recovering a wreck need the same availability rule.
+-   `Simulation/Memory/` contains the memory adapters, ship identities, registry
+    and loadout factory. Simulation orchestration stays at the simulation root.
 
 Actions intentionally own their gameplay orchestration. There is no RecoveryService
 or combined recovery action implementation. Logistics owns only the cargo-space
@@ -40,12 +40,12 @@ contracts, repository contracts and the REST route are unchanged.
 
 ## Repository boundaries
 
-| Contract | Production | Simulator |
-| --- | --- | --- |
-| `Discovery\Systems\Contracts\SystemCatalog` | WpdbSystemCatalog | MemorySystemCatalog |
+| Contract                                          | Production              | Simulator                 |
+| ------------------------------------------------- | ----------------------- | ------------------------- |
+| `Discovery\Systems\Contracts\SystemCatalog`       | WpdbSystemCatalog       | MemorySystemCatalog       |
 | `Discovery\Systems\Contracts\DiscoveryRepository` | WpdbDiscoveryRepository | MemoryDiscoveryRepository |
-| InventoryRepository | WpdbInventoryRepository | MemoryInventoryRepository |
-| Action and ship state repositories | Existing Wpdb adapters | Existing memory adapters |
+| InventoryRepository                               | WpdbInventoryRepository | MemoryInventoryRepository |
+| Action and ship state repositories                | Existing Wpdb adapters  | Existing memory adapters  |
 
 The generator describes stable starting objects. The scan resolver selects eligible
 objects; DiscoveryService records them and materializes shared deposits or actual
@@ -78,17 +78,17 @@ All runs use Sol, the same seed, Epoch-S, normal mode, 100 MJ initial reserves a
 power exhaustion; first-find energy is gross scanner consumption, not net battery
 loss. Times are quantized to five-minute discovery checkpoints.
 
-| Focus | Sensor | First finding | Energy to first finding | Exhaustion |
-| --- | --- | ---: | ---: | ---: |
-| survey | VRS | 50 min | 8.45 MJ | 20.22 h |
-| survey | DSC | 60 min | 10.13 MJ | 23.41 h |
-| survey | ACU | 70 min | 18.93 MJ | 11.57 h |
-| resources | VRS | 120 min | 20.56 MJ | 23.41 h |
-| resources | DSC | 90 min | 15.44 MJ | 19.39 h |
-| resources | ACU | 175 min | 48.03 MJ | 12.28 h |
-| salvage | VRS | 180 min | 31.3 MJ | 23.41 h |
-| salvage | DSC | 260 min | 45.25 MJ | 28.49 h |
-| salvage | ACU | 120 min | 33.37 MJ | 10.01 h |
+| Focus     | Sensor | First finding | Energy to first finding | Exhaustion |
+| --------- | ------ | ------------: | ----------------------: | ---------: |
+| survey    | VRS    |        50 min |                 8.45 MJ |    20.22 h |
+| survey    | DSC    |        60 min |                10.13 MJ |    23.41 h |
+| survey    | ACU    |        70 min |                18.93 MJ |    11.57 h |
+| resources | VRS    |       120 min |                20.56 MJ |    23.41 h |
+| resources | DSC    |        90 min |                15.44 MJ |    19.39 h |
+| resources | ACU    |       175 min |                48.03 MJ |    12.28 h |
+| salvage   | VRS    |       180 min |                 31.3 MJ |    23.41 h |
+| salvage   | DSC    |       260 min |                45.25 MJ |    28.49 h |
+| salvage   | ACU    |       120 min |                33.37 MJ |    10.01 h |
 
 VRS wins the first survey finding, DSC the first resource finding, and ACU the
 first salvage finding. ACU's salvage speed trades against energy: it uses slightly

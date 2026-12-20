@@ -141,7 +141,7 @@ round-trip precision for radius and mass, then restores the site's setting
 even if encoding fails. An empty snapshot is valid.
 
 ```json
-{"version":1,"systems":[],"stars":[]}
+{ "version": 1, "systems": [], "stars": [] }
 ```
 
 The separately supplied manifest describes the exact uncompressed file.
@@ -149,14 +149,14 @@ The URL can change independently. Cache by Origin and digest. Adding a
 star changes the digest. A change to row layout or units requires a new
 format version.
 
-| Field | Meaning |
-| --- | --- |
-| `origin` | Origin ID supplied by the Bridge |
-| `url` | Authenticated download URL supplied by the Bridge |
-| `version` | Integer 1, also present in the file |
-| `systems`, `stars` | Exact nonnegative counts, at most 100,000 each |
-| `bytes` | Uncompressed UTF-8 byte length, at most 16 MiB |
-| `sha256` | Lowercase hexadecimal SHA-256 of those bytes |
+| Field              | Meaning                                           |
+| ------------------ | ------------------------------------------------- |
+| `origin`           | Origin ID supplied by the Bridge                  |
+| `url`              | Authenticated download URL supplied by the Bridge |
+| `version`          | Integer 1, also present in the file               |
+| `systems`, `stars` | Exact nonnegative counts, at most 100,000 each    |
+| `bytes`            | Uncompressed UTF-8 byte length, at most 16 MiB    |
+| `sha256`           | Lowercase hexadecimal SHA-256 of those bytes      |
 
 The size and row limits are initial client memory safeguards. A downloader
 must bound the body while reading it. Pass the original HTTP response to
@@ -171,26 +171,26 @@ failure and use the existing REST sync when a snapshot cannot be used.
 
 Each row has five fields. Node type is always `system`.
 
-| Index | Value |
-| --- | --- |
-| 0 | Origin node ID |
-| 1–3 | Signed integer x, y and z in ten-thousandths of a light-year |
-| 4 | UTC Unix seconds or null. Zero means 1970-01-01 00:00:00 UTC |
+| Index | Value                                                        |
+| ----- | ------------------------------------------------------------ |
+| 0     | Origin node ID                                               |
+| 1–3   | Signed integer x, y and z in ten-thousandths of a light-year |
+| 4     | UTC Unix seconds or null. Zero means 1970-01-01 00:00:00 UTC |
 
 ## Star rows
 
 Each row has eleven fields. Post type is always `helm_star`.
 
-| Index | Value |
-| --- | --- |
-| 0 | Star post ID |
-| 1 | Existing system node ID |
-| 2 | Display title, or null to use the catalog ID verbatim |
-| 3 | Nonempty string catalog ID |
-| 4 | Spectral class string or null |
-| 5–6 | Radius and mass in REST units, each a finite number or null |
-| 7 | Primary flag, integer 0 or 1 |
-| 8–10 | Signed integer x, y and z offsets from the system, in the same units |
+| Index | Value                                                                |
+| ----- | -------------------------------------------------------------------- |
+| 0     | Star post ID                                                         |
+| 1     | Existing system node ID                                              |
+| 2     | Display title, or null to use the catalog ID verbatim                |
+| 3     | Nonempty string catalog ID                                           |
+| 4     | Spectral class string or null                                        |
+| 5–6   | Radius and mass in REST units, each a finite number or null          |
+| 7     | Primary flag, integer 0 or 1                                         |
+| 8–10  | Signed integer x, y and z offsets from the system, in the same units |
 
 IDs are positive safe integers. Coordinate integers, offsets and their
 sums must also fit in JavaScript's safe integer range. Reject coordinates
@@ -235,11 +235,11 @@ decoding. The following medians use 100 varied lookups per run against
 in-memory wa-sqlite and the decoded arrays. Map reads used 1,000 lookups
 per run. Map construction is the cost for the entire table.
 
-| Key | SQLite lookup | Array search | Map lookup | Build Map |
-| --- | ---: | ---: | ---: | ---: |
-| Node ID | 17.5 µs | 9.9 µs | 0.11 µs | 153 µs |
-| Star post ID | 12.1 µs | 9.8 µs | 0.09 µs | 146 µs |
-| Catalog ID | 184.0 µs | 32.4 µs | 0.10 µs | 142 µs |
+| Key          | SQLite lookup | Array search | Map lookup | Build Map |
+| ------------ | ------------: | -----------: | ---------: | --------: |
+| Node ID      |       17.5 µs |       9.9 µs |    0.11 µs |    153 µs |
+| Star post ID |       12.1 µs |       9.8 µs |    0.09 µs |    146 µs |
+| Catalog ID   |      184.0 µs |      32.4 µs |    0.10 µs |    142 µs |
 
 The historical SQLite build used primary keys for node and star IDs. The catalog ID lookup
 scans the table, but selection uses a post ID. No extra indexes were
@@ -255,12 +255,12 @@ contexts per build. The test waited for the search input on animation
 frames before filling it, avoiding Playwright's retry delays. Times are
 medians in milliseconds from navigation start.
 
-| Visit | First sky request | Canvas | Target menu | Sky requests | Encoded body bytes |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Paged cold | 2,160 | 5,001 | 5,067 | 8 | 2,221,320 |
-| Catalog cold | 2,184 | 2,889 | 2,973 | 1 | 371,171 |
-| Paged warm | — | 473 | 525 | 0 | 0 |
-| Catalog warm | — | 481 | 537 | 0 | 0 |
+| Visit        | First sky request | Canvas | Target menu | Sky requests | Encoded body bytes |
+| ------------ | ----------------: | -----: | ----------: | -----------: | -----------------: |
+| Paged cold   |             2,160 |  5,001 |       5,067 |            8 |          2,221,320 |
+| Catalog cold |             2,184 |  2,889 |       2,973 |            1 |            371,171 |
+| Paged warm   |                 — |    473 |         525 |            0 |                  0 |
+| Catalog warm |                 — |    481 |         537 |            0 |                  0 |
 
 Cold selection improved by 41%. Most remaining time elapsed before the
 first catalog request. The two warm medians differ by 12 ms across a

@@ -3,7 +3,7 @@ status: done
 area: navigation
 priority: p2
 depends_on:
-  - nav-41-generate-origin-star-catalog-snapshots
+    - nav-41-generate-origin-star-catalog-snapshots
 ---
 
 # Publish versioned star catalog manifests
@@ -31,6 +31,5 @@ ship and waypoint changes, failed builds and cache eviction. On a seeded
 Origin with Redis the Bridge supplied a 294-byte manifest for a 371,171-byte
 payload. A second WordPress process reused the manifest without querying
 the catalog. The authenticated download matched the advertised digest
-on a hit and after evicting or corrupting the payload. Guests received
-401. The [Bridge loader](nav-45-load-versioned-catalog-in-bridge.md) will
+on a hit and after evicting or corrupting the payload. Guests received 401. The [Bridge loader](nav-45-load-versioned-catalog-in-bridge.md) will
 consume the manifest after shared and private cache writes are separated.

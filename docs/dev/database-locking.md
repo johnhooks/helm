@@ -7,14 +7,14 @@ time between checkpoints is available to other players.
 
 ## What each row protects
 
-| Decision | Where to coordinate |
-| --- | --- |
-| Can this ship start an action? | Lock its ship-state row and check `current_action_id`. |
-| May this worker apply this checkpoint? | Lock the existing action row and verify the worker's claim and the expected checkpoint against current state. |
-| Has anyone generated this discovery? | Lock the existing system node for first creation. Identify the shared deposit or wreck by the unique pair `(node_id, discovery_key)`. |
-| How much ore is available? | Lock the deposit row and read its current reserves. |
-| Who gets this module? | Check the locked wreck and its ship state, then transfer the existing inventory item by ID with its expected owner and location. |
-| Will the award fit? | Every writer to a hold coordinates on the receiving ship-state row before calculating occupied volume and crediting inventory. |
+| Decision                               | Where to coordinate                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Can this ship start an action?         | Lock its ship-state row and check `current_action_id`.                                                                                |
+| May this worker apply this checkpoint? | Lock the existing action row and verify the worker's claim and the expected checkpoint against current state.                         |
+| Has anyone generated this discovery?   | Lock the existing system node for first creation. Identify the shared deposit or wreck by the unique pair `(node_id, discovery_key)`. |
+| How much ore is available?             | Lock the deposit row and read its current reserves.                                                                                   |
+| Who gets this module?                  | Check the locked wreck and its ship state, then transfer the existing inventory item by ID with its expected owner and location.      |
+| Will the award fit?                    | Every writer to a hold coordinates on the receiving ship-state row before calculating occupied volume and crediting inventory.        |
 
 A ship's occupied action slot and a queue worker's `processing_at` claim are
 stored facts that survive a commit. Two ships can each have a valid mining

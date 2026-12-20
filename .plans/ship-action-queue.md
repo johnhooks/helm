@@ -73,10 +73,10 @@ was due. Timings cover the command after WordPress loaded and exclude
 fixture setup. Idle figures are medians of five runs. The other cases
 are single samples using the same survey workloads.
 
-| Workload | Direct poll | Recurring sweep |
-| --- | --- | --- |
-| Idle | 2.08 ms, 4 queries | 6.83 ms, 27 queries |
-| One survey checkpoint | 2.83 ms, 23 queries | 8.32 ms, 46 queries |
+| Workload                                  | Direct poll             | Recurring sweep       |
+| ----------------------------------------- | ----------------------- | --------------------- |
+| Idle                                      | 2.08 ms, 4 queries      | 6.83 ms, 27 queries   |
+| One survey checkpoint                     | 2.83 ms, 23 queries     | 8.32 ms, 46 queries   |
 | 100 survey checkpoints due 29 seconds ago | 100 completed in 124 ms | 50 completed in 72 ms |
 
 A full idle WP-CLI invocation took a median of 192 ms over five runs.

@@ -67,23 +67,23 @@ in place of the slash. For example, call `helm-inspect-ship` over MCP for
 Helm supports one ship per pilot. Use `helm/list-ships` to look up your
 ship ID. The response contains an empty `ships` list if you have no ship.
 
-| Ability                   | Inputs                                                      | Result                                                                               |
-| ------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `helm/list-ships`         | [`page`, `per_page`]                                        | The pilot’s ship ID and name in the `ships` list                                     |
-| `helm/inspect-ship`       | `ship_id`                                                   | State, position, equipment, power, shields, recovery rates, core life and ranges     |
-| `helm/inspect-cargo`      | `ship_id` [`page`, `per_page`]                              | Loose inventory items and whole-hold totals                                          |
-| `helm/inspect-loadout`    | `ship_id`                                                   | Fitted items, compatible spares, revision and projected changes                      |
-| `helm/swap-component`     | `ship_id`, `slot`, `inventory_id`, `revision`               | Updated loadout after a single refit                                                 |
-| `helm/configure-ship`     | `ship_id`, `power_mode`                                     | Updated operational ship state                                                       |
-| `helm/search-stars`       | `query` [`limit`]                                           | Visible star names, catalog IDs and destination node IDs                             |
-| `helm/list-scan-targets`  | `ship_id` [`page`, `per_page`, `radius_ly`]                 | Nearby systems, positions and discovery flags                                        |
-| `helm/list-known-nodes`   | [`page`, `per_page`]                                        | Private waypoints and hidden systems, even without a known edge                      |
-| `helm/list-known-edges`   | [`page`, `per_page`]                                        | The pilot's discovered connections, distances and discovery times                    |
-| `helm/plan-route`         | `ship_id`, `target_node_id`                                 | Shortest known path by distance, ordered legs and edge IDs for a jump                |
-| `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast            |
-| `helm/scan-route`         | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                    |
-| `helm/preview-jump`       | `ship_id`, `from_node_id`, `target_node_id`, `route`        | Directed legs, costs and first resource shortfall                                    |
-| `helm/jump`               | `ship_id`, `from_node_id`, `target_node_id`, `route`        | Queued jump along ordered discovered edges                                           |
+| Ability                   | Inputs                                                      | Result                                                                           |
+| ------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `helm/list-ships`         | [`page`, `per_page`]                                        | The pilot’s ship ID and name in the `ships` list                                 |
+| `helm/inspect-ship`       | `ship_id`                                                   | State, position, equipment, power, shields, recovery rates, core life and ranges |
+| `helm/inspect-cargo`      | `ship_id` [`page`, `per_page`]                              | Loose inventory items and whole-hold totals                                      |
+| `helm/inspect-loadout`    | `ship_id`                                                   | Fitted items, compatible spares, revision and projected changes                  |
+| `helm/swap-component`     | `ship_id`, `slot`, `inventory_id`, `revision`               | Updated loadout after a single refit                                             |
+| `helm/configure-ship`     | `ship_id`, `power_mode`                                     | Updated operational ship state                                                   |
+| `helm/search-stars`       | `query` [`limit`]                                           | Visible star names, catalog IDs and destination node IDs                         |
+| `helm/list-scan-targets`  | `ship_id` [`page`, `per_page`, `radius_ly`]                 | Nearby systems, positions and discovery flags                                    |
+| `helm/list-known-nodes`   | [`page`, `per_page`]                                        | Private waypoints and hidden systems, even without a known edge                  |
+| `helm/list-known-edges`   | [`page`, `per_page`]                                        | The pilot's discovered connections, distances and discovery times                |
+| `helm/plan-route`         | `ship_id`, `target_node_id`                                 | Shortest known path by distance, ordered legs and edge IDs for a jump            |
+| `helm/preview-route-scan` | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Retained work, hourly work and a conditional power and discovery forecast        |
+| `helm/scan-route`         | `ship_id`, `target_node_id` [`source_node_id`, `intensity`] | Queued route scan                                                                |
+| `helm/preview-jump`       | `ship_id`, `from_node_id`, `target_node_id`, `route`        | Directed legs, costs and first resource shortfall                                |
+| `helm/jump`               | `ship_id`, `from_node_id`, `target_node_id`, `route`        | Queued jump along ordered discovered edges                                       |
 
 `helm/inspect-ship` reports current `power` in MJ and `shields` in shield
 units at the same instant. `recharge_per_hour` and `shield_regen_per_hour`

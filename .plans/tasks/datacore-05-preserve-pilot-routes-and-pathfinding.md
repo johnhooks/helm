@@ -3,7 +3,7 @@ status: done
 area: navigation
 priority: p1
 depends_on:
-  - datacore-03-open-indexeddb-and-preserve-transactions
+    - datacore-03-open-indexeddb-and-preserve-transactions
 ---
 
 # Index pilot routes and preserve pathfinding
@@ -25,14 +25,14 @@ search visits nodes. Keep pilot data out of shared catalog records.
 
 ## Validation
 
-- Match idempotent upserts, scoped clears, existence checks, ascending
-  discovery time with ID tie breaks and distinct ordered neighbors.
-- Check identical endpoints, direct and reverse edges, unreachable targets,
-  cycles, equal-cost alternatives and a longer path with fewer hops.
-  Compare node IDs, edge IDs, total distance and next hop through waypoints.
-  Verify a local lookup avoids scanning every pilot's routes.
-- Use two pilots with overlapping edge IDs and two Origins. Switch during
-  a pending read and verify the selected pilot's graph stays isolated.
+-   Match idempotent upserts, scoped clears, existence checks, ascending
+    discovery time with ID tie breaks and distinct ordered neighbors.
+-   Check identical endpoints, direct and reverse edges, unreachable targets,
+    cycles, equal-cost alternatives and a longer path with fewer hops.
+    Compare node IDs, edge IDs, total distance and next hop through waypoints.
+    Verify a local lookup avoids scanning every pilot's routes.
+-   Use two pilots with overlapping edge IDs and two Origins. Switch during
+    a pending read and verify the selected pilot's graph stays isolated.
 
 ## Verification
 

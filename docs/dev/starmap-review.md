@@ -50,15 +50,15 @@ small foreground SVG animates. Motion pauses for hidden tabs, overdue
 checkpoints and reduced motion. The sweep fraction and lock angle depend
 on the action clock. Decorative motion cannot move those values.
 
-| Action | Instrument |
-| --- | --- |
-| Route scan | A lilac echo leaves the ship. The ring on the target shows sweep progress. |
-| Jump | Ship bars sweep from 90° to the measured angle. Two arcs rotate at a fixed radius around the next stop. |
-| System survey | A violet arm rotates over four segments. |
-| Resource search | Amber ticks sweep from side to side. |
-| Mining | Paired amber chevrons move down. |
-| Salvage search | Four teal contacts expand inside square corners. |
-| Salvage | Opposing teal jaws close around the star. |
+| Action          | Instrument                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| Route scan      | A lilac echo leaves the ship. The ring on the target shows sweep progress.                              |
+| Jump            | Ship bars sweep from 90° to the measured angle. Two arcs rotate at a fixed radius around the next stop. |
+| System survey   | A violet arm rotates over four segments.                                                                |
+| Resource search | Amber ticks sweep from side to side.                                                                    |
+| Mining          | Paired amber chevrons move down.                                                                        |
+| Salvage search  | Four teal contacts expand inside square corners.                                                        |
+| Salvage         | Opposing teal jaws close around the star.                                                               |
 
 Storybook's Indicators / Action Ring comparison puts the bridge's
 Continuous set alongside two experiments. Field tracks a point of light
@@ -79,31 +79,31 @@ random rolls for reproducibility. It used the game resolvers and broadcasts.
 The bridge clock was advanced separately to see an overdue checkpoint.
 Normal action timing, prices and cancellation rules remain in effect.
 
-- Sable scanned from Sol to Ross 128. Reloading restored the sweep
-  reading and later the first missed sweep. Three confirmed connections
-  closed the gap, one waypoint at a time. The action stores one counter
-  for missed sweeps. It adds no history rows for unsuccessful cycles.
-  Scans created before that counter start at zero. A stopped attempt
-  without a connection cannot offer a confirmed jump.
-- The ship held at Sol past the displayed deadline. Three server
-  confirmations changed the ship position. The camera brought the next
-  stop into view at each turn. Reloading at Ross 128 gave the same result.
-- Dawn, Dusk and Shade were offline during the jump. Dawn later saw a
-  possible event near Sol. Dusk saw one near Ross 128. Shade missed it.
-  The database held three leg receipts and two observations. Nine minutes later Dawn still saw one report, now aged. Private
-  history returns only the local node and time. It refreshes on tab
-  return, the browser online event and every visible minute.
-- A half-complete survey survived reload. Seven more checkpoints
-  revealed the other two bodies. Browser offline emulation alone did
-  not stop Reverb frames in this test. Both focused searches persisted
-  across reload. Sable inspected a planet, found a 79-unit copper deposit
-  and an ACU Mk I, then opened both recovery drafts.
-- On the return trip, the test closed the socket and advanced two legs.
-  The bridge remained on leg one until reconnection, then resumed at
-  the third lock. Route framed the whole itinerary. The last leg
-  returned the ship to Sol. A separate low-power run failed before
-  starting leg two. Reload preserved waypoint 3878, the recharge
-  message and access to the destination menu. Only leg one emitted.
+-   Sable scanned from Sol to Ross 128. Reloading restored the sweep
+    reading and later the first missed sweep. Three confirmed connections
+    closed the gap, one waypoint at a time. The action stores one counter
+    for missed sweeps. It adds no history rows for unsuccessful cycles.
+    Scans created before that counter start at zero. A stopped attempt
+    without a connection cannot offer a confirmed jump.
+-   The ship held at Sol past the displayed deadline. Three server
+    confirmations changed the ship position. The camera brought the next
+    stop into view at each turn. Reloading at Ross 128 gave the same result.
+-   Dawn, Dusk and Shade were offline during the jump. Dawn later saw a
+    possible event near Sol. Dusk saw one near Ross 128. Shade missed it.
+    The database held three leg receipts and two observations. Nine minutes later Dawn still saw one report, now aged. Private
+    history returns only the local node and time. It refreshes on tab
+    return, the browser online event and every visible minute.
+-   A half-complete survey survived reload. Seven more checkpoints
+    revealed the other two bodies. Browser offline emulation alone did
+    not stop Reverb frames in this test. Both focused searches persisted
+    across reload. Sable inspected a planet, found a 79-unit copper deposit
+    and an ACU Mk I, then opened both recovery drafts.
+-   On the return trip, the test closed the socket and advanced two legs.
+    The bridge remained on leg one until reconnection, then resumed at
+    the third lock. Route framed the whole itinerary. The last leg
+    returned the ship to Sol. A separate low-power run failed before
+    starting leg two. Reload preserved waypoint 3878, the recharge
+    message and access to the destination menu. Only leg one emitted.
 
 The observations above describe a retired experiment. [DB-05](../../.plans/tasks/db-05-preserve-drive-observations-on-failure.md)
 removed the jump-triggered samples. [SCAN-27](../../.plans/tasks/scan-27-prototype-receiver-side-ship-scans.md)
@@ -121,15 +121,15 @@ Opening a second tab changed the document visibility to hidden. Both
 live SVG layers paused and the tab reported visible on return. The
 orbit samples used Playwright with the same catalog and viewport.
 
-| Bridge state | Seconds | Map draws | Task share |
-| --- | ---: | ---: | ---: |
-| Classic orbit | 3.04 | 178 | 51.50% |
-| Sky orbit | 3.04 | 178 | 43.37% |
-| LCARS orbit | 3.02 | 178 | 34.17% |
-| Idle | 8 | 0 | 0.42% |
-| Route scan | 8 | 0 | 6.10% |
-| Phase lock | 8 | 0 | 8.46% |
-| Hidden during lock | 8 | 0 | 0.33% |
+| Bridge state       | Seconds | Map draws | Task share |
+| ------------------ | ------: | --------: | ---------: |
+| Classic orbit      |    3.04 |       178 |     51.50% |
+| Sky orbit          |    3.04 |       178 |     43.37% |
+| LCARS orbit        |    3.02 |       178 |     34.17% |
+| Idle               |       8 |         0 |      0.42% |
+| Route scan         |       8 |         0 |      6.10% |
+| Phase lock         |       8 |         0 |      8.46% |
+| Hidden during lock |       8 |         0 |      0.33% |
 
 In a separate Playwright comparison the animated scan and lock cost
 7.27% and 11.26% of main-thread time. Hinting that only the small live

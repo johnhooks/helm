@@ -12,9 +12,9 @@ The `@helm/ui` package has no automated verification at all. Vitest is wired up 
 
 The risk is concentrated in the interactive components, which carry real behavior beyond markup:
 
-- `Dropdown` manages open state, Escape handling, click-outside dismissal, focus return to the trigger, and `role="dialog"` wiring.
-- `ContextMenu`, `SideDrawer`, and `LcarsModal` have similar open/close, focus, and dismissal contracts.
-- `SegmentedControl` and `Toggle` manage selection state and keyboard interaction.
+-   `Dropdown` manages open state, Escape handling, click-outside dismissal, focus return to the trigger, and `role="dialog"` wiring.
+-   `ContextMenu`, `SideDrawer`, and `LcarsModal` have similar open/close, focus, and dismissal contracts.
+-   `SegmentedControl` and `Toggle` manage selection state and keyboard interaction.
 
 Consumer packages test their own compositions (shell's ship-action cards have co-located tests) but those tests treat ui components as black boxes. If `Dropdown` stops returning focus on Escape, no test anywhere notices. As more consumers build on these components, the cost of a silent behavioral regression grows.
 

@@ -128,15 +128,15 @@ the pilot. There is no automatic backfill of older visits.
 
 ### What earns an entry?
 
-| Event during the visit | Treatment |
-| --- | --- |
-| Earliest recorded arrival at this system | Mark the first recorded arrival even if another pilot leaves sooner. |
-| First arrival here for this pilot | Mark the pilot’s first visit. Returning to the system preserves that record. |
-| Complete a passage new to the pilot | Record the passage and any related setbacks. |
-| Make a new find during a system scan | Count new observations. Keep their identities private. |
-| Recover equipment from a wreck | Record the recovery even if the operation ends early. |
-| Mine after an empty attempt at the same deposit | Record the eventual success. |
-| Scan without a discovery, mine routinely or follow a known route | Stay quiet unless another event qualifies. |
+| Event during the visit                                           | Treatment                                                                    |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Earliest recorded arrival at this system                         | Mark the first recorded arrival even if another pilot leaves sooner.         |
+| First arrival here for this pilot                                | Mark the pilot’s first visit. Returning to the system preserves that record. |
+| Complete a passage new to the pilot                              | Record the passage and any related setbacks.                                 |
+| Make a new find during a system scan                             | Count new observations. Keep their identities private.                       |
+| Recover equipment from a wreck                                   | Record the recovery even if the operation ends early.                        |
+| Mine after an empty attempt at the same deposit                  | Record the eventual success.                                                 |
+| Scan without a discovery, mine routinely or follow a known route | Stay quiet unless another event qualifies.                                   |
 
 Firsts start when arrival tracking begins. The successful transfer that
 ends a jump order establishes arrival order, independently of when a
@@ -175,12 +175,12 @@ Read the page from the perspective of someone who has never been here.
 Routine entries should sound familiar. A different voice should make a
 reader pause. Imagine four entries at the same star.
 
-| Published | Ship | Log |
-| --- | --- | --- |
-| December 3 | Peregrine | First recorded arrival. We charted a direct passage. |
-| December 8 | Wayfarer | Survey logged two discoveries. |
-| December 12 | Aurora | Recovered equipment from a wreck. |
-| January 4 | Peregrine | Charted a new passage. Two other names in the log since we last signed it. |
+| Published   | Ship      | Log                                                                        |
+| ----------- | --------- | -------------------------------------------------------------------------- |
+| December 3  | Peregrine | First recorded arrival. We charted a direct passage.                       |
+| December 8  | Wayfarer  | Survey logged two discoveries.                                             |
+| December 12 | Aurora    | Recovered equipment from a wreck.                                          |
+| January 4   | Peregrine | Charted a new passage. Two other names in the log since we last signed it. |
 
 [SystemHistory](../../src/Helm/ShipLog/SystemHistory.php) considers the
 public log when the publisher runs. A month between reports earns a line

@@ -3,8 +3,8 @@ status: done
 area: dev
 priority: p1
 depends_on:
-  - actions-10-order-overdue-recovery-checkpoints
-  - actions-16-separate-retries-from-game-time
+    - actions-10-order-overdue-recovery-checkpoints
+    - actions-16-separate-retries-from-game-time
 ---
 
 # Run ship actions directly through WP-CLI

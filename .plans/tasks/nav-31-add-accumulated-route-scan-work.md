@@ -163,12 +163,12 @@ system-survey implementation and the layered progress UI as follow-up work.
 
 ## Related work
 
-- [Add multiphase route scan](nav-21-add-multiphase-route-scan.md) supplies the
-  existing lifecycle and private state.
-- [Show layered scan progress](nav-30-show-layered-scan-progress.md) consumes the
-  public progress contract.
-- [Route scanning idea](../../docs/ideas/route-scanning.md) preserves the intended
-  behavior and deferred module power goals. The original prototype code and
-  reports have been removed.
-- [Ship configuration comparison](ship-02-add-ship-configuration-comparison.md)
-  tracks reusable simulator comparisons as deferred work.
+-   [Add multiphase route scan](nav-21-add-multiphase-route-scan.md) supplies the
+    existing lifecycle and private state.
+-   [Show layered scan progress](nav-30-show-layered-scan-progress.md) consumes the
+    public progress contract.
+-   [Route scanning idea](../../docs/ideas/route-scanning.md) preserves the intended
+    behavior and deferred module power goals. The original prototype code and
+    reports have been removed.
+-   [Ship configuration comparison](ship-02-add-ship-configuration-comparison.md)
+    tracks reusable simulator comparisons as deferred work.
