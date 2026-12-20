@@ -1,3 +1,4 @@
+import { gameSpeed, realSeconds } from '@helm/core';
 import { explorationDisplay } from '@helm/shell';
 import { formatTime, type LcarsTone, type ShipRing } from '@helm/ui';
 import {
@@ -30,6 +31,12 @@ export function age(when: string, now: number) {
 		return Math.floor(minutes / 60) + ' h ago';
 	}
 	return Math.floor(minutes / 1440) + ' d ago';
+}
+
+function wait(seconds: number) {
+	return gameSpeed() > 1
+		? formatTime(realSeconds(seconds)) + ' real'
+		: formatTime(seconds);
 }
 
 const fraction = (value: number) => Math.min(1, Math.max(0, value));
@@ -125,7 +132,7 @@ export function activity(
 	if (active) {
 		stamp =
 			remaining > 0
-				? 'Next update · ' + formatTime(remaining)
+				? 'Next update · ' + wait(remaining)
 				: 'Awaiting update';
 	}
 	if (isJump(action)) {
@@ -196,7 +203,7 @@ export function activity(
 		}
 		if (active && scan) {
 			if (remaining > 0) {
-				stamp = 'Next check · ' + formatTime(remaining);
+				stamp = 'Next check · ' + wait(remaining);
 			}
 			sweep = getScanSweep(action, now).fraction;
 			if (due && scan.cycle_seconds) {

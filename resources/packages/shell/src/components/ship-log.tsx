@@ -1,3 +1,4 @@
+import { gameNow, gameSpeed } from '@helm/core';
 /**
  * Ship Log — reverse-chronological feed of ship actions.
  *
@@ -74,13 +75,13 @@ export function ShipLog({ shipId }: ShipLogProps) {
 		[shipId]
 	);
 
-	const [today, setToday] = useState(() => new Date());
+	const [today, setToday] = useState(() => new Date(gameNow()));
 	useEffect(() => {
 		const midnight = new Date(today);
 		midnight.setHours(24, 0, 0, 0);
 		const timer = setTimeout(
-			() => setToday(new Date()),
-			Math.max(0, midnight.getTime() - Date.now())
+			() => setToday(new Date(gameNow())),
+			Math.max(1, (midnight.getTime() - gameNow()) / gameSpeed())
 		);
 		return () => clearTimeout(timer);
 	}, [today]);

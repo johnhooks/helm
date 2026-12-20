@@ -1,3 +1,4 @@
+import { gameSpeed } from '@helm/core';
 /**
  * Bridge — astrometric viewport showing the real star map.
  *
@@ -312,6 +313,7 @@ export function BridgePage() {
 					<div className="helm-sky-heading">
 						<small>
 							{local ? systemViewLabel : 'Astrometrics · LY'}
+							{gameSpeed() > 1 && ` · ${gameSpeed()}×`}
 						</small>
 						<strong>
 							{currentNodeId === null

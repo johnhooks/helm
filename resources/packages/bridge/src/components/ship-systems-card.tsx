@@ -1,3 +1,4 @@
+import { gameNow, gameSpeed } from '@helm/core';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -44,9 +45,12 @@ type Vitals = Pick<
 >;
 
 function usePower(ship: Vitals, rate: number) {
-	const [now, setNow] = useState(Date.now);
+	const [now, setNow] = useState(gameNow);
 	useEffect(() => {
-		const timer = setInterval(() => setNow(Date.now()), 5000);
+		const timer = setInterval(
+			() => setNow(gameNow()),
+			gameSpeed() > 1 ? 1000 : 5000
+		);
 		return () => clearInterval(timer);
 	}, []);
 	const recharge =

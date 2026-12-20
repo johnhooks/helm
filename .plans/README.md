@@ -72,8 +72,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [clock-04-synchronize-bridge-game-time](tasks/clock-04-synchronize-bridge-game-time.md) -
-    Synchronize Bridge views with game time. `ui` `p2`
 -   [clock-05-control-local-game-speed](tasks/clock-05-control-local-game-speed.md) -
     Control local game speed through WP-CLI. `dev` `p2`
 -   [clock-06-verify-accelerated-gameplay](tasks/clock-06-verify-accelerated-gameplay.md) -
@@ -190,6 +188,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [clock-04-synchronize-bridge-game-time](tasks/clock-04-synchronize-bridge-game-time.md) -
+    Synchronize Bridge views with game time. `ui` `p2`
 -   [clock-03-expose-game-time-to-clients](tasks/clock-03-expose-game-time-to-clients.md) -
     Expose game time and checkpoint estimates. `rest` `p2`
 -   [clock-02-advance-gameplay-on-game-time](tasks/clock-02-advance-gameplay-on-game-time.md) -

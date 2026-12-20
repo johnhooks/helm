@@ -1,3 +1,4 @@
+import { gameNow } from '@helm/core';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import {
@@ -40,7 +41,7 @@ export function flightEnd(action: ShipAction) {
 
 export function flightTime(action: ShipAction) {
 	const active = isActive(action);
-	const end = active ? new Date() : flightEnd(action);
+	const end = active ? new Date(gameNow()) : flightEnd(action);
 	const elapsed = end.getTime() - flightDate(action.created_at).getTime();
 	const stamp = Number.isFinite(end.getTime())
 		? formatTime(end.toISOString())
@@ -61,7 +62,7 @@ export function flightPower(value?: number | null) {
 // The next check is the only debit we can project with the current loadout.
 export function useFlightPower(shipId: number, due: string | null) {
 	const at = due ? flightDate(due).getTime() : NaN;
-	const upcoming = at > Date.now();
+	const upcoming = at > gameNow();
 	return useSelect(
 		(select) => {
 			if (!upcoming) {

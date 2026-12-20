@@ -1,3 +1,4 @@
+import { gameSpeed, realSeconds } from '@helm/core';
 import type { HelmError } from '@helm/errors';
 import {
 	DraftActionControls,
@@ -13,6 +14,7 @@ import {
 	SystemGrid,
 	RouteItinerary,
 	ForecastChart,
+	formatTime,
 } from '@helm/ui';
 import type { RouteItineraryProps } from '@helm/ui';
 import {
@@ -132,6 +134,7 @@ export function DraftScanCard({
 				<div className="helm-scan-preview helm-mt-4">
 					<ForecastChart
 						points={preview.points}
+						formatTime={gameSpeed() > 1 ? forecastTime : undefined}
 						label={__(
 							'Estimated energy remaining, scan power draw, and cumulative discovery chance',
 							'helm'
@@ -194,5 +197,15 @@ export function DraftScanCard({
 				<RouteItinerary {...itinerary} className="helm-mt-4" />
 			)}
 		</LogCard>
+	);
+}
+
+function forecastTime(hours: number) {
+	const seconds = Math.round(hours * 3600);
+	return sprintf(
+		/* translators: 1: elapsed game duration, 2: approximate real duration. */
+		__('%1$s game · %2$s real', 'helm'),
+		formatTime(seconds),
+		formatTime(realSeconds(seconds))
 	);
 }

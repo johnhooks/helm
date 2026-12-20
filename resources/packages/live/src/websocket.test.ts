@@ -25,7 +25,10 @@ vi.mock('@wordpress/data', () => ({
 	select: () => mocks.selectors,
 	subscribe: () => vi.fn(),
 }));
-vi.mock('@helm/core', () => ({ log: { warn: vi.fn() } }));
+vi.mock('@helm/core', () => ({
+	log: { warn: vi.fn() },
+	refreshGameClock: vi.fn(),
+}));
 vi.mock('./store', () => ({ store: {} }));
 vi.mock('pusher-js', () => ({
 	default: class {

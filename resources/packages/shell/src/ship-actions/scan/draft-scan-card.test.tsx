@@ -1,3 +1,4 @@
+import { setGameClock } from '@helm/core';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { DraftAction } from '@helm/actions';
@@ -105,4 +106,27 @@ describe('DraftScanCard', () => {
 		const texts = Array.from(placeholders).map((el) => el.textContent);
 		expect(texts.some((t) => t?.includes('--'))).toBe(true);
 	});
+});
+
+it('shows both time scales on the route forecast without changing the plotted power', () => {
+	const now = new Date().toISOString();
+	setGameClock({ server_time: now, game_time: now, speed: 60 });
+	try {
+		render(
+			<DraftScanCard
+				draft={draft}
+				targetName={TARGET_NAME}
+				preview={preview}
+				{...draftProps}
+			/>
+		);
+		expect(screen.getByLabelText('Forecast time')).toHaveTextContent(
+			/game · .* real/
+		);
+		expect(screen.getByText('12.0').closest('dl')).toHaveTextContent(
+			'MJ/HR'
+		);
+	} finally {
+		setGameClock({ server_time: now, game_time: now, speed: 1 });
+	}
 });

@@ -1,5 +1,5 @@
 import { dispatch, select, subscribe } from '@wordpress/data';
-import { log } from '@helm/core';
+import { log, refreshGameClock } from '@helm/core';
 import { store } from './store';
 import { createWebsocketClient } from './websocket/client';
 import { createWebsocketReplay } from './websocket/replay';
@@ -17,6 +17,7 @@ export function registerWebsocketTransport(): (() => void) | undefined {
 	const channels = new Set<string>();
 	const ready = new Set<string>();
 	let disposed = false;
+	let connected = false;
 	let resumeTimer: number | undefined;
 	function cancelResume(): void {
 		window.clearTimeout(resumeTimer);
@@ -74,7 +75,12 @@ export function registerWebsocketTransport(): (() => void) | undefined {
 	function onState({ current }: { current: string }): void {
 		if (current !== 'connected') {
 			ready.clear();
+			return;
 		}
+		if (connected) {
+			void refreshGameClock();
+		}
+		connected = true;
 	}
 
 	function recover(): void {

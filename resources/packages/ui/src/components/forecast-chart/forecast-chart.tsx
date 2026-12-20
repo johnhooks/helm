@@ -25,8 +25,14 @@ export interface ForecastChartProps {
 	points: Array<{ hours: number; [key: string]: number }>;
 	series: [ForecastSeries, ForecastSeries, ...ForecastSeries[]];
 	label: string;
+	formatTime?: (hours: number) => string;
 }
-export function ForecastChart({ points, series, label }: ForecastChartProps) {
+export function ForecastChart({
+	points,
+	series,
+	label,
+	formatTime = formatHours,
+}: ForecastChartProps) {
 	const container = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(320);
 	const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -122,7 +128,7 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 			<div className="helm-forecast-chart__time">
 				<span>{__('Time', 'helm')}</span>
 				<output aria-label={__('Forecast time', 'helm')}>
-					{formatHours(selected.hours)}
+					{formatTime(selected.hours)}
 				</output>
 			</div>
 			<svg
@@ -132,7 +138,7 @@ export function ForecastChart({ points, series, label }: ForecastChartProps) {
 				role="img"
 				aria-label={`${label} over ${formatHours(
 					horizon
-				)}. At ${formatHours(selected.hours)}, ${series
+				)}. At ${formatTime(selected.hours)}, ${series
 					.map((item) => `${item.label}: ${format(item.key)}`)
 					.join(', ')}.`}
 				onPointerMove={inspect}

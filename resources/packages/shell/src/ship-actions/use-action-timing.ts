@@ -1,3 +1,4 @@
+import { gameSpeed } from '@helm/core';
 import { useEffect, useState } from 'react';
 import { getProgressPercentage, getRemainingSeconds } from './utils';
 
@@ -19,7 +20,7 @@ export function useActionTiming(
 		}
 		const timer = setInterval(
 			() => setRemaining(getRemainingSeconds(deferredUntil)),
-			1000
+			gameSpeed() > 1 ? 250 : 1000
 		);
 		return () => clearInterval(timer);
 	}, [active, deferredUntil]);

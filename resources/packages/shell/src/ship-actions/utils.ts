@@ -1,3 +1,4 @@
+import { gameNow } from '@helm/core';
 import { actionTimestamp } from '@helm/actions';
 
 export function formatTime(iso: string): string {
@@ -23,7 +24,7 @@ export function getRemainingSeconds(deferredUntil: string | null): number {
 	if (!Number.isFinite(target)) {
 		return 0;
 	}
-	return Math.max(0, Math.ceil((target - Date.now()) / 1000));
+	return Math.max(0, Math.ceil((target - gameNow()) / 1000));
 }
 
 export function getProgressPercentage(

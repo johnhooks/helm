@@ -101,3 +101,8 @@ cadence and observed lag separately from the predicted real wait.
     samples. The same order showed 300 seconds at 1×, five at 60× and zero when due
     without resolving it. Broadcast projections use the same resource. Live MCP
     verification follows in CLOCK-06.
+
+-   **CLOCK-04** 1,408 browser unit tests and 59 Playwright checks passed. The route
+    forecast shows game and real duration at accelerated speed. Expired countdowns
+    wait for server confirmation. TypeScript and changed-file ESLint passed. Two-tab
+    live verification follows in CLOCK-06.

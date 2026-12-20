@@ -1,3 +1,4 @@
+import { setGameClock, refreshGameClock } from '@helm/core';
 /**
  * Helm Bridge — admin application entry point.
  *
@@ -13,6 +14,25 @@ import './fullscreen.css';
 
 const rootElement = document.querySelector('.helm-bridge-root');
 if (rootElement) {
+	const { clock } = window.helm.settings;
+	if (clock) {
+		setGameClock(clock);
+		if (clock.speed > 1) {
+			void refreshGameClock();
+		}
+		const resume = () => {
+			if (!document.hidden) {
+				void refreshGameClock();
+			}
+		};
+		document.addEventListener('visibilitychange', resume);
+		window.addEventListener('online', resume);
+		window.addEventListener('pageshow', (event) => {
+			if (event.persisted) {
+				resume();
+			}
+		});
+	}
 	const path = new URLSearchParams(window.location.search).get('path') || '/';
 	if (window.helm.settings.shipId && (path === '/' || path === '/timeline')) {
 		// Start the same resolver used by the routes while the ship loads.

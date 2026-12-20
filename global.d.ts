@@ -1,5 +1,6 @@
 declare global {
 	interface HelmSettings {
+		clock?: import('@helm/core').ClockSample;
 		diagnostics?: {
 			origin: string | null;
 			shipName: string | null;

@@ -1,3 +1,4 @@
+import { gameNow } from '@helm/core';
 import { __ } from '@wordpress/i18n';
 import { isActive, type ShipAction, type SystemScanQuote } from '@helm/actions';
 import { EventTracks, SignalRates } from '@helm/ui';
@@ -47,7 +48,7 @@ export function SearchChannels({
 
 export function DiscoveryHistory({ action }: { action: ShipAction<'survey'> }) {
 	const finds = action.result?.discoveries ?? [];
-	const end = isActive(action) ? Date.now() : flightEnd(action).getTime();
+	const end = isActive(action) ? gameNow() : flightEnd(action).getTime();
 	const duration = Math.floor(
 		(end - flightDate(action.created_at).getTime()) / 1000
 	);

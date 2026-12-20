@@ -1,3 +1,5 @@
+import { gameNow, gameSpeed } from '@helm/core';
+import { __ } from '@wordpress/i18n';
 import {
 	createContext,
 	useContext,
@@ -11,7 +13,7 @@ import { useSelect, useSuspenseSelect } from '@wordpress/data';
 import { store as actionsStore, isActive } from '@helm/actions';
 import { store as navStore } from '@helm/nav';
 import { useShip } from '@helm/ships';
-import { GameShell, ActivitySummary } from '@helm/ui';
+import { GameShell, ActivitySummary, Readout } from '@helm/ui';
 import { ShipLog, SystemRecordsProvider } from '@helm/shell';
 import type { NavigationTargetSelectEvent, SkyCamera } from '@helm/astrometric';
 import { SystemDiscoveries } from '../components/system-discoveries';
@@ -42,16 +44,17 @@ export function useShipActivity() {
 		}),
 		[shipId]
 	);
-	const [now, setNow] = useState(Date.now);
+	const [now, setNow] = useState(gameNow);
 	const running = !!action && isActive(action);
 	useEffect(() => {
 		const update = () => {
 			if (!document.hidden) {
-				setNow(Date.now());
+				setNow(gameNow());
 			}
 		};
 		update();
-		const timer = setInterval(update, running ? 1000 : 30000);
+		const cadence = gameSpeed() > 1 ? 250 : 1000;
+		const timer = setInterval(update, running ? cadence : 30000);
 		document.addEventListener('visibilitychange', update);
 		return () => {
 			clearInterval(timer);
@@ -116,7 +119,7 @@ export function WorkFinished() {
 			const node = getNode(id);
 			return node && 'title' in node ? node.title : 'Node ' + id;
 		},
-		Date.now()
+		gameNow()
 	);
 	return <FlightLink action={action} summary={summary} noticeOnly />;
 }
@@ -173,6 +176,15 @@ export function Game() {
 								<Link to="/" search={true}>
 									‹ Star map
 								</Link>
+								{gameSpeed() > 1 && (
+									<Readout
+										label={__('Game speed', 'helm')}
+										value={gameSpeed()}
+										unit="×"
+										size="sm"
+										tone="gold"
+									/>
+								)}
 								<ShipLinks />
 							</>
 						)

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: ui
 priority: p2
 depends_on:
@@ -24,3 +24,10 @@ Keep animations and network timers at normal speed.
 Test two tabs, a direct Timeline visit and a reload during a running scan. A
 countdown reaching zero still waits for authoritative server results. Verify the
 normal-speed layout with the existing design guidance.
+
+## Verification
+
+1,408 browser unit tests and 59 Playwright checks passed. The route forecast shows
+game and real duration at accelerated speed. Expired countdowns wait for server
+confirmation. TypeScript and changed-file ESLint passed. Two-tab live verification
+follows in CLOCK-06.

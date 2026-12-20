@@ -1,3 +1,4 @@
+import { gameNow } from '@helm/core';
 import { __, sprintf } from '@wordpress/i18n';
 import { FlightEntry } from '@helm/ui';
 import type { FlightReading, RouteItineraryProps } from '@helm/ui';
@@ -40,7 +41,7 @@ export function ActiveScanCard({
 		return null;
 	}
 
-	const sweep = getScanSweep(action, Date.now());
+	const sweep = getScanSweep(action, gameNow());
 	const readings: FlightReading[] = [];
 	const chance = scan?.discovery_chance;
 	if (typeof chance === 'number' && Number.isFinite(chance)) {
