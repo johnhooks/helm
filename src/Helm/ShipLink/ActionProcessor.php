@@ -6,6 +6,7 @@ namespace Helm\ShipLink;
 
 use Helm\Database\LockUnavailableException;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
 use Psr\Log\LoggerInterface;
@@ -23,6 +24,7 @@ final class ActionProcessor
     private const MAX_BATCHES_PER_RUN = 4;
 
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ActionRepository $actionRepository,
         private readonly ActionResolver $actionResolver,
         private readonly LoggerInterface $logger,
@@ -94,7 +96,7 @@ final class ActionProcessor
                     ]);
                 } elseif (
                     $phases[$action->id] < self::MAX_PHASES_PER_ACTION
-                    && ($action->deferred_until === null || $action->deferred_until <= Date::now())
+                    && ($action->deferred_until === null || $action->deferred_until <= $this->gameClock->now())
                 ) {
                     $queue->insert($action, $this->priority($action));
                     continue;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\CLI;
 
+use Helm\Lib\GameClock;
 use Helm\Celestials\CelestialService;
 use Helm\Database\Transaction;
 use Helm\Exceptions\HelmException;
@@ -32,6 +33,7 @@ use function WP_CLI\Utils\format_items;
 class ShipCommand
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipFactory $factory,
         private readonly ShipStateRepository $stateRepository,
         private readonly LoadoutFactory $loadoutFactory,
@@ -763,7 +765,7 @@ class ShipCommand
         } else {
             $remaining = null;
             if ($currentAction->deferred_until !== null) {
-                $remaining = max(0, $currentAction->deferred_until->getTimestamp() - time());
+                $remaining = max(0, $currentAction->deferred_until->getTimestamp() - $this->gameClock->now()->getTimestamp());
             }
 
             $actionLabel = $currentAction->type->label();

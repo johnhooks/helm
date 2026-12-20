@@ -6,6 +6,7 @@ namespace Helm\Simulation\Memory;
 
 use DateTimeImmutable;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionClaims;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\ActionType;
@@ -19,6 +20,10 @@ use BadMethodCallException;
 final class MemoryActionRepository implements ActionRepository, TransactionalStore
 {
     use RestoresTransactionState;
+
+    public function __construct(private readonly GameClock $gameClock)
+    {
+    }
 
     /** @return array<string, mixed> */
     protected function transactionState(): array
@@ -82,7 +87,7 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
     {
         return array_values(array_filter(
             $this->actions,
-            static fn (Action $a) => $a->status === ActionStatus::Pending && $a->isReady(),
+            fn (Action $a) => $a->status === ActionStatus::Pending && $a->isReady(Date::now(), $this->gameClock->now()),
         ));
     }
 
@@ -185,7 +190,8 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
     public function claimReady(int $limit): ActionClaims
     {
         $now = Date::now();
-        $ready = array_filter($this->actions, static fn (Action $action): bool => $action->isReady($now));
+        $gameNow = $this->gameClock->at($now);
+        $ready = array_filter($this->actions, static fn (Action $action): bool => $action->isReady($now, $gameNow));
         usort($ready, static fn (Action $a, Action $b): int =>
             [$a->deferred_until, $a->id] <=> [$b->deferred_until, $b->id]);
         $claimed = [];
@@ -238,7 +244,8 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
     public function claim(int $actionId): bool
     {
         $action = $this->find($actionId);
-        if ($action === null || ! $action->isReady()) {
+        $now = Date::now();
+        if ($action === null || ! $action->isReady($now, $this->gameClock->at($now))) {
             return false;
         }
 

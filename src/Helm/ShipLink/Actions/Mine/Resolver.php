@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Helm\ShipLink\Actions\Mine;
 
 use Helm\Core\ErrorCode;
-use Helm\Lib\Date;
 use Helm\ShipLink\Actions\AcquisitionCycle;
 use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\DiscoveryKind;
@@ -33,7 +32,7 @@ final class Resolver implements ActionHandler
 
     public function handle(Action $action, Ship $ship): void
     {
-        if ($action->deferred_until === null || $action->deferred_until > Date::now()) {
+        if ($action->deferred_until === null || $action->deferred_until > $ship->now()) {
             return;
         }
         $params = Params::fromArray($action->params);

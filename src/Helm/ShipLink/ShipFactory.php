@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
 use Helm\Database\QueryFailure;
 use Helm\Exceptions\HelmException;
@@ -39,6 +40,7 @@ final class ShipFactory
     private $identityResolver;
 
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipStateRepository $stateRepository,
         private readonly LoadoutFactory $loadoutFactory,
         private readonly NavigationService $navigationService,
@@ -134,6 +136,7 @@ final class ShipFactory
         );
 
         return new Ship(
+            gameClock: $this->gameClock,
             identity: $ship,
             state: $state,
             loadout: $loadout,

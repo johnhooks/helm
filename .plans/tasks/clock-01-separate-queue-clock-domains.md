@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 depends_on:
@@ -25,3 +25,9 @@ health checks and the
 Test a due action under a live lease, an expired lease, a pending retry and a late
 worker catching up multiple phases at 60×. Confirm a second worker cannot repeat a
 charge or award. Preserve bounded queue processing.
+
+## Verification
+
+217 queue, simulation and action tests passed. Five overdue jump legs resolved once
+at 1× and 60×. A 300-second deadline became eligible after five real seconds while
+live leases and the 60-second retry remained protected. PHPStan and PHPCS passed.

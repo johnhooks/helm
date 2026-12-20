@@ -86,3 +86,8 @@ cadence and observed lag separately from the predicted real wait.
     minute at 60×. Returning to 1× preserved the offset and fractional seconds.
     Invalid input left the saved clock unchanged and an injected read failure
     returned 503.
+
+-   **CLOCK-01** 217 queue, simulation and action tests passed. Five overdue jump
+    legs resolved once at 1× and 60×. A 300-second deadline became eligible after
+    five real seconds while live leases and the 60-second retry remained protected.
+    PHPStan and PHPCS passed.

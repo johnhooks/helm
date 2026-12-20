@@ -18,6 +18,14 @@ It persists the command, execution state, public results, and lifecycle in
 | `retry_at`, `attempts`       | Earliest technical retry and consecutive failures at this checkpoint.                                           |
 | `created_at`, `updated_at`   | Record timestamps.                                                                                              |
 
+## Queue timing
+
+Compare `deferred_until` with the Origin game clock. Worker leases
+(`processing_at`) and technical backoff (`retry_at`) always use real UTC.
+A speed change never rewrites a queued deadline. A five-minute cycle at
+60× becomes eligible after five real seconds, subject to the normal worker
+poll, claim and retry rules.
+
 ## Usage
 
 Validation and initialization establish `params`, including server-captured context

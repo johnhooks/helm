@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\CLI;
 
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -25,6 +26,7 @@ use function WP_CLI\Utils\format_items;
 class ActionCommand
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ActionProcessor $processor,
         private readonly ActionRepository $repository,
         private readonly LoggerInterface $logger,
@@ -384,7 +386,8 @@ class ActionCommand
 
         $rows = [];
         foreach ($actions as $action) {
-            $ready = $action->isReady() ? 'Yes' : 'No';
+            $now = Date::now();
+            $ready = $action->isReady($now, $this->gameClock->at($now)) ? 'Yes' : 'No';
             $deferredUntil = $action->deferred_until?->format('Y-m-d H:i:s') ?? '-';
 
             $rows[] = [

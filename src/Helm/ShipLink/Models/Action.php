@@ -120,13 +120,13 @@ final class Action extends Model
     /**
      * Check if this action is ready to process.
      */
-    public function isReady(?DateTimeImmutable $now = null): bool
+    public function isReady(?DateTimeImmutable $now = null, ?DateTimeImmutable $gameNow = null): bool
     {
         $now ??= Date::now();
         return !$this->status->isFinalState()
             && !$this->isBlocked()
             && ($this->processing_at === null || $this->processing_at < Date::subSeconds($now, self::LEASE_SECONDS))
-            && ($this->deferred_until === null || $this->deferred_until <= $now)
+            && ($this->deferred_until === null || $this->deferred_until <= ($gameNow ?? $now))
             && ($this->retry_at === null || $this->retry_at <= $now)
             && ($this->status === ActionStatus::Pending || $this->deferred_until !== null
                 || $this->retry_at !== null || $this->processing_at !== null);

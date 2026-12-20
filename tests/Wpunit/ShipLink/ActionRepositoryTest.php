@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\ShipLink;
 
+use Helm\Lib\GameClock;
 use DateTimeImmutable;
 use Helm\ShipLink\WpdbActionRepository;
 use Helm\ShipLink\ActionStatus;
@@ -27,7 +28,7 @@ class ActionRepositoryTest extends WPTestCase
         parent::_before();
         $this->tester->haveOrigin();
 
-        $this->repository = new WpdbActionRepository();
+        $this->repository = new WpdbActionRepository(helm(GameClock::class));
     }
 
     public function test_latest_scan_is_scoped_to_ship_origin_and_target(): void

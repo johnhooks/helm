@@ -28,7 +28,7 @@ final class Resolver implements ActionHandler
 
     public function handle(Action $action, Ship $ship): void
     {
-        if ($action->status->isFinalState() || $action->deferred_until === null || $action->deferred_until > Date::now()) {
+        if ($action->status->isFinalState() || $action->deferred_until === null || $action->deferred_until > $ship->now()) {
             return;
         }
         $params = Params::fromArray($action->params);

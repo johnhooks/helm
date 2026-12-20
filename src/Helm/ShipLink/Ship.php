@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use DateTimeImmutable;
+use Helm\Lib\GameClock;
 use Helm\Core\ErrorCode;
 use Helm\ShipLink\Contracts\Cargo;
 use Helm\ShipLink\Contracts\Hull;
@@ -31,6 +33,7 @@ use WP_Error;
 final class Ship implements ShipLink
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private ShipIdentity $identity,
         private ShipState $state,
         private Loadout $loadout,
@@ -42,6 +45,11 @@ final class Ship implements ShipLink
         private Hull $hullSystem,
         private Cargo $cargoSystem,
     ) {
+    }
+
+    public function now(): DateTimeImmutable
+    {
+        return $this->gameClock->now();
     }
 
     public function getState(): ShipState

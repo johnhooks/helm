@@ -12,6 +12,8 @@ use Helm\Database\Contracts\Transactions;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Lib\Date;
+use Helm\Lib\Clock;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\RandomSource;
@@ -79,6 +81,8 @@ class Simulation extends Module
         $container = helm()->getContainer();
         $this->previousTime = Date::getTestNow();
         $services = [
+            Clock::class,
+            GameClock::class,
             Transactions::class,
             SystemCatalog::class,
             DiscoveryRepository::class,

@@ -9,6 +9,7 @@ use Helm\Database\QueryFailure;
 use Helm\Database\Schema;
 use Helm\Database\Transaction;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Lib\HydratesModels;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
@@ -26,6 +27,10 @@ use ValueError;
 final class WpdbActionRepository implements ActionRepository
 {
     use HydratesModels;
+
+    public function __construct(private readonly GameClock $gameClock)
+    {
+    }
 
     /**
      * Column mapping for property names to database columns.
@@ -499,7 +504,7 @@ final class WpdbActionRepository implements ActionRepository
              AND (status = %s OR deferred_until IS NOT NULL OR processing_at IS NOT NULL OR retry_at IS NOT NULL)",
             ActionStatus::Pending->value,
             ActionStatus::Running->value,
-            Date::toString($now),
+            Date::toString($this->gameClock->at($now)),
             Date::toString(Date::subSeconds($now, Action::LEASE_SECONDS)),
             Date::toString($now),
             Action::MAX_ATTEMPTS,

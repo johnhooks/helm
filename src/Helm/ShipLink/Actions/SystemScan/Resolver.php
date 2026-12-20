@@ -32,7 +32,7 @@ final class Resolver implements ActionHandler
     {
         $params = Params::fromArray($action->params);
         $at = $action->deferred_until;
-        if ($at === null || $at > Date::now()) {
+        if ($at === null || $at > $ship->now()) {
             return;
         }
         if ($ship->getState()->node_id !== $params->nodeId) {

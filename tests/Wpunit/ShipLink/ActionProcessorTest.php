@@ -6,6 +6,7 @@ namespace Tests\Wpunit\ShipLink;
 
 use DateTimeImmutable;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\ShipLink\ActionProcessor;
@@ -40,7 +41,7 @@ class ActionProcessorTest extends WPTestCase
 
         $this->tester->haveOrigin();
 
-        $this->repository = new WpdbActionRepository();
+        $this->repository = new WpdbActionRepository(helm(GameClock::class));
         $this->stateRepository = new WpdbShipStateRepository();
         $this->nodeRepository = helm(NodeRepository::class);
         $this->edgeRepository = helm(EdgeRepository::class);
@@ -199,7 +200,17 @@ class ActionProcessorTest extends WPTestCase
 
     public function test_process_ready_drains_fully_overdue_route_jump_in_one_pass(): void
     {
-        Date::setTestNow('2026-04-10 00:00:00');
+        $this->drainOverdueJump(1);
+    }
+
+    public function test_accelerated_worker_drains_each_overdue_leg_once(): void
+    {
+        $this->drainOverdueJump(60);
+    }
+
+    private function drainOverdueJump(int $speed): void
+    {
+        Date::setTestNow('2026-03-31 00:00:00');
 
         $nodes = [];
         for ($i = 0; $i <= 5; $i++) {
@@ -237,7 +248,17 @@ class ActionProcessorTest extends WPTestCase
         $this->repository->insert($action);
         $this->stateRepository->updateCurrentAction($ship->postId(), $action->id);
 
-        $result = $this->processor->processReady();
+        $clock = helm(GameClock::class);
+        $clock->changeSpeed($speed);
+        try {
+            Date::advanceTestNow(intdiv(10 * DAY_IN_SECONDS, $speed));
+            $result = $this->processor->processReady();
+            $this->assertSame(0, $this->processor->processReady()->processed);
+        } finally {
+            // Restore the shared test container to matching UTC and game time.
+            Date::setTestNow('2026-03-31 00:00:00');
+            $clock->changeSpeed(1);
+        }
 
         $this->assertSame(1, $result->processed);
 

@@ -7,7 +7,12 @@ namespace Tests\Wpunit\ShipLink;
 use Helm\CLI\ActionCommand;
 use Helm\Database\LockUnavailableException;
 use Helm\Database\Schema;
+use Helm\Lib\Clock;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
+use Helm\Origin\Origin;
+use Helm\ShipLink\WpdbActionRepository;
+use Psr\Log\NullLogger;
 use Helm\ShipLink\ActionProcessor;
 use Helm\ShipLink\ActionResolver;
 use Helm\ShipLink\ClaimLostException;
@@ -57,6 +62,38 @@ class ActionQueueTest extends WPTestCase
         $this->assertTrue($this->actions->insert($action));
 
         return $action;
+    }
+
+    public function test_acceleration_only_advances_game_deadlines(): void
+    {
+        $now = Date::now();
+        $clock = new GameClock(new Clock(), new Origin(), new NullLogger());
+        $clock->changeSpeed(60);
+        $this->actions = new WpdbActionRepository($clock);
+
+        $due = Date::addSeconds($now, 300);
+        $first = $this->insert(['deferred_until' => $due]);
+        $second = $this->insert(['deferred_until' => $due]);
+        $held = $this->insert(['deferred_until' => $due, 'processing_at' => $now]);
+        $retry = $this->insert(['deferred_until' => $due, 'retry_at' => Date::addSeconds($now, 60)]);
+        Date::advanceTestNow(4);
+        $this->assertFalse($first->isReady(Date::now(), $clock->now()));
+        $this->assertSame([], $this->actions->claimReady(10)->actions);
+
+        Date::advanceTestNow(1);
+        $this->assertTrue($first->isReady(Date::now(), $clock->now()));
+        $this->assertTrue($this->actions->claim($first->id));
+        $this->assertSame([$second->id], array_column($this->actions->claimReady(10)->actions, 'id'));
+        $this->assertEquals(Date::now(), $this->actions->find($first->id)->processing_at);
+        $this->assertFalse($held->isReady(Date::now(), $clock->now()));
+        $this->assertFalse($retry->isReady(Date::now(), $clock->now()));
+
+        Date::advanceTestNow(55);
+        $this->assertTrue($this->actions->claim($retry->id));
+        $this->assertFalse($this->actions->claim($held->id));
+        Date::advanceTestNow(Action::LEASE_SECONDS - 59);
+        $this->assertTrue($this->actions->claim($held->id));
+        $this->assertFalse($this->actions->claim($first->id));
     }
 
     public function test_idle_poll_leaves_future_held_and_terminal_actions_alone(): void
