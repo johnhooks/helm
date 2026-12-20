@@ -81,6 +81,10 @@ final readonly class ActionProcessor implements ProcessorInterface
                 $fields[$key] = $value;
             }
         }
+        $reason = $action->result['stop_reason'] ?? null;
+        if (is_string($reason) && preg_match('/^[a-z_]{1,48}$/D', $reason) === 1) {
+            $fields['stop_reason'] = $reason;
+        }
         return $fields;
     }
 }

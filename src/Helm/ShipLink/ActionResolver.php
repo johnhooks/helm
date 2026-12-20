@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Logging\Checkpoint;
+use Helm\Logging\Diagnostics;
 use Helm\Core\ErrorCode;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
@@ -40,6 +42,7 @@ final class ActionResolver
         private readonly ShipFactory $shipFactory,
         private readonly EventDispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly Diagnostics $diagnostics,
         private readonly Transactions $transactions,
     ) {
     }
@@ -114,10 +117,25 @@ final class ActionResolver
 
     private function resolveAndDispatch(Action $action, ActionHandler $resolver): Action
     {
-        return $this->transactions->run(function () use ($action, $resolver): Action {
+        $trace = $this->diagnostics->begin($action, $this->gameClock);
+        try {
+            $result = $this->applyCheckpoint($action, $resolver, $trace);
+        } catch (Throwable $error) {
+            $trace?->finish($error);
+            throw $error;
+        }
+        $trace?->finish();
+        return $result;
+    }
+
+    private function applyCheckpoint(Action $action, ActionHandler $resolver, ?Checkpoint $trace): Action
+    {
+        return $this->transactions->run(function () use ($action, $resolver, $trace): Action {
             // Build only after locking, so calculations and writes share one snapshot.
             $action = $this->lockCheckpoint($action);
             $ship = $this->shipFactory->build($action->ship_post_id);
+
+            $trace?->before($action, $ship);
 
             // Resolver mutates action.result and ship state/systems
             $resolver->handle($action, $ship);
@@ -152,6 +170,7 @@ final class ActionResolver
             }
 
             $this->dispatchUpdates($action, $state);
+            $trace?->after($action, $ship);
 
             return $action;
         });
@@ -236,6 +255,11 @@ final class ActionResolver
             $state = $currentId === $action->id ? $this->clearCurrentAction($action->ship_post_id) : null;
             $this->dispatchUpdates($action, $state);
         });
+        $this->diagnostics->record('action.failed', [
+            'action_id' => $expected->id,
+            'ship_id' => $expected->ship_post_id,
+            'error_code' => $error->errorCode->value,
+        ]);
     }
 
     private function clearCurrentAction(int $shipPostId): ShipState

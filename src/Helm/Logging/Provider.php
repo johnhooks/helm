@@ -22,6 +22,10 @@ final class Provider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->container->singleton(Diagnostics::class, fn (): Diagnostics => new Diagnostics(
+            $this->container->get(LoggerInterface::class),
+            self::diagnosticsEnabled(),
+        ));
         $this->container->singleton(LoggerInterface::class, static function (): LoggerInterface {
             $local = wp_get_environment_type() === 'local';
             $directory = getenv('HELM_LOG_DIR');

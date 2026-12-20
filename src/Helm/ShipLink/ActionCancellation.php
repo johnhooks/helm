@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\Lib\GameClock;
+use Helm\Logging\Diagnostics;
 use Helm\Core\ErrorCode;
 use Helm\Database\Contracts\Transactions;
 use Helm\Database\LockUnavailableException;
@@ -33,6 +34,7 @@ final class ActionCancellation
         private readonly Container $container,
         private readonly EventDispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly Diagnostics $diagnostics,
         private readonly Transactions $transactions,
     ) {
     }
@@ -40,7 +42,7 @@ final class ActionCancellation
     public function cancel(int $actionId): Action
     {
         try {
-            return $this->transactions->run(fn () => $this->cancelLocked($actionId));
+            [$action, $ship] = $this->transactions->run(fn () => $this->cancelLocked($actionId));
         } catch (ActionException $error) {
             throw $error;
         } catch (HelmException $error) {
@@ -54,16 +56,26 @@ final class ActionCancellation
             ]);
             throw new ActionException(ErrorCode::ActionReadFailed, __('Unable to verify cancellation. Check the current action.', 'helm'), $error);
         }
+        if ($ship !== null) {
+            $this->logger->info('Action {action_id} canceled by player request', [
+                'event' => 'action.canceled',
+                'action_id' => $action->id,
+                'ship_id' => $action->ship_post_id,
+            ]);
+            $this->diagnostics->record('action.stopped', ['ship' => $ship, 'action' => $action]);
+        }
+        return $action;
     }
 
-    private function cancelLocked(int $actionId): Action
+    /** @return array{Action, ?Ship} */
+    private function cancelLocked(int $actionId): array
     {
         $action = $this->actions->findForUpdate($actionId);
         if ($action === null) {
             throw new ActionException(ErrorCode::ActionNotFound, __('Action not found.', 'helm'));
         }
         if ($action->status->isFinalState()) {
-            return $action;
+            return [$action, null];
         }
         $handlerClass = $action->type->getCancellationHandlerClass();
         if ($handlerClass === null) {
@@ -88,11 +100,6 @@ final class ActionCancellation
         // Persist the cleared slot before a replacement order can publish a newer state.
         $this->events->dispatch(new ShipStateUpdated($state));
         $this->events->dispatch(new ShipActionUpdated($action, $this->gameClock->sample()));
-        $this->logger->info('Action {action_id} canceled by player request', [
-            'event' => 'action.canceled',
-            'action_id' => $action->id,
-            'ship_id' => $action->ship_post_id,
-        ]);
-        return $action;
+        return [$action, $ship];
     }
 }

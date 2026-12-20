@@ -35,6 +35,12 @@ final class GameClock
         return $this->project($real, $this->state());
     }
 
+    /** Diagnostic reads must never initialize the Origin or issue another query. */
+    public function sampleIfLoaded(): ?ClockSample
+    {
+        return $this->state === null ? null : $this->sample();
+    }
+
     public function sample(): ClockSample
     {
         $state = $this->state();

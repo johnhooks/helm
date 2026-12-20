@@ -62,8 +62,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Ready
 
--   [actions-22-trace-ship-checkpoint-timing](tasks/actions-22-trace-ship-checkpoint-timing.md) -
-    Trace ship checkpoint timing and outcomes. `dev` `p1`
 -   [actions-23-explain-ship-action-calculations](tasks/actions-23-explain-ship-action-calculations.md) -
     Explain ship action calculations. `dev` `p1`
 -   [actions-24-connect-playtests-to-ship-diagnostics](tasks/actions-24-connect-playtests-to-ship-diagnostics.md) -
@@ -197,6 +195,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [actions-22-trace-ship-checkpoint-timing](tasks/actions-22-trace-ship-checkpoint-timing.md) -
+    Trace ship checkpoint timing and outcomes. `dev` `p1`
 -   [actions-21-normalize-ship-and-action-log-context](tasks/actions-21-normalize-ship-and-action-log-context.md) -
     Normalize ship and action log context. `dev` `p1`
 -   [clock-06-verify-accelerated-gameplay](tasks/clock-06-verify-accelerated-gameplay.md) -

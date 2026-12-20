@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\Lib\GameClock;
+use Helm\Logging\Diagnostics;
 use Helm\Core\ErrorCode;
 use Psr\Log\LoggerInterface;
 use Helm\Database\Contracts\Transactions;
@@ -42,6 +43,7 @@ final class ActionFactory
         private readonly ShipFactory $shipFactory,
         private readonly EventDispatcher $events,
         private readonly LoggerInterface $logger,
+        private readonly Diagnostics $diagnostics,
         private readonly Transactions $transactions,
     ) {
     }
@@ -135,6 +137,13 @@ final class ActionFactory
             $this->dispatchUpdates($action, $ship->getState());
 
             $this->transactions->commit();
+            if ($this->diagnostics->enabled) {
+                $this->diagnostics->record('action.started', [
+                    'ship' => $ship,
+                    'action' => $action,
+                    'checkpoint_at' => $action->created_at,
+                ]);
+            }
             $this->logger->info('Action {action_id} queued for ship {ship_id}', [
                 'event' => 'action.queued',
                 'action_id' => $action->id,

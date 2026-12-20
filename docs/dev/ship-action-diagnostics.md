@@ -13,3 +13,17 @@ projection omits the snapshot and marks the record.
 The existing [logging settings](route-scan-work.md) still control output.
 `HELM_LOG_LEVEL=debug` writes immediately. The default warning trigger can discard a
 whole quiet request. See the [design](../ideas/ship-action-diagnostics.md).
+
+## Following a checkpoint
+
+Start with the ship and action IDs on `action.started`. Each `action.checkpoint` has
+its own attempt ID, the original game deadline and an already-loaded clock sample.
+Compare `game_lag_seconds` with real `execution_ms`. A worker catching up can emit
+several intervals for one action in one pass.
+
+Count only `committed` changes. A superseded claim is `skipped`. A failing
+calculation that unwound its transaction is `rolled_back`. A savepoint cannot prove
+that its parent committed, so it reports `unknown`, as does an uncertain commit.
+Check `action.retry_scheduled` for the real retry deadline and saved flag.
+`action.failed`, `action.stopped` and `worker.batch` describe terminal failures,
+player cancellation and nonempty queue passes.

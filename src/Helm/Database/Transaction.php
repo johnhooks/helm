@@ -162,6 +162,12 @@ final class Transaction
         }
     }
 
+    /** True only when this scope will commit the database rather than release a savepoint. */
+    public static function ownsCommit(): bool
+    {
+        return self::$usedSavepoint === [false];
+    }
+
     /**
      * Get current transaction depth (for testing).
      */

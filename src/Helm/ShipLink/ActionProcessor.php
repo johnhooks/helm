@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink;
 
+use Helm\Logging\Diagnostics;
 use Helm\Database\LockUnavailableException;
 use Helm\Lib\Date;
 use Helm\Lib\GameClock;
@@ -28,6 +29,7 @@ final class ActionProcessor
         private readonly ActionRepository $actionRepository,
         private readonly ActionResolver $actionResolver,
         private readonly LoggerInterface $logger,
+        private readonly Diagnostics $diagnostics,
     ) {
     }
 
@@ -136,6 +138,15 @@ final class ActionProcessor
             throw new RuntimeException('Unable to save ship queue changes.', 0, $writeFailure);
         }
 
+        if ($claims->count() > 0 && $this->diagnostics->enabled) {
+            $this->diagnostics->record('worker.batch', [
+                'claimed' => $claims->count(),
+                'phases' => array_sum($phases),
+                'processed' => $processed,
+                'failed' => $failed,
+                'retried' => $retried,
+            ]);
+        }
         return new ProcessingResult($processed, $failed, $retried);
     }
 
@@ -183,7 +194,16 @@ final class ActionProcessor
     private function scheduleRetry(Action $action, int $delay): void
     {
         $retryAt = Date::addSeconds(Date::now(), $delay);
-        if (!$this->actionRepository->releaseForRetry($action, $retryAt)) {
+        $saved = $this->actionRepository->releaseForRetry($action, $retryAt);
+        $this->diagnostics->record('action.retry_scheduled', [
+            'ship_id' => $action->ship_post_id,
+            'action_id' => $action->id,
+            'retry_at' => $retryAt->format(DATE_ATOM),
+            'checkpoint_at' => $action->deferred_until?->format(DATE_ATOM),
+            'retry_seconds' => $delay,
+            'saved' => $saved,
+        ]);
+        if (!$saved) {
             throw new ClaimLostException('The ship checkpoint has changed ownership.');
         }
     }

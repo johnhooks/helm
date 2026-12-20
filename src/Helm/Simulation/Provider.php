@@ -43,6 +43,7 @@ use Helm\ShipLink\ShipFactory;
 use Helm\lucatume\DI52\ServiceProvider;
 use Psr\Log\LoggerInterface;
 use LogicException;
+use Helm\Logging\Diagnostics;
 use Psr\Log\NullLogger;
 use Helm\Navigation\Contracts\RandomSource;
 use Helm\ShipLink\ActionCancellation;
@@ -66,6 +67,7 @@ final class Provider extends ServiceProvider
         $this->container->singleton(RandomSource::class, SimulationRandomSource::class);
 
         $this->container->singleton(LoggerInterface::class, NullLogger::class);
+        $this->container->singleton(Diagnostics::class, new Diagnostics(new NullLogger()));
 
         $this->container->singleton(MemoryShipRegistry::class);
         $this->container->singleton(SystemCatalog::class, MemorySystemCatalog::class);

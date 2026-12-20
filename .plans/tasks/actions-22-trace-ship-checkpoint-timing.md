@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 area: dev
 priority: p1
 depends_on:
@@ -23,3 +23,9 @@ delayed processing, rollback and retries.
 
 Follow the [ship action diagnostics milestone](../ship-action-diagnostics.md) and
 the [design proposal](../../docs/ideas/ship-action-diagnostics.md).
+
+## Verification
+
+Passed 64 WordPress tests (671 assertions) covering frozen overdue intervals, stale
+claims, rollback after dispatch failure, retry, cancellation and worker behavior.
+Reviewed transaction ownership and the detached simulation binding.
