@@ -412,7 +412,7 @@ process actions that are already due. It does not advance time.
 Submissions are not idempotent. After an ambiguous transport failure, inspect the
 ship's `state.current_action_id` and read that action before retrying. Do not poll
 continuously: check at or after the returned checkpoint. Time acceleration is
-separate work tracked in `.plans/tasks/dev-01-time-scale-constant.md`.
+planned in the [game clock milestone](../../.plans/game-clock.md).
 
 ## Remote AI clients
 

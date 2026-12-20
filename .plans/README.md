@@ -3,6 +3,8 @@
 This is the repo-native tracking document for current Helm implementation
 tasks. Completed tasks are archived in `.plans/tasks/.archive/`.
 
+The [game clock milestone](game-clock.md) covers accelerated local playtesting.
+
 Completed locally: [Complete player abilities for WordPress and MCP](player-abilities.md).
 
 The [original discovery prototype](system-discoveries.md) is retained for historical reference.
@@ -40,12 +42,19 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 -   [actions-06-store-private-action-state](tasks/actions-06-store-private-action-state.md) - Store private runtime state on actions. `dev` `p1`
 -   [broadcast-04-handle-stale-event-cursors](tasks/broadcast-04-handle-stale-event-cursors.md) - Handle stale broadcast cursors. `dev` `p1`
--   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Add a time-scale constant for manual testing. `dev` `p2`
+-   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Introduce an Origin game clock. `dev` `p2`
 -   [nav-21-add-multiphase-route-scan](tasks/nav-21-add-multiphase-route-scan.md) - Add multiphase route scan. `navigation` `p2`
 -   [rest-01-add-response-schemas](tasks/rest-01-add-response-schemas.md) - Add response schemas to REST controllers. `rest` `p2`
 -   [test-01-refactor-scan-resolver-test](tasks/test-01-refactor-scan-resolver-test.md) - Refactor scan resolver test to stub navigation service. `testing` `p2`
 
 ## Draft
+
+-   [clock-01-separate-queue-clock-domains](tasks/clock-01-separate-queue-clock-domains.md) - Separate gameplay deadlines from worker timing. `dev` `p2`
+-   [clock-02-advance-gameplay-on-game-time](tasks/clock-02-advance-gameplay-on-game-time.md) - Advance gameplay on game time. `simulation` `p2`
+-   [clock-03-expose-game-time-to-clients](tasks/clock-03-expose-game-time-to-clients.md) - Expose game time and checkpoint estimates. `rest` `p2`
+-   [clock-04-synchronize-bridge-game-time](tasks/clock-04-synchronize-bridge-game-time.md) - Synchronize Bridge views with game time. `ui` `p2`
+-   [clock-05-control-local-game-speed](tasks/clock-05-control-local-game-speed.md) - Control local game speed through WP-CLI. `dev` `p2`
+-   [clock-06-verify-accelerated-gameplay](tasks/clock-06-verify-accelerated-gameplay.md) - Verify accelerated gameplay across clients. `testing` `p2`
 
 -   [ship-03-create-ship-on-user-registration](tasks/ship-03-create-ship-on-user-registration.md) - Create a ship when a user registers. `dev` `p2`
 -   [scan-27-prototype-receiver-side-ship-scans](tasks/scan-27-prototype-receiver-side-ship-scans.md) - Prototype receiver-side ship scans. `dsp` `p2`
