@@ -30,7 +30,8 @@ final class Handler implements ActionHandler
 
     public function handle(Action $action, Ship $ship): void
     {
-        if ($ship->power()->getCurrentPower() <= 0.0) {
+        $start = $action->created_at ?? $ship->now();
+        if ($ship->power()->getCurrentPower($start) <= 0.0) {
             throw new ActionException(ErrorCode::ShipInsufficientPower, __('Recharge before starting this operation.', 'helm'));
         }
         $params = Params::fromArray($action->params);
@@ -63,13 +64,13 @@ final class Handler implements ActionHandler
             $quote['work_per_hour'],
             $quote['power_per_hour'],
             $ship->power()->getRegenRate(),
-            $ship->power()->getCurrentPower(),
+            $ship->power()->getCurrentPower($start),
             resourceRate: $quote['resource_rate'] ?? 0.0,
             salvageRate: $quote['salvage_rate'] ?? 0.0,
         );
         $action->runtime_state = $runtime->toArray();
         $action->result = Result::fromArray([...$quote, ...$progress, 'survey_work' => $work, 'discoveries' => [], 'spent_power' => 0.0])->toArray();
         $action->status = ActionStatus::Pending;
-        $action->deferred_until = Date::addSeconds(Date::now(), $runtime->cycleSeconds);
+        $action->deferred_until = Date::addSeconds($start, $runtime->cycleSeconds);
     }
 }

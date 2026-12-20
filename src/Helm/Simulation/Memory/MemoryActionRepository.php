@@ -120,9 +120,9 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
 
     public function insert(Action $action): bool
     {
-        $now = Date::now();
+        $now = $this->gameClock->now();
         $action->id = $this->nextId++;
-        $action->created_at = $now;
+        $action->created_at ??= $now;
         $action->updated_at = $now;
 
         $this->actions[$action->id] = $action;
@@ -137,7 +137,7 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
             return false;
         }
 
-        $action->updated_at = Date::now();
+        $action->updated_at = $this->gameClock->now();
         $this->actions[$action->id] = $action;
         $action->syncOriginal();
 
@@ -198,7 +198,7 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
 
         foreach (array_slice($ready, 0, $limit) as $action) {
             $action->start();
-            $action->updated_at = Date::now();
+            $action->updated_at = $this->gameClock->now();
             $action->syncOriginal();
             $claimed[] = $action;
         }
@@ -250,7 +250,7 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
         }
 
         $action->start();
-        $action->updated_at = Date::now();
+        $action->updated_at = $this->gameClock->now();
         $action->syncOriginal();
 
         return true;
@@ -266,7 +266,7 @@ final class MemoryActionRepository implements ActionRepository, TransactionalSto
         ) {
             return true;
         }
-        $releasedAt = Date::now();
+        $releasedAt = $this->gameClock->now();
         $current->recordClaimRelease($releasedAt);
         if ($current !== $action) {
             $action->recordClaimRelease($releasedAt);

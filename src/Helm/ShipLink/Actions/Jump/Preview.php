@@ -6,6 +6,7 @@ namespace Helm\ShipLink\Actions\Jump;
 
 use Helm\Core\ErrorCode;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\NavigationService;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\Models\ShipState;
@@ -15,6 +16,7 @@ use Helm\ShipLink\System\Power;
 final readonly class Preview
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private Validator $validator,
         private NavigationService $navigation,
     ) {
@@ -30,7 +32,7 @@ final readonly class Preview
     {
         $edges = $this->validator->route($ship, $params);
         $node = (int) $params->fromNodeId;
-        $at = Date::now();
+        $at = $this->gameClock->now();
         $drive = $ship->propulsion();
         $life = $ship->power()->getCoreLife();
 
@@ -41,7 +43,7 @@ final readonly class Preview
             'power_max' => $ship->power()->getMaxPower(),
             'power_full_at' => $ship->power()->getFullAt(),
         ]);
-        $power = new Power($state, $ship->getLoadout());
+        $power = new Power($state, $ship->getLoadout(), $this->gameClock);
         $legs = [];
         $failure = null;
         $reason = null;

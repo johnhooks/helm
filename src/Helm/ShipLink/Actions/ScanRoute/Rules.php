@@ -8,7 +8,7 @@ use Helm\Navigation\NavigationService;
 use Helm\Navigation\NodeGenerator;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Ship;
-use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 
 /** Rising sweeps with partial retention; no hard targeting range. */
 final class Rules
@@ -21,6 +21,7 @@ final class Rules
     public const POWER_DOUBLING_HOURS = 8.0;
 
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly NavigationService $navigation,
         private readonly NodeGenerator $generator,
     ) {
@@ -130,7 +131,7 @@ final class Rules
         $due = $action->deferred_until?->getTimestamp() ?? $state->sweepStartedAt;
         // Observing an overdue scan does not process work or advance its sweep.
         $last = $final ? $due : $due - $state->cycleSeconds;
-        $now = $final ? $last : min($due, max($last, Date::now()->getTimestamp()));
+        $now = $final ? $last : min($due, max($last, $this->gameClock->now()->getTimestamp()));
         $phase = self::phase($state, $now);
         return [
             'cycle_seconds' => $state->cycleSeconds,

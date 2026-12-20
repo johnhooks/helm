@@ -104,7 +104,7 @@ final class Resolver implements ActionHandler
             'core_cost' => $coreCost,
             'core_before' => $currentCoreLife,
             'remaining_core_life' => $newCoreLife,
-            'completed_at' => Date::nowString(),
+            'completed_at' => Date::toString($phaseDueAt),
             'due_at' => $phaseDueAt->format(DATE_ATOM),
         ];
 

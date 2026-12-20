@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
+use Helm\Lib\GameClock;
 use Helm\Abilities\Support\LoadoutAccess;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
@@ -14,6 +15,7 @@ use WP_Error;
 final readonly class SwapComponent
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private LoadoutAccess $loadout,
         private PlayerPermissions $permissions,
     ) {
@@ -60,6 +62,6 @@ final readonly class SwapComponent
             (string) $input['slot'],
             (int) $input['inventory_id']
         );
-        return $snapshot instanceof WP_Error ? $snapshot : (new LoadoutResource($snapshot))->resolve();
+        return $snapshot instanceof WP_Error ? $snapshot : (new LoadoutResource($snapshot, $this->gameClock))->resolve();
     }
 }

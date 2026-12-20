@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Navigation\Contracts;
 
+use DateTimeImmutable;
 use Helm\Navigation\NodeType;
 use Helm\Navigation\NodeVisibility;
 use Helm\Navigation\UserNode;
@@ -11,7 +12,7 @@ use Helm\Navigation\UserNode;
 interface UserNodeRepository
 {
     /** True only for the first discovery of a hidden location by this pilot. */
-    public function upsert(int $userId, int $nodeId): bool;
+    public function upsert(int $userId, int $nodeId, ?DateTimeImmutable $at = null): bool;
 
     public function get(int $userId, int $nodeId): ?UserNode;
 

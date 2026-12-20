@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Wpunit\Simulation;
 
+use Helm\Lib\GameClock;
 use DateTimeImmutable;
 use Helm\Products\Contracts\ProductRepository;
 use Tests\Support\WpunitTester;
@@ -126,8 +127,8 @@ class ContractTest extends WPTestCase
         $state = $this->builder->buildShipState($fixture);
         $loadout = $this->builder->buildLoadout($fixture);
 
-        $power = new Power($state, $loadout);
-        $shields = new Shields($state, $loadout);
+        $power = new Power($state, $loadout, helm(GameClock::class));
+        $shields = new Shields($state, $loadout, helm(GameClock::class));
         $propulsion = new Propulsion($loadout, $power);
         $sensors = new Sensors($loadout, $power);
 

@@ -12,7 +12,7 @@ use Helm\Discovery\Systems\Generation\DerelictBlueprint;
 use Helm\Discovery\Systems\Generation\WreckCandidate;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
-use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Products\Contracts\ProductRepository;
 use RuntimeException;
 
@@ -22,6 +22,7 @@ use RuntimeException;
 final class DiscoveryService
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly DiscoveryRepository $repository,
         private readonly SystemCatalog $catalog,
         private readonly InventoryRepository $inventory,
@@ -40,7 +41,7 @@ final class DiscoveryService
         DepositCandidate|WreckCandidate $candidate,
         ?DateTimeImmutable $discoveredAt = null,
     ): Observation {
-        $discoveredAt ??= Date::now();
+        $discoveredAt ??= $this->gameClock->now();
         $observation = match (true) {
             $candidate instanceof DepositCandidate => $this->materializeDeposit($nodeId, $candidate->key, $discoveredAt, $candidate),
             $candidate instanceof WreckCandidate => $this->materializeWreck($nodeId, $candidate->key, $discoveredAt, $candidate),
@@ -60,7 +61,7 @@ final class DiscoveryService
         string $key,
         ?DateTimeImmutable $discoveredAt = null,
     ): ?Observation {
-        $discoveredAt ??= Date::now();
+        $discoveredAt ??= $this->gameClock->now();
         $observation = match ($kind) {
             SearchKind::Resources => $this->materializeDeposit($nodeId, $key, $discoveredAt),
             SearchKind::Salvage => $this->materializeWreck($nodeId, $key, $discoveredAt),

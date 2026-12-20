@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Discovery;
 
+use Helm\Lib\GameClock;
 use Helm\Generation\Generated\SystemContents;
 use Helm\Origin\Origin;
 
@@ -16,6 +17,7 @@ use Helm\Origin\Origin;
 final class DiscoveryService
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly DiscoveryRepository $repository,
         private readonly Origin $origin,
     ) {
@@ -39,7 +41,7 @@ final class DiscoveryService
             shipId: $shipId,
             contentsHash: $contents->hash(),
             isFirst: $isFirst,
-            discoveredAt: time(),
+            discoveredAt: $this->gameClock->now()->getTimestamp(),
         );
 
         return $this->repository->save($discovery);

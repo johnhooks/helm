@@ -16,15 +16,20 @@ It persists the command, execution state, public results, and lifecycle in
 | `deferred_until`             | Due time for the next processing checkpoint, not necessarily the whole action's completion time.                |
 | `processing_at`              | Timestamp of the active worker claim.                                                                           |
 | `retry_at`, `attempts`       | Earliest technical retry and consecutive failures at this checkpoint.                                           |
-| `created_at`, `updated_at`   | Record timestamps.                                                                                              |
+| `created_at`, `updated_at`   | Game timestamps for the Timeline.                                                                               |
+| `recorded_at`                | Real UTC when a terminal result was recorded, used for pruning.                                                 |
 
 ## Queue timing
 
-Compare `deferred_until` with the Origin game clock. Worker leases
-(`processing_at`) and technical backoff (`retry_at`) always use real UTC.
-A speed change never rewrites a queued deadline. A five-minute cycle at
-60× becomes eligible after five real seconds, subject to the normal worker
-poll, claim and retry rules.
+Compare `deferred_until` with the Origin game clock. Worker leases (`processing_at`)
+and technical backoff (`retry_at`) always use real UTC. A speed change never
+rewrites a queued deadline. A five-minute cycle at 60× becomes eligible after five
+real seconds, subject to the normal worker poll, claim and retry rules.
+
+Use game time for power and shield recovery, private finds and visits. A late worker
+records the logical checkpoint for each find or jump leg. WordPress publication
+still waits at least one real hour after processing the departure. Ship state and
+inventory audit timestamps stay on real UTC.
 
 ## Usage
 

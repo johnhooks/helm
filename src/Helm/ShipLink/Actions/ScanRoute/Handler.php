@@ -27,10 +27,11 @@ final class Handler implements ActionHandler
 
     public function handle(Action $action, Ship $ship): void
     {
+        $start = $action->created_at ?? $ship->now();
         $params = Params::fromArray($action->params);
         $origin = $params->sourceNodeId ?? 0;
         $target = $params->targetNodeId ?? 0;
-        $state = new RuntimeState(sweepStartedAt: Date::now()->getTimestamp());
+        $state = new RuntimeState(sweepStartedAt: $start->getTimestamp());
         $result = new Result();
         try {
             $previous = $this->actions->findLatestScan($ship->getId(), $origin, $target);
@@ -60,7 +61,7 @@ final class Handler implements ActionHandler
             $public = [...$result->toArray(), 'stop_reason' => null];
             unset($public['error']);
             $action->result = $public;
-            if (!$this->rules->prepare($state, $action, $ship, Date::now()->getTimestamp())) {
+            if (!$this->rules->prepare($state, $action, $ship, $start->getTimestamp())) {
                 throw new ActionException(ErrorCode::NavigationInvalidTarget, __('Scan destination is unavailable.', 'helm'));
             }
         } catch (QueryFailure $error) {
@@ -72,6 +73,6 @@ final class Handler implements ActionHandler
         }
         $action->runtime_state = $state->toArray();
         $action->status = ActionStatus::Pending;
-        $action->deferred_until = Date::addSeconds(Date::now(), $state->cycleSeconds);
+        $action->deferred_until = Date::addSeconds($start, $state->cycleSeconds);
     }
 }

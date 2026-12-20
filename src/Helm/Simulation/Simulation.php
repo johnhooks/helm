@@ -16,6 +16,7 @@ use Helm\Discovery\Systems\Contracts\DiscoveryRepository;
 use Helm\Discovery\Systems\Contracts\SystemCatalog;
 use Helm\Discovery\Systems\Observation;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\NodeType;
@@ -43,6 +44,7 @@ use RuntimeException;
 final class Simulation
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipFactory $shipFactory,
         private readonly MemoryShipRegistry $ships,
         private readonly SystemCatalog $catalog,
@@ -79,7 +81,7 @@ final class Simulation
         $identity = $this->ships->create($name, $ownerId);
         $postId = $identity->postId();
 
-        $state = ShipState::defaults($postId, $nodeId);
+        $state = ShipState::defaults($postId, $nodeId, $this->gameClock->now());
         $this->stateRepository->insert($state);
         $loadout = $this->loadoutFactory->buildDefaults($postId, $ownerId);
 
@@ -114,7 +116,7 @@ final class Simulation
     {
         Date::setTestNow(Date::addSeconds(Date::now(), $seconds));
         assert($this->actionRepository instanceof MemoryActionRepository);
-        while (($next = $this->actionRepository->nextDeferredUntil()) !== null && $next <= Date::now()) {
+        while (($next = $this->actionRepository->nextDeferredUntil()) !== null && $next <= $this->gameClock->now()) {
             if ($this->processor->processReady()->total() === 0) {
                 break;
             }
@@ -184,7 +186,7 @@ final class Simulation
             return new ProcessingResult(0, 0);
         }
 
-        return $this->advance(max(0, $next->getTimestamp() - Date::now()->getTimestamp()));
+        return $this->advance(max(0, $next->getTimestamp() - $this->gameClock->now()->getTimestamp()));
     }
 
     /**

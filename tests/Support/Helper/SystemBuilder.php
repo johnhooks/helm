@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Helper;
 
+use Helm\Lib\GameClock;
 use DateTimeImmutable;
 use Helm\Inventory\LocationType;
 use Helm\Inventory\Models\Item;
@@ -108,6 +109,7 @@ final class SystemBuilder
         return new Power(
             $this->buildShipState($fixture),
             $this->buildLoadout($fixture),
+            helm(GameClock::class),
         );
     }
 
@@ -116,6 +118,7 @@ final class SystemBuilder
         return new Shields(
             $this->buildShipState($fixture),
             $this->buildLoadout($fixture),
+            helm(GameClock::class),
         );
     }
 
@@ -123,7 +126,7 @@ final class SystemBuilder
     {
         $state = $this->buildShipState($fixture);
         $loadout = $this->buildLoadout($fixture);
-        $power = new Power($state, $loadout);
+        $power = new Power($state, $loadout, helm(GameClock::class));
 
         return new Propulsion($loadout, $power);
     }
@@ -132,7 +135,7 @@ final class SystemBuilder
     {
         $state = $this->buildShipState($fixture);
         $loadout = $this->buildLoadout($fixture);
-        $power = new Power($state, $loadout);
+        $power = new Power($state, $loadout, helm(GameClock::class));
 
         return new Sensors($loadout, $power);
     }

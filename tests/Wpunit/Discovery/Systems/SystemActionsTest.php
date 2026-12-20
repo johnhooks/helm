@@ -33,6 +33,8 @@ use Helm\Ships\ShipPost;
 use lucatume\WPBrowser\TestCase\WPTestCase;
 use Tests\Support\WpunitTester;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
+use Helm\ShipLink\ShipFactory;
 use Helm\Celestials\CelestialService;
 use Helm\Origin\Origin;
 use Helm\Simulation\Environment;
@@ -106,6 +108,58 @@ class SystemActionsTest extends WPTestCase
             $this->assertEqualsWithDelta($result[$field], $restart->result[$field], 1e-9);
         }
         $this->assertSame([], $restart->result['discoveries']);
+    }
+
+    /** @return array<string, array{int}> */
+    public static function speeds(): array
+    {
+        return ['normal' => [1], 'accelerated' => [60]];
+    }
+
+    /** @dataProvider speeds */
+    public function test_equal_game_time_yields_the_same_findings_charge_and_ore(int $speed): void
+    {
+        $start = Date::now()->setMicrosecond(0);
+        Date::setTestNow($start);
+        $clock = helm(GameClock::class);
+        $clock->changeSpeed($speed);
+        try {
+            $knowledge = helm(DiscoveryRepository::class);
+            $pilot = $this->ship->ownerId();
+            foreach (SearchKind::cases() as $kind) {
+                $knowledge->saveProgress($pilot, $this->nodeId, $kind, new SearchProgress(nextWork: 0.01));
+            }
+            $ship = helm(ShipFactory::class)->build($this->ship->postId());
+            $ship->getState()->power_full_at = Date::addSeconds($start, 300);
+            $ship->getState()->shields_full_at = Date::addSeconds($start, 300);
+            $scan = $this->queue($this->ship, ActionType::Survey, ['focus' => 'system']);
+            $due = Date::addSeconds($start, 300);
+            $this->assertEquals($due, $scan->deferred_until);
+            Date::advanceTestNow(intdiv(360, $speed));
+            $this->assertEquals($ship->power()->getMaxPower(), $ship->power()->getCurrentPower());
+            $this->assertEquals($ship->shields()->getMaxStrength(), $ship->shields()->getCurrentStrength());
+            $resolved = helm(ActionResolver::class)->resolve($scan->id);
+            $this->assertEquals([$due, $due], array_column($knowledge->known($pilot, $this->nodeId), 'discoveredAt'));
+            $this->assertEqualsWithDelta($scan->result['power_per_hour'] / 12, $resolved->result['spent_power'], 1e-9);
+            $this->assertEqualsWithDelta($scan->result['resource_rate'] / 12, $resolved->result['resource_work'], 1e-9);
+            helm(ActionCancellation::class)->cancel($scan->id);
+
+            $key = $resolved->result['discoveries'][0]['key'];
+            $knowledge->setRemainingUnits($this->nodeId, $key, 10);
+            $mine = $this->queue($this->ship, ActionType::Mine, ['discovery_key' => $key]);
+            $this->assertEquals(Date::addSeconds($start, 360), $mine->created_at);
+            Date::advanceTestNow(intdiv(120, $speed));
+            $done = helm(ActionResolver::class)->resolve($mine->id);
+            $this->assertSame(10, $done->result['quantity']);
+            $this->assertEquals(2.0, $done->result['spent_power']);
+            $this->assertEquals(Date::addSeconds($start, 480), $done->updated_at);
+            $actions = helm(ActionRepository::class);
+            $this->assertSame(0, $actions->deleteOldCompleted($start));
+            $this->assertGreaterThan(0, $actions->deleteOldCompleted(Date::addSeconds(Date::now(), 1)));
+        } finally {
+            Date::setTestNow($start);
+            $clock->changeSpeed(1);
+        }
     }
 
     public function test_delayed_system_scan_records_both_finds_at_the_checkpoint(): void

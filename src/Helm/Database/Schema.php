@@ -488,6 +488,7 @@ CREATE TABLE {$prefix}helm_ship_actions (
     result JSON DEFAULT NULL,
     runtime_state JSON DEFAULT NULL,
     created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    recorded_at datetime DEFAULT NULL,
     updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY  (id),
     KEY ship_post_id (ship_post_id),

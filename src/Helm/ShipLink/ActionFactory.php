@@ -106,6 +106,7 @@ final class ActionFactory
             // Build from the locked state so quotes and charges use the same snapshot.
             // Busy submissions must not mutate a memory-backed ship before rejection.
             $ship = $this->shipFactory->build($shipPostId);
+            $action->created_at = $ship->now();
             $validator->validate($action, $ship);
             $handler->handle($action, $ship);
 

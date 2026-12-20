@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Helm\Navigation;
 
+use DateTimeImmutable;
 use Helm\Database\Schema;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use RuntimeException;
 
 final class WpdbUserNodeRepository implements UserNodeRepository
 {
-    public function upsert(int $userId, int $nodeId): bool
+    public function __construct(private readonly GameClock $gameClock)
+    {
+    }
+
+    public function upsert(int $userId, int $nodeId, ?DateTimeImmutable $at = null): bool
     {
         global $wpdb;
         $inserted = $wpdb->query($wpdb->prepare(
@@ -20,7 +26,7 @@ final class WpdbUserNodeRepository implements UserNodeRepository
              ON DUPLICATE KEY UPDATE node_id = n.id',
             Schema::table(Schema::TABLE_USER_NODE),
             $userId,
-            Date::nowString(),
+            Date::toString($at ?? $this->gameClock->now()),
             Schema::table(Schema::TABLE_NAV_NODES),
             $nodeId,
             NodeVisibility::Hidden->value

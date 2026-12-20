@@ -72,8 +72,6 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [clock-02-advance-gameplay-on-game-time](tasks/clock-02-advance-gameplay-on-game-time.md) -
-    Advance gameplay on game time. `simulation` `p2`
 -   [clock-03-expose-game-time-to-clients](tasks/clock-03-expose-game-time-to-clients.md) -
     Expose game time and checkpoint estimates. `rest` `p2`
 -   [clock-04-synchronize-bridge-game-time](tasks/clock-04-synchronize-bridge-game-time.md) -
@@ -194,6 +192,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [clock-02-advance-gameplay-on-game-time](tasks/clock-02-advance-gameplay-on-game-time.md) -
+    Advance gameplay on game time. `simulation` `p2`
 -   [clock-01-separate-queue-clock-domains](tasks/clock-01-separate-queue-clock-domains.md) -
     Separate gameplay deadlines from worker timing. `dev` `p2`
 -   [dev-01-time-scale-constant](tasks/dev-01-time-scale-constant.md) - Introduce an

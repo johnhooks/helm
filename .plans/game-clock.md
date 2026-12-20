@@ -91,3 +91,8 @@ cadence and observed lag separately from the predicted real wait.
     legs resolved once at 1× and 60×. A 300-second deadline became eligible after
     five real seconds while live leases and the 60-second retry remained protected.
     PHPStan and PHPCS passed.
+
+-   **CLOCK-02** 436 focused tests passed after the gameplay changes. Equal elapsed
+    game time at 1× and 60× produced both finds at the same checkpoint, equal work
+    and power spend, full shield and power recovery, and ten ore for 2 MJ. Pruning
+    followed real time. PHPStan and PHPCS passed.

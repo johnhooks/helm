@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Simulation\Memory;
 
+use DateTimeImmutable;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\NodeRepository;
 use Helm\Navigation\Contracts\UserNodeRepository;
@@ -33,7 +34,7 @@ final class MemoryUserNodeRepository implements UserNodeRepository, Transactiona
         $this->discoveries = $state['discoveries'];
     }
 
-    public function upsert(int $userId, int $nodeId): bool
+    public function upsert(int $userId, int $nodeId, ?DateTimeImmutable $at = null): bool
     {
         if (
             isset($this->discoveries[$userId][$nodeId])
@@ -41,7 +42,7 @@ final class MemoryUserNodeRepository implements UserNodeRepository, Transactiona
         ) {
             return false;
         }
-        $this->discoveries[$userId][$nodeId] = Date::nowString();
+        $this->discoveries[$userId][$nodeId] = Date::toString($at ?? Date::now());
         return true;
     }
 

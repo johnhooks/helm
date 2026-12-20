@@ -86,7 +86,7 @@ final class Resolver implements ActionHandler
                 $action->runtime_state = $state->toArray();
                 return;
             }
-            if ($this->edges->upsert($ship->getOwnerId(), $phase->edge->id)) {
+            if ($this->edges->upsert($ship->getOwnerId(), $phase->edge->id, $action->deferred_until)) {
                 $state->newConnection = true;
             }
             $result = Result::fromArray($action->result ?? []);

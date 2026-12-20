@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Simulation\Memory;
 
+use DateTimeImmutable;
 use Helm\Lib\Date;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserEdgeRepository;
@@ -41,16 +42,16 @@ final class MemoryUserEdgeRepository implements UserEdgeRepository, Transactiona
     ) {
     }
 
-    public function upsert(int $userId, int $edgeId): bool
+    public function upsert(int $userId, int $edgeId, ?DateTimeImmutable $at = null): bool
     {
         $edge = $this->edgeRepository->get($edgeId)
             ?? throw new RuntimeException("Missing edge {$edgeId} for pilot {$userId}.");
-        $this->nodes->upsert($userId, $edge->nodeAId);
-        $this->nodes->upsert($userId, $edge->nodeBId);
+        $this->nodes->upsert($userId, $edge->nodeAId, $at);
+        $this->nodes->upsert($userId, $edge->nodeBId, $at);
         if (isset($this->discoveries[$userId][$edgeId])) {
             return false;
         }
-        $this->discoveries[$userId][$edgeId] = Date::nowString();
+        $this->discoveries[$userId][$edgeId] = Date::toString($at ?? Date::now());
         return true;
     }
 

@@ -85,7 +85,7 @@ final class Resolver implements ActionHandler
         }
         $meta = $item->meta ?? [];
         $meta['salvaged_from_ship_id'] = $wreckId;
-        $meta['owner_history'][] = ['user_id' => $ship->getOwnerId(), 'at' => Date::nowString()];
+        $meta['owner_history'][] = ['user_id' => $ship->getOwnerId(), 'at' => Date::toString($action->deferred_until)];
         // Transfer the existing instance. Product version, life and usage are untouched.
         if (!$this->inventory->transfer($item, $ship->getOwnerId(), LocationType::Ship, $ship->getId(), null, $meta)) {
             throw new RuntimeException('Salvage transfer was not applied.');

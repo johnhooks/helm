@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: simulation
 priority: p2
 depends_on:
@@ -26,3 +26,10 @@ comment dates, public log publication delays, queue maintenance, cache expiry an
 telemetry on real time. Compare deterministic runs at 1× and 60× through recharge, a
 power failure, a retry and a multi-leg jump. Check costs, work, core wear and cargo
 at matching game instants.
+
+## Verification
+
+436 focused tests passed after the gameplay changes. Equal elapsed game time at 1×
+and 60× produced both finds at the same checkpoint, equal work and power spend, full
+shield and power recovery, and ten ore for 2 MJ. Pruning followed real time. PHPStan
+and PHPCS passed.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Navigation\Contracts;
 
+use DateTimeImmutable;
 use Helm\Navigation\UserEdge;
 use InvalidArgumentException;
 
@@ -22,7 +23,7 @@ interface UserEdgeRepository
      *
      * @return bool True only when this player learned a new connection.
      */
-    public function upsert(int $userId, int $edgeId): bool;
+    public function upsert(int $userId, int $edgeId, ?DateTimeImmutable $at = null): bool;
 
     /**
      * A page of edges the user has discovered, oldest first.

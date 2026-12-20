@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Actions\ScanRoute;
 
-use Helm\Lib\Date;
 use Helm\ShipLink\ActionException;
 use Helm\ShipLink\ActionType;
 use Helm\ShipLink\Models\Action;
@@ -36,7 +35,7 @@ final class Preview
      */
     public function forecast(Ship $ship, array $params): array
     {
-        $now = Date::now();
+        $now = $ship->now();
         $started = $now->getTimestamp();
         $action = new Action([
             'ship_post_id' => $ship->getId(),

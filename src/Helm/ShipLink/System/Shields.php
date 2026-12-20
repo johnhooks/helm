@@ -6,6 +6,7 @@ namespace Helm\ShipLink\System;
 
 use DateTimeImmutable;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\Contracts\Shields as ShieldsContract;
 use Helm\ShipLink\Loadout;
 use Helm\ShipLink\Models\ShipState;
@@ -26,12 +27,13 @@ final class Shields implements ShieldsContract
     public function __construct(
         private ShipState $state,
         private Loadout $loadout,
+        private readonly GameClock $gameClock,
     ) {
     }
 
     public function getCurrentStrength(?DateTimeImmutable $now = null): float
     {
-        $now ??= Date::now();
+        $now ??= $this->gameClock->now();
 
         if ($this->state->shields_full_at === null) {
             return $this->state->shields_max;
@@ -71,7 +73,7 @@ final class Shields implements ShieldsContract
 
     public function calculateShieldsFullAtAfterDamage(float $amount, ?DateTimeImmutable $now = null): DateTimeImmutable
     {
-        $now ??= Date::now();
+        $now ??= $this->gameClock->now();
 
         $current = $this->getCurrentStrength($now);
         return $this->calculateFullAtForLevel($current - $amount, $now);
@@ -94,7 +96,7 @@ final class Shields implements ShieldsContract
 
     public function calculateDamageAbsorption(float $damage, ?DateTimeImmutable $now = null): array
     {
-        $now ??= Date::now();
+        $now ??= $this->gameClock->now();
         $current = $this->getCurrentStrength($now);
 
         if ($current >= $damage) {

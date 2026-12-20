@@ -45,7 +45,7 @@ final readonly class DepartureLog
                     'from' => $from,
                     'node' => $node,
                     'pilot' => $pilot,
-                    'at' => Date::nowString(),
+                    'at' => Date::toString($jump->deferred_until ?? $ship->now()),
                     'firstVisit' => $firsts['firstVisit'] ?? false,
                     'firstArrival' => $firsts['firstArrival'] ?? false,
                 ],
@@ -62,7 +62,7 @@ final readonly class DepartureLog
     public function record(Action $jump, Ship $ship, int $origin): void
     {
         try {
-            $visit = $this->history->capture($ship, $jump->id, $origin);
+            $visit = $this->history->capture($ship, $jump->id, $origin, $jump->deferred_until ?? $ship->now());
             if ($visit === null) {
                 return;
             }

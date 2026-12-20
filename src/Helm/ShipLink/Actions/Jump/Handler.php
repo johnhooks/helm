@@ -22,6 +22,7 @@ final class Handler implements ActionHandler
 {
     public function handle(Action $action, Ship $ship): void
     {
+        $start = $action->created_at ?? $ship->now();
         $params = Params::fromArray($action->params);
         $fromNodeId = $params->fromNodeId ?? 0;
         $targetNodeId = $params->targetNodeId;
@@ -43,18 +44,18 @@ final class Handler implements ActionHandler
         }
 
         $powerCost = $ship->propulsion()->calculatePowerCost($edges[0]->distance);
-        if (!$ship->power()->hasAvailable($powerCost)) {
+        if ($ship->power()->getCurrentPower($start) < $powerCost) {
             throw new ActionException(ErrorCode::ShipInsufficientPower, sprintf(
                 /* translators: %1$.1f: required power, %2$.1f: available power. */
                 __('Insufficient power to begin this jump (need %1$.1f MJ, have %2$.1f MJ). Wait for power to recharge.', 'helm'),
                 $powerCost,
-                $ship->power()->getCurrentPower()
+                $ship->power()->getCurrentPower($start)
             ));
         }
-        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($powerCost);
+        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($powerCost, $start);
 
         $durationSeconds = $ship->propulsion()->getJumpDuration($edges[0]->distance);
-        $completesAt = Date::addSeconds(Date::now(), $durationSeconds);
+        $completesAt = Date::addSeconds($start, $durationSeconds);
 
         $action->status = ActionStatus::Pending;
         $action->deferred_until = $completesAt;

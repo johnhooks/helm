@@ -10,7 +10,7 @@ use Helm\Events\Contracts\EventDispatcher;
 use Helm\Exceptions\HelmException;
 use Helm\Inventory\Contracts\InventoryRepository;
 use Helm\Inventory\LocationType;
-use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Products\Contracts\ProductRepository;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
 use Helm\ShipLink\Contracts\ShipStateRepository;
@@ -22,6 +22,7 @@ use Helm\Ships\ShipPost;
 final class Refit
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly ShipStateRepository $states,
         private readonly InventoryRepository $inventory,
         private readonly ProductRepository $products,
@@ -86,21 +87,21 @@ final class Refit
 
     private function preserveCharge(string $slot, LoadoutSnapshot $before, LoadoutSnapshot $after): void
     {
-        $now = Date::now();
+        $now = $this->gameClock->now();
         $state = $after->state;
         $original = new Loadout($before->fitted);
         $replacement = new Loadout($after->fitted);
         if ($slot === 'core') {
-            $level = (new Power($before->state, $original))->getCurrentPower($now);
-            $power = new Power($state, $replacement);
+            $level = (new Power($before->state, $original, $this->gameClock))->getCurrentPower($now);
+            $power = new Power($state, $replacement, $this->gameClock);
             if ($power->getRegenRate() <= 0) {
                 throw new HelmException(ErrorCode::LoadoutUnavailable, __('Unable to verify the replacement core’s recharge rate.', 'helm'));
             }
             $state->power_full_at = $power->calculatePowerFullAtForLevel($level, $now);
         } elseif ($slot === 'shield') {
-            $level = (new Shields($before->state, $original))->getCurrentStrength($now);
+            $level = (new Shields($before->state, $original, $this->gameClock))->getCurrentStrength($now);
             $state->shields_max = (float) $replacement->shield()->product()->capacity;
-            $shields = new Shields($state, $replacement);
+            $shields = new Shields($state, $replacement, $this->gameClock);
             if ($state->shields_max <= 0 || $shields->getRegenRate() <= 0) {
                 throw new HelmException(ErrorCode::LoadoutUnavailable, __('Unable to verify the replacement shield’s capacity or recovery rate.', 'helm'));
             }

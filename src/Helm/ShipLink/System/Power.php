@@ -6,6 +6,7 @@ namespace Helm\ShipLink\System;
 
 use DateTimeImmutable;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\Components\PowerMode;
 use Helm\ShipLink\Contracts\PowerSystem;
 use Helm\ShipLink\Loadout;
@@ -30,12 +31,13 @@ final class Power implements PowerSystem
     public function __construct(
         private ShipState $state,
         private Loadout $loadout,
+        private readonly GameClock $gameClock,
     ) {
     }
 
     public function getCurrentPower(?DateTimeImmutable $now = null): float
     {
-        $now ??= Date::now();
+        $now ??= $this->gameClock->now();
 
         if ($this->state->power_full_at === null) {
             return $this->state->power_max;
@@ -123,7 +125,7 @@ final class Power implements PowerSystem
 
     public function calculatePowerFullAtAfterConsumption(float $amount, ?DateTimeImmutable $now = null): DateTimeImmutable
     {
-        $now ??= Date::now();
+        $now ??= $this->gameClock->now();
 
         $current = $this->getCurrentPower($now);
         return $this->calculatePowerFullAtForLevel($current - $amount, $now);
@@ -131,7 +133,7 @@ final class Power implements PowerSystem
 
     public function calculatePowerFullAtForLevel(float $level, ?DateTimeImmutable $now = null): DateTimeImmutable
     {
-        $now ??= Date::now();
+        $now ??= $this->gameClock->now();
         $deficit = $this->state->power_max - max(0.0, min($this->state->power_max, $level));
 
         if ($deficit <= 0) {

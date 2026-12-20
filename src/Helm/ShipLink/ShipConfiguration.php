@@ -9,7 +9,7 @@ use Helm\Database\LockUnavailableException;
 use Helm\Database\Transaction;
 use Helm\Events\Contracts\EventDispatcher;
 use Helm\Exceptions\HelmException;
-use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\ShipLink\Broadcasting\ShipStateUpdated;
 use Helm\ShipLink\Components\PowerMode;
 use Helm\ShipLink\Contracts\ActionRepository;
@@ -26,6 +26,7 @@ use ValueError;
 final readonly class ShipConfiguration
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private ShipStateRepository $states,
         private ActionRepository $actions,
         private LoadoutFactory $loadouts,
@@ -53,7 +54,7 @@ final readonly class ShipConfiguration
                     }
                 }
 
-                $now = Date::now();
+                $now = $this->gameClock->now();
                 if (
                     $action !== null && !$action->status->isFinalState()
                     && $action->deferred_until !== null && $action->deferred_until <= $now
@@ -64,7 +65,7 @@ final readonly class ShipConfiguration
                     );
                 }
 
-                $power = new Power($state, $this->loadouts->build($shipId));
+                $power = new Power($state, $this->loadouts->build($shipId), $this->gameClock);
                 $charge = $power->getCurrentPower($now);
                 $state->power_mode = $mode;
                 $state->power_full_at = $power->calculatePowerFullAtForLevel($charge, $now);

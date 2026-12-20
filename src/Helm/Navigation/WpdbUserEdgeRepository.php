@@ -10,6 +10,7 @@ use Helm\Database\Schema;
 use Helm\Navigation\Contracts\EdgeRepository;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\Lib\Date;
+use Helm\Lib\GameClock;
 use Helm\Navigation\Contracts\UserEdgeRepository;
 use InvalidArgumentException;
 use RuntimeException;
@@ -27,20 +28,21 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
     private const CACHE_GROUP = 'helm_user_edges';
 
     public function __construct(
+        private readonly GameClock $gameClock,
         private readonly EdgeRepository $edges,
         private readonly UserNodeRepository $nodes,
         private readonly Transactions $transactions,
     ) {
     }
 
-    public function upsert(int $userId, int $edgeId): bool
+    public function upsert(int $userId, int $edgeId, ?DateTimeImmutable $at = null): bool
     {
-        return $this->transactions->run(function () use ($userId, $edgeId): bool {
+        return $this->transactions->run(function () use ($userId, $edgeId, $at): bool {
             $edge = $this->edges->get($edgeId)
                 ?? throw new RuntimeException("Missing edge {$edgeId} for pilot {$userId}.");
-            $inserted = $this->insert($userId, $edgeId);
-            $this->nodes->upsert($userId, $edge->nodeAId);
-            $this->nodes->upsert($userId, $edge->nodeBId);
+            $inserted = $this->insert($userId, $edgeId, $at);
+            $this->nodes->upsert($userId, $edge->nodeAId, $at);
+            $this->nodes->upsert($userId, $edge->nodeBId, $at);
             if ($inserted) {
                 $this->setLastChanged($userId);
             }
@@ -48,7 +50,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
         });
     }
 
-    private function insert(int $userId, int $edgeId): bool
+    private function insert(int $userId, int $edgeId, ?DateTimeImmutable $at): bool
     {
         global $wpdb;
 
@@ -60,7 +62,7 @@ final class WpdbUserEdgeRepository implements UserEdgeRepository
                 $table,
                 $userId,
                 $edgeId,
-                Date::now()->format('Y-m-d H:i:s'),
+                Date::toString($at ?? $this->gameClock->now()),
             )
         );
 

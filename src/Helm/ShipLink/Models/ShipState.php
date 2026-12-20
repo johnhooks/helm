@@ -101,7 +101,7 @@ final class ShipState extends Model
      * Most defaults come from property definitions or database defaults.
      * This just sets the required ship_post_id and starting position.
      */
-    public static function defaults(int $shipPostId, int $nodeId): self
+    public static function defaults(int $shipPostId, int $nodeId, ?DateTimeImmutable $now = null): self
     {
         if ($nodeId < 1) {
             throw new InvalidArgumentException('A new ship requires a starting node.');
@@ -109,8 +109,8 @@ final class ShipState extends Model
 
         return new self([
             'ship_post_id' => $shipPostId,
-            'power_full_at' => Date::now(),
-            'shields_full_at' => Date::now(),
+            'power_full_at' => $now ?? Date::now(),
+            'shields_full_at' => $now ?? Date::now(),
             'node_id' => $nodeId,
         ]);
     }

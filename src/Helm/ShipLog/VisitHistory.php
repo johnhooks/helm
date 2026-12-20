@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLog;
 
+use DateTimeImmutable;
 use Helm\Lib\Date;
 use Helm\ShipLink\Actions\ScanRoute\Params;
 use Helm\ShipLink\Actions\ScanRoute\Result;
@@ -20,7 +21,7 @@ final readonly class VisitHistory
     {
     }
 
-    public function capture(Ship $ship, int $departure, int $origin): ?Visit
+    public function capture(Ship $ship, int $departure, int $origin, DateTimeImmutable $at): ?Visit
     {
         $pilot = $ship->getOwnerId();
         $history = $this->visit($ship->getId(), $departure);
@@ -40,7 +41,7 @@ final readonly class VisitHistory
             $arrival['from'] ?? null,
             (int) $ship->getState()->node_id,
             $arrival['at'] ?? null,
-            Date::nowString(),
+            Date::toString($at),
             [...array_column($history, 'id'), $departure],
             $facts,
         );

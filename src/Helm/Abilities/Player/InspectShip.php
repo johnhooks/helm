@@ -8,7 +8,6 @@ use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
 use Helm\Core\ErrorCode;
 use Helm\Exceptions\HelmException;
-use Helm\Lib\Date;
 use Helm\Navigation\Contracts\UserNodeRepository;
 use Helm\ShipLink\Resources\ShipStateResource;
 use Helm\ShipLink\ShipFactory;
@@ -121,7 +120,7 @@ final class InspectShip
         }
 
         $loadout = $ship->getLoadout();
-        $now = Date::now();
+        $now = $ship->now();
         $power = $ship->power();
         $shields = $ship->shields();
         return [

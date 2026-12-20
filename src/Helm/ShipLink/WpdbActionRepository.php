@@ -332,13 +332,16 @@ final class WpdbActionRepository implements ActionRepository
     {
         global $wpdb;
 
-        $now = Date::now();
-        $action->created_at = $now;
+        $now = $this->gameClock->now();
+        $action->created_at ??= $now;
         $action->updated_at = $now;
 
         $table = $wpdb->prefix . Schema::TABLE_SHIP_ACTIONS;
         $row = $this->serializeToDbRow($action->toArray(), $action, self::COLUMN_MAP);
 
+        if ($action->status->isFinalState()) {
+            $row['recorded_at'] = Date::nowString();
+        }
         $result = $wpdb->insert($table, $row);
 
         if ($result !== false) {
@@ -362,12 +365,17 @@ final class WpdbActionRepository implements ActionRepository
             return true;
         }
 
-        $action->updated_at = Date::now();
-        $dirty = $action->getDirty();
+        // Explicitly write game time even when a same-second update looks clean.
+        // Otherwise MySQL's ON UPDATE clause can replace it with wall time.
+        $action->updated_at = $this->gameClock->now();
+        $dirty['updated_at'] = $action->updated_at;
 
         $row = $this->serializeToDbRow($dirty, $action, self::COLUMN_MAP);
         $table = $wpdb->prefix . Schema::TABLE_SHIP_ACTIONS;
 
+        if ($action->status->isFinalState()) {
+            $row['recorded_at'] = Date::nowString();
+        }
         $result = $wpdb->update(
             $table,
             $row,
@@ -441,7 +449,7 @@ final class WpdbActionRepository implements ActionRepository
             $wpdb->prepare(
                 "DELETE FROM {$table}
                  WHERE status IN (%s, %s, %s)
-                   AND updated_at < %s",
+                   AND COALESCE(recorded_at, updated_at) < %s",
                 ActionStatus::Fulfilled->value,
                 ActionStatus::Partial->value,
                 ActionStatus::Failed->value,
@@ -579,6 +587,7 @@ final class WpdbActionRepository implements ActionRepository
             $table = Schema::table(Schema::TABLE_SHIP_ACTIONS);
             $now = Date::now();
             $stamp = Date::toString($now);
+            $gameStamp = Date::toString($this->gameClock->at($now));
             $rows = $this->lockReadyRows($table, $now, $limit);
             if ($rows === []) {
                 return new ActionClaims([]);
@@ -591,7 +600,7 @@ final class WpdbActionRepository implements ActionRepository
                 $table,
                 ActionStatus::Running->value,
                 $stamp,
-                $stamp,
+                $gameStamp,
                 ...$ids
             ));
 
@@ -605,7 +614,7 @@ final class WpdbActionRepository implements ActionRepository
                 wp_cache_delete((int) $row['id'], self::CACHE_GROUP);
                 $row['status'] = ActionStatus::Running->value;
                 $row['processing_at'] = $stamp;
-                $row['updated_at'] = $stamp;
+                $row['updated_at'] = $gameStamp;
                 try {
                     $claims[] = $this->hydrate($row);
                 } catch (ValueError | JsonException | InvalidArgumentException $error) {
@@ -638,7 +647,7 @@ final class WpdbActionRepository implements ActionRepository
             Schema::table(Schema::TABLE_SHIP_ACTIONS),
             ActionStatus::Running->value,
             Date::toString($now),
-            Date::toString($now),
+            Date::toString($this->gameClock->at($now)),
             $actionId
         ));
 
@@ -661,7 +670,7 @@ final class WpdbActionRepository implements ActionRepository
         }
 
         // A worker may release only the lease it received from the queue.
-        $releasedAt = Date::now();
+        $releasedAt = $this->gameClock->now();
         $updated = $wpdb->update(
             Schema::table(Schema::TABLE_SHIP_ACTIONS),
             ['processing_at' => null, 'updated_at' => Date::toString($releasedAt)],
@@ -692,7 +701,7 @@ final class WpdbActionRepository implements ActionRepository
                 'processing_at' => null,
                 'retry_at' => Date::toString($retryAt),
                 'attempts' => $action->nextAttempt(),
-                'updated_at' => Date::nowString(),
+                'updated_at' => Date::toString($this->gameClock->now()),
             ],
             ['id' => $action->id, 'processing_at' => Date::toString($action->processing_at)]
         );
@@ -740,7 +749,7 @@ final class WpdbActionRepository implements ActionRepository
              WHERE id = %d AND status IN (%s, %s) AND processing_at IS NULL AND attempts >= %d AND retry_at IS NULL",
             Schema::table(Schema::TABLE_SHIP_ACTIONS),
             $now,
-            $now,
+            Date::toString($this->gameClock->now()),
             $id,
             ActionStatus::Pending->value,
             ActionStatus::Running->value,

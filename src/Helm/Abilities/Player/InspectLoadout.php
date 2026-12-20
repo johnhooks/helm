@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\Abilities\Player;
 
+use Helm\Lib\GameClock;
 use Helm\Abilities\Support\LoadoutAccess;
 use Helm\Abilities\Support\PlayerPermissions;
 use Helm\Abilities\Support\Schemas;
@@ -13,6 +14,7 @@ use WP_Error;
 final readonly class InspectLoadout
 {
     public function __construct(
+        private readonly GameClock $gameClock,
         private LoadoutAccess $loadout,
         private PlayerPermissions $permissions,
     ) {
@@ -49,6 +51,6 @@ final readonly class InspectLoadout
     public function execute(array $input): array|WP_Error
     {
         $snapshot = $this->loadout->read((int) $input['ship_id']);
-        return $snapshot instanceof WP_Error ? $snapshot : (new LoadoutResource($snapshot))->resolve();
+        return $snapshot instanceof WP_Error ? $snapshot : (new LoadoutResource($snapshot, $this->gameClock))->resolve();
     }
 }

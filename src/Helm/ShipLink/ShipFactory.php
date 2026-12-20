@@ -118,7 +118,7 @@ final class ShipFactory
     public function buildFromParts(ShipIdentity $ship, ShipState $state, Loadout $loadout): Ship
     {
         // Build power system first - needs state (power_full_at etc.) + loadout (core stats)
-        $power = new Power($state, $loadout);
+        $power = new Power($state, $loadout, $this->gameClock);
 
         // Build systems that need power readings + loadout
         $propulsion = new Propulsion($loadout, $power);
@@ -126,7 +126,7 @@ final class ShipFactory
 
         // Build remaining systems
         $navigation = new Navigation($state, $loadout, $this->navigationService, $ship->ownerId());
-        $shields = new Shields($state, $loadout);
+        $shields = new Shields($state, $loadout, $this->gameClock);
         $hull = new Hull($state);
         $cargo = new Cargo(
             $this->inventoryRepository,

@@ -21,14 +21,15 @@ final class Handler implements ActionHandler
 
     public function handle(Action $action, Ship $ship): void
     {
+        $start = $action->created_at ?? $ship->now();
         $quote = $this->rules->quote();
         $cost = $quote['power_cost'];
-        if (!$ship->power()->hasAvailable($cost)) {
+        if ($ship->power()->getCurrentPower($start) < $cost) {
             throw new ActionException(ErrorCode::ShipInsufficientPower, __('Recharge before starting this operation.', 'helm'));
         }
-        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($cost);
+        $ship->getState()->power_full_at = $ship->power()->calculatePowerFullAtAfterConsumption($cost, $start);
         $action->result = Result::fromArray([...$quote, 'continuous' => true, 'completed_cycles' => 0, 'spent_power' => $cost])->toArray();
         $action->status = ActionStatus::Pending;
-        $action->deferred_until = Date::addSeconds(Date::now(), $quote['cycle_seconds']);
+        $action->deferred_until = Date::addSeconds($start, $quote['cycle_seconds']);
     }
 }

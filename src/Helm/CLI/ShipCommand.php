@@ -114,7 +114,7 @@ class ShipCommand
                 if (!add_post_meta($postId, PostTypeRegistry::META_SHIP_ID, $shipId, true)) {
                     throw new RuntimeException("Could not assign an ID to ship {$postId}.");
                 }
-                $state = ShipState::defaults($postId, $nodeId);
+                $state = ShipState::defaults($postId, $nodeId, $this->gameClock->now());
                 if (!$this->stateRepository->insert($state)) {
                     throw new RuntimeException("Failed to initialize state for ship {$postId}.");
                 }

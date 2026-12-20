@@ -13,7 +13,7 @@ final class AcquisitionCycle
 {
     public function scheduleNext(Action $action, Ship $ship): void
     {
-        $at = $action->deferred_until ?? Date::now();
+        $at = $action->deferred_until ?? $ship->now();
         $result = $action->result ?? [];
         $cost = (float) $result['power_cost'];
         if ($ship->power()->getCurrentPower($at) < $cost) {

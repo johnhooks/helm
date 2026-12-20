@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Helm\ShipLink\Resources;
 
+use Helm\Lib\GameClock;
 use Helm\Resources\Resource;
 use Helm\ShipLink\FittedComponent;
 use Helm\ShipLink\Loadout;
@@ -19,6 +20,11 @@ use Helm\ShipLink\System\Sensors;
  */
 final class LoadoutResource extends Resource
 {
+    public function __construct(LoadoutSnapshot $snapshot, private readonly GameClock $gameClock)
+    {
+        parent::__construct($snapshot);
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
@@ -72,7 +78,7 @@ final class LoadoutResource extends Resource
     /** @return array<string, float|int> */
     private function readings(Loadout $loadout): array
     {
-        $power = new Power($this->resource->state, $loadout);
+        $power = new Power($this->resource->state, $loadout, $this->gameClock);
         $drive = new Propulsion($loadout, $power);
         $sensors = new Sensors($loadout, $power);
         $nav = $loadout->nav()->product();
