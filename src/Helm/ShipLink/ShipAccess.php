@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Helm\ShipLink;
 
 use Helm\Core\ErrorCode;
-use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\Ships\ShipPost;
 use WP_Error;
 
 /** Ship operations require ownership, including for administrators. */
 final readonly class ShipAccess
 {
-    public function __construct(private ActionRepository $actions)
+    public function __construct(private ActionHistory $history)
     {
     }
 
@@ -39,12 +38,9 @@ final readonly class ShipAccess
             return $this->loginRequired();
         }
 
-        $action = $this->actions->find($actionId);
-        if ($action === null) {
-            return ErrorCode::ActionNotFound->error(
-                __('Action not found.', 'helm'),
-                ['status' => ErrorCode::ActionNotFound->httpStatus()]
-            );
+        $action = $this->history->lookup($actionId);
+        if (is_wp_error($action)) {
+            return $action;
         }
 
         // An action whose ship was removed remains inaccessible.

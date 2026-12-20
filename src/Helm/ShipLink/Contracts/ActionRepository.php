@@ -8,6 +8,10 @@ use DateTimeImmutable;
 use Helm\ShipLink\ActionClaims;
 use Helm\ShipLink\ActionStatus;
 use Helm\ShipLink\Models\Action;
+use InvalidArgumentException;
+use JsonException;
+use RuntimeException;
+use ValueError;
 
 /**
  * Repository contract for ship action operations.
@@ -18,7 +22,9 @@ interface ActionRepository
      * Find an action by ID.
      *
      * @param int $id
-     * @return Action|null
+     * @return Action|null Null if the lookup succeeded and the action was absent.
+     * @throws RuntimeException If the lookup failed.
+     * @throws ValueError|JsonException|InvalidArgumentException If the stored action cannot be decoded.
      */
     public function find(int $id): ?Action;
 

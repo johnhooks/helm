@@ -80,6 +80,9 @@ class ActionCommand
         } catch (ValueError | JsonException | InvalidArgumentException $error) {
             WP_CLI::error("Cannot decode action {$id}. Check its stored action type and JSON before resuming.");
             return;
+        } catch (RuntimeException $error) {
+            WP_CLI::error($error->getMessage());
+            return;
         }
         if ($action === null) {
             WP_CLI::error(sprintf('Action %d not found.', $id));

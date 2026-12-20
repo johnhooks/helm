@@ -29,6 +29,7 @@ enum ErrorCode: string
 
     // Action errors
     case ActionNotFound = 'action.not_found';
+    case ActionReadFailed = 'action.read_failed';
     case ActionNotReady = 'action.not_ready';
     case ActionClaimFailed = 'action.claim_failed';
     case ActionInProgress = 'action.in_progress';
@@ -157,6 +158,7 @@ enum ErrorCode: string
             self::ShipObservationsReadFailed,
             self::StarCatalogInvalid,
             self::ShipUpdateFailed,
+            self::ActionReadFailed,
             self::ActionInsertFailed => 500,
 
             // Unprocessable (validation)

@@ -21,7 +21,7 @@ manifest in the Bridge bootstrap. Require login and the current digest
 for the payload. Invalidate on changes to stars and their system links.
 Let old versions expire. Keep existing REST pages available where there
 is no persistent cache. Track alternatives in
-[issue-02](issue-02-catalog-without-persistent-object-cache.md).
+[nav-57](nav-57-catalog-without-persistent-object-cache.md).
 
 ## Verification
 

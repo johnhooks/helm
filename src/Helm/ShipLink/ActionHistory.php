@@ -8,19 +8,41 @@ use Helm\Core\ErrorCode;
 use Helm\ShipLink\Contracts\ActionRepository;
 use Helm\ShipLink\Models\Action;
 use Helm\ShipLink\Resources\ActionResource;
+use InvalidArgumentException;
+use JsonException;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+use ValueError;
 use WP_Error;
 
-/** Read-only public projections for callers that have checked ship ownership. */
+/** Action lookups for permissions and public projections for authorized callers. */
 final readonly class ActionHistory
 {
-    public function __construct(private ActionRepository $actions)
-    {
+    public function __construct(
+        private ActionRepository $actions,
+        private LoggerInterface $logger,
+    ) {
     }
 
-    /** @return array<string, mixed>|WP_Error */
-    public function get(int $actionId, ?int $shipId = null): array|WP_Error
+    /**
+     * Load the action for ownership checks or an authorized history read.
+     */
+    public function lookup(int $actionId, ?int $shipId = null): Action|WP_Error
     {
-        $action = $this->actions->find($actionId);
+        try {
+            $action = $this->actions->find($actionId);
+        } catch (RuntimeException | InvalidArgumentException | JsonException | ValueError $error) {
+            $this->logger->error('Operation {event} failed', [
+                'event' => 'action.read_failed',
+                'action_id' => $actionId,
+                'exception' => $error,
+            ]);
+            return ErrorCode::ActionReadFailed->error(
+                __('Unable to load this action. Try again later.', 'helm'),
+                ['status' => ErrorCode::ActionReadFailed->httpStatus()]
+            );
+        }
+
         if ($action === null || ($shipId !== null && $action->ship_post_id !== $shipId)) {
             return ErrorCode::ActionNotFound->error(
                 __('Action not found.', 'helm'),
@@ -28,7 +50,14 @@ final readonly class ActionHistory
             );
         }
 
-        return (new ActionResource($action))->resolve();
+        return $action;
+    }
+
+    /** @return array<string, mixed>|WP_Error */
+    public function get(int $actionId, ?int $shipId = null): array|WP_Error
+    {
+        $action = $this->lookup($actionId, $shipId);
+        return is_wp_error($action) ? $action : (new ActionResource($action))->resolve();
     }
 
     /** @return array{actions: array<array<string, mixed>>, has_more: bool, next_before: int|null} */

@@ -57,6 +57,10 @@ final class WpdbActionRepository implements ActionRepository
             ARRAY_A
         );
 
+        if ($wpdb->last_error !== '') {
+            throw new RuntimeException("Could not load ship action {$id}: " . $wpdb->last_error);
+        }
+
         if ($row === null) {
             return null;
         }

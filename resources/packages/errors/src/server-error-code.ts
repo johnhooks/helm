@@ -11,6 +11,7 @@ export enum ServerErrorCode {
 
 	// Action errors
 	ActionNotFound = 'helm.action.not_found',
+	ActionReadFailed = 'helm.action.read_failed',
 	ActionNotReady = 'helm.action.not_ready',
 	ActionClaimFailed = 'helm.action.claim_failed',
 	ActionInProgress = 'helm.action.in_progress',

@@ -47,13 +47,17 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Draft
 
--   [issue-04-reject-unverified-power-mode-changes](tasks/issue-04-reject-unverified-power-mode-changes.md) - Reject power mode changes when the current action cannot be read. `dev` `p1`
--   [dev-09-survey-database-failure-handling](tasks/dev-09-survey-database-failure-handling.md) - Survey database failure handling across Helm. `dev` `p2`
+-   [db-03-stop-on-unreadable-ship-state](tasks/db-03-stop-on-unreadable-ship-state.md) - Stop ship operations when state cannot be read. `dev` `p1`
+-   [db-04-reject-failed-loadout-queries](tasks/db-04-reject-failed-loadout-queries.md) - Reject failed fitted component queries. `dev` `p1`
+-   [db-05-preserve-drive-observations-on-failure](tasks/db-05-preserve-drive-observations-on-failure.md) - Treat a lost drive reading as a missed detection. `dev` `p1`
+-   [db-06-distinguish-navigation-database-failures](tasks/db-06-distinguish-navigation-database-failures.md) - Distinguish navigation failures from missing nodes and edges. `dev` `p2`
+-   [db-07-reject-unreadable-action-history-pages](tasks/db-07-reject-unreadable-action-history-pages.md) - Reject unreadable action history pages. `dev` `p2`
+-   [db-08-report-event-stream-read-failures](tasks/db-08-report-event-stream-read-failures.md) - Report failed event and cursor reads. `dev` `p2`
 -   [nav-56-share-star-selection-across-maps](tasks/nav-56-share-star-selection-across-maps.md) - Share star selection across maps. `navigation` `p2`
 -   [shiplog-09-explore-longer-system-histories](tasks/shiplog-09-explore-longer-system-histories.md) - Explore longer system histories. `simulation` `p3`
 -   [shiplog-06-check-public-logs-against-detection](tasks/shiplog-06-check-public-logs-against-detection.md) - Check public logs against passive detection. `testing` `p1`
 -   [shiplog-07-compare-optional-model-narration](tasks/shiplog-07-compare-optional-model-narration.md) - Compare optional model narration. `simulation` `p3`
--   [issue-02-catalog-without-persistent-object-cache](tasks/issue-02-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
+-   [nav-57-catalog-without-persistent-object-cache](tasks/nav-57-catalog-without-persistent-object-cache.md) - Evaluate catalog loading without a persistent object cache. `navigation` `p3`
 -   [scan-22-playtest-active-ship-detection](tasks/scan-22-playtest-active-ship-detection.md) - Playtest active ship detection and passive warning. `dsp` `p2`
 -   [scan-26-recheck-known-system-discoveries](tasks/scan-26-recheck-known-system-discoveries.md) - Recheck known sites with a local sensor command. `exploration` `p2`
 -   [scan-25-evaluate-paging-private-system-records](tasks/scan-25-evaluate-paging-private-system-records.md) - Evaluate paging private system records. `exploration` `p2`
@@ -75,7 +79,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [dev-07-review-action-list-output](tasks/dev-07-review-action-list-output.md) - Review the action list command. `dev` `p3`
 -   [dev-08-review-ship-diagnostic-output](tasks/dev-08-review-ship-diagnostic-output.md) - Review the ship diagnostic readout. `dev` `p3`
 -   [errors-01-review-helm-error-api](tasks/errors-01-review-helm-error-api.md) - Review HelmError display API. `dev` `p3`
--   [issue-01-investigate-ship-systems-loadout-assert](tasks/issue-01-investigate-ship-systems-loadout-assert.md) - Investigate ship systems loadout assert. `ui` `p2`
+-   [ui-08-investigate-ship-systems-loadout-assert](tasks/ui-08-investigate-ship-systems-loadout-assert.md) - Investigate ship systems loadout assert. `ui` `p2`
 -   [nav-13-add-scan-result-reconciler](tasks/nav-13-add-scan-result-reconciler.md) - Add a scan result reconciler. `navigation` `p2`
 -   [nav-16-show-active-scan-line](tasks/nav-16-show-active-scan-line.md) - Show active scan lines on the starfield. `navigation` `p2`
 -   [nav-20-investigate-route-animation-performance](tasks/nav-20-investigate-route-animation-performance.md) - Investigate route animation performance. `navigation` `p2`
@@ -105,6 +109,8 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 
 ## Done
 
+-   [db-01-survey-database-failure-handling](tasks/db-01-survey-database-failure-handling.md) - Survey database failure handling across Helm. `dev` `p2`
+-   [db-02-reject-unverified-power-mode-changes](tasks/db-02-reject-unverified-power-mode-changes.md) - Reject power mode changes when the current action cannot be read. `dev` `p1`
 -   [ability-13-verify-player-abilities-through-mcp](tasks/ability-13-verify-player-abilities-through-mcp.md) - Verify player abilities through MCP. `testing` `p1`
 -   [ability-12-preview-known-jump-routes](tasks/ability-12-preview-known-jump-routes.md) - Preview an explicit jump route. `navigation` `p2`
 -   [ability-11-read-private-drive-observations](tasks/ability-11-read-private-drive-observations.md) - Read private drive observations. `navigation` `p2`
@@ -153,7 +159,7 @@ Implemented locally: [Private waypoint discoveries](private-node-discoveries.md)
 -   [datacore-01-share-persistent-cache-across-tabs](tasks/datacore-01-share-persistent-cache-across-tabs.md) - Coordinate Datacore refreshes and updates across tabs. `navigation` `p1`
 -   [datacore-07-retire-sqlite-and-worker-assets](tasks/datacore-07-retire-sqlite-and-worker-assets.md) - Retire the SQLite runtime and worker assets. `dev` `p1`
 -   [datacore-08-verify-indexeddb-parity-and-recovery](tasks/datacore-08-verify-indexeddb-parity-and-recovery.md) - Verify cross-tab consistency and recovery. `testing` `p1`
--   [issue-03-preserve-catalog-when-opening-settings](tasks/issue-03-preserve-catalog-when-opening-settings.md) - Preserve the catalog when opening Settings. `navigation` `p2`
+-   [nav-58-preserve-catalog-when-opening-settings](tasks/nav-58-preserve-catalog-when-opening-settings.md) - Preserve the catalog when opening Settings. `navigation` `p2`
 -   [nav-45-load-versioned-catalog-in-bridge](tasks/nav-45-load-versioned-catalog-in-bridge.md) - Load the versioned catalog in the Bridge. `navigation` `p2`
 -   [nav-44-separate-catalog-and-route-sync](tasks/nav-44-separate-catalog-and-route-sync.md) - Separate catalog and route sync. `navigation` `p2`
 -   [nav-42-publish-versioned-star-catalog-manifests](tasks/nav-42-publish-versioned-star-catalog-manifests.md) - Publish versioned star catalog manifests. `navigation` `p2`

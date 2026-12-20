@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p2
 ---
@@ -9,7 +9,7 @@ priority: p2
 ## Problem
 
 A failed query can look like an empty result, a missing record or a
-successful operation. [ISSUE-04](issue-04-reject-unverified-power-mode-changes.md)
+successful operation. [DB-02](db-02-reject-unverified-power-mode-changes.md)
 shows how a single failed read can change a past checkpoint. Similar
 assumptions can hide lost writes, bypass ownership checks or leave a
 misleading value in a cache after the database recovers.
@@ -44,3 +44,10 @@ successful empty read or unchanged write where applicable.
 Link existing issues and file focused follow-ups for confirmed gaps.
 Keep this survey separate from the fixes and from
 [database connection injection](dev-04-inject-wordpress-database-connection.md).
+
+## Results
+
+The [survey](../database-failure-survey.md) records the inventory,
+isolated WordPress probes, controls and remaining review leads.
+DB-03 through DB-08 track the six confirmed gaps. Prioritize the
+state read that ended a valid scan without a worker retry.

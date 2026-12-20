@@ -25,7 +25,7 @@ The Bridge loads [compact JSON](../docs/dev/star-catalog.md) and checks
 each pilot's discoveries independently. On a throttled connection, cold
 selection fell from 5.07 s to 2.97 s. Warm visits reused the entire sky.
 [Nav-46](tasks/nav-46-verify-star-catalog-loading-and-recovery.md) tracks
-the remaining performance and recovery checks. [Issue 02](tasks/issue-02-catalog-without-persistent-object-cache.md)
+the remaining performance and recovery checks. [NAV-57](tasks/nav-57-catalog-without-persistent-object-cache.md)
 covers sites without a persistent object cache.
 
 ## Known tradeoffs
@@ -44,7 +44,7 @@ covers sites without a persistent object cache.
     before considering partial updates. Pilot routes survive replacement.
 -   **Persistent object cache.** Sites using WordPress's default request
     cache still load system pages over REST on a cold visit. Local
-    browser reuse still works. [Issue 02](tasks/issue-02-catalog-without-persistent-object-cache.md)
+    browser reuse still works. [NAV-57](tasks/nav-57-catalog-without-persistent-object-cache.md)
     tracks whether another server storage option is worth maintaining.
 
 ## Delivery sequence

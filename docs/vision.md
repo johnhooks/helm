@@ -37,6 +37,8 @@ Actions are not guaranteed to resolve in the order they were issued. The game st
 
 Every action is re-validated at execution time. The command you gave says "I want to do this." The universe decides if it's still possible. Timing matters. This creates emergent gameplay.
 
+Sometimes a technical failure has a natural consequence in the game. If another ship jumps while you're listening and the server can't save your sensor reading, you miss the signal. The other pilot's jump goes ahead. Helm logs the failed write, and the chance to hear that signal passes.
+
 ### Discovery is the Gameplay
 
 The universe is a graph of nodes connected by edges.

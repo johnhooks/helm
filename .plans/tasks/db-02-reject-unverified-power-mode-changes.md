@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 area: dev
 priority: p1
 ---
@@ -52,4 +52,20 @@ both entry points. Preserve the [lock order](../../docs/dev/database-locking.md)
 -   Keep idle changes, same-mode requests, changes before a future
     checkpoint and the existing overdue rejection working.
 -   Review other callers of `find()` for safe handling of the new exception.
-    Track broader findings in [DEV-09](dev-09-survey-database-failure-handling.md).
+    Track broader findings in [DB-01](db-01-survey-database-failure-handling.md).
+
+## Resolution
+
+The repository now throws on query failure. Configuration rejects
+missing or mismatched references before changing charge. Both the
+Bridge and ability returned a safe 500 on the injected failure and on a
+missing reference. State and recorded events were unchanged. Restoring
+the query restored the overdue 409. The original cycle then completed
+under Normal and the next mode change succeeded.
+
+[ConfigureShipTest](../../tests/Wpunit/Abilities/Player/ConfigureShipTest.php)
+also checks the action permission and detail routes. The CLI reports
+the lookup failure to the operator. A failed ship log lookup propagates
+to the job runner. The queue resolves an existing claim and simulation
+uses the memory repository. See the [survey](../database-failure-survey.md)
+for separate state and history query findings.

@@ -17,8 +17,11 @@ use Helm\ShipLink\Contracts\LoadoutFactory;
 use Helm\ShipLink\Contracts\ShipStateRepository;
 use Helm\ShipLink\Models\ShipState;
 use Helm\ShipLink\System\Power;
+use InvalidArgumentException;
+use JsonException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use ValueError;
 
 final readonly class ShipConfiguration
 {
@@ -45,7 +48,14 @@ final readonly class ShipConfiguration
                     return $state;
                 }
 
-                $action = $state->current_action_id === null ? null : $this->actions->find($state->current_action_id);
+                $action = null;
+                if ($state->current_action_id !== null) {
+                    $action = $this->actions->find($state->current_action_id);
+                    if ($action === null || $action->ship_post_id !== $shipId) {
+                        throw new RuntimeException("Cannot verify current action {$state->current_action_id} for ship {$shipId}.");
+                    }
+                }
+
                 $now = Date::now();
                 if (
                     $action !== null && !$action->status->isFinalState()
@@ -71,7 +81,7 @@ final readonly class ShipConfiguration
             throw $error;
         } catch (LockUnavailableException $error) {
             throw new HelmException(ErrorCode::ActionInProgress, __('Ship busy. Try again.', 'helm'), $error);
-        } catch (RuntimeException $error) {
+        } catch (RuntimeException | InvalidArgumentException | JsonException | ValueError $error) {
             $this->logger->error('Failed to change power mode for ship {ship_id}', [
                 'ship_id' => $shipId,
                 'power_mode' => $mode->slug(),

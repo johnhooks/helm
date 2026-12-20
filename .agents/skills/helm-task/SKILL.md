@@ -25,6 +25,7 @@ This is a conversation, not a one-shot generation. Work with the user to underst
 Files live at `.plans/tasks/{namespace}-{NN}-{slug}.md`.
 
 -   `namespace` groups related work (e.g. `nav`, `scan`, `combat`, `build`). Reuse an existing namespace if one fits. Invent a new one if none does.
+-   File defects under the affected system. Use `db` for database work that spans systems. The generic `issue` namespace is retired.
 -   `NN` is the next zero-padded sequence number within that namespace.
 -   `slug` is a short hyphenated summary, four to six words.
 
